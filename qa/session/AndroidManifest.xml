@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.training.sessionqa">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
+    <application android:label="训练记录数据验收"/>
+    <instrumentation android:name=".SessionProbe" android:targetPackage="local.training.log"/>
+
+</manifest>

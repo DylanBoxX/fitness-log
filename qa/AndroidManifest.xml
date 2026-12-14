@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.training.qa">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="28"/>
+    <application android:label="训练记录验收" android:debuggable="true"/>
+    <instrumentation android:name=".Flow" android:targetPackage="local.training.qa"/>
+</manifest>
