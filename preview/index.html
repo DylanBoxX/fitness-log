@@ -888,8 +888,124 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 .chart{width:100%;height:110px;display:block;touch-action:manipulation;margin:6px 0}
 .chartpoint{cursor:pointer}
 
-/* Exercise Library */
-.library{padding-bottom:84px}
+/* Plan Editor (Dedicated Single-Day Light View + Swipe-to-Delete) */
+.planEditorFlow{display:grid;gap:14px;max-width:680px;margin:0 auto;padding:2px 0 116px}
+.planTopBar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px}
+.planBackBtn{min-height:42px;padding:6px 10px 6px 4px;font-size:14px;font-weight:600}
+.planSegBar{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+ background:var(--surface-soft);border-radius:14px;padding:4px;
+}
+.planSegBtn{
+ min-height:42px;min-inline-size:0;padding:6px 4px;border-radius:10px;
+ background:transparent;color:var(--muted);font-size:13px;font-weight:600;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.planSegBtn.on{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 1px 4px rgba(17,19,21,.08)}
+.planHeadBlock{display:grid;gap:4px;padding:2px 2px 0}
+.planHeadTitle{font-size:26px;font-weight:800;letter-spacing:-.035em;line-height:1.15;color:var(--ink)}
+.planHeadSub{font-size:13px;color:var(--muted)}
+.planMicroHint{
+ font-size:12px;color:var(--subtle);padding:0 2px;
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.planEditCard{
+ background:var(--surface);border-radius:18px;padding:4px 14px;overflow:hidden;
+}
+.swipeRow{
+ position:relative;overflow:hidden;border-bottom:1px solid var(--hairline);
+ padding:0;touch-action:pan-y;
+}
+.swipeRow:last-child{border-bottom:0}
+.swipeActions{
+ position:absolute;top:0;right:0;bottom:0;z-index:3;
+ display:flex;align-items:stretch;justify-content:flex-end;
+ padding:6px 0;pointer-events:none;
+ transform:translateX(104%);
+ transition:transform .2s cubic-bezier(.22,1,.36,1);
+ will-change:transform;
+}
+.swipeRow.isSwipeOpen .swipeActions,.swipeRow.isSwipeConfirm .swipeActions{
+ pointer-events:auto;transform:translateX(0);
+}
+.swipeDelBtn{
+ min-height:44px;min-inline-size:82px;width:82px;padding:0 12px;border-radius:10px;
+ background:#DC352B;color:#FFFFFF;font-size:13.5px;font-weight:700;white-space:nowrap;
+ display:inline-flex;align-items:center;justify-content:center;
+ transition:width .18s ease,background-color .18s ease,transform .12s;
+}
+.swipeDelBtn:hover{background:#C92E25}
+.swipeRow.isSwipeConfirm .swipeDelBtn{
+ width:108px;min-inline-size:108px;background:#9E1C13;color:#FFFFFF;
+}
+.swipeRow.isSwipeConfirm .swipeDelBtn:hover{background:#8B160E}
+.swipeForeground{
+ position:relative;z-index:2;background:var(--surface);padding:4px 0;
+ transition:padding-right .2s cubic-bezier(.22,1,.36,1);
+}
+.swipeForeground .itemName b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swipeForeground .itemName small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swipeRow.isSwipeOpen .swipeForeground{padding-right:90px}
+.swipeRow.isSwipeConfirm .swipeForeground{padding-right:116px}
+.swipeRow.isSwipeOpen .planRowChevron,.swipeRow.isSwipeConfirm .planRowChevron{opacity:0;width:0;padding:0;overflow:hidden}
+.planRowChevron{color:var(--subtle);font-size:18px;line-height:1;flex:none;padding-right:4px;transition:opacity .15s}
+.planRestEmpty{padding:20px 4px;display:grid;gap:12px}
+.planRestEmpty p{font-size:13.5px;color:var(--muted);line-height:1.55}
+.planRestJump{display:flex;flex-wrap:wrap;gap:8px}
+.planRestJump button{min-height:40px;font-size:13px;padding:6px 14px}
+.planCtaWrap{
+ position:fixed;left:0;right:0;bottom:0;z-index:15;
+ padding:26px 16px calc(16px + env(safe-area-inset-bottom));
+ background:linear-gradient(180deg,rgba(246,247,245,0) 0%,rgba(246,247,245,.86) 38%,rgba(246,247,245,.98) 70%,#F6F7F5 100%);
+ pointer-events:none;
+}
+.planCtaInner{max-width:680px;margin:0 auto;pointer-events:auto}
+.planAddBtn{
+ width:100%;min-height:54px;border-radius:999px;
+ background:#111315;color:#FFFFFF;font-size:15.5px;font-weight:700;
+ display:flex;align-items:center;justify-content:center;gap:8px;
+ box-shadow:0 10px 26px rgba(17,19,21,.15);
+}
+.planAddBtn:hover{background:#1D2125}
+
+/* Exercise Library & Real-Time Search Bar */
+.library{max-width:680px;margin:0 auto;padding-bottom:92px;gap:12px}
+.libStickyTop{
+ position:sticky;top:0;z-index:16;background:var(--bg);
+ padding:4px 0 10px;display:grid;gap:10px;border-bottom:1px solid var(--hairline);
+}
+.libTopBar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
+.libTopTitle{font-size:16px;font-weight:750;color:var(--ink);letter-spacing:-.01em}
+.searchBarWrap{
+ position:relative;display:flex;align-items:center;
+ background:var(--surface);border-radius:14px;
+ box-shadow:0 1px 4px rgba(17,19,21,.06);padding:0 6px 0 12px;
+}
+.searchBarWrap:focus-within{box-shadow:0 0 0 1.5px var(--accent),0 2px 8px rgba(17,19,21,.08)}
+.searchBarWrap .icon{width:18px;height:18px;color:var(--subtle);flex:none;margin-right:6px}
+.searchInput{
+ flex:1;min-width:0;border:0;background:transparent!important;
+ box-shadow:none!important;outline:none!important;
+ padding:10px 4px;min-height:46px;font-size:14.5px;color:var(--ink);
+}
+.searchInput::-webkit-search-cancel-button{display:none}
+.searchClearBtn{
+ flex:none;width:34px;height:34px;min-height:34px;min-inline-size:34px;
+ padding:0;border-radius:999px;background:var(--surface-soft);color:var(--muted);
+ font-size:18px;line-height:1;display:inline-grid;place-items:center;
+}
+.searchClearBtn[hidden]{display:none!important}
+.searchClearBtn:hover{background:var(--surface-hover);color:var(--ink)}
+.libFilterRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.libFilterRow select{min-height:40px;padding:6px 10px;font-size:13px;background:var(--surface);border-radius:12px}
+.quickCreateCard{
+ background:var(--surface);border-radius:18px;padding:20px 16px;
+ display:grid;gap:12px;text-align:center;
+}
+.quickCreateBtn{
+ width:100%;min-height:50px;border-radius:14px;padding:10px 14px;
+ font-size:14.5px;line-height:1.35;overflow-wrap:anywhere;
+}
 .librow{
  width:100%;display:flex;align-items:center;gap:12px;text-align:left;
  padding:12px 14px;border-radius:14px;min-height:60px;background:var(--surface);
@@ -1013,6 +1129,8 @@ body.training .pinGrid button.selected{background:rgba(211,244,120,.22);color:va
 }
 @media(max-width:375px){
  .homeSplitTitle{font-size:32px}
+ .planSegBtn{font-size:12px;padding:6px 2px}
+ .planHeadTitle{font-size:23px}
  .trainExTitle{font-size:21px}
  .heroStage{height:332px}
  .heroWeightNum{font-size:54px}
@@ -1050,9 +1168,9 @@ body.training .pinGrid button.selected{background:rgba(211,244,120,.22);color:va
 <div id="live" role="status" aria-live="polite"></div>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const paths={brand:'M3 15l6-9m0 12L17 5m-2 13 6-9',home:'M3 10l9-7 9 7v10h-6v-6H9v6H3z',history:'M4 8h16v13H4z M7 3v5m10-5v5M4 12h16',calendar:'M4 7h16v13H4z M8 3v4m8-4v4M4 11h16',sliders:'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4',trend:'M3 4v16h18M6 15l4-5 4 2 6-7',report:'M5 3h11l3 3v15H5zM8 15v3m4-7v7m4-10v10',play:'M7 4l13 8-13 8z',arrow:'M4 12h16m-6-6 6 6-6 6',check:'M4 12l5 5L20 6',timer:'M9 2h6m-3 0v3m0 4v5l3 2 M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0'};
+const paths={brand:'M3 15l6-9m0 12L17 5m-2 13 6-9',home:'M3 10l9-7 9 7v10h-6v-6H9v6H3z',history:'M4 8h16v13H4z M7 3v5m10-5v5M4 12h16',calendar:'M4 7h16v13H4z M8 3v4m8-4v4M4 11h16',sliders:'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm5 12 4.5 4.5',trend:'M3 4v16h18M6 15l4-5 4 2 6-7',report:'M5 3h11l3 3v15H5zM8 15v3m4-7v7m4-10v10',play:'M7 4l13 8-13 8z',arrow:'M4 12h16m-6-6 6 6-6 6',check:'M4 12l5 5L20 6',timer:'M9 2h6m-3 0v3m0 4v5l3 2 M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0'};
 const icon=k=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>',btn=(a,t,cls='',v='')=>'<button type="button" class="'+cls+'" data-a="'+a+'" data-v="'+esc(v)+'">'+t+'</button>';
-const labels=['推','拉','腿','休息'],splitFull=['推日','拉日','腿日','休息日'],eng=['PUSH','PULL','LEGS','REST'],navs={home:'开练',history:'记录'},titles={body:'记录',home:'开练',history:'记录',trend:'记录',report:'记录',train:'训练进行中',summary:'练后收尾',shareCard:'分享打卡卡片'};
+const labels=['推','拉','腿','休息'],splitFull=['推日','拉日','腿日','休息日'],eng=['PUSH','PULL','LEGS','REST'],navs={home:'开练',history:'记录'},titles={body:'记录',home:'开练',history:'记录',trend:'记录',report:'记录',train:'训练进行中',summary:'练后收尾',shareCard:'分享打卡卡片',planEditor:'编辑计划'};
 const base=[[['杠铃卧推','胸',4,8],['上斜哑铃卧推','胸',3,10],['哑铃肩推','肩',3,10],['绳索下压','肱三头肌',3,12]],[['高位下拉','背',4,10],['坐姿划船','背',3,10],['哑铃锤式弯举','二头',3,12]],[['杠铃深蹲','腿',4,8],['哑铃罗马尼亚硬拉','臀',3,8],['坐姿腿屈伸','腿',3,12]],[]];
 const day=(shift=0,from=new Date())=>{const d=new Date(from);d.setDate(d.getDate()+shift);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}, today=()=>day(), dateObj=d=>new Date(d+'T12:00:00'), dateText=d=>dateObj(d).toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'}),sum=(a,fn)=>a.reduce((s,x)=>s+fn(x),0),pad=n=>String(n).padStart(2,'0');
 const platePounds=[14,29,43,57,72,86,100,114,129,143,157,172,186,200,215,229,243,257,272];
@@ -1147,7 +1265,7 @@ function notice(){$('#notice').className=warning?'error':'';$('#notice').textCon
 function toast(s){$('#live').innerHTML='<div class="toast">'+esc(s)+'</div>';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#live').innerHTML='',1800)}
 function rec(d){return S().days[d]??={sessions:[],photos:[]}}
 const sessions=d=>S().days[d]?.sessions||[], sets=d=>sessions(d).flatMap(s=>s.sets),allDates=()=>Object.keys(S().days).sort(),current=()=>S().override?.date===today()?S().override.kind:S().order[S().pos],tag=()=>db.mode!=='blank'?'示例空间':isolatedPreview?'私有预览':'我的记录';
-function go(p){if(p!=='library'){managed=null;listEdit=false;listOpen=false}clearTimeout(toastTimer);$('#live').innerHTML='';page=p;render();window.scrollTo(0,0)}
+function go(p){if(p!=='library'&&p!=='planEditor'){managed=null;listEdit=false;listOpen=false}swipeOpenSlot=null;swipeConfirmSlot=null;swipeDrag=null;clearTimeout(toastTimer);$('#live').innerHTML='';page=p;render();window.scrollTo(0,0)}
 function modal(title,body,extraCls=''){
  const dlg=$('#dlg');dlg.classList.remove('actionSheet','historySheet','settingsSheet');dlg.style.transform='';
  if(extraCls)extraCls.split(/\s+/).filter(Boolean).forEach(c=>dlg.classList.add(c));
@@ -1169,15 +1287,16 @@ function screenTools(group,key,title){return '<button class="srTools" data-a="to
 function undoKey(group){
  if(group==='home')return 'home';
  if(group==='rotation')return 'rotation';
+ if(editScope==='planEditor')return 'plan-'+planEditorKind;
  if(managed)return 'common-'+managed.kind;
  let d=S().draft;if(d)return 'session-'+(d.sortId??=uid());
  return 'today-'+today()+'-'+current()
 }
 function undoLink(group){return S().orderUndo?.[undoKey(group)]?btn('undoOrder','撤销排序','undoOrder',group):''}
-function orderOf(group){return group==='home'?homeOrder():group==='rotation'?managed.order.map(String):planRows().map(r=>r[5])}
+function orderOf(group){return group==='home'?homeOrder():group==='rotation'?(managed?managed.order:S().order).map(String):planRows().map(r=>r[5])}
 function putOrder(group,keys){
  if(group==='home')S().homeOrder=keys;
- else if(group==='rotation')managed.order.splice(0,managed.order.length,...keys.map(Number));
+ else if(group==='rotation'){let arr=managed?managed.order:S().order;arr.splice(0,arr.length,...keys.map(Number))}
  else {let map=new Map(planRows().map(r=>[r[5],r]));planWrite(keys.map(k=>map.get(k)),false)}
 }
 function validOrder(keys,old){return keys.length===old.length&&new Set(keys).size===old.length&&keys.every(k=>old.includes(k))}
@@ -2632,72 +2751,229 @@ function bodyView(){
 function render(){
  cancelHold();
  const isTrain=page==='train';
- const isImmersive=['train','summary','shareCard'].includes(page);
+ const isImmersive=['train','summary','shareCard','planEditor','library'].includes(page);
  const isRecords=['history','trend','report','body'].includes(page);
  document.body.classList.toggle('training',isTrain);
- document.body.classList.toggle('hideNav',isImmersive||page==='library'||page==='editor');
- document.body.classList.toggle('catalogPage',page==='library'||page==='editor');
+ document.body.classList.toggle('hideNav',isImmersive||page==='editor');
+ document.body.classList.toggle('catalogPage',page==='library'||page==='editor'||page==='planEditor');
  document.body.classList.toggle('hideChrome',isImmersive);
- document.body.classList.toggle('cleanHead',['home','summary','shareCard'].includes(page));
+ document.body.classList.toggle('cleanHead',['home','summary','shareCard','planEditor','library'].includes(page));
  let metaTheme=document.querySelector('meta[name="theme-color"]');
  if(metaTheme)metaTheme.content=isTrain?'#0B0D0F':'#F6F7F5';
  $('#brand').innerHTML=$('#mobileBrand').innerHTML='<span class="logo">'+icon('brand')+'</span>健身记录';
  $('#space').textContent=tag()+' ⌄';
  const deskLocal=$('.local');if(deskLocal)deskLocal.textContent=tag()+' ⌄';
- $('nav').innerHTML=Object.entries(navs).map(([k,n])=>btn('nav',icon(k)+'<span>'+n+'</span>','navbtn '+((page===k||(k==='home'&&['train','library'].includes(page))||(k==='history'&&['trend','report','body','summary','shareCard'].includes(page)))?'on':''),k)).join('');
+ $('nav').innerHTML=Object.entries(navs).map(([k,n])=>btn('nav',icon(k)+'<span>'+n+'</span>','navbtn '+((page===k||(k==='home'&&['train','library','planEditor'].includes(page))||(k==='history'&&['trend','report','body','summary','shareCard'].includes(page)))?'on':''),k)).join('');
  $('.title').textContent=({editor:'编辑动作',library:picker?.replace?'替换动作':'动作库'}[page]||titles[page]);
  $('#context').textContent=isRecords?'':(db.mode!=='blank'?'示例 · ':'')+dateText(routeLevels[page]?route().date:page==='shareCard'&&shareState?shareState.date:page==='history'||page==='summary'?selected:today());
  $('#pageHeadAction').innerHTML=isRecords?'<button class="dataManageBtn" id="dataManageBtn" data-a="openDataManager">'+icon('sliders')+'<span>数据管理</span></button>':'';
- $('#app').innerHTML=(isRecords?recordSections():'')+(page==='history'&&rawReturn?btn('rawBack','‹ 返回'+({trend:'动作趋势',report:'训练报告',body:'身体数据'}[rawReturn.page]),'quiet'):'')+({library,home,history,summary:summaryView,shareCard:shareCardView,train,trend,report,body:bodyView}[page])();
+ $('#app').innerHTML=(isRecords?recordSections():'')+(page==='history'&&rawReturn?btn('rawBack','‹ 返回'+({trend:'动作趋势',report:'训练报告',body:'身体数据'}[rawReturn.page]),'quiet'):'')+({library,planEditor,home,history,summary:summaryView,shareCard:shareCardView,train,trend,report,body:bodyView}[page])();
  if(page==='train')refreshLogButton();
  if(page==='shareCard')refreshShareCardPreview();
  showResults();tick();notice()
 }
 
 /* =========================================================
-   PLAN LIST & EXERCISE LIBRARY
+   PLAN LIST, SINGLE-DAY PLAN EDITOR & EXERCISE LIBRARY
    ========================================================= */
 let editScope='today',editKind=0,origin='home',picker=null;
 let listEdit=false,listOpen=false,managed=null;
-function listScope(){origin=page==='train'?'train':'home';editScope=managed?'common':S().draft?'train':'today';editKind=managed?managed.kind:editScope==='train'?S().draft.k:current()}
-function planRows(){return managed?managed.rows:editScope==='train'?S().draft.ex:todayRows(editKind)}
-function planWrite(rows,persist=true){if(managed)S().commonWork.rows[managed.kind]=managed.rows=rows;else if(editScope==='train')S().draft.ex=rows;else{if(S().todayPlans.date!==today())S().todayPlans={date:today()};S().todayPlans[editKind]=rows}if(persist)save()}
-function scopeLabel(){return managed?'常用计划草稿':editScope==='train'?'仅本次训练':'今日安排'}
+let planEditorKind=0,swipeOpenSlot=null,swipeConfirmSlot=null,swipeDrag=null,ignoreClickTimer=null;
+function listScope(){
+ if(page==='planEditor'){origin='planEditor';editScope='planEditor';editKind=planEditorKind;return}
+ if(page==='library'&&origin==='planEditor'){editScope='planEditor';editKind=planEditorKind;return}
+ origin=page==='train'?'train':'home';
+ editScope=S().draft?'train':'today';
+ editKind=editScope==='train'?S().draft.k:current();
+}
+function planRows(){
+ if(editScope==='planEditor')return S().plans[planEditorKind]??=[];
+ if(editScope==='train')return S().draft.ex;
+ return todayRows(editKind);
+}
+function planWrite(rows,persist=true){
+ if(editScope==='planEditor'){
+  S().plans[planEditorKind]=rows;
+  if(S().todayPlans?.date===today()&&S().todayPlans[planEditorKind])delete S().todayPlans[planEditorKind];
+ }else if(editScope==='train'){
+  S().draft.ex=rows;
+ }else{
+  if(S().todayPlans.date!==today())S().todayPlans={date:today()};
+  S().todayPlans[editKind]=rows;
+ }
+ if(persist)save();
+}
+function scopeLabel(){return editScope==='planEditor'?'计划编辑':editScope==='train'?'仅本次训练':'今日安排'}
 function revealList(){render();document.querySelector('#moveList')?.scrollIntoView({block:'start'})}
-function returnList(){page=origin;listOpen=true;render()}
-function manage(k){let work=S().commonWork??={rows:{},order:[...S().order]};managed={kind:k,rows:work.rows[k]??=structuredClone(S().plans[k]),order:work.order};listOpen=listEdit=true;revealList()}
+function returnList(){swipeOpenSlot=null;swipeConfirmSlot=null;page=origin;listOpen=true;render()}
+function openPlanEditor(k){
+ planEditorKind=Number.isInteger(k)&&k>=0&&k<=3?k:(S().draft?.k??current());
+ swipeOpenSlot=null;swipeConfirmSlot=null;
+ go('planEditor');
+}
+function manage(k){openPlanEditor(k)}
+function openRotationSheet(){
+ let ord=S().order;
+ let rowsHtml=ord.map((k,i)=>'<div class="splitrow"><span class="serial mono">'+pad(i+1)+'</span><b class="grow">'+splitFull[k]+'（'+(S().plans[k]?.length||0)+' 个动作）</b><div class="row" style="gap:4px">'+(i?btn('rotMove','↑','pillSoft',i+'|-1'):'<button disabled style="min-inline-size:40px;min-height:38px;padding:4px 10px">↑</button>')+(i<ord.length-1?btn('rotMove','↓','pillSoft',i+'|1'):'<button disabled style="min-inline-size:40px;min-height:38px;padding:4px 10px">↓</button>')+'</div></div>').join('');
+ modal('四日轮换顺序','<p class="note">调整推/拉/腿/休循环顺序，完成后将按此顺序依次推进。</p><div class="stackSm">'+rowsHtml+'</div>'+btn('close','完成','prime'),'actionSheet')
+}
+function planEditor(){
+ listScope();
+ let k=planEditorKind,rows=planRows(),totalSets=sum(rows,x=>x[2]||0);
+ let segHtml=[0,1,2,3].map(dayIdx=>{
+  let cnt=(S().plans[dayIdx]||[]).length;
+  let label=dayIdx===3?(cnt?'休息日 ('+cnt+')':'休息日'):(splitFull[dayIdx]+' ('+cnt+')');
+  return '<button type="button" role="tab" aria-selected="'+(dayIdx===k)+'" class="planSegBtn'+(dayIdx===k?' on':'')+'" data-a="switchPlanDay" data-v="'+dayIdx+'">'+esc(label)+'</button>';
+ }).join('');
+ let items=rows.map(([name,m,g,r,id,slot],i)=>{
+  let title=displayLabel(id,name);
+  let isOpen=swipeOpenSlot===slot,isConfirm=swipeConfirmSlot===slot;
+  let rowCls='planRow swipeRow'+(isOpen?' isSwipeOpen':'')+(isConfirm?' isSwipeConfirm':'');
+  return '<article class="'+rowCls+'" data-key="'+slot+'" data-swipe-slot="'+slot+'">'+
+   '<div class="swipeActions" aria-hidden="'+(!isOpen&&!isConfirm)+'">'+
+    '<button type="button" class="swipeDelBtn" data-a="swipeDelete" data-v="'+slot+'" aria-label="'+(isConfirm?'确认删除 ':'删除 ')+esc(title)+'">'+(isConfirm?'确认删除':'删除')+'</button>'+
+   '</div>'+
+   '<div class="swipeForeground">'+
+    '<button type="button" class="itemName" aria-keyshortcuts="Shift+F10" aria-description="轻点调整目标组次，左滑删除，长按拖动调顺序。" data-a="targets" data-v="'+slot+'">'+
+     '<span class="serial mono">'+pad(i+1)+'</span>'+
+     '<span class="grow"><b>'+esc(title)+'</b><small class="mono">'+esc(m)+' · '+g+' 组 × '+r+' 次</small></span>'+
+     '<span class="planRowChevron" aria-hidden="true">›</span>'+
+    '</button>'+
+    screenTools('moves',slot,title)+
+   '</div>'+
+  '</article>';
+ }).join('');
+ let emptyHtml=k===3
+  ?'<div class="planRestEmpty"><p>休息日默认不安排力量动作，适合主动拉伸、散步与恢复；如希望安排核心或拉伸动作，也可点击下方按钮添加。</p><div class="planRestJump">'+[0,1,2].map(di=>btn('switchPlanDay','去编辑'+splitFull[di],'pillSoft',di)).join('')+'</div></div>'
+  :'<div class="planRestEmpty"><p>当前'+splitFull[k]+'暂无动作，点击下方按钮即可搜索并添加到'+splitFull[k]+'。</p></div>';
+ let headSub=k===3&&!rows.length?'主动恢复日 · 可按需添加或一键切换其他训练日':'共 '+rows.length+' 个动作 · 目标 '+totalSets+' 组 · 轻点动作可调组次';
+ return '<div class="planEditorFlow" id="planEditorView">'+
+  '<div class="planTopBar">'+btn('exitPlanEditor','← 返回','quiet planBackBtn')+btn('openRotationSheet','轮换顺序','quiet')+'</div>'+
+  '<div class="planSegBar" role="tablist" aria-label="切换训练日">'+segHtml+'</div>'+
+  '<div class="planHeadBlock"><h1 class="planHeadTitle" id="planEditorHeading">正在编辑：'+splitFull[k]+'</h1><p class="planHeadSub">'+headSub+'</p></div>'+
+  '<div class="planMicroHint" id="planSwipeHint"><span>左滑动作可删除 · 长按拖动调顺序</span></div>'+
+  '<div class="planEditCard"><div class="editlist" data-sort="moves">'+(items||emptyHtml)+'</div></div>'+
+  undoLink('moves')+
+ '</div>'+
+ '<div class="planCtaWrap"><div class="planCtaInner"><button type="button" class="planAddBtn" id="planAddBtn" data-a="library">+ 添加动作到'+splitFull[k]+'</button></div></div>';
+}
 function sharedList(){
  listScope();let rows=planRows(),draft=editScope==='train'?S().draft:null;
- let heading='<div class="moveSectionHead"><div>'+(managed?'<small class="eyebrow">'+scopeLabel()+' · '+splitFull[editKind]+'</small>':'')+'<h2>今日动作</h2></div>'+(managed?btn('exitManage','返回今日','quiet'):btn('manageCommon','管理计划','quiet'))+'</div>';
- let rotation=managed?'<div class="stackSm"><small class="eyebrow">四日轮换顺序 · 长按拖动排序</small><div class="rotationList" data-sort="rotation">'+managed.order.map((k,i)=>'<div class="rotationRow" data-key="'+k+'"><button class="rotationName '+(managed.kind===k?'active':'')+'" data-a="manageKind" data-v="'+k+'"><span class="serial mono">'+pad(i+1)+'</span><b>'+splitFull[k]+'</b></button>'+screenTools('rotation',k,splitFull[k])+'</div>').join('')+'</div>'+undoLink('rotation')+'</div>':'';
- let rowRef=page==='home'&&!managed?previousSession(editKind):null;
+ let heading='<div class="moveSectionHead"><div><h2>今日动作</h2></div>'+btn('manageCommon','管理计划','quiet')+'</div>';
+ let rowRef=page==='home'?previousSession(editKind):null;
  let items=rows.map(([name,m,g,r,id,slot],i)=>{
   let n=draft?.entries[slot]?.length||0,active=draft?.currentSlot===slot,title=displayLabel(id,name);
-  return '<article class="planRow '+(active?'current':'')+'" data-key="'+slot+'"><button class="itemName" aria-keyshortcuts="Shift+F10" aria-description="长按松手打开操作，按住移动排序。" data-a="'+(managed?'targets':'selectMove')+'" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">'+(active?'当前 · ':'')+(draft?'已记 '+n+' / ':'')+g+' 组 × '+r+' 次</small></span></button>'+screenTools('moves',slot,title)+(page==='home'&&!managed?rowReference(rowRef,id):'')+'</article>'
+  return '<article class="planRow '+(active?'current':'')+'" data-key="'+slot+'"><button class="itemName" aria-keyshortcuts="Shift+F10" aria-description="长按松手打开操作，按住移动排序。" data-a="selectMove" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">'+(active?'当前 · ':'')+(draft?'已记 '+n+' / ':'')+g+' 组 × '+r+' 次</small></span></button>'+screenTools('moves',slot,title)+(page==='home'?rowReference(rowRef,id):'')+'</article>'
  }).join('');
- return '<div class="moveSection" id="moveList">'+heading+rotation+'<div class="editlist" data-sort="moves">'+(items||'<p class="note">'+(editKind===3?'休息日无需安排动作。':'暂无动作，可从动作库添加。')+'</p>')+'</div>'+undoLink('moves')+(editKind!==3?'<div class="moveActions">'+btn('library','＋ 动作库','pillSoft')+btn('newHere','新建动作','pillSoft')+btn('promptTemplate','保存为常用计划','quiet')+'</div>':'')+gestureHint()+'</div>'
+ return '<div class="moveSection" id="moveList">'+heading+'<div class="editlist" data-sort="moves">'+(items||'<p class="note">'+(editKind===3?'休息日无需安排动作。':'暂无动作，可点右上角「管理计划」添加。')+'</p>')+'</div>'+undoLink('moves')+(editKind!==3?'<div class="moveActions">'+btn('library','＋ 动作库','pillSoft')+btn('newHere','新建动作','pillSoft')+btn('promptTemplate','保存为常用计划','quiet')+'</div>':'')+gestureHint()+'</div>'
+}
+function closeAllSwipes(){
+ swipeOpenSlot=null;swipeConfirmSlot=null;
+ document.querySelectorAll('.swipeRow.isSwipeOpen,.swipeRow.isSwipeConfirm').forEach(r=>{
+  r.classList.remove('isSwipeOpen','isSwipeConfirm');
+  let fg=r.querySelector('.swipeForeground');if(fg){fg.style.transition='';fg.style.paddingRight=''}
+  let b=r.querySelector('.swipeDelBtn');if(b){b.textContent='删除';b.setAttribute('aria-label','删除')}
+  let act=r.querySelector('.swipeActions');if(act){act.style.transition='';act.style.transform='';act.setAttribute('aria-hidden','true')}
+ });
+}
+function applySwipeVisual(row,slot,confirm=false){
+ closeAllSwipes();
+ swipeOpenSlot=slot;swipeConfirmSlot=confirm?slot:null;
+ if(!row)return;
+ row.classList.add('isSwipeOpen');
+ row.classList.toggle('isSwipeConfirm',confirm);
+ let fg=row.querySelector('.swipeForeground');if(fg){fg.style.transition='';fg.style.paddingRight=''}
+ let b=row.querySelector('.swipeDelBtn');
+ if(b){b.textContent=confirm?'确认删除':'删除';b.setAttribute('aria-label',(confirm?'确认删除 ':'删除 ')+rowTitle('moves',slot))}
+ let act=row.querySelector('.swipeActions');if(act){act.style.transition='';act.style.transform='';act.setAttribute('aria-hidden','false')}
 }
 function listAction(a,v){switch(a){
- case 'manageCommon':manage(editKind);return true;
- case 'manageKind':manage(+v);return true;
- case 'exitManage':managed=null;listEdit=false;revealList();return true;
+ case 'manageCommon':openPlanEditor(S().draft?.k??current());return true;
+ case 'manageKind':openPlanEditor(+v);return true;
+ case 'switchPlanDay':planEditorKind=+v;swipeOpenSlot=null;swipeConfirmSlot=null;render();return true;
+ case 'exitPlanEditor':case 'exitManage':go('home');return true;
+ case 'openRotationSheet':openRotationSheet();return true;
+ case 'rotMove':{
+  let [idxStr,dirStr]=String(v||'').split('|'),i=+idxStr,j=i+(+dirStr);
+  if(j>=0&&j<S().order.length){[S().order[i],S().order[j]]=[S().order[j],S().order[i]];save();render();openRotationSheet()}
+  return true;
+ }
+ case 'swipeDelete':{
+  let rowEl=document.querySelector('.swipeRow[data-swipe-slot="'+v+'"]');
+  if(swipeConfirmSlot!==v){
+   applySwipeVisual(rowEl,v,true);
+   return true;
+  }
+  let rows=[...planRows()],idx=rows.findIndex(r=>r[5]===v);
+  if(idx<0){closeAllSwipes();return true}
+  let removed=rows.splice(idx,1)[0],title=displayLabel(removed[4],removed[0]);
+  swipeOpenSlot=null;swipeConfirmSlot=null;
+  planWrite(rows);
+  render();
+  toast('已从'+splitFull[planEditorKind]+'移除「'+title+'」');
+  return true;
+ }
  case 'selectMove':{let d=S().draft;if(d){if(!d.ex.some(r=>r[5]===v))return true;d.currentSlot=v;save();go('train')}else newDraft(current(),today(),false,v);return true}
  default:return false
 }}
 
-function openPicker(replace=''){picker={replace,q:'',muscle:'',gear:'',selected:new Set()};go('library')}
-function filterOptions(label,id,values,current){return '<label class="field">'+label+'<select id="'+id+'"><option value="">全部'+label+'</option>'+values.map(x=>'<option '+(x===current?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'}
+function inferExerciseMeta(name,fallbackKind,filterMuscle,filterGear){
+ let s=String(name||'');
+ let gear=filterGear||(/绳索|龙门架|拉力/.test(s)?'绳索':/哑铃/.test(s)?'哑铃':/杠铃/.test(s)?'杠铃':/史密斯/.test(s)?'史密斯':/插销/.test(s)?'插销':/挂片/.test(s)?'挂片':/自重|俯卧撑|引体|双杠|卷腹/.test(s)?'自重':'其他');
+ let defaultMuscle=['胸','背','腿','核心'][fallbackKind]||'胸';
+ let muscle=filterMuscle||(/卧推|夹胸|飞鸟|推胸|俯卧撑/.test(s)?'胸':/下拉|划船|引体|背/.test(s)?'背':/推肩|肩|侧平举|面拉/.test(s)?'肩':/弯举|二头/.test(s)?'二头':/下压|臂屈伸|三头/.test(s)?'三头':/深蹲|腿|倒蹬|箭步/.test(s)?'腿':/硬拉|臀/.test(s)?'臀':/提踵|小腿/.test(s)?'小腿':/卷腹|腹|核心|举腿/.test(s)?'核心':defaultMuscle);
+ return {muscle,gear,mode:gear==='自重'?'body':'raw'}
+}
+function openReplaceScopeModal(removedSlot,newId){
+ let oldRow=planRows().find(r=>r[5]===removedSlot),newSpec=spec(newId);
+ pendingReplace={removed:removedSlot,newId};
+ modal('替换训练动作','<p>将「<b>'+esc(oldRow?displayLabel(oldRow[4],oldRow[0]):'原动作')+'</b>」替换为「<b>'+esc(displayLabel(newId,newSpec?.name))+'</b>」</p><div class="replaceChoices">'+
+  btn('replaceScope','<b>仅本次替换</b><small>仅替换本次训练，常用计划与四日循环保持不变；原动作历史完整保留。</small>','choiceCard prime','once')+
+  btn('replaceScope','<b>同步更新常用计划</b><small>替换本次训练并同步更新「'+splitFull[editKind]+'」常用计划；不打乱循环，不污染历史。</small>','choiceCard pillSoft','sync')+
+  '</div>'+btn('close','返回重选','quiet'));
+}
+function openPicker(replace=''){listScope();picker={replace,q:'',muscle:'',gear:'',selected:new Set()};go('library')}
+function filterOptions(label,id,values,current){return '<select id="'+id+'" aria-label="按'+label+'筛选"><option value="">全部'+label+'</option>'+values.map(x=>'<option '+(x===current?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'}
 function library(){
  const all=catalog(),unique=key=>[...new Set(all.map(x=>x[key]))];
- return '<div class="stack library"><div class="spread">'+btn('returnEditor','← 返回','quiet')+'<small>'+scopeLabel()+' · '+splitFull[editKind]+'</small></div><section class="stackSm"><label class="field">名称或别名<input id="searchMoves" type="search" placeholder="如：平板卧推、腿举" value="'+esc(picker.q)+'"></label><div class="pair">'+filterOptions('肌群','muscleFilter',unique('muscle'),picker.muscle)+filterOptions('器械','gearFilter',unique('gear'),picker.gear)+'</div></section><div id="results"></div><div class="pickerfoot"><button data-a="clearFilters" class="quiet">清除筛选</button><button class="prime" id="addSelected" data-a="applyMoves"></button></div></div>'
+ let heading=picker.replace?'替换动作':'添加到'+splitFull[editKind];
+ let subTag=picker.replace&&editScope==='train'?splitFull[editKind]+' · 训练中':splitFull[editKind];
+ return '<div class="stack library">'+
+  '<div class="libStickyTop">'+
+   '<div class="libTopBar">'+btn('returnEditor','← 返回','quiet planBackBtn')+'<h1 class="libTopTitle">'+esc(heading)+'</h1><small class="muted">'+esc(subTag)+'</small></div>'+
+   '<div class="searchBarWrap">'+icon('search')+'<input id="searchMoves" class="searchInput" type="text" inputmode="search" autocomplete="off" placeholder="搜索动作名称、肌群或器械…" aria-label="搜索动作名称、肌群或器械" value="'+esc(picker.q)+'"><button type="button" id="clearSearchBtn" class="searchClearBtn" data-a="clearSearch" aria-label="清空搜索" '+(picker.q?'':'hidden')+'>×</button></div>'+
+   '<div class="libFilterRow">'+filterOptions('肌群','muscleFilter',unique('muscle'),picker.muscle)+filterOptions('器械','gearFilter',unique('gear'),picker.gear)+'</div>'+
+  '</div>'+
+  '<div id="results"></div>'+
+  '<div class="pickerfoot"><button data-a="clearFilters" class="quiet">清除筛选</button><button class="prime" id="addSelected" data-a="applyMoves"></button></div>'+
+ '</div>'
 }
 function showResults(){
  if(page!=='library')return;
- let p=picker,planned=new Set(planRows().map(r=>r[4])),matches=catalog().filter(x=>(!p.muscle||x.muscle===p.muscle)&&(!p.gear||x.gear===p.gear)&&norm(displayName(x.id)+' '+x.name+' '+x.aliases+' '+(extraSearch[x.id]||'')).includes(norm(p.q)));
+ let p=picker,planned=new Set(planRows().map(r=>r[4]));
+ let rawQ=String(p.q||'').trim(),terms=rawQ?rawQ.toLowerCase().split(/\s+/).filter(Boolean):[];
+ let clearBtn=$('#clearSearchBtn');if(clearBtn)clearBtn.hidden=!p.q;
+ let matches=catalog().filter(x=>{
+  if(p.muscle&&x.muscle!==p.muscle)return false;
+  if(p.gear&&x.gear!==p.gear)return false;
+  if(!terms.length)return true;
+  let syn=x.muscle==='三头'?'肱三头肌':x.muscle==='二头'?'肱二头肌':'';
+  let hay=norm([displayName(x.id),x.name,x.aliases,x.muscle,x.gear,syn,extraSearch[x.id]||''].join(' '));
+  return terms.every(t=>hay.includes(norm(t)));
+ });
+ let emptyBlock='';
+ if(!matches.length){
+  if(rawQ){
+   let quickTxt=p.replace?('+ 新建自定义动作“'+rawQ+'”并替换'):('+ 新建自定义动作“'+rawQ+'”并加入'+splitFull[editKind]);
+   emptyBlock='<div class="quickCreateCard"><h3>未找到「'+esc(rawQ)+'」</h3><p class="note">可直接新建为自定义动作，后续计划与历史都会自动保留。</p><button type="button" class="prime quickCreateBtn" id="quickCreateBtn" data-a="quickCreateMove">'+esc(quickTxt)+'</button></div>';
+  }else{
+   emptyBlock='<section class="stackSm"><h3>没有匹配的动作</h3><p class="note">可清除筛选，或手动创建自定义动作。</p></section>';
+  }
+ }
  $('#results').innerHTML='<div class="spread" style="margin-bottom:6px"><h2>动作列表</h2><small class="mono">'+matches.length+' 个匹配</small></div>'+matches.map(x=>{
- let chosen=p.selected.has(x.id),exists=planned.has(x.id);
- return '<button class="librow '+(chosen?'chosen':'')+'" data-a="toggleMove" data-v="'+esc(x.id)+'" aria-pressed="'+chosen+'" '+(exists?'disabled':'')+'><span class="choice">'+(exists?'–':chosen?'✓':'')+'</span><span class="grow"><b>'+esc(displayLabel(x.id,x.name))+'</b><small>'+esc(x.muscle)+' · '+esc(x.gear)+' · '+weightMode(x)+(x.compat?' · 历史兼容':'')+'</small></span>'+(exists?'<small>计划内</small>':'')+'</button>'}).join('')+(matches.length?'':'<section class="stackSm"><h3>没有匹配的动作</h3><p class="note">可调整筛选，或创建自定义动作。</p></section>')+'<div style="margin-top:10px">'+btn('customMove','＋ 创建自定义动作','quiet')+'</div>';
- let b=$('#addSelected');b.disabled=!p.selected.size;b.textContent=(p.replace?'替换动作':'添加动作')+'（'+p.selected.size+'）'
+  let chosen=p.selected.has(x.id),exists=planned.has(x.id);
+  return '<button class="librow '+(chosen?'chosen':'')+'" data-a="toggleMove" data-v="'+esc(x.id)+'" aria-pressed="'+chosen+'" '+(exists?'disabled':'')+'><span class="choice">'+(exists?'–':chosen?'✓':'')+'</span><span class="grow"><b>'+esc(displayLabel(x.id,x.name))+'</b><small>'+esc(x.muscle)+' · '+esc(x.gear)+' · '+weightMode(x)+(x.compat?' · 历史兼容':'')+'</small></span>'+(exists?'<small>计划内</small>':'')+'</button>'}).join('')+emptyBlock+'<div style="margin-top:10px">'+btn('customMove','＋ 手动填写新建自定义动作','quiet')+'</div>';
+ let b=$('#addSelected');b.disabled=!p.selected.size;b.textContent=(p.replace?'替换动作':'添加到'+splitFull[editKind])+'（'+p.selected.size+'）'
 }
 function options(id,label,arr,selected){return '<label class="field">'+label+'<select id="'+id+'">'+arr.map(([v,t])=>'<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'}
 function customForm(direct=false){let values=key=>[...new Set(builtin.map(x=>x[key]))].map(x=>[x,x]);modal('创建自定义动作','<form id="customForm" data-direct="'+direct+'" class="stackSm">'+formInput('customName','动作名称',direct?'':picker.q,'text','required maxlength="48"')+formInput('aliases','别名（空格分隔）','','text','maxlength="100"')+'<div class="pair">'+options('customMuscle','主肌群',values('muscle'),direct?'':picker.muscle)+options('customGear','器械',[...values('gear'),['其他','其他']],direct?'':picker.gear)+'</div>'+options('customMode','重量口径',[['raw','用户输入重量'],['body','自重 · 仅记外加重量'],['plateSide','每侧挂片 · 仅对称组']],'raw')+'<button class="prime">'+(direct?'创建并加入':'创建并选中')+'</button></form>')}
@@ -2722,27 +2998,44 @@ function changeRows(removed,ids=[],syncCommon=false){
 }
 function editAction(a,v){
  switch(a){
- case 'manageHome':manage(S().draft?.k??current());return true;
+ case 'manageHome':openPlanEditor(S().draft?.k??current());return true;
  case 'returnEditor':returnList();return true;
  case 'library':openPicker();return true;
  case 'replace':openPicker(v);return true;
  case 'remove':modal('移除剩余安排？','<p>'+esc(rowTitle('moves',v))+'</p><p class="note">'+(editScope==='train'?'已记组会保留在本次训练与历史，剩余安排将移除。':'从当前计划移除此动作。')+'</p>'+btn('confirmRemove','确认移除','dangerBtn',v)+btn('close','返回','quiet'));return true;
  case 'confirmRemove':changeRows(v);return true;
  case 'targets':targetForm(v);return true;
+ case 'clearSearch':{
+  if(!picker)return true;
+  picker.q='';
+  let inp=$('#searchMoves');if(inp){inp.value='';inp.focus()}
+  showResults();return true;
+ }
  case 'clearFilters':picker.q=picker.muscle=picker.gear='';render();return true;
  case 'toggleMove':if(picker.selected.has(v))picker.selected.delete(v);else{if(picker.replace)picker.selected.clear();picker.selected.add(v)}showResults();document.querySelector('[data-a="toggleMove"][data-v="'+v+'"]')?.focus({preventScroll:true});return true;
+ case 'quickCreateMove':{
+  let rawQ=(picker?.q||'').trim();if(!rawQ)return true;
+  let meta=inferExerciseMeta(rawQ,editKind,picker.muscle,picker.gear);
+  let x={id:'custom-'+uid(),name:rawQ,muscle:meta.muscle,gear:meta.gear,aliases:'',mode:meta.mode};
+  S().custom.push(x);save();
+  if(picker.replace){
+   if(editScope==='train'){openReplaceScopeModal(picker.replace,x.id);return true}
+   changeRows(picker.replace,[x.id]);
+   toast('已新建「'+rawQ+'」并替换');
+   return true;
+  }
+  changeRows('',[x.id]);
+  toast('已新建「'+rawQ+'」并加入'+splitFull[editKind]);
+  return true;
+ }
  case 'applyMoves':
   if(!picker.selected.size)return true;
   if(editScope==='train'&&picker.replace){
-   let newId=[...picker.selected][0],oldRow=planRows().find(r=>r[5]===picker.replace),newSpec=spec(newId);
-   pendingReplace={removed:picker.replace,newId};
-   modal('替换训练动作','<p>将「<b>'+esc(oldRow?displayLabel(oldRow[4],oldRow[0]):'原动作')+'</b>」替换为「<b>'+esc(displayLabel(newId,newSpec?.name))+'</b>」</p><div class="replaceChoices">'+
-    btn('replaceScope','<b>仅本次替换</b><small>仅替换本次训练，常用计划与四日循环保持不变；原动作历史完整保留。</small>','choiceCard prime','once')+
-    btn('replaceScope','<b>同步更新常用计划</b><small>替换本次训练并同步更新「'+splitFull[editKind]+'」常用计划；不打乱循环，不污染历史。</small>','choiceCard pillSoft','sync')+
-    '</div>'+btn('close','返回重选','quiet'));
+   openReplaceScopeModal(picker.replace,[...picker.selected][0]);
    return true
   }
-  changeRows(picker.replace,[...picker.selected]);return true;
+  {let cnt=picker.selected.size;changeRows(picker.replace,[...picker.selected]);toast(picker.replace?'已替换动作':'已添加 '+cnt+' 个动作到'+splitFull[editKind])}
+  return true;
  case 'replaceScope':
   if(!pendingReplace)return true;
   {let {removed,newId}=pendingReplace;pendingReplace=null;changeRows(removed,[newId],v==='sync');toast(v==='sync'?'已替换并同步更新常用计划':'已仅在本次训练中替换')}
@@ -3099,7 +3392,7 @@ function complete(k,list,d,backfill){
  startContext(d);save();go('summary')
 }
 
-const keepSheetActions=['close','downloadExport','copyExport','sheetWarmup','sheetPlateScope','sheetPushStyle','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth'];
+const keepSheetActions=['close','downloadExport','copyExport','sheetWarmup','sheetPlateScope','sheetPushStyle','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotMove'];
 function handle(a,v){
  let d=S().draft,k=current(),dlg=$('#dlg');
  if(!keepSheetActions.includes(a)&&dlg.open)dlg.close();
@@ -3233,10 +3526,85 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='bodyform'){let q=rec(selected);for(let k of ['kg','cm']){let t=$('#'+k);if(t.value)q[k]=+t.value;else delete q[k]}save();toast('身体数据已保存')}
 });
 
-/* Long-Press Menu & Drag Reorder */
+/* Long-Press Menu, Drag Reorder & Swipe-to-Delete */
 let gesture=null,ignoreClick=false;
+function setIgnoreClick(){
+ ignoreClick=true;
+ clearTimeout(ignoreClickTimer);
+ ignoreClickTimer=setTimeout(()=>{ignoreClick=false},140);
+}
+function startSwipe(event,x,y,id){
+ if(page!=='planEditor'||$('#dlg').open)return;
+ if(event.target.closest('.swipeDelBtn'))return;
+ let fg=event.target.closest('.swipeForeground');
+ let row=fg?.closest('.swipeRow');
+ if(!row){
+  if(swipeOpenSlot)closeAllSwipes();
+  return;
+ }
+ let slot=row.dataset.swipeSlot;
+ if(swipeOpenSlot&&swipeOpenSlot!==slot)closeAllSwipes();
+ let wasOpen=swipeOpenSlot===slot;
+ let baseOffset=wasOpen?(swipeConfirmSlot===slot?-116:-90):0;
+ let actions=row.querySelector('.swipeActions');
+ swipeDrag={row,fg,actions,slot,id,startX:x,startY:y,curX:baseOffset,baseOffset,wasOpen,locked:null};
+}
+function moveSwipe(event,x,y){
+ let sd=swipeDrag;if(!sd)return;
+ if(gesture?.active){swipeDrag=null;return}
+ let dx=x-sd.startX,dy=y-sd.startY;
+ if(!sd.locked){
+  if(Math.hypot(dx,dy)<8)return;
+  if(Math.abs(dx)>Math.abs(dy)*1.15){
+   sd.locked='horizontal';
+   cancelHold();
+   if(swipeOpenSlot&&swipeOpenSlot!==sd.slot)closeAllSwipes();
+   sd.fg.style.transition='none';
+   if(sd.actions)sd.actions.style.transition='none';
+  }else{
+   swipeDrag=null;
+   return;
+  }
+ }
+ if(sd.locked==='horizontal'){
+  if(event.cancelable)event.preventDefault();
+  let raw=sd.baseOffset+dx;
+  let clamped=raw>0?0:(raw<-120?-120+(raw+120)*0.2:raw);
+  sd.curX=clamped;
+  let reveal=Math.max(0,-clamped);
+  sd.fg.style.paddingRight=reveal+'px';
+  if(sd.actions)sd.actions.style.transform='translateX('+Math.max(0,88-reveal)+'px)';
+ }
+}
+function endSwipe(event){
+ let sd=swipeDrag;if(!sd)return;
+ swipeDrag=null;
+ if(sd.locked==='horizontal'){
+  if(event&&event.cancelable)event.preventDefault();
+  sd.fg.style.transition='';
+  sd.fg.style.paddingRight='';
+  if(sd.actions){sd.actions.style.transition='';sd.actions.style.transform=''}
+  setIgnoreClick();
+  if(sd.curX<=-36){
+   applySwipeVisual(sd.row,sd.slot,false);
+  }else{
+   closeAllSwipes();
+  }
+  return;
+ }
+ if(sd.wasOpen&&!gesture?.active){
+  closeAllSwipes();
+  setIgnoreClick();
+ }
+}
+function cancelSwipe(){
+ let sd=swipeDrag;if(!sd)return;
+ swipeDrag=null;
+ sd.fg.style.transition='';sd.fg.style.paddingRight='';
+ if(sd.actions){sd.actions.style.transition='';sd.actions.style.transform=''}
+}
 function findSortable(target){
- if(target.closest('.calSurface'))return null;
+ if(target.closest('.calSurface')||target.closest('.swipeDelBtn'))return null;
  let row=target.closest('[data-key]'),group=row?.parentElement.dataset.sort;
  if(!group||target.closest('dialog'))return null;
  let control=target.closest('button,input,select,label,a,summary');
@@ -3247,7 +3615,7 @@ function startHold(event,x,y,id){
  ignoreClick=false;if(gesture)cancelHold();
  let hit=findSortable(event.target);if(!hit)return;
  let g=gesture={...hit,id,x,y,lastX:x,lastY:y,startScroll:scrollY,key:hit.row.dataset.key};
- g.timer=setTimeout(()=>{if(gesture!==g||!g.row.isConnected||Math.abs(scrollY-g.startScroll)>5)return cancelHold();g.active=true;g.row.classList.add('raised');document.body.classList.add('holding')},500)
+ g.timer=setTimeout(()=>{if(gesture!==g||!g.row.isConnected||Math.abs(scrollY-g.startScroll)>5)return cancelHold();cancelSwipe();if(swipeOpenSlot)closeAllSwipes();g.active=true;g.row.classList.add('raised');document.body.classList.add('holding')},500)
 }
 function startDrag(g){
  let rect=g.row.getBoundingClientRect(),ghost=document.createElement('div');
@@ -3281,7 +3649,7 @@ function moveHold(e,x,y){
  g.lastX=x;g.lastY=y;if(!g.drag&&distance>5)startDrag(g)
 }
 function cancelHold(){
- let g=gesture;if(!g)return;clearTimeout(g.timer);cancelAnimationFrame(g.frame);g.row.classList.remove('raised','sortOff');g.ghost?.remove();g.gap?.remove();document.body.classList.remove('holding');if(g.active)ignoreClick=true;gesture=null
+ let g=gesture;if(!g)return;clearTimeout(g.timer);cancelAnimationFrame(g.frame);g.row.classList.remove('raised','sortOff');g.ghost?.remove();g.gap?.remove();document.body.classList.remove('holding');if(g.active)setIgnoreClick();gesture=null
 }
 function endHold(e,x,y){
  let g=gesture;if(!g)return;
@@ -3292,18 +3660,18 @@ function endHold(e,x,y){
  }
  cancelHold();if(keys)orderCommit(g.group,g.key,keys);else if(!g.drag)openTools(g.group,g.key,'pointer')
 }
-document.addEventListener('touchstart',e=>{if(e.touches.length!==1){cancelHold();return}let t=e.changedTouches[0];startHold(e,t.clientX,t.clientY,t.identifier)},{capture:true,passive:true});
-document.addEventListener('touchmove',e=>{let t=[...e.changedTouches].find(t=>t.identifier===gesture?.id);if(t)moveHold(e,t.clientX,t.clientY)},{capture:true,passive:false});
-document.addEventListener('touchend',e=>{let t=[...e.changedTouches].find(t=>t.identifier===gesture?.id);if(t)endHold(e,t.clientX,t.clientY)},{capture:true,passive:false});
-document.addEventListener('touchcancel',cancelHold,true);
-document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'&&e.button===0)startHold(e,e.clientX,e.clientY,e.pointerId)},true);
-document.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&e.pointerId===gesture?.id)moveHold(e,e.clientX,e.clientY)},true);
-document.addEventListener('pointerup',e=>{if(e.pointerType!=='touch'&&e.pointerId===gesture?.id)endHold(e,e.clientX,e.clientY)},true);
-document.addEventListener('pointercancel',cancelHold,true);
+document.addEventListener('touchstart',e=>{if(e.touches.length!==1){cancelHold();cancelSwipe();return}let t=e.changedTouches[0];startHold(e,t.clientX,t.clientY,t.identifier);startSwipe(e,t.clientX,t.clientY,t.identifier)},{capture:true,passive:true});
+document.addEventListener('touchmove',e=>{let tg=[...e.changedTouches].find(t=>t.identifier===gesture?.id);if(tg)moveHold(e,tg.clientX,tg.clientY);let ts=[...e.changedTouches].find(t=>t.identifier===swipeDrag?.id);if(ts)moveSwipe(e,ts.clientX,ts.clientY)},{capture:true,passive:false});
+document.addEventListener('touchend',e=>{let tg=[...e.changedTouches].find(t=>t.identifier===gesture?.id);if(tg)endHold(e,tg.clientX,tg.clientY);let ts=[...e.changedTouches].find(t=>t.identifier===swipeDrag?.id);if(ts)endSwipe(e)},{capture:true,passive:false});
+document.addEventListener('touchcancel',()=>{cancelHold();cancelSwipe()},true);
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'&&e.button===0){startHold(e,e.clientX,e.clientY,e.pointerId);startSwipe(e,e.clientX,e.clientY,e.pointerId)}},true);
+document.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'){if(e.pointerId===gesture?.id)moveHold(e,e.clientX,e.clientY);if(e.pointerId===swipeDrag?.id)moveSwipe(e,e.clientX,e.clientY)}},true);
+document.addEventListener('pointerup',e=>{if(e.pointerType!=='touch'){if(e.pointerId===gesture?.id)endHold(e,e.clientX,e.clientY);if(e.pointerId===swipeDrag?.id)endSwipe(e)}},true);
+document.addEventListener('pointercancel',()=>{cancelHold();cancelSwipe()},true);
 document.addEventListener('contextmenu',e=>{let hit=findSortable(e.target);if(!hit)return;e.preventDefault();if(!gesture&&!$('#dlg').open&&e.button===2)openTools(hit.group,hit.row.dataset.key,'pointer')});
-document.addEventListener('click',e=>{if(ignoreClick&&e.detail){e.preventDefault();e.stopImmediatePropagation();ignoreClick=false}},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&gesture){cancelHold();e.preventDefault();return}if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){let hit=findSortable(e.target);if(hit){e.preventDefault();openTools(hit.group,hit.row.dataset.key,'accessible')}}});
-window.addEventListener('blur',cancelHold);
+document.addEventListener('click',e=>{if(e.target.closest('.swipeDelBtn')){ignoreClick=false;return}if(ignoreClick&&e.detail){e.preventDefault();e.stopImmediatePropagation();ignoreClick=false}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&swipeOpenSlot){closeAllSwipes();e.preventDefault();return}if(e.key==='Escape'&&gesture){cancelHold();e.preventDefault();return}if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){let hit=findSortable(e.target);if(hit){e.preventDefault();openTools(hit.group,hit.row.dataset.key,'accessible')}}});
+window.addEventListener('blur',()=>{cancelHold();cancelSwipe()});
 
 render();setInterval(tick,300);document.addEventListener('visibilitychange',tick);document.addEventListener('resume',tick);window.addEventListener('pageshow',tick);window.addEventListener('focus',tick);
 (function registerOfflineSW(){
