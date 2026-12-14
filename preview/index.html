@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F6F7F5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="健身记录">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
 <title>健身记录 · 训练日志</title>
 <style>
 :root{
@@ -148,8 +156,8 @@ nav{display:grid;gap:6px}
 .navbtn.on{color:var(--ink);background:var(--surface);font-weight:700;box-shadow:0 1px 3px rgba(17,19,21,.05)}
 .local{margin-top:auto;font-size:12.5px;justify-content:flex-start}
 .mobile{display:none}
-body.training aside,body.catalogPage aside{display:none!important}
-body.training main,body.catalogPage main{margin-left:0!important}
+body.training aside,body.catalogPage aside,body.hideNav aside{display:none!important}
+body.training main,body.catalogPage main,body.hideNav main{margin-left:0!important}
 
 /* Main Shell */
 main{
@@ -157,10 +165,20 @@ main{
  padding:28px clamp(20px,4vw,56px) 112px;
  max-width:980px;
 }
-.barhead{margin-bottom:8px;min-height:40px}
-.barhead .quiet{font-size:12.5px;padding:6px 10px;min-height:40px}
-header.pageHead{padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid var(--hairline)}
+.barhead{margin-bottom:6px;min-height:36px}
+.barhead .quiet{font-size:12.5px;padding:6px 10px;min-height:36px}
+header.pageHead{padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--hairline);gap:10px}
 header.pageHead .title{font-size:26px;font-weight:750;letter-spacing:-.035em}
+.pageHeadRight{display:flex;align-items:center;gap:8px;min-width:0}
+.dataManageBtn{
+ display:inline-flex;align-items:center;gap:6px;
+ min-height:38px;min-inline-size:auto;padding:6px 12px;
+ border-radius:999px;background:var(--surface);color:var(--ink);
+ font-size:12.5px;font-weight:650;box-shadow:0 1px 3px rgba(17,19,21,.06);
+ white-space:nowrap;
+}
+.dataManageBtn:hover{background:var(--surface-soft)}
+.dataManageBtn .icon{width:15px;height:15px;color:var(--accent)}
 body.hideChrome .barhead,body.hideChrome header.pageHead{display:none!important}
 body.cleanHead header.pageHead{display:none!important}
 
@@ -171,14 +189,20 @@ body.cleanHead header.pageHead{display:none!important}
  padding:10px 14px;border-radius:12px;font-size:12.5px;margin-bottom:12px;line-height:1.45;
 }
 .toast{
- position:fixed;left:50%;top:16px;transform:translateX(-50%);
- padding:10px 18px;border-radius:999px;
+ position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);
+ padding:9px 16px;border-radius:999px;
  background:#111315;color:#FFFFFF;
- z-index:60;font-size:13.5px;font-weight:600;
- box-shadow:0 8px 24px rgba(0,0,0,.18);
- max-width:92vw;width:max-content;text-align:center;
+ z-index:75;font-size:13px;font-weight:650;line-height:1.35;
+ box-shadow:0 8px 24px rgba(0,0,0,.22);
+ max-width:min(92vw,420px);width:max-content;text-align:center;
+ pointer-events:none;
 }
-body.training .toast{background:var(--lime);color:var(--lime-ink);top:auto;bottom:86px}
+body.training .toast{
+ top:max(12px,env(safe-area-inset-top));bottom:auto;
+ background:rgba(211,244,120,.96);color:var(--lime-ink);
+ border:1px solid rgba(255,255,255,.16);
+ box-shadow:0 10px 28px rgba(0,0,0,.46);
+}
 
 /* Frameless Section Primitives (NO box-in-box borders) */
 section,.surfaceBlock{
@@ -202,44 +226,48 @@ section,.surfaceBlock{
 /* =========================================================
    PHASE 1: PRE-WORKOUT (AIRY LIGHT, SINGLE STRAIGHT LINE)
    ========================================================= */
-.homeFlow{display:grid;gap:18px;max-width:680px}
+.homeFlow{display:grid;gap:12px;max-width:680px;padding-bottom:128px}
 .onboardStrip{
  background:var(--surface);
  border-radius:16px;
- padding:14px 16px;
- display:grid;gap:10px;
+ padding:12px 14px;
+ display:grid;gap:8px;
 }
 .onboardStrip h3{font-size:14.5px}
-.homeHero{display:grid;gap:6px;padding:4px 0 2px}
+.homeHero{display:grid;gap:3px;padding:2px 0 0}
 .homeMeta{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.homeMeta .eyebrow{font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:none;font-weight:500}
-.homeTitleRow{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.homeSplitTitle{font-size:44px;font-weight:800;letter-spacing:-.045em;line-height:1.08;color:var(--ink)}
-.homeSplitSub{font-size:14px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.homeSplitSub b{color:var(--ink);font-weight:650}
+.homeMeta .eyebrow{font-size:12px;color:var(--muted);letter-spacing:.03em;text-transform:none;font-weight:500}
+.homeMeta .quiet{min-height:34px;min-inline-size:auto;padding:4px 8px;font-size:12.5px}
+.homeTitleRow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.homeTitleLeft{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.homeSplitTitle{font-size:38px;font-weight:800;letter-spacing:-.045em;line-height:1.05;color:var(--ink)}
+.homeSplitSub{font-size:13.5px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.homeSplitSub b{color:var(--ink);font-weight:700}
 
 /* Frameless Check-in Calendar Strip */
-.calWrap{display:grid;gap:10px;padding:2px 0}
-.calTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.calWrap{display:grid;gap:6px;padding:0}
+.calTop{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.calTopNav{display:flex;align-items:center;gap:2px}
+.calTopNav button{min-height:34px;min-inline-size:34px;padding:4px 8px;font-size:12.5px}
 .calTitle{
- font-size:15px;font-weight:700;padding:4px 0;min-height:44px;min-inline-size:44px;
+ font-size:14px;font-weight:700;padding:4px 0;min-height:34px;min-inline-size:44px;
  background:transparent;color:var(--ink);border-radius:8px;text-align:left;
 }
 .calTitle:hover{background:transparent;opacity:.75}
 .calSurface{touch-action:pan-y}
 .calGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
 .calDay{
- display:grid;justify-items:center;align-content:center;gap:3px;
- padding:7px 2px;min-height:60px;min-inline-size:0!important;
- background:transparent;border-radius:12px;color:var(--ink);
+ display:grid;justify-items:center;align-content:center;gap:2px;
+ padding:5px 2px;min-height:52px;min-inline-size:0!important;
+ background:transparent;border-radius:10px;color:var(--ink);
 }
 .calDay:hover{background:var(--surface-soft)}
-.calDay small{font-size:11px;color:var(--subtle);font-weight:500}
+.calDay small{font-size:10.5px;color:var(--subtle);font-weight:500}
 .calDay b{
- font-size:16px;font-weight:700;width:30px;height:30px;
+ font-size:15px;font-weight:700;width:28px;height:28px;
  display:grid;place-items:center;border-radius:999px;
 }
-.calDay span{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.calDay span{font-size:10px;color:var(--muted);white-space:nowrap}
 .calDay.done span,.calDay.rest span{color:var(--accent);font-weight:600}
 .calDay.done b{background:var(--accent-soft);color:var(--accent-ink)}
 .calDay.rest b{background:var(--surface-soft);color:var(--accent-ink)}
@@ -248,7 +276,7 @@ section,.surfaceBlock{
 .calDay.isToday span{color:var(--ink);font-weight:650}
 .calDay.calFocus:not(.isToday) b{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .calDay.thisWeek{background:rgba(17,19,21,.03)}
-.monthGrid>small{text-align:center;padding:6px 0;font-size:11px;color:var(--subtle)}
+.monthGrid>small{text-align:center;padding:5px 0;font-size:11px;color:var(--subtle)}
 .yearGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .yearGrid button{
  display:grid;justify-items:center;gap:2px;padding:12px 6px;
@@ -257,64 +285,75 @@ section,.surfaceBlock{
 .yearGrid button.isToday{background:#111315;color:#FFFFFF}
 .yearGrid button.isToday small{color:rgba(255,255,255,.72)}
 .calFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:2px}
-.calFoot button{min-height:40px;font-size:12.5px;padding:4px 8px}
+.calFoot button{min-height:36px;font-size:12.5px;padding:4px 8px}
 
-/* Previous Summary Inline Strip (No heavy box) */
+/* Compact Single-Line Previous Summary Strip */
 .prevStrip{
  border-top:1px solid var(--hairline);
- padding-top:14px;
+ padding-top:8px;
  display:grid;gap:4px;
 }
-.prevMetrics{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
-.prevMetrics strong{font-size:20px;font-weight:750;color:var(--ink)}
-.prevMetrics span{font-size:13px;color:var(--muted)}
+.prevCompactBtn{
+ width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+ min-height:36px;padding:6px 10px;border-radius:12px;
+ background:var(--surface);color:var(--ink);text-align:left;
+ font-size:13px;font-weight:500;
+}
+.prevCompactBtn:hover{background:var(--surface-soft)}
+.prevCompactText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.prevCompactText b{color:var(--ink);font-weight:700}
+.prevCompactLink{flex:none;font-size:12.5px;font-weight:650;color:var(--accent);white-space:nowrap}
+.prevCompactEmpty{font-size:12.5px;color:var(--muted);padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Pure Typographic Exercise List */
-.moveSection{border-top:1px solid var(--hairline);padding-top:14px;display:grid;gap:8px}
+.moveSection{border-top:1px solid var(--hairline);padding-top:10px;display:grid;gap:4px}
+.moveSectionHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}
+.moveSectionHead h2{font-size:16.5px}
+.moveSectionHead .quiet{min-height:34px;font-size:12.5px;padding:4px 8px}
 .planRow{
  position:relative;
  border-bottom:1px solid var(--hairline);
- padding:4px 0;
+ padding:2px 0;
  user-select:none;-webkit-user-select:none;
 }
 .planRow:last-child{border-bottom:0}
 .itemName{
- width:100%;display:flex;align-items:center;gap:14px;
- min-height:54px;background:transparent;border-radius:10px;
- text-align:left;padding:8px 4px;
+ width:100%;display:flex;align-items:center;gap:12px;
+ min-height:48px;background:transparent;border-radius:10px;
+ text-align:left;padding:6px 4px;
 }
 .itemName:hover{background:rgba(17,19,21,.03)}
-.itemName b{font-size:16px;font-weight:650;color:var(--ink);display:block;overflow-wrap:anywhere}
-.itemName small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted)}
-.planRow .serial{font-size:12.5px;color:var(--subtle);min-width:22px}
-.rowRef{margin:0 4px 8px 36px;display:block}
+.itemName b{font-size:15.5px;font-weight:650;color:var(--ink);display:block;overflow-wrap:anywhere}
+.itemName small{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
+.planRow .serial{font-size:12px;color:var(--subtle);min-width:20px}
+.rowRef{margin:0 4px 4px 32px;display:block}
 .rowRef summary,details>summary{
- cursor:pointer;min-height:38px;display:flex;align-items:center;gap:6px;
- color:var(--muted);font-size:12.5px;list-style:none;
+ cursor:pointer;min-height:30px;display:flex;align-items:center;gap:6px;
+ color:var(--muted);font-size:12px;list-style:none;
 }
 .rowRef summary::-webkit-details-marker,details>summary::-webkit-details-marker{display:none}
 .rowRef summary:after{content:"›";margin-left:auto;color:var(--subtle);transition:transform .15s}
 .rowRef[open] summary:after{transform:rotate(90deg)}
-.newMove{margin:0 4px 8px 36px;display:block;font-size:12px;color:var(--subtle)}
+.newMove{margin:0 4px 4px 32px;display:block;font-size:12px;color:var(--subtle)}
 .pastRow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--hairline);font-size:12.5px}
 .pastRow:first-of-type{border-top:0}
-.moveActions{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}
-.moveActions button{min-height:44px;font-size:13px;padding:6px 14px}
+.moveActions{display:flex;flex-wrap:wrap;gap:8px;padding-top:8px}
+.moveActions button{min-height:42px;font-size:13px;padding:6px 14px}
 .rotationList{display:grid;gap:4px;margin-top:8px}
 .rotationRow{position:relative;border-bottom:1px solid var(--hairline);user-select:none;-webkit-user-select:none}
 .rotationName{width:100%;display:flex;align-items:center;gap:12px;min-height:52px;background:transparent;border-radius:10px;text-align:left;padding:8px 10px}
 .rotationName.active{background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
 
-/* Ceremonial Home Start CTA Bar */
+/* Ceremonial Home Start CTA Bar with Soft Gradient Fade */
 .homeCtaWrap{
  position:fixed;left:200px;right:0;bottom:0;z-index:15;
- padding:12px clamp(20px,4vw,56px) calc(16px + env(safe-area-inset-bottom));
- background:linear-gradient(180deg,rgba(246,247,245,0) 0%,rgba(246,247,245,.92) 32%,#F6F7F5 100%);
+ padding:30px clamp(20px,4vw,56px) calc(16px + env(safe-area-inset-bottom));
+ background:linear-gradient(180deg,rgba(246,247,245,0) 0%,rgba(246,247,245,.78) 38%,rgba(246,247,245,.96) 66%,#F6F7F5 100%);
  pointer-events:none;
 }
 .homeCtaInner{max-width:680px;pointer-events:auto}
 .homeStartBtn{
- width:100%;min-height:56px;border-radius:999px;
+ width:100%;min-height:54px;border-radius:999px;
  background:#111315;color:#FFFFFF;
  font-size:16px;font-weight:700;letter-spacing:.01em;
  display:flex;align-items:center;justify-content:center;gap:10px;
@@ -322,7 +361,6 @@ section,.surfaceBlock{
 }
 .homeStartBtn:hover{background:#1D2125}
 .homeStartBtn .icon{color:var(--lime);width:18px;height:18px}
-.homeFlow{padding-bottom:92px}
 
 /* Gesture & Drag Reorder */
 .homeModule{position:relative;user-select:none;-webkit-user-select:none}
@@ -474,40 +512,74 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 .stepCircle:hover:not([disabled]){background:rgba(255,255,255,.08);color:var(--ink)}
 .stepCircle:active:not([disabled]){background:rgba(255,255,255,.14);transform:scale(.94)}
 .heroValueWrap{
- display:flex;align-items:baseline;justify-content:center;gap:5px;min-width:0;
+ display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:0;
 }
-.heroPinBtn{
- background:transparent;padding:4px 8px;min-height:68px;border-radius:14px;
- display:inline-flex;align-items:baseline;justify-content:center;gap:6px;
+.heroPinBtn,.heroNumTrigger{
+ background:transparent;padding:4px 12px;min-height:68px;border-radius:16px;
+ display:inline-flex;align-items:baseline;justify-content:center;gap:5px;
+ max-width:100%;
 }
-.heroPinBtn:hover{background:rgba(255,255,255,.06)}
+.heroRepsTrigger{min-height:58px}
+.heroPinBtn:hover,.heroNumTrigger:hover{background:rgba(255,255,255,.06)}
+.heroPinBtn:active,.heroNumTrigger:active{background:rgba(255,255,255,.11);transform:scale(.97)}
 .heroWeightNum{
- font-size:56px;font-weight:750;line-height:1.02;letter-spacing:-.035em;
- color:var(--ink);
+ font-size:64px;font-weight:800;line-height:.98;letter-spacing:-.055em;
+ color:#FFFFFF;
+ font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"lnum" 1;
 }
-.heroWeightInput{
- font-size:56px;font-weight:750;line-height:1.02;letter-spacing:-.035em;
- color:var(--ink);background:transparent;border:0;padding:0;margin:0;
- text-align:center;min-height:62px;height:62px;width:4.4ch;max-width:100%;
- appearance:textfield;border-radius:10px;
+.heroUnit{
+ font-size:15px;font-weight:600;color:rgba(245,246,242,.42);
+ letter-spacing:.02em;flex:none;
 }
-.heroWeightInput:focus,.heroRepsInput:focus{background:rgba(255,255,255,.06);box-shadow:none;outline:none}
-.heroWeightInput::-webkit-inner-spin-button,.heroRepsInput::-webkit-inner-spin-button{appearance:none;margin:0}
-.heroUnit{font-size:19px;font-weight:600;color:var(--muted);flex:none}
 .heroWeightSub{
- font-size:17px;font-weight:600;line-height:1.3;
+ font-size:16px;font-weight:600;line-height:1.3;
  color:#C9E88E;
  min-height:24px;
  padding:0 8px;
+ letter-spacing:-.01em;
 }
 .heroDivider{width:40px;height:1px;background:var(--hairline);margin:4px 0}
-.heroRepsInput{
- font-size:46px;font-weight:750;line-height:1.05;letter-spacing:-.03em;
- color:var(--ink);background:transparent;border:0;padding:0;margin:0;
- text-align:center;min-height:54px;height:54px;width:2.8ch;max-width:100%;
- appearance:textfield;border-radius:10px;
+.heroRepsNum{
+ font-size:50px;font-weight:800;line-height:1;letter-spacing:-.045em;
+ color:#FFFFFF;
+ font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"lnum" 1;
 }
-.heroRepsUnit{font-size:18px;font-weight:600;color:var(--muted)}
+.heroRepsUnit{
+ font-size:14.5px;font-weight:600;color:rgba(245,246,242,.42);
+ letter-spacing:.02em;flex:none;
+}
+
+/* Quick Number Input Sheet */
+.quickNumInputWrap{
+ display:flex;align-items:baseline;justify-content:center;gap:8px;
+ background:var(--surface-soft);border-radius:16px;padding:10px 16px;
+}
+.quickNumInput{
+ font-size:44px;font-weight:800;letter-spacing:-.04em;line-height:1.08;
+ text-align:center;background:transparent;border:0;padding:2px 0;min-height:56px;
+ width:5.5ch;max-width:75%;color:var(--ink);
+ font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"lnum" 1;
+ appearance:textfield;
+}
+.quickNumInput:focus{background:transparent;box-shadow:none;outline:none}
+.quickNumInput::-webkit-inner-spin-button{appearance:none;margin:0}
+.quickNumUnit{font-size:16px;font-weight:650;color:var(--muted)}
+.quickStepGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.quickStepGrid button{
+ min-height:42px;min-inline-size:0;padding:4px 2px;border-radius:12px;
+ font-size:12.5px;font-weight:650;background:var(--surface-soft);color:var(--ink);
+}
+.quickStepGrid button:hover{background:var(--surface-hover)}
+.quickPresetGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.quickPresetGrid button{
+ min-height:40px;min-inline-size:0;padding:4px 2px;border-radius:12px;
+ font-size:13px;font-weight:650;background:transparent;color:var(--muted);
+ border:1px solid var(--hairline-strong);
+}
+.quickPresetGrid button:hover{background:var(--surface-soft);color:var(--ink)}
+.pinQuickForm{display:flex;align-items:center;gap:8px}
+.pinQuickForm input{width:92px;flex:none;text-align:center;font-size:20px;font-weight:750;min-height:46px}
+.pinQuickPreview{flex:1;min-width:0;font-size:13.5px;font-weight:650;color:var(--accent)}
 
 /* Breathing Rest State (Inside Hero Stage) */
 .restHero{
@@ -517,8 +589,9 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 @keyframes breatheIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .restEyebrow{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);font-weight:500}
 .restBigClock{
- font-size:68px;font-weight:750;line-height:1;letter-spacing:-.04em;
+ font-size:74px;font-weight:800;line-height:.98;letter-spacing:-.05em;
  color:var(--lime);
+ font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"lnum" 1;
 }
 .restTrack{
  width:min(260px,76%);height:3px;appearance:none;border:0;border-radius:999px;overflow:hidden;
@@ -679,30 +752,30 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 .summarySecondaryRow button{min-height:48px;font-size:14px}
 
 /* Shareable Poster Screen */
-.shareShell{display:grid;gap:16px;max-width:560px;margin:0 auto;padding-bottom:24px}
+.shareShell{display:grid;gap:12px;max-width:560px;margin:0 auto;padding:4px 0 24px}
 .shareStyleBar{
  display:grid;grid-template-columns:1fr 1fr;gap:4px;
  background:var(--surface-soft);border-radius:999px;padding:4px;
 }
 .shareStyleBar button{
- min-height:44px;border-radius:999px;background:transparent;color:var(--muted);
+ min-height:42px;border-radius:999px;background:transparent;color:var(--muted);
  font-size:13.5px;font-weight:650;padding:6px 10px;
 }
 .shareStyleBar button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(17,19,21,.08)}
 .sceneChips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.sceneChips button{min-height:44px;padding:6px 8px;font-size:12.5px;background:var(--surface);color:var(--muted)}
+.sceneChips button{min-height:40px;padding:5px 8px;font-size:12.5px;background:var(--surface);color:var(--muted)}
 .sceneChips button.on{background:#111315;color:#FFFFFF;font-weight:650}
-.shareStage{display:grid;justify-items:center;gap:10px;padding:4px 0}
+.shareStage{display:grid;justify-items:center;gap:8px;padding:2px 0}
 .sharePreviewImg{
  width:auto;max-width:min(324px,100%);max-height:52vh;height:auto;border-radius:16px;display:block;
- box-shadow:0 18px 44px rgba(17,19,21,.16);
+ box-shadow:0 18px 44px rgba(17,19,21,.18);
 }
 .shareTip{font-size:12px;color:var(--muted);text-align:center}
 .shareStatus{
  width:100%;background:var(--accent-soft);color:var(--accent-ink);
  border-radius:12px;padding:10px 14px;font-size:12.5px;text-align:center;line-height:1.45;
 }
-.shareActions{display:grid;grid-template-columns:1fr auto;gap:10px}
+.shareActions{display:grid;grid-template-columns:1fr auto;gap:10px;padding-top:2px}
 .shareActions .prime{min-height:52px;font-size:15px}
 
 /* =========================================================
@@ -711,17 +784,51 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 .recordTabs{
  display:flex;gap:4px;
  background:var(--surface-soft);border-radius:999px;padding:4px;
- margin-bottom:20px;position:sticky;top:6px;z-index:10;
+ margin-bottom:14px;position:sticky;top:6px;z-index:10;
 }
 .recordTabs button{
- flex:1;min-height:42px;min-inline-size:0;padding:6px 4px;
+ flex:1;min-height:40px;min-inline-size:0;padding:6px 4px;
  border-radius:999px;background:transparent;color:var(--muted);
  font-size:13.5px;font-weight:600;white-space:nowrap;
 }
 .recordTabs button.on{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 1px 4px rgba(17,19,21,.08)}
-.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:20px;align-items:start}
-.historyLinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.historyLinks button{min-height:42px;min-inline-size:0;font-size:12.5px;padding:6px 4px;background:var(--surface);color:var(--muted);white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:16px;align-items:start}
+.dateBarRow{
+ display:flex;align-items:center;gap:8px;min-width:0;
+}
+.dateRail{
+ flex:1;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;gap:6px;
+ overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+ padding:2px 0;
+}
+.dateRail::-webkit-scrollbar{display:none}
+.datePill{
+ flex:0 0 auto;white-space:nowrap;min-height:40px;min-inline-size:auto;
+ padding:6px 13px;border-radius:999px;
+ background:var(--surface);color:var(--muted);
+ font-size:13px;font-weight:650;
+}
+.datePill:hover{background:var(--surface-soft);color:var(--ink)}
+.datePill.on{background:#111315;color:#FFFFFF;font-weight:700}
+.calPickBtn{
+ flex:none;width:42px;height:42px;min-height:42px;min-inline-size:42px;
+ padding:0;border-radius:12px;background:var(--surface);color:var(--ink);
+ display:grid;place-items:center;box-shadow:0 1px 3px rgba(17,19,21,.07);
+}
+.calPickBtn:hover{background:var(--surface-soft)}
+.calPickBtn .icon{width:19px;height:19px}
+.datePickerGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.datePickerGrid>small{text-align:center;font-size:11px;color:var(--subtle);padding:4px 0}
+.datePickerCell{
+ min-height:40px;min-inline-size:0!important;padding:4px 2px;border-radius:10px;
+ background:transparent;color:var(--ink);display:grid;place-items:center;gap:1px;
+ font-size:13.5px;font-weight:600;
+}
+.datePickerCell:hover:not([disabled]){background:var(--surface-soft)}
+.datePickerCell.hasData:after{content:"";width:4px;height:4px;border-radius:999px;background:var(--accent)}
+.datePickerCell.isSel{background:#111315;color:#FFFFFF}
+.datePickerCell.isSel:after{background:var(--lime)}
+.datePickerCell[disabled]{opacity:.3}
 .sessionBlock{border-top:1px solid var(--hairline);padding-top:16px;display:grid;gap:8px}
 .sessionBlock:first-of-type{border-top:0;padding-top:0}
 .sessionHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -884,29 +991,34 @@ body.training .pinGrid button.selected{background:rgba(211,244,120,.22);color:va
  .mobile{display:flex}
  main{
   margin-left:0;
-  padding:calc(10px + env(safe-area-inset-top)) 16px calc(86px + env(safe-area-inset-bottom));
+  padding:calc(8px + env(safe-area-inset-top)) 16px calc(86px + env(safe-area-inset-bottom));
+ }
+ body.hideNav:not(.training) main{
+  padding-bottom:calc(28px + env(safe-area-inset-bottom));
  }
  .homeCtaWrap{
   left:0;
   bottom:calc(60px + env(safe-area-inset-bottom));
-  padding:10px 16px 12px;
+  padding:28px 16px 10px;
+  background:linear-gradient(180deg,rgba(246,247,245,0) 0%,rgba(246,247,245,.82) 40%,rgba(246,247,245,.97) 68%,#F6F7F5 100%);
  }
- .homeFlow{padding-bottom:108px;gap:15px}
- .homeSplitTitle{font-size:38px}
+ .homeFlow{padding-bottom:146px;gap:10px}
+ .homeSplitTitle{font-size:34px}
  section,.surfaceBlock{padding:16px;border-radius:16px}
  .backupGrid{grid-template-columns:1fr}
  .summaryHeroNum{font-size:48px}
  .summaryStat strong{font-size:19px}
  .summarySecondaryRow{grid-template-columns:1fr 1fr}
+ .sharePreviewImg{max-height:48vh}
 }
 @media(max-width:375px){
- .homeSplitTitle{font-size:36px}
+ .homeSplitTitle{font-size:32px}
  .trainExTitle{font-size:21px}
  .heroStage{height:332px}
- .heroWeightNum,.heroWeightInput{font-size:50px}
- .heroRepsInput{font-size:44px}
- .heroWeightSub{font-size:16px}
- .restBigClock{font-size:60px}
+ .heroWeightNum{font-size:54px}
+ .heroRepsNum{font-size:44px}
+ .heroWeightSub{font-size:15px}
+ .restBigClock{font-size:64px}
  .heroMetricRow{grid-template-columns:52px minmax(0,1fr) 52px}
  .stepCircle{width:52px;height:52px;min-height:52px;min-inline-size:52px}
  .progChip{padding:6px 9px;font-size:12px}
@@ -914,6 +1026,7 @@ body.training .pinGrid button.selected{background:rgba(211,244,120,.22);color:va
  .summaryStat strong{font-size:18px}
  .recordTabs button{font-size:12.5px}
  .sceneGrid{grid-template-columns:1fr}
+ .sharePreviewImg{max-height:44vh}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 </style>
@@ -930,15 +1043,15 @@ body.training .pinGrid button.selected{background:rgba(211,244,120,.22);color:va
   <button class="quiet" data-a="storage" id="space"></button>
  </div>
  <div id="notice" role="alert"></div>
- <header class="spread pageHead"><h1 class="title"></h1><small id="context"></small></header>
+ <header class="spread pageHead"><h1 class="title"></h1><div class="pageHeadRight"><small id="context"></small><span id="pageHeadAction"></span></div></header>
  <div id="app"></div>
 </main>
 <dialog id="dlg"></dialog>
 <div id="live" role="status" aria-live="polite"></div>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const paths={brand:'M3 15l6-9m0 12L17 5m-2 13 6-9',home:'M3 10l9-7 9 7v10h-6v-6H9v6H3z',history:'M4 8h16v13H4z M7 3v5m10-5v5M4 12h16',trend:'M3 4v16h18M6 15l4-5 4 2 6-7',report:'M5 3h11l3 3v15H5zM8 15v3m4-7v7m4-10v10',play:'M7 4l13 8-13 8z',arrow:'M4 12h16m-6-6 6 6-6 6',check:'M4 12l5 5L20 6',timer:'M9 2h6m-3 0v3m0 4v5l3 2 M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0'};
-const icon=k=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>',btn=(a,t,cls='',v='')=>'<button class="'+cls+'" data-a="'+a+'" data-v="'+esc(v)+'">'+t+'</button>';
+const paths={brand:'M3 15l6-9m0 12L17 5m-2 13 6-9',home:'M3 10l9-7 9 7v10h-6v-6H9v6H3z',history:'M4 8h16v13H4z M7 3v5m10-5v5M4 12h16',calendar:'M4 7h16v13H4z M8 3v4m8-4v4M4 11h16',sliders:'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4',trend:'M3 4v16h18M6 15l4-5 4 2 6-7',report:'M5 3h11l3 3v15H5zM8 15v3m4-7v7m4-10v10',play:'M7 4l13 8-13 8z',arrow:'M4 12h16m-6-6 6 6-6 6',check:'M4 12l5 5L20 6',timer:'M9 2h6m-3 0v3m0 4v5l3 2 M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0'};
+const icon=k=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>',btn=(a,t,cls='',v='')=>'<button type="button" class="'+cls+'" data-a="'+a+'" data-v="'+esc(v)+'">'+t+'</button>';
 const labels=['推','拉','腿','休息'],splitFull=['推日','拉日','腿日','休息日'],eng=['PUSH','PULL','LEGS','REST'],navs={home:'开练',history:'记录'},titles={body:'记录',home:'开练',history:'记录',trend:'记录',report:'记录',train:'训练进行中',summary:'练后收尾',shareCard:'分享打卡卡片'};
 const base=[[['杠铃卧推','胸',4,8],['上斜哑铃卧推','胸',3,10],['哑铃肩推','肩',3,10],['绳索下压','肱三头肌',3,12]],[['高位下拉','背',4,10],['坐姿划船','背',3,10],['哑铃锤式弯举','二头',3,12]],[['杠铃深蹲','腿',4,8],['哑铃罗马尼亚硬拉','臀',3,8],['坐姿腿屈伸','腿',3,12]],[]];
 const day=(shift=0,from=new Date())=>{const d=new Date(from);d.setDate(d.getDate()+shift);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}, today=()=>day(), dateObj=d=>new Date(d+'T12:00:00'), dateText=d=>dateObj(d).toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'}),sum=(a,fn)=>a.reduce((s,x)=>s+fn(x),0),pad=n=>String(n).padStart(2,'0');
@@ -1008,17 +1121,32 @@ function fresh(demo){
  return data
 }
 
+const SCHEMA_VERSION=2;
 const isolatedPreview=new URLSearchParams(location.search).get('preview')==='private';
 const storageKey=isolatedPreview?'training.journal.private-preview':'training.journal.v1';
-let warning='',db;
-try{db=JSON.parse(localStorage.getItem(storageKey)||'null')}catch{warning='当前为沙盒预览环境，本地存储不可用，记录暂存在本页。'}
-if(!db)db={mode:'demo',guided:true,blank:fresh(false),demo:fresh(true)};
-let S=()=>db[db.mode],page=S().draft?'train':'home',selected=today(),trendName='',range=30,editing=0,summaryInfo=null,shareState=null,pendingExport=null,pendingImport=null,lock=0,toastTimer,pendingReplace=null;
-function save(){try{localStorage.setItem(storageKey,JSON.stringify(db));warning=''}catch{warning='当前为沙盒预览环境，本地存储不可用，新更改仅在当前页面有效。'}notice()}
+const legacyStorageKeys=isolatedPreview?[]:['training.journal.v0'];
+let warning='',rawDb=null,db=null,loadedFromLegacyKey=false;
+try{
+ let rawStr=localStorage.getItem(storageKey);
+ if(!rawStr){
+  for(const oldKey of legacyStorageKeys){
+   const found=localStorage.getItem(oldKey);
+   if(found){rawStr=found;loadedFromLegacyKey=true;break}
+  }
+ }
+ rawDb=JSON.parse(rawStr||'null');
+}catch{warning='当前为沙盒预览环境，本地存储不可用，记录暂存在本页。'}
+let S=()=>db[db.mode],page='home',selected=today(),trendName='',range=30,editing=0,summaryInfo=null,shareState=null,pendingExport=null,pendingImport=null,lock=0,toastTimer,pendingReplace=null,datePickerFocus=today();
+function save(){
+ db.schemaVersion=SCHEMA_VERSION;
+ try{localStorage.setItem(storageKey,JSON.stringify(db));warning=''}
+ catch{warning='当前为沙盒预览环境，本地存储不可用，新更改仅在当前页面有效。'}
+ notice()
+}
 function notice(){$('#notice').className=warning?'error':'';$('#notice').textContent=warning}
 function toast(s){$('#live').innerHTML='<div class="toast">'+esc(s)+'</div>';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#live').innerHTML='',1800)}
 function rec(d){return S().days[d]??={sessions:[],photos:[]}}
-const sessions=d=>S().days[d]?.sessions||[], sets=d=>sessions(d).flatMap(s=>s.sets),allDates=()=>Object.keys(S().days).sort(),current=()=>S().override?.date===today()?S().override.kind:S().order[S().pos],tag=()=>db.mode!=='blank'?'示例空间':isolatedPreview?'私有预览':'本地空间';
+const sessions=d=>S().days[d]?.sessions||[], sets=d=>sessions(d).flatMap(s=>s.sets),allDates=()=>Object.keys(S().days).sort(),current=()=>S().override?.date===today()?S().override.kind:S().order[S().pos],tag=()=>db.mode!=='blank'?'示例空间':isolatedPreview?'私有预览':'我的记录';
 function go(p){if(p!=='library'){managed=null;listEdit=false;listOpen=false}clearTimeout(toastTimer);$('#live').innerHTML='';page=p;render();window.scrollTo(0,0)}
 function modal(title,body,extraCls=''){
  const dlg=$('#dlg');dlg.classList.remove('actionSheet','historySheet','settingsSheet');dlg.style.transform='';
@@ -1120,10 +1248,10 @@ function actualRows(ref,id){return ref?.rows.filter(s=>s.exerciseId===id)||[]}
 function rowReference(ref,id){let arr=actualRows(ref,id);return arr.length?'<details class="rowRef"><summary>上次 '+arr.length+' 组 · '+weightText(arr[0])+'</summary>'+setList(arr)+'</details>':'<small class="newMove">上次无此动作记录</small>'}
 function setList(rows){return rows.map((s,i)=>'<div class="pastRow"><small>'+(s.warmup?'热身':'第 '+(i+1)+' 组')+'</small><span class="mono">'+weightText(s)+(s.feel&&feelMeta[s.feel]?' · '+feelMeta[s.feel][0]:'')+'</span></div>').join('')}
 function previousStrip(k,ex,ref){
- if(k===3)return '<div class="prevStrip"><span class="note">今日为恢复日，以主动拉伸与休整为主。</span></div>';
- if(!ref)return '<div class="prevStrip"><small class="eyebrow">上次同类训练</small><p class="note">尚无已完成的'+splitFull[k]+'记录，完成后将在这里自动对照。</p></div>';
- const rows=ref.rows,vol=Math.round(sum(rows,s=>effectiveKg(s)*s.r)*10)/10,extra=[...new Set(rows.map(s=>s.exerciseId))].filter(id=>!ex.some(r=>r[4]===id));
- return '<div class="prevStrip"><div class="spread"><small class="eyebrow">上次同类 · '+ref.date+'</small>'+btn('refDay','明细 ›','quiet',ref.date)+'</div><div class="prevMetrics"><strong class="mono">'+rows.length+' 组</strong><strong class="mono">'+sum(rows,s=>s.r)+' 次</strong><span class="mono">总量 '+formatVol(vol)+'</span></div>'+(extra.length?'<details><summary>仅上次记录的动作 · '+extra.length+' 项</summary>'+extra.map(id=>'<div style="padding:6px 0"><h3>'+esc(displayLabel(id,actualRows(ref,id)[0]?.name))+'</h3>'+setList(actualRows(ref,id))+'</div>').join('')+'</details>':'')+'</div>'
+ if(k===3)return '<div class="prevStrip"><span class="prevCompactEmpty">今日为恢复日 · 主动拉伸与休整</span></div>';
+ if(!ref)return '<div class="prevStrip"><span class="prevCompactEmpty">尚无上次'+splitFull[k]+'记录，完成后将自动对照</span></div>';
+ const rows=ref.rows,vol=Math.round(sum(rows,s=>effectiveKg(s)*s.r)*10)/10;
+ return '<div class="prevStrip"><button class="prevCompactBtn" data-a="refDay" data-v="'+ref.date+'"><span class="prevCompactText">上次'+splitFull[k]+' <b class="mono">'+ref.date.slice(5)+'</b> · <b class="mono">'+rows.length+' 组</b> · <b class="mono">'+formatVol(vol)+'</b></span><span class="prevCompactLink">明细 ›</span></button></div>'
 }
 let recordTab='history';
 function effectiveKg(s){return s?.pin?s.pin.kg:Number(s?.w)||0}
@@ -1219,12 +1347,14 @@ function calCell(date,month=false){
  return '<button data-a="calDay" data-v="'+date+'" aria-label="'+date+' '+s.detail+'" class="calDay '+s.state+(date===today()?' isToday':'')+(date===cal.focus?' calFocus':'')+(sameWeek?' thisWeek':'')+'">'+(month?'':'<small>'+('日一二三四五六'[d.getDay()])+'</small>')+'<b class="mono">'+d.getDate()+'</b><span>'+s.text+'</span></button>'
 }
 function calendarCard(){
- let f=cal.focus,dt=dateObj(f),title=cal.view==='week'?'近期打卡 · 展开月历':cal.view==='month'?dt.getFullYear()+' 年 '+(dt.getMonth()+1)+' 月 · 全年':dt.getFullYear()+' 年';
+ let f=cal.focus,dt=dateObj(f),title=cal.view==='week'?'近期打卡 · 月历':cal.view==='month'?dt.getFullYear()+' 年 '+(dt.getMonth()+1)+' 月 · 全年':dt.getFullYear()+' 年';
  let body='';
  if(cal.view==='week')body='<div class="calGrid">'+Array.from({length:7},(_,i)=>calCell(day(i-3,dt))).join('')+'</div>';
  else if(cal.view==='month'){let start=new Date(dt.getFullYear(),dt.getMonth(),1),days=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();body='<div class="calGrid monthGrid">'+[...'一二三四五六日'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat((start.getDay()+6)%7)+Array.from({length:days},(_,i)=>calCell(day(i,start),true)).join('')+'</div>'}
  else body='<div class="yearGrid">'+Array.from({length:12},(_,i)=>{let m=f.slice(0,4)+'-'+pad(i+1),count=allDates().filter(date=>date<=today()&&date.startsWith(m)&&['done','rest'].includes(calendarStatus(date).state)).length;return btn('calMonth','<b>'+(i+1)+' 月</b><small class="mono">'+count+' 天</small>',m===today().slice(0,7)?'isToday':'',i)}).join('')+'</div>';
- return '<div class="calWrap calendar"><div class="calTop"><button class="calTitle" data-a="calExpand">'+title+(cal.view==='year'?'':' ›')+'</button>'+btn('calToday','今天','quiet')+'</div><div class="calSurface" data-a="calExpand">'+body+'</div><div class="calFoot">'+btn('calPrev','‹ 上一'+({week:'周',month:'月',year:'年'}[cal.view]),'quiet')+(cal.stack.length?btn('calBack','返回上层','quiet'):'<small class="mono">'+f+'</small>')+btn('calNext','下一'+({week:'周',month:'月',year:'年'}[cal.view])+' ›','quiet')+'</div></div>'
+ let topNav=cal.view==='week'?'<div class="calTopNav">'+btn('calPrev','‹','quiet')+btn('calToday','今天','quiet')+btn('calNext','›','quiet')+'</div>':btn('calToday','今天','quiet');
+ let foot=cal.view==='week'?'':'<div class="calFoot">'+btn('calPrev','‹ 上一'+({month:'月',year:'年'}[cal.view]),'quiet')+(cal.stack.length?btn('calBack','返回上层','quiet'):'<small class="mono">'+f+'</small>')+btn('calNext','下一'+({month:'月',year:'年'}[cal.view])+' ›','quiet')+'</div>';
+ return '<div class="calWrap calendar"><div class="calTop"><button class="calTitle" data-a="calExpand">'+title+(cal.view==='year'?'':' ›')+'</button>'+topNav+'</div><div class="calSurface" data-a="calExpand">'+body+'</div>'+foot+'</div>'
 }
 function showCal(){render();document.querySelector('.calendar')?.scrollIntoView({block:'nearest'})}
 function calendarAction(a,v){if(!a.startsWith('cal'))return false;
@@ -1245,7 +1375,8 @@ document.addEventListener('touchcancel',()=>calTouch=null);
 function home(){
  let k=S().draft?.k??current(),ex=S().draft?.ex??todayRows(k),total=sum(ex,x=>x[2]),ref=previousSession(k);
  let guide=db.guided?'':'<div class="onboardStrip"><div class="spread"><h3>开启你的训练日志</h3>'+btn('mode','跳过','quiet','blank')+'</div><div class="btns">'+btn('mode','体验示例数据','prime','demo')+btn('mode','从空白开始','pillSoft','blank')+'</div></div>';
- const mast='<div class="homeHero"><div class="homeMeta"><small class="eyebrow">'+dateText(today())+' · 轮换 '+pad(S().order.indexOf(k)+1)+' / 04</small>'+(S().draft?'':btn('swap','换计划','quiet'))+'</div><div class="homeTitleRow"><h1 class="homeSplitTitle">'+splitFull[k]+'</h1><span class="eyebrow mono" style="color:var(--subtle)">'+eng[k]+'</span></div><div class="homeSplitSub">'+(k===3?'<span>主动恢复 · 完成后进入下一轮换</span>':'<span><b>'+ex.length+'</b> 个动作 · <b>'+total+'</b> 组</span>')+'</div></div>';
+ const subInfo=k===3?'<span>主动恢复 · 完成后推进轮换</span>':'<span><b>'+ex.length+'</b> 个动作 · <b>'+total+'</b> 组</span>';
+ const mast='<div class="homeHero"><div class="homeMeta"><small class="eyebrow">'+dateText(today())+' · 轮换 '+pad(S().order.indexOf(k)+1)+' / 04</small>'+(S().draft?'':btn('swap','换计划','quiet'))+'</div><div class="homeTitleRow"><div class="homeTitleLeft"><h1 class="homeSplitTitle">'+splitFull[k]+'</h1><div class="homeSplitSub">'+subInfo+'</div></div><span class="eyebrow mono" style="color:var(--subtle)">'+eng[k]+'</span></div></div>';
  let ctaLabel=S().draft?'继续今日'+splitFull[k]+'训练':k===3?'完成今日休息':'开始今日'+splitFull[k]+'训练';
  let cta='<div class="homeCtaWrap"><div class="homeCtaInner"><button class="homeStartBtn" data-a="start">'+icon(S().draft?'arrow':k===3?'check':'play')+'<span>'+ctaLabel+'</span></button></div></div>';
  return '<div class="homeFlow">'+guide+mast+calendarCard()+previousStrip(k,ex,ref)+sharedList()+'</div>'+cta
@@ -1292,8 +1423,50 @@ function migrate(space){
    Object.values(d.entries).flat().forEach(snap);
    for(const row of d.ex)if(spec(row[4],space).mode==='plateSide')d.inputs[row[5]].side='both';
  }
- space.version=4
+ space.version=4;
+ space.schemaVersion=SCHEMA_VERSION
 }
+function normalizeSpace(rawSpace,isDemo=false){
+ const fallback=fresh(isDemo);
+ if(!rawSpace||typeof rawSpace!=='object'||Array.isArray(rawSpace)){migrate(fallback);return fallback}
+ const sp=structuredClone(rawSpace);
+ if(!Array.isArray(sp.plans)||sp.plans.length!==4)sp.plans=structuredClone(fallback.plans);
+ if(!Array.isArray(sp.order)||sp.order.length!==4)sp.order=[0,1,2,3];
+ if(!Number.isInteger(sp.pos)||sp.pos<0||sp.pos>3)sp.pos=0;
+ if(!sp.days||typeof sp.days!=='object'||Array.isArray(sp.days))sp.days={};
+ sp.custom=Array.isArray(sp.custom)?sp.custom:[];
+ sp.displayNames=sp.displayNames&&typeof sp.displayNames==='object'?sp.displayNames:{};
+ sp.preferences=sp.preferences&&typeof sp.preferences==='object'?sp.preferences:{};
+ sp.todayPlans=sp.todayPlans&&typeof sp.todayPlans==='object'?sp.todayPlans:{};
+ if(sp.override===undefined)sp.override=null;
+ if(sp.draft===undefined)sp.draft=null;
+ migrate(sp);
+ return sp
+}
+function migrateState(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)){
+  const init={schemaVersion:SCHEMA_VERSION,mode:'demo',guided:true,realStarted:false,blank:normalizeSpace(null,false),demo:normalizeSpace(null,true)};
+  return init
+ }
+ // Handle standalone space payload (e.g., backup data object)
+ if(raw.days&&!raw.blank&&!raw.demo){
+  return normalizeSpace(raw,false)
+ }
+ const out=structuredClone(raw);
+ out.mode=['demo','blank','legacyDemo'].includes(out.mode)?out.mode:'demo';
+ if(out.mode==='legacyDemo'&&!out.legacyDemo)out.mode='demo';
+ out.guided=out.guided!==false;
+ out.realStarted=!!(out.realStarted||out.mode==='blank');
+ out.blank=normalizeSpace(out.blank,false);
+ out.demo=normalizeSpace(out.demo,true);
+ if(out.legacyDemo)out.legacyDemo=normalizeSpace(out.legacyDemo,true);
+ out.schemaVersion=SCHEMA_VERSION;
+ return out
+}
+const needsStartupSave=!!rawDb&&(rawDb.schemaVersion!==SCHEMA_VERSION||loadedFromLegacyKey||rawDb.blank?.version!==4||rawDb.demo?.version!==4);
+db=migrateState(rawDb);
+if(needsStartupSave)save();
+page=S().draft?'train':'home';
 function todayRows(k){let local=S().todayPlans;return local.date===today()&&local[k]?local[k]:S().plans[k]}
 const currentIndex=d=>d.ex.findIndex(row=>row[5]===d.currentSlot);
 const recorded=d=>Object.values(d.entries).flat().sort((a,b)=>(a.loggedAt||0)-(b.loggedAt||0));
@@ -1470,7 +1643,7 @@ function train(){
   let doneTag=activeSetObj.warmup?'热身组':'第 '+activeSetObj.groupNumber+' 组';
   let prTag=activeSetObj.pr==='weight'?'<span class="prBadge">PR 最重</span>':activeSetObj.pr==='reps'?'<span class="prBadge">PR 最多次</span>':'';
   let feelHtml=['easy','just','fail'].map(fk=>btn('setLastFeel',feelMeta[fk][0],'feelPill'+(activeSetObj.feel===fk?' on':''),fk)).join('');
-  heroContent='<div class="restHero" id="restbox"><div class="restEyebrow"><span>组间休息 · '+doneTag+'已完成</span>'+prTag+'</div><div class="restBigClock mono" id="clock">--:--</div><progress class="restTrack" id="restProgress" max="1" value="1" aria-label="剩余休息时间"></progress><div class="restControlRow">'+btn('shorten','−15s','restCtrlBtn')+btn('extend','+15s','restCtrlBtn')+btn('skip','跳过','restCtrlBtn skipBtn')+'</div><div class="restFeelRow" role="group" aria-label="记录刚完成组体感"><span class="restFeelLabel">体感（选填）</span>'+feelHtml+'</div></div>';
+  heroContent='<div class="restHero" id="restbox"><div class="restEyebrow"><span>组间休息 · '+doneTag+'已完成</span>'+prTag+'</div><div class="restBigClock num" id="clock">--:--</div><progress class="restTrack" id="restProgress" max="1" value="1" aria-label="剩余休息时间"></progress><div class="restControlRow">'+btn('shorten','−15s','restCtrlBtn')+btn('extend','+15s','restCtrlBtn')+btn('skip','跳过','restCtrlBtn skipBtn')+'</div><div class="restFeelRow" role="group" aria-label="记录刚完成组体感"><span class="restFeelLabel">体感（选填）</span>'+feelHtml+'</div></div>';
  }else{
   let {src:curSrc}=refForRow(d,row,actIdx),prog=progAnalysis(row,curSrc,p);
   let refLineHtml='';
@@ -1487,24 +1660,24 @@ function train(){
    '<button class="progChip" data-a="applyRef" data-v="load" '+(prog.usable&&!prog.atMax?'':'disabled')+'>'+esc(prog.usable?prog.loadLabel:'加一档')+'</button>'+
   '</div>';
 
-  // Weight Readout & Prominent Subtitle
+  // Weight Readout & Prominent Subtitle (Click giant number for quick direct input)
   let weightCenter='',weightSub='',minusBtn='',plusBtn='';
   if(isPin){
    let lv=curRow.pinLevel||p.level||null,kg=lv?lv*6.5:null,lb=lv?platePounds[lv-1]:null;
    let mainNum=lv?(p.unit==='lb'?lb:kg):'选档';
    let mainUnit=lv?(p.unit==='lb'?'lb':'kg'):'';
-   weightCenter='<button class="heroPinBtn" id="heroWeightReadout" data-a="pinPick" aria-label="选择插销档位"><span class="heroWeightNum mono">'+esc(mainNum)+'</span>'+(mainUnit?'<span class="heroUnit">'+mainUnit+'</span>':'')+'</button>';
+   weightCenter='<button class="heroPinBtn" id="heroWeightReadout" data-a="pinPick" aria-label="选择或输入插销档位"><span class="heroWeightNum num">'+esc(mainNum)+'</span>'+(mainUnit?'<span class="heroUnit">'+mainUnit+'</span>':'')+'</button>';
    weightSub=lv?('第 '+lv+' 档 · '+(p.unit==='lb'?kg+' kg':lb+' lb')):'轻点选 1–19 档 · 6.5 kg/档';
    minusBtn='<button class="stepCircle" data-a="pinDown" aria-label="减一档" '+(!lv||lv<=1?'disabled':'')+'>−</button>';
    plusBtn='<button class="stepCircle" data-a="pinUp" aria-label="加一档" '+(!lv||lv>=19?'disabled':'')+'>＋</button>';
   }else if(isLb){
    let lbVal=curRow.lb??kgToLb(curRow.w);
-   weightCenter='<div class="heroValueWrap"><input id="w" class="heroWeightInput mono" aria-label="重量(lb)" type="number" min="0" max="2200" step="0.5" value="'+esc(lbVal)+'"><span class="heroUnit">lb</span></div>';
+   weightCenter='<button class="heroNumTrigger" id="heroWeightTrigger" data-a="quickNum" data-v="w" aria-label="点击直接输入重量(lb)"><span class="heroWeightNum num">'+esc(lbVal===''?'—':lbVal)+'</span><span class="heroUnit">lb</span></button>';
    weightSub='按磅配重 · 约 '+(curRow.w===''?'—':curRow.w)+' kg';
    minusBtn='<button class="stepCircle" data-a="adjust" data-v="w-" aria-label="减重量">−</button>';
    plusBtn='<button class="stepCircle" data-a="adjust" data-v="w+" aria-label="加重量">＋</button>';
   }else{
-   weightCenter='<div class="heroValueWrap"><input id="w" class="heroWeightInput mono" aria-label="重量(kg)" type="number" min="0" max="1000" step="0.1" value="'+esc(curRow.w)+'"><span class="heroUnit">kg</span></div>';
+   weightCenter='<button class="heroNumTrigger" id="heroWeightTrigger" data-a="quickNum" data-v="w" aria-label="点击直接输入重量(kg)"><span class="heroWeightNum num">'+esc(curRow.w===''?'—':curRow.w)+'</span><span class="heroUnit">kg</span></button>';
    if(isPlate){
     let wNum=Number(curRow.w)||0,stShort=pushStyleShort[p.pushStyle||'simultaneous'];
     weightSub=p.plateScope==='total'?('总重 '+wNum+' kg · 单侧 '+(Math.round(wNum*5)/10)+' kg · '+stShort):('单侧 '+wNum+' kg · 总 '+(Math.round(wNum*20)/10)+' kg · '+stShort);
@@ -1517,8 +1690,8 @@ function train(){
    plusBtn='<button class="stepCircle" data-a="adjust" data-v="w+" aria-label="加重量">＋</button>';
   }
 
-  let weightBlock='<div class="heroReadoutBlock"><div class="heroMetricRow">'+minusBtn+weightCenter+plusBtn+'</div><div class="heroWeightSub mono" id="heroWeightSub">'+esc(weightSub)+'</div></div>';
-  let repsBlock='<div class="heroMetricRow"><button class="stepCircle" data-a="adjust" data-v="r-" aria-label="减次数">−</button><div class="heroValueWrap"><input id="r" class="heroRepsInput mono" aria-label="次数" type="number" min="1" max="999" step="1" value="'+esc(curRow.r)+'"><span class="heroRepsUnit">次</span></div><button class="stepCircle" data-a="adjust" data-v="r+" aria-label="加次数">＋</button></div>';
+  let weightBlock='<div class="heroReadoutBlock"><div class="heroMetricRow">'+minusBtn+weightCenter+plusBtn+'</div><div class="heroWeightSub num" id="heroWeightSub">'+esc(weightSub)+'</div></div>';
+  let repsBlock='<div class="heroMetricRow"><button class="stepCircle" data-a="adjust" data-v="r-" aria-label="减次数">−</button><div class="heroValueWrap"><button class="heroNumTrigger heroRepsTrigger" id="heroRepsTrigger" data-a="quickNum" data-v="r" aria-label="点击直接输入次数"><span class="heroRepsNum num">'+esc(curRow.r===''?'—':curRow.r)+'</span><span class="heroRepsUnit">次</span></button></div><button class="stepCircle" data-a="adjust" data-v="r+" aria-label="加次数">＋</button></div>';
 
   heroContent='<div class="heroRefLine">'+refLineHtml+'</div>'+progStrip+weightBlock+'<div class="heroDivider" aria-hidden="true"></div>'+repsBlock;
  }
@@ -1755,68 +1928,94 @@ function canvasEllipsis(ctx,text,maxW){
  while(str.length>1&&ctx.measureText(str+'…').width>maxW)str=str.slice(0,-1);
  return str+'…'
 }
-function drawSampleSceneCanvas(ctx,x,y,w,h,sceneId){
+function drawSampleSceneCanvas(ctx,x,y,w,h,sceneId,fullBleed=false){
  ctx.save();
- canvasRoundRect(ctx,x,y,w,h,20);ctx.clip();
- let bg=ctx.createLinearGradient(x,y,x+w,y+h);
- if(sceneId==='dumbbell_rack'){bg.addColorStop(0,'#172026');bg.addColorStop(1,'#090C0F')}
- else if(sceneId==='studio_minimal'){bg.addColorStop(0,'#141B1D');bg.addColorStop(1,'#0A0D0F')}
- else{bg.addColorStop(0,'#182127');bg.addColorStop(1,'#090C0F')}
+ if(!fullBleed){canvasRoundRect(ctx,x,y,w,h,20);ctx.clip()}
+ let bg=ctx.createLinearGradient(x,y,x+w*0.85,y+h);
+ if(sceneId==='dumbbell_rack'){bg.addColorStop(0,'#1A242B');bg.addColorStop(0.55,'#0F151A');bg.addColorStop(1,'#07090B')}
+ else if(sceneId==='studio_minimal'){bg.addColorStop(0,'#162123');bg.addColorStop(0.55,'#0D1316');bg.addColorStop(1,'#07090B')}
+ else{bg.addColorStop(0,'#1A252B');bg.addColorStop(0.55,'#0E1418');bg.addColorStop(1,'#07090B')}
  ctx.fillStyle=bg;ctx.fillRect(x,y,w,h);
- ctx.strokeStyle='rgba(255,255,255,0.032)';ctx.lineWidth=1;
- for(let gx=x+48;gx<x+w;gx+=56){ctx.beginPath();ctx.moveTo(gx,y);ctx.lineTo(gx,y+h);ctx.stroke()}
- for(let gy=y+48;gy<y+h;gy+=56){ctx.beginPath();ctx.moveTo(x,gy);ctx.lineTo(x+w,gy);ctx.stroke()}
+ // Subtle architectural ambient grid
+ ctx.strokeStyle='rgba(255,255,255,0.03)';ctx.lineWidth=1;
+ for(let gx=x+54;gx<x+w;gx+=64){ctx.beginPath();ctx.moveTo(gx,y);ctx.lineTo(gx,y+h);ctx.stroke()}
+ for(let gy=y+54;gy<y+h;gy+=64){ctx.beginPath();ctx.moveTo(x,gy);ctx.lineTo(x+w,gy);ctx.stroke()}
+ const artH=fullBleed?h*0.58:h;
  if(sceneId==='dumbbell_rack'){
-  let cone=ctx.createLinearGradient(x+w*0.5,y,x+w*0.5,y+h);
-  cone.addColorStop(0,'rgba(211,244,120,0.18)');cone.addColorStop(1,'rgba(211,244,120,0)');
-  ctx.fillStyle=cone;ctx.beginPath();ctx.moveTo(x+w*0.26,y);ctx.lineTo(x+w*0.74,y);ctx.lineTo(x+w*0.94,y+h);ctx.lineTo(x+w*0.06,y+h);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#212B31';canvasRoundRect(ctx,x+78,y+250,w-156,16,6);ctx.fill();
-  canvasRoundRect(ctx,x+56,y+368,w-112,18,6);ctx.fill();
+  // Sweeping studio spotlight from top
+  let cone=ctx.createLinearGradient(x+w*0.5,y,x+w*0.5,y+artH*1.1);
+  cone.addColorStop(0,'rgba(211,244,120,0.22)');cone.addColorStop(0.55,'rgba(211,244,120,0.07)');cone.addColorStop(1,'rgba(211,244,120,0)');
+  ctx.fillStyle=cone;ctx.beginPath();ctx.moveTo(x+w*0.22,y);ctx.lineTo(x+w*0.78,y);ctx.lineTo(x+w*0.98,y+artH*1.1);ctx.lineTo(x+w*0.02,y+artH*1.1);ctx.closePath();ctx.fill();
+  // Ambient lime rim glow behind rack
+  let rim=ctx.createRadialGradient(x+w*0.5,y+artH*0.52,30,x+w*0.5,y+artH*0.52,380);
+  rim.addColorStop(0,'rgba(18,104,69,0.28)');rim.addColorStop(1,'rgba(18,104,69,0)');
+  ctx.fillStyle=rim;ctx.fillRect(x,y,w,h);
+  const topY=y+(fullBleed?280:250),botY=y+(fullBleed?430:368);
+  ctx.fillStyle='#1E282F';canvasRoundRect(ctx,x+70,topY,w-140,18,7);ctx.fill();
+  canvasRoundRect(ctx,x+48,botY,w-96,20,7);ctx.fill();
   const drawDB=(dx,dy,s)=>{
-   ctx.fillStyle='#5C6C74';ctx.fillRect(dx-28*s,dy-6*s,56*s,12*s);
-   ctx.fillStyle='#28333A';ctx.strokeStyle='#8898A0';ctx.lineWidth=2;
-   canvasRoundRect(ctx,dx-52*s,dy-26*s,24*s,52*s,7*s);ctx.fill();ctx.stroke();
-   canvasRoundRect(ctx,dx+28*s,dy-26*s,24*s,52*s,7*s);ctx.fill();ctx.stroke();
-   ctx.fillStyle='rgba(211,244,120,0.68)';ctx.fillRect(dx-46*s,dy-18*s,4*s,36*s);ctx.fillRect(dx+42*s,dy-18*s,4*s,36*s);
+   ctx.fillStyle='#667881';ctx.fillRect(dx-32*s,dy-7*s,64*s,14*s);
+   ctx.fillStyle='#243038';ctx.strokeStyle='#91A2AA';ctx.lineWidth=2.2;
+   canvasRoundRect(ctx,dx-60*s,dy-30*s,28*s,60*s,8*s);ctx.fill();ctx.stroke();
+   canvasRoundRect(ctx,dx+32*s,dy-30*s,28*s,60*s,8*s);ctx.fill();ctx.stroke();
+   ctx.fillStyle='rgba(211,244,120,0.75)';ctx.fillRect(dx-52*s,dy-21*s,4.5*s,42*s);ctx.fillRect(dx+47.5*s,dy-21*s,4.5*s,42*s);
   };
-  drawDB(x+216,y+218,0.92);drawDB(x+404,y+218,1.0);drawDB(x+592,y+218,1.08);
-  drawDB(x+202,y+332,1.12);drawDB(x+412,y+332,1.18);drawDB(x+612,y+332,1.22);
+  drawDB(x+w*0.24,topY-36,1.02);drawDB(x+w*0.50,topY-36,1.1);drawDB(x+w*0.76,topY-36,1.18);
+  drawDB(x+w*0.22,botY-40,1.22);drawDB(x+w*0.50,botY-40,1.28);drawDB(x+w*0.78,botY-40,1.34);
  }else if(sceneId==='studio_minimal'){
-  let beam=ctx.createLinearGradient(x+w*0.66,y,x+w*0.34,y+h);
-  beam.addColorStop(0,'rgba(211,244,120,0.22)');beam.addColorStop(1,'rgba(211,244,120,0.02)');
-  ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(x+w*0.56,y);ctx.lineTo(x+w*0.76,y);ctx.lineTo(x+w*0.42,y+h);ctx.lineTo(x+w*0.22,y+h);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#131A1F';ctx.beginPath();ctx.moveTo(x,y+h*0.7);ctx.lineTo(x+w,y+h*0.52);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.closePath();ctx.fill();
-  let kx=x+w*0.64,ky=y+h*0.58;
-  ctx.strokeStyle='#7A8B92';ctx.lineWidth=16;ctx.beginPath();ctx.arc(kx,ky-60,46,Math.PI,0);ctx.stroke();
-  let kb=ctx.createRadialGradient(kx-22,ky-20,12,kx,ky,90);
-  kb.addColorStop(0,'#323F47');kb.addColorStop(1,'#182025');
-  ctx.fillStyle=kb;ctx.beginPath();ctx.arc(kx,ky,78,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='rgba(211,244,120,0.6)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(kx,ky,78,-0.9,0.7);ctx.stroke();
-  ctx.fillStyle='#242F36';canvasRoundRect(ctx,x+90,y+h*0.64,230,24,8);ctx.fill();
-  ctx.fillStyle='#1B242A';ctx.fillRect(x+120,y+h*0.64+24,18,78);ctx.fillRect(x+274,y+h*0.64+24,18,78);
+  // Diagonal architectural light beam across full height
+  let beam=ctx.createLinearGradient(x+w*0.72,y,x+w*0.24,y+h*0.85);
+  beam.addColorStop(0,'rgba(211,244,120,0.26)');beam.addColorStop(0.6,'rgba(211,244,120,0.06)');beam.addColorStop(1,'rgba(211,244,120,0)');
+  ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(x+w*0.54,y);ctx.lineTo(x+w*0.84,y);ctx.lineTo(x+w*0.44,y+h*0.92);ctx.lineTo(x+w*0.14,y+h*0.92);ctx.closePath();ctx.fill();
+  // Horizon geometry
+  ctx.fillStyle='#11181D';ctx.beginPath();ctx.moveTo(x,y+artH*0.82);ctx.lineTo(x+w,y+artH*0.54);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.closePath();ctx.fill();
+  // Sculpted kettlebell + bench silhouette
+  let kx=x+w*0.66,ky=y+artH*0.58;
+  ctx.strokeStyle='#8699A1';ctx.lineWidth=19;ctx.beginPath();ctx.arc(kx,ky-74,56,Math.PI,0);ctx.stroke();
+  let kb=ctx.createRadialGradient(kx-28,ky-26,14,kx,ky,114);
+  kb.addColorStop(0,'#384851');kb.addColorStop(1,'#161E24');
+  ctx.fillStyle=kb;ctx.beginPath();ctx.arc(kx,ky,98,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(211,244,120,0.72)';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(kx,ky,98,-0.95,0.75);ctx.stroke();
+  ctx.fillStyle='#243038';canvasRoundRect(ctx,x+92,y+artH*0.68,268,28,9);ctx.fill();
+  ctx.fillStyle='#192228';ctx.fillRect(x+128,y+artH*0.68+28,20,96);ctx.fillRect(x+306,y+artH*0.68+28,20,96);
  }else{
-  let glow=ctx.createRadialGradient(x+w*0.64,y+h*0.46,20,x+w*0.64,y+h*0.46,310);
-  glow.addColorStop(0,'rgba(211,244,120,0.22)');glow.addColorStop(1,'rgba(211,244,120,0)');
+  // Plates Glow: dramatic full-bleed calibrated barbell plate with neon rim
+  let glow=ctx.createRadialGradient(x+w*0.64,y+artH*0.52,24,x+w*0.64,y+artH*0.52,420);
+  glow.addColorStop(0,'rgba(211,244,120,0.26)');glow.addColorStop(0.55,'rgba(18,104,69,0.14)');glow.addColorStop(1,'rgba(11,13,15,0)');
   ctx.fillStyle=glow;ctx.fillRect(x,y,w,h);
-  ctx.fillStyle='#5C6A71';canvasRoundRect(ctx,x+64,y+h*0.45-12,430,24,8);ctx.fill();
-  ctx.fillStyle='#202A30';ctx.strokeStyle='#53626A';ctx.lineWidth=3;
-  canvasRoundRect(ctx,x+122,y+h*0.45-102,36,204,10);ctx.fill();ctx.stroke();
-  canvasRoundRect(ctx,x+166,y+h*0.45-124,42,248,11);ctx.fill();ctx.stroke();
-  let cx=x+w*0.64,cy=y+h*0.46;
-  ctx.fillStyle='#1A2228';ctx.beginPath();ctx.arc(cx,cy,170,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='#4E5E66';ctx.lineWidth=13;ctx.stroke();
-  ctx.strokeStyle='rgba(211,244,120,0.7)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,cy,170,-1.1,0.85);ctx.stroke();
-  ctx.fillStyle='#13191D';ctx.beginPath();ctx.arc(cx,cy,116,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='#39464D';ctx.lineWidth=4;ctx.stroke();
-  ctx.fillStyle='#0D1114';ctx.beginPath();ctx.arc(cx,cy,36,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='#D3F478';ctx.lineWidth=4;ctx.stroke();
-  ctx.fillStyle='#8C9CA4';ctx.font='700 22px Consolas,monospace';ctx.textAlign='center';ctx.fillText('20 KG',cx,cy-68);ctx.fillText('CALIBRATED',cx,cy+84);
+  let barY=y+artH*0.52;
+  ctx.fillStyle='#62727A';canvasRoundRect(ctx,x-20,barY-14,w*0.66,28,8);ctx.fill();
+  ctx.fillStyle='#1F2A30';ctx.strokeStyle='#5B6D76';ctx.lineWidth=3;
+  canvasRoundRect(ctx,x+110,barY-124,42,248,12);ctx.fill();ctx.stroke();
+  canvasRoundRect(ctx,x+162,barY-152,48,304,13);ctx.fill();ctx.stroke();
+  let cx=x+w*0.65,cy=barY;
+  ctx.fillStyle='#172026';ctx.beginPath();ctx.arc(cx,cy,214,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#52646D';ctx.lineWidth=16;ctx.stroke();
+  ctx.strokeStyle='rgba(211,244,120,0.82)';ctx.lineWidth=4.5;ctx.beginPath();ctx.arc(cx,cy,214,-1.15,0.85);ctx.stroke();
+  ctx.fillStyle='#11171B';ctx.beginPath();ctx.arc(cx,cy,144,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#3B4A52';ctx.lineWidth=4;ctx.stroke();
+  ctx.fillStyle='#0B0E11';ctx.beginPath();ctx.arc(cx,cy,44,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#D3F478';ctx.lineWidth=4.5;ctx.stroke();
+  ctx.fillStyle='rgba(176,192,199,0.72)';ctx.font='700 24px Consolas,monospace';ctx.textAlign='center';ctx.fillText('20 KG',cx,cy-86);ctx.fillText('CALIBRATED',cx,cy+106);
  }
- let scrim=ctx.createLinearGradient(x,y+h*0.44,x,y+h);
- scrim.addColorStop(0,'rgba(11,13,15,0)');scrim.addColorStop(1,'rgba(11,13,15,0.92)');
- ctx.fillStyle=scrim;ctx.fillRect(x,y+h*0.44,w,h*0.56);
- ctx.fillStyle='rgba(11,13,15,0.68)';canvasRoundRect(ctx,x+w-240,y+24,216,36,18);ctx.fill();
- ctx.fillStyle='#D6E4C6';ctx.font='600 17px "Microsoft YaHei UI","Microsoft YaHei",Arial,sans-serif';ctx.textAlign='center';ctx.fillText('合成示例图 · 无隐私',x+w-132,y+48);
+ if(fullBleed){
+  // Subtle top vignette for masthead contrast
+  let topScrim=ctx.createLinearGradient(x,y,x,y+210);
+  topScrim.addColorStop(0,'rgba(8,10,12,0.72)');topScrim.addColorStop(1,'rgba(8,10,12,0)');
+  ctx.fillStyle=topScrim;ctx.fillRect(x,y,w,210);
+  // Sweeping seamless dark bottom gradient scrim for full-bleed editorial typography
+  let botScrim=ctx.createLinearGradient(x,y+h*0.30,x,y+h);
+  botScrim.addColorStop(0,'rgba(8,10,12,0)');
+  botScrim.addColorStop(0.28,'rgba(8,10,12,0.36)');
+  botScrim.addColorStop(0.54,'rgba(8,10,12,0.82)');
+  botScrim.addColorStop(0.76,'rgba(8,10,12,0.95)');
+  botScrim.addColorStop(1,'rgba(8,10,12,0.99)');
+  ctx.fillStyle=botScrim;ctx.fillRect(x,y+h*0.30,w,h*0.70);
+ }else{
+  let scrim=ctx.createLinearGradient(x,y+h*0.44,x,y+h);
+  scrim.addColorStop(0,'rgba(11,13,15,0)');scrim.addColorStop(1,'rgba(11,13,15,0.92)');
+  ctx.fillStyle=scrim;ctx.fillRect(x,y+h*0.44,w,h*0.56);
+ }
  ctx.restore();
 }
 
@@ -1832,67 +2031,77 @@ function buildShareCardDataUrl(session,date,style,sceneId){
  const volDiff=metricDiff(m.totalVolume,pm?.totalVolume,' kg',{pct:true,fmt:n=>n.toLocaleString('zh-CN')+' kg'});
  const restDiff=metricDiff(m.avgRestSeconds,pm?.avgRestSeconds,' 秒',{rest:true});
 
- // Editorial Magazine Poster Base — ZERO nested boxes!
  if(style==='photo'){
-  // Warm bright editorial gallery paper with large dark atmospheric hero artwork
-  ctx.fillStyle='#F5F6F2';ctx.fillRect(0,0,W,H);
-  // Top minimal masthead
-  ctx.fillStyle='#111315';canvasRoundRect(ctx,56,48,34,34,9);ctx.fill();
-  ctx.strokeStyle='#D3F478';ctx.lineWidth=3.2;ctx.lineCap='round';
+  // FULL-BLEED EDITORIAL MAGAZINE POSTER — Edge-to-edge artwork + seamless bottom dark gradient
+  drawSampleSceneCanvas(ctx,0,0,W,H,sceneId||'plates_glow',true);
+
+  // Top minimal translucent brand mark (left) & ultra-restrained sample watermark (right)
+  ctx.fillStyle='rgba(255,255,255,0.12)';canvasRoundRect(ctx,56,48,34,34,9);ctx.fill();
+  ctx.strokeStyle='#D3F478';ctx.lineWidth=3;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(63,72);ctx.lineTo(70,58);ctx.moveTo(71,75);ctx.lineTo(79,55);ctx.moveTo(78,75);ctx.lineTo(84,62);ctx.stroke();
-  ctx.fillStyle='#111315';ctx.font='700 23px '+sans;ctx.textAlign='left';ctx.fillText('健身记录',104,73);
-  ctx.fillStyle='#66707A';ctx.font='600 18px '+mono;ctx.textAlign='right';ctx.fillText(date.replace(/-/g,'.')+'  ·  '+eng[session.kind]+' DAY',W-56,72);
+  ctx.fillStyle='rgba(245,246,242,0.92)';ctx.font='700 22px '+sans;ctx.textAlign='left';ctx.fillText('健身记录',102,73);
+  ctx.fillStyle='rgba(245,246,242,0.52)';ctx.font='500 15px '+sans;ctx.textAlign='right';ctx.fillText('合成示例图 · 无隐私',W-56,71);
 
-  // Sweeping upper half editorial artwork (no outer stroke box)
-  drawSampleSceneCanvas(ctx,56,108,788,536,sceneId||'plates_glow');
-  ctx.fillStyle='#D3F478';ctx.font='700 19px '+mono;ctx.textAlign='left';ctx.fillText(eng[session.kind]+' WORKOUT',90,548);
-  ctx.fillStyle='#F5F6F2';ctx.font='700 54px '+sans;ctx.fillText(splitFull[session.kind]+'训练打卡',90,612);
-  ctx.fillStyle='rgba(245,246,242,0.78)';ctx.font='500 20px '+sans;ctx.textAlign='right';ctx.fillText(dateText(date),W-90,606);
+  // Overlaid Editorial Headline directly on the dark gradient
+  ctx.fillStyle='#D3F478';ctx.font='700 20px '+mono;ctx.textAlign='left';
+  ctx.fillText(eng[session.kind]+' DAY  ·  '+date.replace(/-/g,'.'),56,568);
+  ctx.fillStyle='#FFFFFF';ctx.font='800 54px '+sans;
+  ctx.fillText(splitFull[session.kind]+'训练打卡',56,634);
+  ctx.fillStyle='rgba(245,246,242,0.68)';ctx.font='500 20px '+sans;ctx.textAlign='right';
+  ctx.fillText(dateText(date),W-56,630);
 
-  // Pure typographic lower half — big scale contrast + hairlines only
-  ctx.fillStyle='#66707A';ctx.font='600 18px '+sans;ctx.textAlign='left';ctx.fillText('总训练量 TOTAL VOLUME',56,704);
+  // Giant Total Volume Hero Readout overlaid on gradient
+  ctx.fillStyle='rgba(245,246,242,0.52)';ctx.font='600 17px '+sans;ctx.textAlign='left';
+  ctx.fillText('TOTAL VOLUME · 总训练量',56,698);
   const volNumStr=m.totalVolume.toLocaleString('zh-CN');
-  ctx.fillStyle='#111315';ctx.font='700 84px '+mono;ctx.fillText(volNumStr,56,796);
+  ctx.fillStyle='#FFFFFF';ctx.font='800 108px '+mono;ctx.fillText(volNumStr,56,804);
   let vw=ctx.measureText(volNumStr).width;
-  ctx.fillStyle='#66707A';ctx.font='600 28px '+mono;ctx.fillText('kg',56+vw+12,792);
-  ctx.fillStyle=volDiff.cls==='up'?'#126845':'#66707A';ctx.font='600 20px '+sans;ctx.fillText(volDiff.text,56,834);
+  ctx.fillStyle='rgba(211,244,120,0.88)';ctx.font='700 30px '+mono;ctx.fillText('kg',56+vw+14,800);
+  ctx.fillStyle=volDiff.cls==='up'?'#D3F478':'rgba(245,246,242,0.72)';ctx.font='600 21px '+sans;
+  ctx.fillText(volDiff.text+(prev?'  ·  对照 '+prev.date:''),56,846);
 
-  // Right-side clean stacked stats beside hero volume
-  const rightStats=[
-   ['完成组数',m.setCount+' 组 · '+m.totalReps+' 次'],
-   ['训练时长',formatDuration(m.durationSeconds)],
-   ['平均休息',m.avgRestSeconds!=null?m.avgRestSeconds+' 秒':'—']
+  // Translucent Hairline
+  ctx.strokeStyle='rgba(255,255,255,0.14)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(56,884);ctx.lineTo(W-56,884);ctx.stroke();
+
+  // 3-Column Clean Overlaid Metrics
+  const cols=[
+   ['完成组数',m.setCount+' 组',m.exerciseCount+' 动作 · '+m.totalReps+' 次'],
+   ['训练时长',formatDuration(m.durationSeconds),pm?.durationSeconds?'上次 '+formatDuration(pm.durationSeconds):'专注完成'],
+   ['平均休息',m.avgRestSeconds!=null?m.avgRestSeconds+' 秒':'—',restDiff.text]
   ];
-  rightStats.forEach(([lbl,val],idx)=>{
-   let ry=708+idx*52;
-   ctx.fillStyle='#8B959F';ctx.font='500 18px '+sans;ctx.textAlign='right';ctx.fillText(lbl,W-248,ry);
-   ctx.fillStyle='#111315';ctx.font='700 24px '+mono;ctx.textAlign='right';ctx.fillText(val,W-56,ry);
+  cols.forEach(([lbl,val,sub],idx)=>{
+   let cx=56+idx*268;
+   if(idx>0){ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx-20,908);ctx.lineTo(cx-20,1004);ctx.stroke()}
+   ctx.fillStyle='rgba(245,246,242,0.52)';ctx.font='600 17px '+sans;ctx.textAlign='left';ctx.fillText(lbl,cx,930);
+   ctx.fillStyle=idx===2?'#D3F478':'#FFFFFF';ctx.font='700 34px '+mono;ctx.fillText(val,cx,976);
+   ctx.fillStyle='rgba(245,246,242,0.6)';ctx.font='500 15.5px '+sans;ctx.fillText(canvasEllipsis(ctx,sub,238),cx,1004);
   });
 
-  // Hairline divider
-  ctx.strokeStyle='rgba(17,19,21,0.12)';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(56,876);ctx.lineTo(W-56,876);ctx.stroke();
+  // Translucent Hairline
+  ctx.strokeStyle='rgba(255,255,255,0.14)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(56,1032);ctx.lineTo(W-56,1032);ctx.stroke();
 
-  // Editorial highlights & PR list (frameless)
-  ctx.fillStyle='#66707A';ctx.font='600 18px '+sans;ctx.textAlign='left';
-  ctx.fillText(m.prs.length?'核心动作 · 本次新 PR':'本次核心动作',56,920);
+  // Key Lifts & PR Highlights overlaid seamlessly
   let listItems=m.highlights.slice(0,3);
   listItems.forEach((item,idx)=>{
-   let iy=978+idx*66;
-   if(idx>0){ctx.strokeStyle='rgba(17,19,21,0.08)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(56,iy-38);ctx.lineTo(W-56,iy-38);ctx.stroke()}
-   ctx.fillStyle='#111315';ctx.font='700 25px '+sans;ctx.textAlign='left';ctx.fillText(canvasEllipsis(ctx,item.name,390),56,iy);
+   let iy=1078+idx*46;
+   ctx.fillStyle='#F5F6F2';ctx.font='600 22px '+sans;ctx.textAlign='left';
+   ctx.fillText(canvasEllipsis(ctx,item.name,390),56,iy);
    if(item.pr){
-    let tagText=item.pr==='weight'?'PR 最重':'PR 最多次',tx=476;
-    ctx.fillStyle='#E2F1EA';canvasRoundRect(ctx,tx,iy-25,108,34,17);ctx.fill();
-    ctx.fillStyle='#0D4E33';ctx.font='700 16px '+sans;ctx.textAlign='center';ctx.fillText(tagText,tx+54,iy-2);
+    let tagText=item.pr==='weight'?'PR 最重':'PR 最多次',tx=468;
+    ctx.fillStyle='rgba(211,244,120,0.2)';canvasRoundRect(ctx,tx,iy-21,102,28,14);ctx.fill();
+    ctx.fillStyle='#D3F478';ctx.font='700 14.5px '+sans;ctx.textAlign='center';ctx.fillText(tagText,tx+51,iy-2);
    }
-   ctx.fillStyle='#3A434B';ctx.font='600 22px '+mono;ctx.textAlign='right';ctx.fillText(canvasEllipsis(ctx,compactWeight(item.best),230),W-56,iy);
+   ctx.fillStyle='rgba(245,246,242,0.82)';ctx.font='600 21px '+mono;ctx.textAlign='right';
+   ctx.fillText(canvasEllipsis(ctx,compactWeight(item.best),230),W-56,iy);
   });
 
-  // Footer colophon
-  ctx.strokeStyle='rgba(17,19,21,0.1)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(56,1180);ctx.lineTo(W-56,1180);ctx.stroke();
-  ctx.fillStyle='#8B959F';ctx.font='500 18px '+sans;ctx.textAlign='left';ctx.fillText('自律记录 · 稳步渐进',56,1218);
-  ctx.fillStyle='#111315';ctx.font='600 18px '+sans;ctx.textAlign='right';ctx.fillText('带练后打卡照版（示例图）',W-56,1218);
+  // Minimal Bottom Colophon
+  ctx.fillStyle='rgba(245,246,242,0.42)';ctx.font='500 15.5px '+sans;ctx.textAlign='left';
+  ctx.fillText('自律记录 · 稳步渐进',56,1224);
+  ctx.fillStyle='rgba(211,244,120,0.72)';ctx.font='600 15.5px '+sans;ctx.textAlign='right';
+  ctx.fillText('全出血画报版',W-56,1224);
  }else{
   // Pure Data Minimalist Magazine Poster (Obsidian architectural dark, ZERO boxes)
   let bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0E1114');bg.addColorStop(1,'#080A0C');
@@ -2026,16 +2235,55 @@ function spaceBackupSummary(space=S()){
  }
  return {sessionCount,bodyCount,customCount:(space.custom||[]).length}
 }
-function backupSection(){
+function openDataManager(){
  let st=spaceBackupSummary();
- return '<section id="backupRecord" class="stack"><div class="spread"><div><small class="eyebrow">本地数据管理</small><h2>备份与导出</h2></div><small class="mono accent">'+tag()+'</small></div><div class="backupStats"><div class="backupStat"><strong class="mono">'+st.sessionCount+'</strong><small>训练记录</small></div><div class="backupStat"><strong class="mono">'+st.bodyCount+'</strong><small>身体数据天</small></div><div class="backupStat"><strong class="mono">'+st.customCount+'</strong><small>自建动作</small></div></div><div class="backupGrid">'+btn('exportJson','导出 JSON 备份','pillSoft')+btn('exportCsv','导出 CSV 记录','pillSoft')+'<label class="file pillSoft">导入 JSON 备份<input type="file" id="importBackupFile" aria-label="导入 JSON 备份" accept=".json,application/json"></label>'+btn('loadSampleBackup','载入示例备份预览','pillAccent')+'</div><p class="note">支持 JSON 全量备份与 CSV 训练明细导出（含页内预览与一键复制）。导入前必先展示差异核对预览，提供「合并保留现有」或「覆盖替换」二选一。</p></section>'
+ let isDemo=db.mode!=='blank';
+ let modeSection='<div class="settingsGroup"><small class="eyebrow">真实记录与示例空间</small>'+
+  btn('promptStartReal','清空示例数据，开启我的真实记录',isDemo?'prime':'pillSoft')+
+  btn('restoreDemo','恢复示例数据（用于演示与测试）','quiet')+
+  '<p class="note">开启「我的记录」将清空示例训练与身体记录，完整保留全部预设动作库与四日推/拉/腿/休循环计划。</p></div>';
+ let body='<div class="spread" style="margin-bottom:4px"><small class="mono accent">'+tag()+'</small><small class="mono muted">Schema v'+SCHEMA_VERSION+'</small></div>'+
+  '<div class="backupStats"><div class="backupStat"><strong class="mono">'+st.sessionCount+'</strong><small>训练记录</small></div><div class="backupStat"><strong class="mono">'+st.bodyCount+'</strong><small>身体数据天</small></div><div class="backupStat"><strong class="mono">'+st.customCount+'</strong><small>自建动作</small></div></div>'+
+  '<div class="settingsGroup"><small class="eyebrow">备份导出与导入</small><div class="backupGrid">'+btn('exportJson','导出 JSON 备份','pillSoft')+btn('exportCsv','导出 CSV 记录','pillSoft')+'<label class="file pillSoft">导入 JSON 备份<input type="file" id="importBackupFile" aria-label="导入 JSON 备份" accept=".json,application/json"></label>'+btn('loadSampleBackup','载入示例备份预览','pillAccent')+'</div><p class="note">JSON 备份携带 schemaVersion 与 exportedAt，导入前自动差异核对并提供合并/覆盖二选一。</p></div>'+
+  modeSection;
+ modal('数据管理',body,'actionSheet settingsSheet')
+}
+function promptStartRealMode(){
+ modal('清空示例数据，开启我的真实记录？',
+  '<p>确认后将进入干净的「<b>我的记录</b>」模式：</p>'+
+  '<p class="note">• 清空示例训练历史与身体数据（记录归零）<br>• 完整保留全部预设动作库（'+builtin.length+' 个动作）与四日推/拉/腿/休循环计划<br>• 后续记录与计划修改将持久保存在本地浏览器</p>'+
+  '<div class="stackSm" style="margin-top:6px">'+btn('confirmStartReal','确认开启我的真实记录','prime')+btn('close','再看看','quiet')+'</div>',
+  'actionSheet')
+}
+function activateRealRecordMode(){
+ db.blank=normalizeSpace(null,false);
+ db.mode='blank';
+ db.guided=true;
+ db.realStarted=true;
+ db.schemaVersion=SCHEMA_VERSION;
+ summaryInfo=null;shareState=null;
+ startContext(today());
+ save();
+ go('home');
+ toast('已开启「我的记录」，动作库与四日循环已保留')
+}
+function restoreDemoMode(){
+ db.demo=normalizeSpace(null,true);
+ db.mode='demo';
+ db.guided=true;
+ db.schemaVersion=SCHEMA_VERSION;
+ summaryInfo=null;shareState=null;
+ startContext(today());
+ save();
+ go('home');
+ toast('已恢复示例数据')
 }
 function buildBackupPayload(){
  let sp=S();
  return {
-  schema:'fitness-journal-backup',version:1,exportedAt:new Date().toISOString(),space:db.mode,
+  schema:'fitness-journal-backup',schemaVersion:SCHEMA_VERSION,version:SCHEMA_VERSION,exportedAt:new Date().toISOString(),space:db.mode,
   data:{
-   version:sp.version||4,plans:structuredClone(sp.plans),order:structuredClone(sp.order),pos:sp.pos,
+   schemaVersion:SCHEMA_VERSION,version:sp.version||4,plans:structuredClone(sp.plans),order:structuredClone(sp.order),pos:sp.pos,
    days:structuredClone(sp.days),custom:structuredClone(sp.custom||[]),displayNames:structuredClone(sp.displayNames||{}),
    preferences:structuredClone(sp.preferences||{}),homeOrder:sp.homeOrder?structuredClone(sp.homeOrder):null
   }
@@ -2127,17 +2375,18 @@ function buildSampleBackup(){
   checked:true,photos:[]
  };
  return {
-  schema:'fitness-journal-backup',version:1,exportedAt:new Date().toISOString(),space:'sample-pack',
+  schema:'fitness-journal-backup',schemaVersion:SCHEMA_VERSION,version:SCHEMA_VERSION,exportedAt:new Date().toISOString(),space:'sample-pack',
   data:{
-   version:4,plans:structuredClone(S().plans),order:structuredClone(S().order),pos:S().pos,days,
+   schemaVersion:SCHEMA_VERSION,version:4,plans:structuredClone(S().plans),order:structuredClone(S().order),pos:S().pos,days,
    custom:[{id:'custom-sample-cable-fly',name:'低位绳索上斜夹胸（示例）',muscle:'胸',gear:'绳索',aliases:'上斜夹胸',mode:'raw'}],
    displayNames:{},preferences:structuredClone(S().preferences||{})
   }
  }
 }
 function analyzeImportPayload(raw){
- let data=raw?.schema==='fitness-journal-backup'&&raw?.data?raw.data:raw?.days?raw:null;
- if(!data||typeof data.days!=='object'||Array.isArray(data.days))return {error:'备份文件结构无效，请选择本应用导出的 JSON 备份文件。'};
+ let rawData=raw?.schema==='fitness-journal-backup'&&raw?.data?raw.data:raw?.days?raw:null;
+ if(!rawData||typeof rawData.days!=='object'||Array.isArray(rawData.days))return {error:'备份文件结构无效，请选择本应用导出的 JSON 备份文件。'};
+ let data=migrateState(rawData);
  let cur=S(),curSessIds=new Set();
  for(let [dt,recDay] of Object.entries(cur.days||{})){
   (recDay.sessions||[]).forEach((s,idx)=>curSessIds.add(s.id||('sess-'+dt+'-'+s.kind+'-'+idx)));
@@ -2239,6 +2488,12 @@ function step2Action(a,v){
  case 'copyExport':copyPendingExport();return true;
  case 'loadSampleBackup':openImportPreview(buildSampleBackup());return true;
  case 'confirmImport':applyPendingImport(v==='overwrite'?'overwrite':'merge');return true;
+ case 'openDataManager':openDataManager();return true;
+ case 'promptStartReal':promptStartRealMode();return true;
+ case 'confirmStartReal':activateRealRecordMode();return true;
+ case 'restoreDemo':restoreDemoMode();return true;
+ case 'openDatePicker':datePickerFocus=selected;openDatePickerModal(datePickerFocus);return true;
+ case 'datePickerMonth':datePickerFocus=monthShift(datePickerFocus,Number(v)||0);openDatePickerModal(datePickerFocus);return true;
  default:return false
  }
 }
@@ -2250,9 +2505,29 @@ function dailyForm(d){
  let q=S().days[d]||{};
  return '<section id="bodyRecord" class="stack"><div class="spread"><h2>每日打卡</h2>'+btn('check',q.checked?'✓ 已打卡':'今日打卡',q.checked?'pillAccent':'pillSoft')+'</div><form id="bodyform" class="stackSm"><div class="pair">'+formInput('kg','体重 · kg',q.kg??'','number','min=".1" max="600" step=".1"')+formInput('cm','腰围 · cm',q.cm??'','number','min=".1" max="400" step=".1"')+'</div><button class="pillSoft">保存身体数据</button></form></section><section id="photoRecord" class="stack"><div class="spread"><h2>当日相册</h2><small class="mono">'+(q.photos?.length||0)+' 张</small></div><div class="photos">'+(q.photos||[]).map((p,i)=>'<img src="'+esc(p)+'" alt="'+(p===samplePhoto?'示例照片':'本地照片')+' '+(i+1)+'">').join('')+'</div><div class="btns"><label class="file pillSoft">选择本地照片<input type="file" id="photo" aria-label="选择本地照片" accept="image/*"></label>'+btn('sample','添加示例照片','quiet')+'</div><p class="note">按日期模拟相册，缩图仅保存在当前浏览器来源。</p></section>'
 }
+function openDatePickerModal(focusDate=selected){
+ let dt=dateObj(focusDate),y=dt.getFullYear(),m=dt.getMonth(),start=new Date(y,m,1),days=new Date(y,m+1,0).getDate();
+ let lead=(start.getDay()+6)%7,td=today();
+ let cells=['一','二','三','四','五','六','日'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat(lead);
+ for(let i=0;i<days;i++){
+  let ds=day(i,start),has=sessions(ds).length>0||!!S().days[ds]?.checked;
+  let disabled=ds>td?'disabled':'';
+  cells+='<button class="datePickerCell num'+(has?' hasData':'')+(ds===selected?' isSel':'')+'" data-a="selectday" data-v="'+ds+'" '+disabled+'>'+(i+1)+'</button>';
+ }
+ let body='<div class="spread">'+btn('datePickerMonth','‹ 上月','quiet','-1')+'<b class="mono">'+y+' 年 '+(m+1)+' 月</b>'+btn('datePickerMonth','下月 ›','quiet','1')+'</div>'+
+  '<div class="datePickerGrid">'+cells+'</div>'+
+  '<div class="settingsGroup">'+formInput('historydate','按日期直达',selected,'date','max="'+td+'"')+'<div class="pair">'+btn('selectday','回到今天','pillSoft',td)+btn('close','完成','quiet')+'</div></div>';
+ modal('选择历史日期',body,'actionSheet')
+}
 function history(){
- let d=selected;
- return '<div class="cols"><div class="stack"><section class="stackSm">'+formInput('historydate','选择日期',d,'date','max="'+today()+'"')+'<div class="btns">'+allDates().reverse().slice(0,5).map(x=>btn('selectday',x.slice(5),x===d?'prime':'pillSoft',x)).join('')+'</div></section><div class="historyLinks">'+btn('recordSection','身体打卡 ↓','quiet','bodyRecord')+btn('recordSection','当日相册 ↓','quiet','photoRecord')+btn('recordSection','备份导出 ↓','quiet','backupRecord')+'</div><section class="stack"><div class="spread"><h2>当日训练</h2>'+btn('backfill','＋ 补记','quiet')+'</div>'+(sessions(d).length?sessions(d).map(s=>{let m=sessionMetrics(s);return '<div class="sessionBlock"><div class="sessionHead"><div><h3>'+splitFull[s.kind]+' · '+m.setCount+' 组</h3><small class="mono muted">'+(s.kind===3?'主动恢复日':'总量 '+formatVol(m.totalVolume)+(m.avgRestSeconds!=null?' · 均休 '+m.avgRestSeconds+'s':''))+'</small></div>'+(s.kind!==3?btn('openShareCard','生成打卡卡片','sessionCardBtn','history|'+d+'|'+(s.id||'')):'')+'</div>'+s.sets.map(x=>'<div class="splitrow"><div class="grow"><b>'+esc(displayLabel(x.exerciseId,x.name))+'</b><p class="mono" style="font-size:13.5px">'+weightText(x)+(x.feel&&feelMeta[x.feel]?' · '+feelMeta[x.feel][0]:'')+'</p>'+restDetail(x)+'</div></div>').join('')+'</div>'}).join(''):'<p class="note">这一天还没有训练记录。</p>')+'</section></div><div class="stack">'+dailyForm(d)+backupSection()+'</div></div>'
+ let d=selected,td=today();
+ let datePool=[...new Set([td,d,...allDates().filter(x=>x<=td).reverse().slice(0,12)])].sort().reverse();
+ let pills=datePool.map(x=>{
+  let label=x===td?'今天 '+x.slice(5):x.slice(5);
+  return '<button class="datePill num'+(x===d?' on':'')+'" data-a="selectday" data-v="'+x+'">'+label+'</button>';
+ }).join('');
+ let dateStrip='<div class="dateBarRow"><div class="dateRail" id="historyDateRail" aria-label="历史日期条">'+pills+'</div><button class="calPickBtn" id="historyCalBtn" data-a="openDatePicker" aria-label="展开日历选择日期">'+icon('calendar')+'</button></div>';
+ return '<div class="cols"><div class="stack">'+dateStrip+'<section class="stack"><div class="spread"><div><small class="eyebrow mono">'+dateText(d)+'</small><h2>当日训练</h2></div>'+btn('backfill','＋ 补记','quiet')+'</div>'+(sessions(d).length?sessions(d).map(s=>{let m=sessionMetrics(s);return '<div class="sessionBlock"><div class="sessionHead"><div><h3>'+splitFull[s.kind]+' · '+m.setCount+' 组</h3><small class="mono muted">'+(s.kind===3?'主动恢复日':'总量 '+formatVol(m.totalVolume)+(m.avgRestSeconds!=null?' · 均休 '+m.avgRestSeconds+'s':''))+'</small></div>'+(s.kind!==3?btn('openShareCard','生成打卡卡片','sessionCardBtn','history|'+d+'|'+(s.id||'')):'')+'</div>'+s.sets.map(x=>'<div class="splitrow"><div class="grow"><b>'+esc(displayLabel(x.exerciseId,x.name))+'</b><p class="mono" style="font-size:13.5px">'+weightText(x)+(x.feel&&feelMeta[x.feel]?' · '+feelMeta[x.feel][0]:'')+'</p>'+restDetail(x)+'</div></div>').join('')+'</div>'}).join(''):'<p class="note">这一天还没有训练记录。</p>')+'</section></div><div class="stack">'+dailyForm(d)+'</div></div>'
 }
 const routeLevels={report:['日报','周报','月报','年报'],trend:['近期','月趋势','年趋势'],body:['最近测量','测量历史','长期趋势','原始测量']};
 let routes={},rawReturn=null;
@@ -2357,18 +2632,23 @@ function bodyView(){
 function render(){
  cancelHold();
  const isTrain=page==='train';
+ const isImmersive=['train','summary','shareCard'].includes(page);
+ const isRecords=['history','trend','report','body'].includes(page);
  document.body.classList.toggle('training',isTrain);
+ document.body.classList.toggle('hideNav',isImmersive||page==='library'||page==='editor');
  document.body.classList.toggle('catalogPage',page==='library'||page==='editor');
- document.body.classList.toggle('hideChrome',isTrain);
+ document.body.classList.toggle('hideChrome',isImmersive);
  document.body.classList.toggle('cleanHead',['home','summary','shareCard'].includes(page));
  let metaTheme=document.querySelector('meta[name="theme-color"]');
  if(metaTheme)metaTheme.content=isTrain?'#0B0D0F':'#F6F7F5';
  $('#brand').innerHTML=$('#mobileBrand').innerHTML='<span class="logo">'+icon('brand')+'</span>健身记录';
  $('#space').textContent=tag()+' ⌄';
+ const deskLocal=$('.local');if(deskLocal)deskLocal.textContent=tag()+' ⌄';
  $('nav').innerHTML=Object.entries(navs).map(([k,n])=>btn('nav',icon(k)+'<span>'+n+'</span>','navbtn '+((page===k||(k==='home'&&['train','library'].includes(page))||(k==='history'&&['trend','report','body','summary','shareCard'].includes(page)))?'on':''),k)).join('');
  $('.title').textContent=({editor:'编辑动作',library:picker?.replace?'替换动作':'动作库'}[page]||titles[page]);
- $('#context').textContent=(db.mode!=='blank'?'示例 · ':'')+dateText(routeLevels[page]?route().date:page==='shareCard'&&shareState?shareState.date:page==='history'||page==='summary'?selected:today());
- $('#app').innerHTML=(['history','trend','report','body'].includes(page)?recordSections():'')+(page==='history'&&rawReturn?btn('rawBack','‹ 返回'+({trend:'动作趋势',report:'训练报告',body:'身体数据'}[rawReturn.page]),'quiet'):'')+({library,home,history,summary:summaryView,shareCard:shareCardView,train,trend,report,body:bodyView}[page])();
+ $('#context').textContent=isRecords?'':(db.mode!=='blank'?'示例 · ':'')+dateText(routeLevels[page]?route().date:page==='shareCard'&&shareState?shareState.date:page==='history'||page==='summary'?selected:today());
+ $('#pageHeadAction').innerHTML=isRecords?'<button class="dataManageBtn" id="dataManageBtn" data-a="openDataManager">'+icon('sliders')+'<span>数据管理</span></button>':'';
+ $('#app').innerHTML=(isRecords?recordSections():'')+(page==='history'&&rawReturn?btn('rawBack','‹ 返回'+({trend:'动作趋势',report:'训练报告',body:'身体数据'}[rawReturn.page]),'quiet'):'')+({library,home,history,summary:summaryView,shareCard:shareCardView,train,trend,report,body:bodyView}[page])();
  if(page==='train')refreshLogButton();
  if(page==='shareCard')refreshShareCardPreview();
  showResults();tick();notice()
@@ -2388,7 +2668,7 @@ function returnList(){page=origin;listOpen=true;render()}
 function manage(k){let work=S().commonWork??={rows:{},order:[...S().order]};managed={kind:k,rows:work.rows[k]??=structuredClone(S().plans[k]),order:work.order};listOpen=listEdit=true;revealList()}
 function sharedList(){
  listScope();let rows=planRows(),draft=editScope==='train'?S().draft:null;
- let heading='<div class="spread"><div><small class="eyebrow">'+scopeLabel()+' · '+splitFull[editKind]+'</small><h2>今日动作</h2></div>'+(managed?btn('exitManage','返回今日','quiet'):btn('manageCommon','管理计划','quiet'))+'</div>';
+ let heading='<div class="moveSectionHead"><div>'+(managed?'<small class="eyebrow">'+scopeLabel()+' · '+splitFull[editKind]+'</small>':'')+'<h2>今日动作</h2></div>'+(managed?btn('exitManage','返回今日','quiet'):btn('manageCommon','管理计划','quiet'))+'</div>';
  let rotation=managed?'<div class="stackSm"><small class="eyebrow">四日轮换顺序 · 长按拖动排序</small><div class="rotationList" data-sort="rotation">'+managed.order.map((k,i)=>'<div class="rotationRow" data-key="'+k+'"><button class="rotationName '+(managed.kind===k?'active':'')+'" data-a="manageKind" data-v="'+k+'"><span class="serial mono">'+pad(i+1)+'</span><b>'+splitFull[k]+'</b></button>'+screenTools('rotation',k,splitFull[k])+'</div>').join('')+'</div>'+undoLink('rotation')+'</div>':'';
  let rowRef=page==='home'&&!managed?previousSession(editKind):null;
  let items=rows.map(([name,m,g,r,id,slot],i)=>{
@@ -2502,11 +2782,31 @@ document.addEventListener('submit',e=>{
    }
   }
   $('#dlg').close();planWrite(rows);render();toast('目标已保存')
+ }else if(e.target.id==='quickNumForm'){
+  commitQuickNum();
+ }else if(e.target.id==='pinQuickForm'){
+  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
+  let lv=Math.round(Number($('#pinLevelInput')?.value));
+  if(!Number.isInteger(lv)||lv<1||lv>19){toast('请输入 1–19 之间的有效档位');return}
+  let p=preferences(row[4]),rows=ensureSetRows(d,row),cur=rows[activeRowIndex(d,row)];
+  p.level=lv;cur.pinLevel=lv;cur.w=lv*6.5;cur.touched=true;syncDraftInput(d,row,cur);
+  S().trainGuideSeen=true;$('#dlg').close();save();render();toast('已切换至第 '+lv+' 档（'+lv*6.5+' kg / '+platePounds[lv-1]+' lb）');
  }
 });
 
 function storeInfo(){
- modal('数据空间','<p class="note">示例空间与个人空白空间独立保存，草稿、模板及照片缩图均仅存放在当前浏览器本地。</p>'+btn('mode','使用示例空间（推荐预览）',db.mode==='demo'?'prime':'pillSoft','demo')+btn('mode','切换到个人空白空间',db.mode==='blank'?'prime':'pillSoft','blank')+(db.legacyDemo?btn('mode','原示例空间','quiet','legacyDemo'):''))
+ let isDemo=db.mode!=='blank';
+ let blankStats=spaceBackupSummary(db.blank);
+ let hasRealData=blankStats.sessionCount>0||blankStats.bodyCount>0;
+ let body='<p class="note">当前：<b>'+tag()+'</b>（Schema v'+SCHEMA_VERSION+'）。所有记录均仅存于当前浏览器本地。</p>'+
+  '<div class="stackSm">'+
+   btn('promptStartReal','清空示例数据，开启我的真实记录',isDemo?'prime':'pillSoft')+
+   (isDemo&&hasRealData?btn('mode','切换到我的记录（保留已有 '+blankStats.sessionCount+' 次训练）','pillAccent','blank'):'')+
+   (!isDemo?btn('mode','切换到示例空间预览','pillSoft','demo'):'')+
+   btn('restoreDemo','恢复示例数据','quiet')+
+   (db.legacyDemo?btn('mode','原示例空间','quiet','legacyDemo'):'')+
+  '</div>';
+ modal('示例空间 / 我的记录',body,'actionSheet')
 }
 
 /* =========================================================
@@ -2543,8 +2843,73 @@ function tick(){
  let prog=$('#restProgress');
  if(prog){let total=Math.max(1,(r?r.plannedSeconds+r.addedSeconds:90));prog.value=Math.min(1,s/total)}
 }
-function pinDialog(p){
- modal('选择插销档位（6.5 kg / 档）','<p class="note">按器械标牌直选，kg 与 lb 同步对应，末档 123.5 kg / 272 lb。</p><div class="pinGrid">'+platePounds.map((lb,i)=>btn('pinLevel','<small>'+pad(i+1)+' 档</small><b class="mono">'+(i+1)*6.5+' kg</b><span class="mono" style="font-size:11.5px;color:var(--muted)">'+lb+' lb</span>',p.level===i+1?'selected':'',i+1)).join('')+'</div>','actionSheet')
+function pinDialog(p,curRow){
+ let curLv=curRow?.pinLevel||p.level||7;
+ let previewTxt='第 '+curLv+' 档 · '+curLv*6.5+' kg / '+platePounds[curLv-1]+' lb';
+ let quickForm='<form id="pinQuickForm" class="pinQuickForm"><input id="pinLevelInput" class="num" type="number" inputmode="numeric" min="1" max="19" step="1" aria-label="直接输入档位 1 到 19" value="'+curLv+'"><span id="pinQuickPreview" class="pinQuickPreview num">'+previewTxt+'</span><button class="prime" style="min-height:46px;padding:6px 16px">确认</button></form>';
+ modal('选择插销档位（6.5 kg / 档）',quickForm+'<p class="note">可直接输入 1–19 档或点选下方标牌，kg 与 lb 同步对应（末档 123.5 kg / 272 lb）。</p><div class="pinGrid">'+platePounds.map((lb,i)=>btn('pinLevel','<small>'+pad(i+1)+' 档</small><b class="mono">'+(i+1)*6.5+' kg</b><span class="mono" style="font-size:11.5px;color:var(--muted)">'+lb+' lb</span>',curLv===i+1?'selected':'',i+1)).join('')+'</div>','actionSheet')
+}
+function quickNumSubText(field,val,item,p){
+ if(field==='r')return '当前目标次数，可直接输入或快捷微调';
+ let num=Number(val);
+ if(!Number.isFinite(num)||val==='')return '请输入有效数值';
+ if(item.mode==='raw'&&p.mode==='lbPlate')return '按磅配重 · 约 '+lbToKg(num)+' kg';
+ if(item.mode==='plateSide'){
+  let stShort=pushStyleShort[p.pushStyle||'simultaneous'];
+  return p.plateScope==='total'?('总重 '+num+' kg · 单侧 '+(Math.round(num*5)/10)+' kg · '+stShort):('单侧 '+num+' kg · 总 '+(Math.round(num*20)/10)+' kg · '+stShort);
+ }
+ if(item.mode==='body')return '自重外加 · 填 0 表示纯自重';
+ return '自由输入重量（kg），确认后同步至当前组';
+}
+function openQuickNumSheet(field){
+ let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
+ let item=spec(row[4]),p=preferences(row[4]),rows=ensureSetRows(d,row),cur=rows[activeRowIndex(d,row)];
+ let isLb=field==='w'&&item.mode==='raw'&&p.mode==='lbPlate';
+ let unit=field==='r'?'次':isLb?'lb':'kg';
+ let initVal=field==='r'?cur.r:isLb?(cur.lb??kgToLb(cur.w)):cur.w;
+ let min=field==='r'?1:0,max=field==='r'?999:isLb?2200:1000,step=field==='r'?'1':isLb?'0.5':'0.5';
+ let deltas=field==='r'?[-5,-2,-1,1,2,5]:isLb?[-20,-10,-5,5,10,20]:[-10,-5,-2.5,2.5,5,10];
+ let title=field==='r'?'输入次数':'输入重量（'+unit+'）';
+ let presetsHtml=field==='r'?'<div class="quickPresetGrid">'+[5,8,10,12,15,20].map(n=>btn('quickNumSet',n+'次','',n)).join('')+'</div>':'';
+ let body='<form id="quickNumForm" data-field="'+field+'" class="stackSm">'+
+  '<div class="quickNumInputWrap"><input id="quickNumInput" class="quickNumInput num" type="number" inputmode="'+(field==='r'?'numeric':'decimal')+'" min="'+min+'" max="'+max+'" step="any" value="'+esc(initVal)+'"><span class="quickNumUnit">'+unit+'</span></div>'+
+  '<small id="quickNumPreview" class="note" style="text-align:center">'+esc(quickNumSubText(field,initVal,item,p))+'</small>'+
+  '<div class="quickStepGrid">'+deltas.map(delta=>btn('quickNumDelta',(delta>0?'+':'')+delta,'',delta)).join('')+'</div>'+
+  presetsHtml+
+  '<div class="pair" style="margin-top:4px">'+btn('close','取消','quiet')+'<button class="prime" id="quickNumConfirm">确认</button></div>'+
+ '</form>';
+ modal(title,body,'actionSheet');
+ setTimeout(()=>{const inp=$('#quickNumInput');if(inp){inp.focus();inp.select()}},30);
+}
+function adjustQuickNumInput(delta,setExact=false){
+ const form=$('#quickNumForm'),inp=$('#quickNumInput');if(!form||!inp)return;
+ let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
+ let field=form.dataset.field,item=spec(row[4]),p=preferences(row[4]);
+ let isLb=field==='w'&&item.mode==='raw'&&p.mode==='lbPlate';
+ let min=field==='r'?1:0,max=field==='r'?999:isLb?2200:1000;
+ let curVal=Number(inp.value)||0;
+ let next=setExact?Number(delta):(curVal+Number(delta));
+ next=Math.max(min,Math.min(max,field==='r'?Math.round(next):Math.round(next*100)/100));
+ inp.value=String(next);
+ let pv=$('#quickNumPreview');if(pv)pv.textContent=quickNumSubText(field,next,item,p);
+}
+function commitQuickNum(){
+ const form=$('#quickNumForm'),inp=$('#quickNumInput');if(!form||!inp)return;
+ let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
+ let field=form.dataset.field,item=spec(row[4]),p=preferences(row[4]),rows=ensureSetRows(d,row),cur=rows[activeRowIndex(d,row)];
+ let val=Number(inp.value);
+ if(field==='r'){
+  if(!Number.isInteger(val)||val<1||val>999){toast('请输入 1–999 的有效次数');return}
+  cur.r=val;
+ }else if(item.mode==='raw'&&p.mode==='lbPlate'){
+  if(!Number.isFinite(val)||val<0||val>2200){toast('请输入有效磅数');return}
+  cur.lb=Math.round(val*10)/10;cur.w=lbToKg(cur.lb);
+ }else{
+  if(inp.value===''||!Number.isFinite(val)||val<0||val>1000){toast('请输入 0–1000 的有效重量');return}
+  cur.w=Math.round(val*100)/100;
+ }
+ cur.touched=true;S().trainGuideSeen=true;syncDraftInput(d,row,cur);
+ $('#dlg').close();save();render();
 }
 
 function trainingAction(a,value){
@@ -2609,7 +2974,10 @@ function trainingAction(a,value){
  case 'sheetStepLb':p.stepLb=Number(value);if(item.mode==='raw'){p.mode='lbPlate';if(curRow.lb==null)curRow.lb=kgToLb(curRow.w)}save();render();openSettingsSheet();return true;
  case 'sheetUnits':p.unit=p.unit==='kg'?'lb':'kg';save();render();openSettingsSheet();return true;
  case 'sheetRestQuick':p.seconds=Number(value);save();render();openSettingsSheet();return true;
- case 'pinPick':pinDialog(p);return true;
+ case 'quickNum':openQuickNumSheet(value==='r'?'r':'w');return true;
+ case 'quickNumDelta':adjustQuickNumInput(value,false);return true;
+ case 'quickNumSet':adjustQuickNumInput(value,true);return true;
+ case 'pinPick':pinDialog(p,curRow);return true;
  case 'pinLevel':case 'pinUp':case 'pinDown':{
   let curLv=curRow.pinLevel||p.level||0;
   let n=a==='pinLevel'?Number(value):curLv+(a==='pinUp'?1:-1);
@@ -2731,7 +3099,7 @@ function complete(k,list,d,backfill){
  startContext(d);save();go('summary')
 }
 
-const keepSheetActions=['close','downloadExport','copyExport','sheetWarmup','sheetPlateScope','sheetPushStyle','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick'];
+const keepSheetActions=['close','downloadExport','copyExport','sheetWarmup','sheetPlateScope','sheetPushStyle','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth'];
 function handle(a,v){
  let d=S().draft,k=current(),dlg=$('#dlg');
  if(!keepSheetActions.includes(a)&&dlg.open)dlg.close();
@@ -2800,29 +3168,18 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('input',e=>{
  if(page==='train'&&e.target.id==='exNoteInput'){let d=S().draft,row=d?.ex[currentIndex(d)];if(row){d.exNotes??={};d.exNotes[row[4]]=e.target.value;save()}return}
- if(page==='train'&&['w','r'].includes(e.target.id)){
-  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
-  let item=spec(row[4]),p=preferences(row[4]),rows=ensureSetRows(d,row),idx=activeRowIndex(d,row),cur=rows[idx],raw=e.target.value;
-  if(e.target.id==='w'){
-   if(item.mode==='raw'&&p.mode==='lbPlate'){cur.lb=raw===''?'':Number(raw);cur.w=raw===''?'':lbToKg(Number(raw))}
-   else cur.w=raw===''?'':Number(raw);
-  }else cur.r=raw===''?'':Number(raw);
-  cur.touched=true;S().trainGuideSeen=true;syncDraftInput(d,row,cur);save();
-  let subEl=$('#heroWeightSub');
-  if(subEl){
-   if(item.mode==='plateSide'){
-    let wNum=Number(cur.w)||0,stShort=pushStyleShort[p.pushStyle||'simultaneous'];
-    subEl.textContent=p.plateScope==='total'?('总重 '+wNum+' kg · 单侧 '+(Math.round(wNum*5)/10)+' kg · '+stShort):('单侧 '+wNum+' kg · 总 '+(Math.round(wNum*20)/10)+' kg · '+stShort);
-   }else if(item.mode==='raw'&&p.mode==='lbPlate'){
-    subEl.textContent='按磅配重 · 约 '+(cur.w===''?'—':cur.w)+' kg';
-   }
+ if(e.target.id==='quickNumInput'){
+  let form=$('#quickNumForm'),d=S().draft,row=d?.ex[currentIndex(d)];
+  if(form&&row){
+   let pv=$('#quickNumPreview');
+   if(pv)pv.textContent=quickNumSubText(form.dataset.field,e.target.value,spec(row[4]),preferences(row[4]));
   }
-  let chipVal=document.querySelector('.setChip.isCurrent .setChipVal');
-  if(chipVal){
-   let wBrief=item.mode==='raw'&&p.mode==='lbPlate'?((cur.lb===''?'—':cur.lb)+'lb'):((cur.w===''?'—':cur.w)+'kg');
-   chipVal.textContent=wBrief+'×'+(cur.r===''?'—':cur.r);
-  }
-  refreshLogButton()
+  return
+ }
+ if(e.target.id==='pinLevelInput'){
+  let lv=Math.round(Number(e.target.value)),pv=$('#pinQuickPreview');
+  if(pv)pv.textContent=lv>=1&&lv<=19?('第 '+lv+' 档 · '+lv*6.5+' kg / '+platePounds[lv-1]+' lb'):'请输入 1–19 档';
+  return
  }
 });
 
@@ -2848,7 +3205,7 @@ $('#dlg').addEventListener('touchcancel',()=>{if(sheetTouch){sheetTouch=null;$('
 
 document.addEventListener('change',async e=>{
  let t=e.target;
- if(t.id==='historydate'&&t.value&&t.validity.valid){startContext(t.value);render()}
+ if(t.id==='historydate'&&t.value&&t.validity.valid){startContext(t.value);if($('#dlg').open)$('#dlg').close();render()}
  if(t.id==='routeDate'&&t.value&&t.validity.valid){route().date=t.value;route().pick='';render()}
  if(t.id==='chooseName'){trendName=t.value;render()}
  if(t.id==='pointdate'){route().pick=t.value;render()}
@@ -2948,8 +3305,20 @@ document.addEventListener('click',e=>{if(ignoreClick&&e.detail){e.preventDefault
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&gesture){cancelHold();e.preventDefault();return}if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){let hit=findSortable(e.target);if(hit){e.preventDefault();openTools(hit.group,hit.row.dataset.key,'accessible')}}});
 window.addEventListener('blur',cancelHold);
 
-let upgraded=false;for(const space of [db.blank,db.demo])if(space.version!==4){migrate(space);upgraded=true}if(upgraded&&db.guided)save();
 render();setInterval(tick,300);document.addEventListener('visibilitychange',tick);document.addEventListener('resume',tick);window.addEventListener('pageshow',tick);window.addEventListener('focus',tick);
+(function registerOfflineSW(){
+ try{
+  if(!('serviceWorker' in navigator)||!window.isSecureContext)return;
+  const p=location.protocol,h=location.hostname,o=location.origin;
+  if(!o||o==='null')return;
+  const okProto=p==='https:'||(p==='http:'&&(h==='localhost'||h==='127.0.0.1'));
+  if(!okProto||h==='share.orca.dev'||h.endsWith('.share.orca.dev'))return;
+  if(window.self!==window.top)return;
+  const reg=()=>{try{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})}catch{}};
+  if(document.readyState==='complete')reg();
+  else window.addEventListener('load',reg,{once:true});
+ }catch{}
+})();
 </script>
 </body>
 </html>

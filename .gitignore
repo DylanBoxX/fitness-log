@@ -14,5 +14,6 @@ local.properties
 delivery/
 preview/测试证据/
 preview/*.png
+!preview/icon-*.png
 __pycache__/
 *.pyc
