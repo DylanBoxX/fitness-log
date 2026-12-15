@@ -364,26 +364,36 @@ section,.surfaceBlock{
 
 /* Gesture & Drag Reorder */
 .homeModule{position:relative;user-select:none;-webkit-user-select:none}
-.gestureHint{
- display:flex;align-items:center;gap:8px;
- padding:6px 12px;border-radius:12px;background:var(--surface-soft);
- font-size:12.5px;color:var(--muted);
+.listGestureHint{
+ font-size:12px;color:var(--subtle);line-height:1.4;
+ padding:0 2px 4px;margin:0;
 }
-.gestureHint p{flex:1;line-height:1.45}
-.gestureHint button{min-height:40px;font-size:12.5px;padding:4px 10px}
 .srTools{position:absolute;left:0;top:0;width:1px;height:1px;min-height:0;min-inline-size:1px;clip-path:inset(100%);overflow:hidden;padding:0;border:0}
 .srTools:focus-visible{clip-path:none;width:auto;height:44px;min-height:44px;padding:8px 12px;z-index:5;background:var(--surface);border-radius:10px}
-.raised{box-shadow:0 10px 28px rgba(0,0,0,.18),0 0 0 2px var(--accent)!important;border-radius:14px;z-index:4;transform:scale(1.01)}
+.raised{
+ box-shadow:0 12px 28px rgba(17,19,21,.16),0 0 0 1.5px var(--accent)!important;
+ border-radius:14px;z-index:8!important;transform:translateY(-2px) scale(1.01)!important;
+ transition:transform .16s ease,box-shadow .16s ease;
+}
+body.training .raised{
+ box-shadow:0 14px 32px rgba(0,0,0,.52),0 0 0 1.5px var(--accent)!important;
+}
 .sortOff{display:none!important}
-.sortGap{border:2px dashed var(--accent);border-radius:12px;background:var(--accent-soft);box-sizing:border-box}
+.sortGap{border:2px dashed var(--accent);border-radius:12px;background:var(--accent-soft);box-sizing:border-box;margin:2px 0}
 .dragGhost{
- position:fixed;z-index:50;pointer-events:none;
- border-radius:14px;padding:13px 16px;min-height:50px;
- background:#111315;color:#FFFFFF;font-weight:700;
- box-shadow:0 14px 32px rgba(0,0,0,.28);
+ position:fixed;z-index:120;pointer-events:none;
+ border-radius:14px;padding:12px 16px;min-height:48px;
+ background:#111315;color:#FFFFFF;font-weight:700;font-size:14.5px;
+ box-shadow:0 16px 36px rgba(0,0,0,.28);
+ display:flex;align-items:center;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+body.training .dragGhost{
+ background:#1F262D;color:#F5F6F2;border:1px solid rgba(211,244,120,.38);
+ box-shadow:0 16px 38px rgba(0,0,0,.62);
 }
 .dragGhost.invalid{opacity:.5}
-.holding{user-select:none;overflow-anchor:none}
+.holding{user-select:none;-webkit-user-select:none;overflow-anchor:none}
 .undoOrder{color:var(--accent-ink);background:var(--accent-soft);font-size:13px;justify-self:start;min-height:40px;padding:6px 14px}
 .keyHint{display:none}
 @media(hover:hover){.keyHint{display:inline}}
@@ -621,7 +631,14 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 .feelPill.on{background:rgba(211,244,120,.18);color:var(--lime);font-weight:700}
 
 /* Background Set Rail (Recessed, Frameless) */
-.setRailWrap{display:grid;gap:8px;padding-top:6px;border-top:1px solid var(--hairline)}
+.setRailWrap{display:grid;gap:6px;padding-top:6px;border-top:1px solid var(--hairline)}
+.setRailHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px}
+.setRailHead small{font-size:11.5px;color:var(--subtle)}
+.setRailManageBtn{
+ min-height:28px;min-inline-size:auto;padding:2px 8px;border-radius:999px;
+ background:transparent;color:var(--muted);font-size:11.5px;font-weight:600;
+}
+.setRailManageBtn:hover{background:rgba(255,255,255,.07);color:var(--ink)}
 .setRail{
  display:flex;align-items:center;gap:4px;
  overflow-x:auto;scrollbar-width:none;padding:2px 0;
@@ -912,15 +929,20 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 .planEditCard{
  background:var(--surface);border-radius:18px;padding:4px 14px;overflow:hidden;
 }
+/* Unified Swipe-to-Remove & Long-Press Drag Row */
 .swipeRow{
+ --swipe-bg:var(--surface);
+ --swipe-open-w:84px;
+ --swipe-confirm-w:112px;
  position:relative;overflow:hidden;border-bottom:1px solid var(--hairline);
- padding:0;touch-action:pan-y;
+ padding:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;
 }
+.homeFlow .moveSection .swipeRow{--swipe-bg:var(--bg)}
 .swipeRow:last-child{border-bottom:0}
 .swipeActions{
  position:absolute;top:0;right:0;bottom:0;z-index:3;
  display:flex;align-items:stretch;justify-content:flex-end;
- padding:6px 0;pointer-events:none;
+ padding:4px 0 4px 6px;pointer-events:none;
  transform:translateX(104%);
  transition:transform .2s cubic-bezier(.22,1,.36,1);
  will-change:transform;
@@ -929,26 +951,87 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
  pointer-events:auto;transform:translateX(0);
 }
 .swipeDelBtn{
- min-height:44px;min-inline-size:82px;width:82px;padding:0 12px;border-radius:10px;
- background:#DC352B;color:#FFFFFF;font-size:13.5px;font-weight:700;white-space:nowrap;
+ min-height:42px;min-inline-size:var(--swipe-open-w);width:var(--swipe-open-w);
+ padding:0 12px;border-radius:10px;
+ background:#DC352B;color:#FFFFFF;font-size:13px;font-weight:700;white-space:nowrap;
  display:inline-flex;align-items:center;justify-content:center;
- transition:width .18s ease,background-color .18s ease,transform .12s;
+ transition:width .18s cubic-bezier(.22,1,.36,1),min-inline-size .18s cubic-bezier(.22,1,.36,1),background-color .16s ease,transform .12s;
 }
 .swipeDelBtn:hover{background:#C92E25}
 .swipeRow.isSwipeConfirm .swipeDelBtn{
- width:108px;min-inline-size:108px;background:#9E1C13;color:#FFFFFF;
+ width:var(--swipe-confirm-w);min-inline-size:var(--swipe-confirm-w);
+ background:#9E1C13;color:#FFFFFF;
 }
-.swipeRow.isSwipeConfirm .swipeDelBtn:hover{background:#8B160E}
+.swipeRow.isSwipeConfirm .swipeDelBtn:hover{background:#86140C}
+.swipeRow.isSwipeWide.isSwipeConfirm .swipeDelBtn{font-size:12.5px;padding:0 10px}
 .swipeForeground{
- position:relative;z-index:2;background:var(--surface);padding:4px 0;
+ position:relative;z-index:2;background:var(--swipe-bg);padding:3px 0;
  transition:padding-right .2s cubic-bezier(.22,1,.36,1);
 }
-.swipeForeground .itemName b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.swipeForeground .itemName small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.swipeRow.isSwipeOpen .swipeForeground{padding-right:90px}
-.swipeRow.isSwipeConfirm .swipeForeground{padding-right:116px}
+.swipeForeground .itemName b,.swipeRow.isSwipeOpen .swipeForeground b,.swipeRow.isSwipeConfirm .swipeForeground b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swipeForeground .itemName small,.swipeRow.isSwipeOpen .swipeForeground small,.swipeRow.isSwipeConfirm .swipeForeground small,.swipeRow.isSwipeOpen .swipeForeground p,.swipeRow.isSwipeConfirm .swipeForeground p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swipeRow.isSwipeOpen .swipeForeground{padding-right:calc(var(--swipe-open-w) + 10px)}
+.swipeRow.isSwipeConfirm .swipeForeground{padding-right:calc(var(--swipe-confirm-w) + 10px)}
+.swipeRow.isSwipeOpen .swipeForeground .prBadge,.swipeRow.isSwipeConfirm .swipeForeground .prBadge,.swipeRow.isSwipeOpen .swipeForeground .sessionCardBtn,.swipeRow.isSwipeConfirm .swipeForeground .sessionCardBtn{display:none}
 .swipeRow.isSwipeOpen .planRowChevron,.swipeRow.isSwipeConfirm .planRowChevron{opacity:0;width:0;padding:0;overflow:hidden}
 .planRowChevron{color:var(--subtle);font-size:18px;line-height:1;flex:none;padding-right:4px;transition:opacity .15s}
+.libSwipeRow{
+ border-bottom:0;border-radius:14px;margin-top:6px;--swipe-bg:var(--surface);
+}
+.libSwipeRow .swipeForeground{padding:0;border-radius:14px}
+.libSwipeRow .librow{margin-top:0}
+.libSwipeRow .swipeActions{padding:2px 2px 2px 6px}
+.historySessionSwipe{--swipe-bg:var(--surface);border-bottom:0;border-radius:10px}
+.historySessionSwipe .swipeForeground{padding:2px 0}
+.historySetSwipe{--swipe-bg:var(--surface)}
+.historySetSwipe .swipeForeground{padding:0}
+.historySetSwipe .splitrow{border-bottom:0}
+.rotRowItem{
+ width:100%;display:flex;align-items:center;gap:12px;min-height:50px;
+ padding:8px 6px;border-radius:10px;text-align:left;background:transparent;
+}
+.rotRowItem:hover{background:rgba(17,19,21,.03)}
+.rotAddRow{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px}
+.rotAddRow button{min-height:36px;padding:4px 12px;font-size:12.5px}
+.setManageRow{
+ width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+ padding:10px 8px;min-height:50px;border-radius:12px;background:transparent;text-align:left;
+}
+.setManageRow.isCurrent{background:rgba(211,244,120,.12)}
+.setManageRow:hover{background:rgba(255,255,255,.05)}
+.customBadge{
+ display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;
+ background:var(--accent-soft);color:var(--accent-ink);
+ font-size:10.5px;font-weight:650;margin-left:6px;vertical-align:middle;
+}
+.protectedTag{
+ font-size:11px;color:var(--subtle);white-space:nowrap;flex:none;
+}
+/* Fuzzy Search Highlights & Trend Selector */
+.fuzzyHl{
+ background:var(--accent-soft);color:var(--accent-ink);
+ font-weight:800;border-radius:3px;padding:0 1px;
+}
+body.training .fuzzyHl{background:rgba(211,244,120,.2);color:var(--lime)}
+.matchTag{
+ display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;
+ background:var(--surface-soft);color:var(--muted);
+ font-size:10.5px;font-weight:600;margin-left:6px;vertical-align:middle;white-space:nowrap;
+}
+.trendPickerList{
+ display:grid;gap:5px;max-height:212px;overflow-y:auto;overscroll-behavior:contain;
+ padding:2px 1px;
+}
+.trendPickRow{
+ width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+ text-align:left;padding:9px 12px;min-height:44px;border-radius:12px;
+ background:var(--surface-soft);color:var(--ink);
+}
+.trendPickRow:hover{background:var(--surface-hover)}
+.trendPickRow.on{background:var(--accent-soft);color:var(--accent-ink)}
+.trendPickRow b{font-size:14px;font-weight:650;display:block;overflow-wrap:anywhere}
+.trendPickRow small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.trendPickRow.on small{color:var(--accent-ink);opacity:.82}
 .planRestEmpty{padding:20px 4px;display:grid;gap:12px}
 .planRestEmpty p{font-size:13.5px;color:var(--muted);line-height:1.55}
 .planRestJump{display:flex;flex-wrap:wrap;gap:8px}
@@ -1075,11 +1158,10 @@ body.training .pinGrid button.selected{background:rgba(211,244,120,.22);color:va
 .sceneOpt span{font-size:12px;color:var(--ink)}
 .checkExRow{
  display:flex;align-items:center;justify-content:space-between;gap:10px;
- width:100%;text-align:left;padding:12px 10px;border-radius:12px;background:transparent;
- border-bottom:1px solid var(--hairline);
+ width:100%;text-align:left;padding:11px 8px;border-radius:12px;background:transparent;
 }
 .checkExRow.isCurrent{background:rgba(211,244,120,.12)}
-.checkExRow b{font-size:15px;display:block}
+.checkExRow b{font-size:15px;display:block;overflow-wrap:anywhere}
 .checkExRow small{display:block;margin-top:2px}
 
 /* Responsive Narrow Mobile (<=760px, 390x844, 360x800) */
@@ -1264,8 +1346,8 @@ function save(){
 function notice(){$('#notice').className=warning?'error':'';$('#notice').textContent=warning}
 function toast(s){$('#live').innerHTML='<div class="toast">'+esc(s)+'</div>';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#live').innerHTML='',1800)}
 function rec(d){return S().days[d]??={sessions:[],photos:[]}}
-const sessions=d=>S().days[d]?.sessions||[], sets=d=>sessions(d).flatMap(s=>s.sets),allDates=()=>Object.keys(S().days).sort(),current=()=>S().override?.date===today()?S().override.kind:S().order[S().pos],tag=()=>db.mode!=='blank'?'示例空间':isolatedPreview?'私有预览':'我的记录';
-function go(p){if(p!=='library'&&p!=='planEditor'){managed=null;listEdit=false;listOpen=false}swipeOpenSlot=null;swipeConfirmSlot=null;swipeDrag=null;clearTimeout(toastTimer);$('#live').innerHTML='';page=p;render();window.scrollTo(0,0)}
+const sessions=d=>S().days[d]?.sessions||[], sets=d=>sessions(d).flatMap(s=>s.sets),allDates=()=>Object.keys(S().days).sort(),current=()=>{let ord=S().order?.length?S().order:[0];return S().override?.date===today()?S().override.kind:ord[(S().pos||0)%ord.length]??ord[0]??0},tag=()=>db.mode!=='blank'?'示例空间':isolatedPreview?'私有预览':'我的记录';
+function go(p){if(p!=='library'&&p!=='planEditor'){managed=null;listEdit=false;listOpen=false}closeAllSwipes();swipeDrag=null;clearTimeout(toastTimer);$('#live').innerHTML='';page=p;render();window.scrollTo(0,0)}
 function modal(title,body,extraCls=''){
  const dlg=$('#dlg');dlg.classList.remove('actionSheet','historySheet','settingsSheet');dlg.style.transform='';
  if(extraCls)extraCls.split(/\s+/).filter(Boolean).forEach(c=>dlg.classList.add(c));
@@ -1287,30 +1369,57 @@ function screenTools(group,key,title){return '<button class="srTools" data-a="to
 function undoKey(group){
  if(group==='home')return 'home';
  if(group==='rotation')return 'rotation';
+ if(group==='trainChecklist'){let d=S().draft;return 'session-'+(d?(d.sortId??=uid()):'none')}
  if(editScope==='planEditor')return 'plan-'+planEditorKind;
  if(managed)return 'common-'+managed.kind;
  let d=S().draft;if(d)return 'session-'+(d.sortId??=uid());
  return 'today-'+today()+'-'+current()
 }
 function undoLink(group){return S().orderUndo?.[undoKey(group)]?btn('undoOrder','撤销排序','undoOrder',group):''}
-function orderOf(group){return group==='home'?homeOrder():group==='rotation'?(managed?managed.order:S().order).map(String):planRows().map(r=>r[5])}
+function orderOf(group){
+ if(group==='home')return homeOrder();
+ if(group==='rotation')return (managed?managed.order:S().order).map((_,i)=>String(i));
+ if(group==='trainChecklist')return (S().draft?.ex||[]).map(r=>r[5]);
+ return planRows().map(r=>r[5])
+}
 function putOrder(group,keys){
  if(group==='home')S().homeOrder=keys;
- else if(group==='rotation'){let arr=managed?managed.order:S().order;arr.splice(0,arr.length,...keys.map(Number))}
- else {let map=new Map(planRows().map(r=>[r[5],r]));planWrite(keys.map(k=>map.get(k)),false)}
+ else if(group==='rotation'){
+  let arr=managed?managed.order:S().order;
+  let next=keys.map(k=>arr[Number(k)]).filter(v=>Number.isInteger(v));
+  if(next.length===arr.length)arr.splice(0,arr.length,...next);
+ }else if(group==='trainChecklist'){
+  let d=S().draft;if(!d)return;
+  let map=new Map(d.ex.map(r=>[r[5],r]));
+  d.ex=keys.map(k=>map.get(k)).filter(Boolean);
+ }else{
+  let map=new Map(planRows().map(r=>[r[5],r]));
+  planWrite(keys.map(k=>map.get(k)).filter(Boolean),false);
+ }
 }
 function validOrder(keys,old){return keys.length===old.length&&new Set(keys).size===old.length&&keys.every(k=>old.includes(k))}
 function orderCommit(group,key,keys){
  let old=orderOf(group);if(!validOrder(keys,old)||old.join('|')===keys.join('|'))return;
  let i=old.indexOf(key);(S().orderUndo??={})[undoKey(group)]={key,next:old[i+1],prev:old[i-1]};
  if(page==='train')S().trainGuideSeen=true;
- putOrder(group,keys);save();render();toast('顺序已保存')
+ putOrder(group,keys);save();render();
+ if(group==='rotation'&&$('#dlg').open)openRotationSheet();
+ else if(group==='trainChecklist'&&$('#dlg').open)openTrainChecklist();
+ toast('顺序已保存')
 }
 function undoOrder(group){let scope=undoKey(group),u=S().orderUndo?.[scope];if(!u)return;
  let keys=orderOf(group);if(keys.includes(u.key)){keys=keys.filter(k=>k!==u.key);let next=keys.indexOf(u.next),prev=keys.indexOf(u.prev);keys.splice(next>=0?next:prev>=0?prev+1:0,0,u.key);putOrder(group,keys)}
- delete S().orderUndo[scope];save();render();toast('已撤销排序')
+ delete S().orderUndo[scope];save();render();
+ if(group==='rotation'&&$('#dlg').open)openRotationSheet();
+ else if(group==='trainChecklist'&&$('#dlg').open)openTrainChecklist();
+ toast('已撤销排序')
 }
-function rowTitle(group,key){if(group==='home')return homeTitles[key];if(group==='rotation')return labels[+key]+' · 轮换';let row=planRows().find(r=>r[5]===key);return row?displayLabel(row[4],row[0]):''}
+function rowTitle(group,key){
+ if(group==='home')return homeTitles[key];
+ if(group==='rotation'){let arr=managed?managed.order:S().order;let k=arr[Number(key)];return Number.isInteger(k)?(splitFull[k]+' · 轮换'):''}
+ if(group==='trainChecklist'){let row=(S().draft?.ex||[]).find(r=>r[5]===key);return row?displayLabel(row[4],row[0]):''}
+ let row=planRows().find(r=>r[5]===key);return row?displayLabel(row[4],row[0]):''
+}
 function openTools(group,key,source){
  let order=orderOf(group),idx=order.indexOf(key);if(idx<0)return;
  if(page==='train'&&!S().trainGuideSeen){S().trainGuideSeen=true;save()}
@@ -1452,7 +1561,9 @@ function calendarStatus(date){
  let distance=daysApart(date,today()),active=S().draft?.date===today()&&!S().draft.backfill?S().draft:null;
  let doneToday=sessions(today()).some(s=>completed(s)&&!s.backfill&&(s.kind===3||s.sets?.some(validSet)));
  let pending=active||S().override?.date===today()||!doneToday;
- let offset=Math.max(0,distance-(pending?0:1)),type=S().order[(S().order.indexOf(active?.k??current())+offset)%4];
+ let ord=S().order?.length?S().order:[0];
+ let curK=active?.k??current(),baseIdx=ord.indexOf(curK);
+ let offset=Math.max(0,distance-(pending?0:1)),type=ord[((baseIdx>=0?baseIdx:(S().pos||0))+offset)%ord.length];
  if(distance>0)return {text:'拟'+labels[type],state:'future',detail:'预计'+labels[type]+' · 按今天计划完成后逐日轮换'};
  let daySessions=sessions(date).filter(completed),trained=daySessions.filter(s=>s.sets?.some(validSet)),checked=!!S().days[date]?.checked;
  if(trained.length)return {text:'已练'+labels[trained.at(-1).kind],state:'done',detail:trained.map(s=>labels[s.kind]+' · '+s.sets.filter(validSet).length+' 组').join('，')+(checked?' · 已打卡':'')};
@@ -1495,7 +1606,9 @@ function home(){
  let k=S().draft?.k??current(),ex=S().draft?.ex??todayRows(k),total=sum(ex,x=>x[2]),ref=previousSession(k);
  let guide=db.guided?'':'<div class="onboardStrip"><div class="spread"><h3>开启你的训练日志</h3>'+btn('mode','跳过','quiet','blank')+'</div><div class="btns">'+btn('mode','体验示例数据','prime','demo')+btn('mode','从空白开始','pillSoft','blank')+'</div></div>';
  const subInfo=k===3?'<span>主动恢复 · 完成后推进轮换</span>':'<span><b>'+ex.length+'</b> 个动作 · <b>'+total+'</b> 组</span>';
- const mast='<div class="homeHero"><div class="homeMeta"><small class="eyebrow">'+dateText(today())+' · 轮换 '+pad(S().order.indexOf(k)+1)+' / 04</small>'+(S().draft?'':btn('swap','换计划','quiet'))+'</div><div class="homeTitleRow"><div class="homeTitleLeft"><h1 class="homeSplitTitle">'+splitFull[k]+'</h1><div class="homeSplitSub">'+subInfo+'</div></div><span class="eyebrow mono" style="color:var(--subtle)">'+eng[k]+'</span></div></div>';
+ let ord=S().order?.length?S().order:[0],rotIdx=ord.indexOf(k);
+ const rotLabel=rotIdx>=0?('轮换 '+pad(rotIdx+1)+' / '+pad(ord.length)):'临时计划';
+ const mast='<div class="homeHero"><div class="homeMeta"><small class="eyebrow">'+dateText(today())+' · '+rotLabel+'</small>'+(S().draft?'':btn('swap','换计划','quiet'))+'</div><div class="homeTitleRow"><div class="homeTitleLeft"><h1 class="homeSplitTitle">'+splitFull[k]+'</h1><div class="homeSplitSub">'+subInfo+'</div></div><span class="eyebrow mono" style="color:var(--subtle)">'+eng[k]+'</span></div></div>';
  let ctaLabel=S().draft?'继续今日'+splitFull[k]+'训练':k===3?'完成今日休息':'开始今日'+splitFull[k]+'训练';
  let cta='<div class="homeCtaWrap"><div class="homeCtaInner"><button class="homeStartBtn" data-a="start">'+icon(S().draft?'arrow':k===3?'check':'play')+'<span>'+ctaLabel+'</span></button></div></div>';
  return '<div class="homeFlow">'+guide+mast+calendarCard()+previousStrip(k,ex,ref)+sharedList()+'</div>'+cta
@@ -1507,14 +1620,296 @@ const builtin=sharedCatalogTSV.split('\n').slice(1).map(line=>{
  const [id,name,aliases,gear,muscle,legacyKey,weightRule]=line.split('\t');
  return {id,name,aliases,gear,muscle,legacyKey,weightRule,mode:id==='plate_iso_shoulder_press'?'plateSide':gear==='自重'?'body':'raw'}
 });
+const builtinIds=new Set(builtin.map(x=>x.id));
+const isCustomExercise=id=>!!id&&!builtinIds.has(id);
+
+function renderSwipeRow(opts){
+ const {key='',list='',action='',label='移除',confirmLabel='确认移除',disabled=false,cls='',attrs='',body=''}=opts;
+ const openW=84,confirmW=confirmLabel.length>5?156:112;
+ const wideCls=confirmLabel.length>5?' isSwipeWide':'';
+ const styleVars='--swipe-open-w:'+openW+'px;--swipe-confirm-w:'+confirmW+'px';
+ return '<article class="swipeRow'+(cls?' '+cls:'')+wideCls+'" style="'+styleVars+'" data-key="'+esc(key)+'" data-swipe-list="'+esc(list)+'" data-swipe-key="'+esc(key)+'" data-swipe-action="'+esc(action)+'" data-swipe-label="'+esc(label)+'" data-swipe-confirm="'+esc(confirmLabel)+'" data-swipe-disabled="'+(disabled?'1':'0')+'"'+(attrs?' '+attrs:'')+'>'+
+  (disabled?'':'<div class="swipeActions" aria-hidden="true"><button type="button" class="swipeDelBtn" data-a="unifiedSwipeRemove" data-v="'+esc(action+'|'+key)+'" aria-label="'+esc(label)+'">'+esc(label)+'</button></div>')+
+  '<div class="swipeForeground">'+body+'</div>'+
+ '</article>';
+}
 const previewIDs={"barbell-bench":"barbell_bench_press","lat-pulldown":"selector_lat_pulldown","leg-press":"leg_press_plate","iso-shoulder":"plate_iso_shoulder_press","db-incline":"incline_dumbbell_press","db-press":"dumbbell_shoulder_press","rope-pushdown":"cable_pushdown","seated-row":"cable_row","barbell-squat":"barbell_back_squat","leg-extension":"selector_leg_extension","smith-bench":"smith_bench_press","cable-fly":"cable_chest_fly","pushup":"push_up","barbell-row":"barbell_row","pullup":"pull_up","db-side":"dumbbell_lateral_raise","facepull":"cable_face_pull","hammer-curl":"dumbbell_hammer_curl","bar-curl":"barbell_curl","dip":"dip","hip-thrust":"barbell_hip_thrust","smith-squat":"smith_squat","leg-curl":"selector_leg_curl","calf-raise":"plate_calf_raise","crunch":"crunch","cable-crunch":"cable_crunch"};
 const oldPreviewInfo={"barbell-bench":{"name":"杠铃卧推","muscle":"胸","gear":"杠铃","aliases":"卧推 平板卧推","mode":"raw"},"lat-pulldown":{"name":"插销高位下拉","muscle":"背","gear":"插销器械","aliases":"高位下拉 下拉 插销下拉","mode":"raw"},"leg-press":{"name":"倒蹬（腿举）","muscle":"腿","gear":"挂片器械","aliases":"倒蹬 腿举 腿推 腿推机","mode":"raw"},"iso-shoulder":{"name":"左右独立挂片坐姿推肩机","muscle":"肩","gear":"挂片器械","aliases":"挂片推肩 坐姿推肩 独立臂推肩 坐姿肩推 左右独立","mode":"plateSide"},"db-incline":{"name":"上斜哑铃卧推","muscle":"胸","gear":"哑铃","aliases":"上斜卧推","mode":"raw"},"db-press":{"name":"哑铃肩推","muscle":"肩","gear":"哑铃","aliases":"哑铃推肩","mode":"raw"},"rope-pushdown":{"name":"绳索下压","muscle":"肱三头肌","gear":"绳索","aliases":"三头下压","mode":"raw"},"seated-row":{"name":"坐姿划船","muscle":"背","gear":"插销器械","aliases":"器械划船","mode":"raw"},"db-curl":{"name":"哑铃弯举","muscle":"肱二头肌","gear":"哑铃","aliases":"二头弯举","mode":"raw"},"barbell-squat":{"name":"杠铃深蹲","muscle":"腿","gear":"杠铃","aliases":"深蹲","mode":"raw"},"rdl":{"name":"罗马尼亚硬拉","muscle":"臀","gear":"杠铃","aliases":"罗马尼亚式硬拉 RDL","mode":"raw"},"leg-extension":{"name":"坐姿腿屈伸","muscle":"腿","gear":"插销器械","aliases":"腿屈伸","mode":"raw"},"smith-bench":{"name":"史密斯卧推","muscle":"胸","gear":"史密斯","aliases":"史密斯平板卧推","mode":"raw"},"pec-fly":{"name":"蝴蝶机夹胸","muscle":"胸","gear":"插销器械","aliases":"蝴蝶机飞鸟","mode":"raw"},"cable-fly":{"name":"龙门架夹胸","muscle":"胸","gear":"绳索","aliases":"绳索夹胸","mode":"raw"},"pushup":{"name":"俯卧撑","muscle":"胸","gear":"自重","aliases":"伏地挺身","mode":"body"},"barbell-row":{"name":"俯身杠铃划船","muscle":"背","gear":"杠铃","aliases":"杠铃划船","mode":"raw"},"pullup":{"name":"引体向上","muscle":"背","gear":"自重","aliases":"正握引体","mode":"body"},"db-side":{"name":"哑铃侧平举","muscle":"肩","gear":"哑铃","aliases":"侧平举","mode":"raw"},"facepull":{"name":"绳索面拉","muscle":"肩","gear":"绳索","aliases":"面拉","mode":"raw"},"hammer-curl":{"name":"锤式弯举","muscle":"肱二头肌","gear":"哑铃","aliases":"锤举","mode":"raw"},"bar-curl":{"name":"杠铃弯举","muscle":"肱二头肌","gear":"杠铃","aliases":"直杆弯举","mode":"raw"},"tri-extension":{"name":"绳索过顶臂屈伸","muscle":"肱三头肌","gear":"绳索","aliases":"过顶臂屈伸","mode":"raw"},"dip":{"name":"双杠臂屈伸","muscle":"肱三头肌","gear":"自重","aliases":"双杠屈伸","mode":"body"},"hip-thrust":{"name":"杠铃臀推","muscle":"臀","gear":"杠铃","aliases":"臀推","mode":"raw"},"smith-squat":{"name":"史密斯深蹲","muscle":"腿","gear":"史密斯","aliases":"固定轨深蹲","mode":"raw"},"leg-curl":{"name":"坐姿腿弯举","muscle":"腿","gear":"插销器械","aliases":"腿弯举","mode":"raw"},"calf-raise":{"name":"坐姿提踵","muscle":"小腿","gear":"挂片器械","aliases":"小腿提踵","mode":"raw"},"standing-calf":{"name":"站姿哑铃提踵","muscle":"小腿","gear":"哑铃","aliases":"站姿提踵","mode":"raw"},"crunch":{"name":"卷腹","muscle":"核心","gear":"自重","aliases":"仰卧卷腹","mode":"body"},"cable-crunch":{"name":"跪姿绳索卷腹","muscle":"核心","gear":"绳索","aliases":"绳索卷腹","mode":"raw"},"leg-raise":{"name":"悬垂举腿","muscle":"核心","gear":"自重","aliases":"吊单杠举腿","mode":"body"}};
 const extraSearch={leg_press_plate:'腿推机',plate_iso_shoulder_press:'坐姿肩推'};
-const aliasesOf=x=>x.aliases.split(/[、\s]+/).filter(Boolean);
+const aliasesOf=x=>String(x.aliases||'').split(/[、\s]+/).filter(Boolean);
 const catalog=(space=S())=>[...builtin,...space.custom];
 const spec=(id,space=S())=>catalog(space).find(x=>x.id===id);
 const uid=()=>(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9));
 const norm=v=>String(v||'').trim().toLowerCase().replace(/\s/g,'');
+
+/* =========================================================
+   OFFLINE MULTI-DIMENSIONAL FUZZY SEARCH ENGINE
+   (Skip-char Subsequence + Full/Initial Pinyin + Synonyms + Highlight)
+   ========================================================= */
+const CHAR_PINYIN={
+ 一:'yi',三:'san',上:'shang',下:'xia',不:'bu',主:'zhu',举:'ju',二:'er',亚:'ya',仅:'jin',仰:'yang',伏:'fu',传:'chuan',伸:'shen',位:'wei',低:'di',体:'ti',作:'zuo',侧:'ce',俯:'fu',倍:'bei',倒:'dao',入:'ru',公:'gong',写:'xie',凳:'deng',划:'hua',别:'bie',力:'li',加:'jia',动:'dong',单:'dan',卧:'wo',卷:'juan',压:'ya',双:'shuang',反:'fan',口:'kou',可:'ke',史:'shi',右:'you',吊:'diao',名:'ming',后:'hou',向:'xiang',哑:'ya',器:'qi',固:'gu',地:'di',坐:'zuo',垂:'chui',填:'tian',头:'tou',夹:'jia',姿:'zi',完:'wan',定:'ding',实:'shi',密:'mi',对:'dui',小:'xiao',尼:'ni',屈:'qu',左:'zuo',师:'shi',平:'ping',式:'shi',弓:'gong',引:'yin',弯:'wan',录:'lu',径:'jing',心:'xin',悬:'xuan',成:'cheng',或:'huo',手:'shou',拉:'la',持:'chi',挂:'gua',指:'zhi',按:'an',挺:'ting',推:'tui',提:'ti',插:'cha',握:'wo',撑:'cheng',支:'zhi',数:'shu',斜:'xie',斤:'jin',斯:'si',未:'wei',机:'ji',杆:'gan',杠:'gang',板:'ban',架:'jia',核:'he',桥:'qiao',械:'xie',次:'ci',正:'zheng',步:'bu',每:'mei',深:'shen',片:'pian',牧:'mu',独:'du',直:'zhi',硬:'ying',称:'cheng',稳:'wen',立:'li',站:'zhan',箭:'jian',索:'suo',组:'zu',统:'tong',绳:'sheng',罗:'luo',群:'qun',翻:'fan',肌:'ji',肘:'zhou',肩:'jian',肱:'gong',背:'bei',胸:'xiong',腹:'fu',腿:'tui',膝:'xi',臀:'tun',臂:'bi',自:'zi',船:'chuan',蝴:'hu',蝶:'die',要:'yao',记:'ji',负:'fu',跪:'gui',踢:'ti',踵:'zhong',蹬:'deng',蹲:'dun',身:'shen',轨:'gui',过:'guo',重:['zhong','chong'],铃:'ling',销:'xiao',锤:'chui',键:'jian',门:'men',际:'ji',面:'mian',顶:'ding',颈:'jing',飞:'fei',马:'ma',高:'gao',鸟:'niao',龙:'long',
+ 练:'lian',大:'da',中:'zhong',前:'qian',束:'shu',阔:'kuo',角:'jiao',股:'gu',四:'si',滑:'hua',轮:'lun',钢:'gang',宽:'kuan',窄:'zhai',距:'ju',保:'bao',利:'li',哈:'ha',克:'ke',相:'xiang',扑:'pu',壶:'hu',弹:['tan','dan'],带:'dai',战:'zhan',波:'bo',比:'bi',跳:'tiao',开:'kai',合:'he',登:'deng',山:'shan',跑:'pao',俄:'e',转:'zhuan',外:'wai',展:'zhan',内:'nei',收:'shou',托:'tuo',集:'ji',热:'re',慢:'man',快:'kuai',强:'qiang',弱:'ruo',腰:'yao',方:'fang',竖:'shu',脊:'ji',腘:'guo',目:'mu',鱼:'yu',腓:'fei',肠:'chang',肋:'lei',锯:'ju',腕:'wan',掌:'zhang',拳:'quan',脚:'jiao',踝:'huai',髋:'kuan',骨:'gu',盆:'pen',抗:'kang',旋:'xuan',放:'fang',松:'song',泡:'pao',沫:'mo',轴:'zhou',滚:'gun',有:'you',氧:'yang',无:'wu',燃:'ran',脂:'zhi',增:'zeng',减:'jian',塑:'su',形:'xing',量:'liang',爆:'bao',发:'fa',耐:'nai',配:'pei',铁:'tie',块:'kuai',格:'ge',档:'dang',磅:'bang',边:'bian',交:'jiao',替:'ti',同:'tong',时:'shi',翘:'qiao',拜:'bai',肉:'rou',胳:'ge',膊:'bo',人:'ren',线:'xian',徒:'tu',全:'quan',半:'ban',程:'cheng',顶:'ding',峰:'feng',锁:'suo',离:'li',向:'xiang',心:'xin',长:['chang','zhang'],曲:'qu',行:['xing','hang'],部:'bu',膀:'bang',枝:'zhi',肢:'zhi',甲:'jia'
+};
+const SYNONYM_GROUPS=[
+ {keys:['练胸','胸肌','胸部','胸大肌','大胸'],targets:['胸'],tag:'同义·胸'},
+ {keys:['倒三角','背阔','背阔肌','拉背','练背','背部','后背'],targets:['背'],tag:'同义·背'},
+ {keys:['三角肌','推举','练肩','肩部','肩膀','前束','中束','后束'],targets:['肩'],tag:'同义·肩'},
+ {keys:['手臂','胳膊','拜拜肉','练臂','麒麟臂'],targets:['二头','三头'],tag:'同义·手臂'},
+ {keys:['二头','二头肌','肱二头肌','肱二','弯举'],targets:['二头','弯举'],tag:'同义·二头'},
+ {keys:['三头','三头肌','肱三头肌','肱三'],targets:['三头'],tag:'同义·三头'},
+ {keys:['臀腿','下肢','练腿','大腿','股四','股四头肌','腿部'],targets:['腿','臀'],tag:'同义·腿臀'},
+ {keys:['翘臀','练臀','臀部','臀大肌'],targets:['臀'],tag:'同义·臀'},
+ {keys:['龙门架','滑轮','拉力器','钢索','大飞鸟'],targets:['绳索'],tag:'同义·绳索'},
+ {keys:['插片','挂片','配重片','自由挂片','插销片'],targets:['挂片','插销'],tag:'同义·挂片/插销'},
+ {keys:['马甲线','腹肌','练腹','腹部','人鱼线'],targets:['核心','卷腹'],tag:'同义·核心'},
+ {keys:['小腿肌','小腿'],targets:['小腿'],tag:'同义·小腿'},
+ {keys:['徒手','无器械'],targets:['自重'],tag:'同义·自重'}
+];
+function charPinyins(ch){
+ let v=CHAR_PINYIN[ch];
+ if(v)return Array.isArray(v)?v:[v];
+ if(/[a-z0-9]/i.test(ch))return [ch.toLowerCase()];
+ return [];
+}
+function matchPinyinOnText(text,q){
+ if(!q||!/^[a-z0-9]+$/.test(q))return null;
+ const chars=[...String(text||'')];
+ const pys=chars.map(charPinyins);
+ const n=chars.length,qLen=q.length;
+ // 1. Contiguous full/prefix/initial pinyin sequence starting at any char position
+ let best=null;
+ const memo=new Map();
+ function dfs(ci,qi,fullHits){
+  if(qi===qLen)return {end:ci,fullHits,indices:[]};
+  if(ci>=n)return null;
+  let mk=ci*1000+qi;
+  if(memo.has(mk))return memo.get(mk);
+  let res=null,readings=pys[ci];
+  for(let r of readings){
+   // Full syllable match
+   if(r.length>1&&q.startsWith(r,qi)){
+    let sub=dfs(ci+1,qi+r.length,fullHits+1);
+    if(sub){
+     let cand={end:sub.end,fullHits:sub.fullHits,indices:[ci,...sub.indices]};
+     if(!res||cand.fullHits>res.fullHits)res=cand;
+    }
+   }
+   // Prefix of syllable if it consumes the rest of q
+   if(qLen-qi<r.length&&r.startsWith(q.slice(qi))){
+    let cand={end:ci+1,fullHits:fullHits+((qLen-qi)>1?1:0),indices:[ci]};
+    if(!res||cand.fullHits>res.fullHits)res=cand;
+   }
+   // Initial letter match
+   if(r[0]===q[qi]){
+    let sub=dfs(ci+1,qi+1,fullHits);
+    if(sub){
+     let cand={end:sub.end,fullHits:sub.fullHits,indices:[ci,...sub.indices]};
+     if(!res||cand.fullHits>res.fullHits)res=cand;
+    }
+   }
+  }
+  memo.set(mk,res);
+  return res;
+ }
+ for(let start=0;start<n;start++){
+  memo.clear();
+  let hit=dfs(start,0,0);
+  if(hit){
+   let sc=(start===0?760:710)+(hit.fullHits>0?18:0)-start;
+   if(!best||sc>best.score)best={score:sc,indices:hit.indices,kind:hit.fullHits>0?'全拼':'简拼',contiguous:true};
+  }
+ }
+ if(best)return best;
+ // 2. Skip-char initials subsequence (e.g. gt -> 杠铃卧推)
+ let idx=[],pos=0;
+ for(let ci=0;ci<n&&pos<qLen;ci++){
+  if(pys[ci].some(r=>r[0]===q[pos])){idx.push(ci);pos++}
+ }
+ if(pos===qLen){
+  let span=idx[idx.length-1]-idx[0]+1;
+  return {score:585-span*2-idx[0],indices:idx,kind:'简拼',contiguous:false};
+ }
+ return null;
+}
+function findSubsequenceIndices(text,q){
+ const tChars=[...String(text||'').toLowerCase()],qChars=[...String(q||'').toLowerCase()];
+ if(!qChars.length)return null;
+ // Best tight-span subsequence (try each occurrence of qChars[0])
+ let best=null;
+ for(let s=0;s<tChars.length;s++){
+  if(tChars[s]!==qChars[0])continue;
+  let idxs=[s],qi=1;
+  for(let ti=s+1;ti<tChars.length&&qi<qChars.length;ti++){
+   if(tChars[ti]===qChars[qi]){idxs.push(ti);qi++}
+  }
+  if(qi===qChars.length){
+   let span=idxs[idxs.length-1]-idxs[0]+1;
+   if(!best||span<best.span||(span===best.span&&idxs[0]<best.idxs[0]))best={idxs,span};
+  }
+ }
+ return best;
+}
+function expandSynonyms(token){
+ let hits=[];
+ const isAlpha=/^[a-z0-9]+$/.test(token);
+ for(let g of SYNONYM_GROUPS){
+  for(let k of g.keys){
+   let kn=norm(k);
+   if(kn===token||(token.length>=2&&kn.includes(token))){
+    hits.push(g);break;
+   }
+   if(isAlpha&&token.length>=3&&matchPinyinOnText(k,token)?.contiguous){
+    hits.push(g);break;
+   }
+  }
+ }
+ return hits;
+}
+function matchSingleToken(item,token){
+ const title=displayLabel(item.id,item.name);
+ const titleLow=title.toLowerCase();
+ const rawName=String(item.name||'');
+ const rawNameLow=rawName.toLowerCase();
+ const aliases=aliasesOf(item).concat(extraSearch[item.id]?[extraSearch[item.id]]:[]);
+ const synMuscle=item.muscle==='三头'?'肱三头肌':item.muscle==='二头'?'肱二头肌':'';
+ const metaText=item.muscle+' · '+item.gear+(synMuscle?' '+synMuscle:'');
+ const metaLow=metaText.toLowerCase();
+ const isAlpha=/^[a-z0-9]+$/.test(token);
+ let best=null;
+ const consider=(score,titleIdxs=[],metaIdxs=[],tag='')=>{
+  if(!best||score>best.score)best={score,titleIdxs,metaIdxs,tag};
+ };
+
+ // 1. Complete containment & starts-with on title (Priority: 完全包含 > 开头命中)
+ let ti=titleLow.indexOf(token);
+ if(ti>=0){
+  let idxs=Array.from({length:token.length},(_,k)=>ti+k);
+  let score=titleLow===token?1000:(ti===0?950:910)-Math.min(20,title.length);
+  consider(score,idxs,[],'');
+ }
+ // Raw name containment (if renamed)
+ if(rawNameLow!==titleLow){
+  let ri=rawNameLow.indexOf(token);
+  if(ri>=0)consider(ri===0?880:850,[],[],'原名');
+ }
+ // 2. Alias / Muscle / Gear direct starts-with & contains
+ for(let al of aliases){
+  let alLow=al.toLowerCase(),ai=alLow.indexOf(token);
+  if(ai>=0){
+   consider(ai===0?845:810,[],[],'别名·'+al);
+  }
+ }
+ let mi=metaLow.indexOf(token);
+ if(mi>=0){
+  let mIdxs=Array.from({length:token.length},(_,k)=>mi+k);
+  consider(mi===0?830:790,[],mIdxs,'');
+ }
+ // 3. Pinyin full & initial matching
+ if(isAlpha){
+  let pyTitle=matchPinyinOnText(title,token);
+  if(pyTitle)consider(pyTitle.score,pyTitle.indices,[],pyTitle.kind);
+  for(let al of aliases){
+   let pyAl=matchPinyinOnText(al,token);
+   if(pyAl)consider(pyAl.score-70,pyTitle?.indices||[],[],pyAl.kind+'·'+al);
+  }
+  let pyMeta=matchPinyinOnText(metaText,token);
+  if(pyMeta&&pyMeta.contiguous)consider(pyMeta.score-85,pyTitle?.indices||[],pyMeta.indices,pyMeta.kind);
+ }
+ // 4. Fitness synonym / colloquial alias expansion
+ let synGroups=expandSynonyms(token);
+ if(synGroups.length){
+  for(let sg of synGroups){
+   for(let tgt of sg.targets){
+    let tgtLow=tgt.toLowerCase();
+    let tHit=titleLow.indexOf(tgtLow),mHit=metaLow.indexOf(tgtLow);
+    let alHit=aliases.some(a=>a.toLowerCase().includes(tgtLow));
+    if(tHit>=0||mHit>=0||alHit){
+     let tIdxs=tHit>=0?Array.from({length:tgtLow.length},(_,k)=>tHit+k):[];
+     let mIdxs=mHit>=0?Array.from({length:tgtLow.length},(_,k)=>mHit+k):[];
+     let sc=660+(tHit>=0?20:0)+(item.muscle===tgt||item.gear===tgt?15:0);
+     consider(sc,tIdxs,mIdxs,sg.tag);
+    }
+   }
+  }
+ }
+ // 5. Skip-character subsequence match (跳字子序列)
+ if(!isAlpha&&token.length>=2){
+  let subTitle=findSubsequenceIndices(title,token);
+  if(subTitle){
+   consider(540-subTitle.span*3-subTitle.idxs[0],subTitle.idxs,[],'跳字');
+  }
+  for(let al of aliases){
+   let subAl=findSubsequenceIndices(al,token);
+   if(subAl){
+    // Also map matched chars to title/meta for visual clarity
+    let tMap=[],mMap=[];
+    for(let ch of [...token]){
+     let p1=titleLow.indexOf(ch);if(p1>=0)tMap.push(p1);
+     let p2=metaLow.indexOf(ch);if(p2>=0)mMap.push(p2);
+    }
+    consider(490-subAl.span*2,tMap,mMap,'跳字·'+al);
+   }
+  }
+  // Cross-field subsequence across muscle + gear + title + aliases (e.g. 三头压 -> 三头 + 绳索下压)
+  const combos=[
+   {str:item.muscle+title,mOff:0,mLen:item.muscle.length,tOff:item.muscle.length,tLen:title.length},
+   {str:item.gear+title,gOff:0,gLen:item.gear.length,tOff:item.gear.length,tLen:title.length},
+   {str:title+item.muscle+item.gear,tOff:0,tLen:title.length,mOff:title.length,mLen:item.muscle.length}
+  ];
+  for(let cb of combos){
+   let subC=findSubsequenceIndices(cb.str,token);
+   if(subC){
+    let tIdxs=[],mIdxs=[];
+    for(let idx of subC.idxs){
+     if(cb.tOff!=null&&idx>=cb.tOff&&idx<cb.tOff+cb.tLen)tIdxs.push(idx-cb.tOff);
+     else if(cb.mOff!=null&&idx>=cb.mOff&&idx<cb.mOff+cb.mLen){
+      let posInMeta=metaLow.indexOf(item.muscle.toLowerCase());
+      if(posInMeta>=0)mIdxs.push(posInMeta+(idx-cb.mOff));
+     }else if(cb.gOff!=null&&idx>=cb.gOff&&idx<cb.gOff+cb.gLen){
+      let posInMeta=metaLow.indexOf(item.gear.toLowerCase());
+      if(posInMeta>=0)mIdxs.push(posInMeta+(idx-cb.gOff));
+     }
+    }
+    consider(450-subC.span*2,tIdxs,mIdxs,'跳字');
+   }
+  }
+ }
+ return best;
+}
+function fuzzySearchExercises(items,rawQuery){
+ const q=String(rawQuery||'').trim();
+ if(!q)return items.map(item=>({item,score:0,titleIndices:new Set(),metaIndices:new Set(),matchTag:''}));
+ const tokens=q.toLowerCase().split(/\s+/).map(norm).filter(Boolean);
+ if(!tokens.length)return items.map(item=>({item,score:0,titleIndices:new Set(),metaIndices:new Set(),matchTag:''}));
+ const ranked=[];
+ items.forEach((item,origIdx)=>{
+  let totalScore=0,titleSet=new Set(),metaSet=new Set(),tag='';
+  for(let tok of tokens){
+   let hit=matchSingleToken(item,tok);
+   if(!hit)return;
+   totalScore+=hit.score;
+   hit.titleIdxs.forEach(i=>titleSet.add(i));
+   hit.metaIdxs.forEach(i=>metaSet.add(i));
+   if(!tag&&hit.tag)tag=hit.tag;
+  }
+  ranked.push({item,score:totalScore,origIdx,titleIndices:titleSet,metaIndices:metaSet,matchTag:tag});
+ });
+ ranked.sort((a,b)=>b.score-a.score||a.origIdx-b.origIdx);
+ return ranked;
+}
+function highlightText(text,indexSet){
+ const chars=[...String(text||'')];
+ if(!indexSet||!indexSet.size)return esc(text);
+ let out='',inMark=false;
+ for(let i=0;i<chars.length;i++){
+  let hit=indexSet.has(i);
+  if(hit&&!inMark){out+='<mark class="fuzzyHl">';inMark=true}
+  else if(!hit&&inMark){out+='</mark>';inMark=false}
+  out+=esc(chars[i]);
+ }
+ if(inMark)out+='</mark>';
+ return out;
+}
 function resolveOld(space,name,muscle,oldId){
  let direct=spec(previewIDs[oldId]||oldId,space);if(direct)return direct;
  let normalMuscle=({'肱三头肌':'三头','肱二头肌':'二头'}[muscle]||muscle);
@@ -1550,8 +1945,8 @@ function normalizeSpace(rawSpace,isDemo=false){
  if(!rawSpace||typeof rawSpace!=='object'||Array.isArray(rawSpace)){migrate(fallback);return fallback}
  const sp=structuredClone(rawSpace);
  if(!Array.isArray(sp.plans)||sp.plans.length!==4)sp.plans=structuredClone(fallback.plans);
- if(!Array.isArray(sp.order)||sp.order.length!==4)sp.order=[0,1,2,3];
- if(!Number.isInteger(sp.pos)||sp.pos<0||sp.pos>3)sp.pos=0;
+ if(!Array.isArray(sp.order)||!sp.order.length||!sp.order.every(x=>Number.isInteger(x)&&x>=0&&x<=3))sp.order=[0,1,2,3];
+ if(!Number.isInteger(sp.pos)||sp.pos<0||sp.pos>=sp.order.length)sp.pos=0;
  if(!sp.days||typeof sp.days!=='object'||Array.isArray(sp.days))sp.days={};
  sp.custom=Array.isArray(sp.custom)?sp.custom:[];
  sp.displayNames=sp.displayNames&&typeof sp.displayNames==='object'?sp.displayNames:{};
@@ -1835,7 +2230,8 @@ function train(){
  let allDone=rows.every(x=>x.done);
  let nextExPrompt=allDone&&i<d.ex.length-1?'<div class="nextExHint">'+btn('next','下一动作：'+esc(displayLabel(d.ex[i+1][4],d.ex[i+1][0]))+' →','pillAccent')+'</div>':'';
  let microGuide=S().trainGuideSeen?'':'<div class="microGuide" id="trainGuide"><span>点动作名看历史 · 点副标题调档位与休息</span>'+btn('dismissTrainGuide','×','quiet')+'</div>';
- let setRailSection='<div class="setRailWrap">'+nextExPrompt+'<div class="setRail" role="tablist" aria-label="动作组序">'+setChips+btn('addSetRow','＋ 组','setAddChip')+'</div>'+microGuide+'</div>';
+ let setRailHead='<div class="setRailHead"><small class="mono">共 '+rows.length+' 组 · 已完成 '+a.length+' 组</small><button type="button" class="setRailManageBtn" id="openSetListBtn" data-a="openSetListSheet">管理组 ⌄</button></div>';
+ let setRailSection='<div class="setRailWrap">'+nextExPrompt+setRailHead+'<div class="setRail" role="tablist" aria-label="动作组序">'+setChips+btn('addSetRow','＋ 组','setAddChip')+'</div>'+microGuide+'</div>';
 
  // Bottom Single High-Contrast Primary CTA Bar
  let ctaBar='';
@@ -1900,22 +2296,65 @@ function openSettingsSheet(){
  // 5. Optional Exercise Note
  body+='<div class="settingsGroup"><small class="eyebrow">本动作备注（记入近 5 次历史）</small><input id="exNoteInput" type="text" maxlength="120" placeholder="如：肩胛收紧、底端微停…" value="'+esc(d.exNotes?.[id]||'')+'"></div>';
 
- // 6. Replace Exercise / Return Home
- body+='<div class="settingsGroup"><div class="pair">'+btn('replace','替换动作','pillSoft',slot)+btn('planHome','暂回开练首页','quiet')+'</div></div>';
+ // 6. Manage Sets / Replace Exercise / Return Home
+ body+='<div class="settingsGroup"><div class="pair">'+btn('openSetListSheet','管理本动作组列表','pillSoft')+btn('replace','替换动作','pillSoft',slot)+'</div>'+btn('planHome','暂回开练首页','quiet')+'</div>';
 
  modal(esc(displayLabel(id,row[0]))+' · 设置',body,'actionSheet settingsSheet')
 }
 
-/* Clean In-Workout Checklist Sheet */
+/* Clean In-Workout Set List Sheet (Swipe to Remove Extra Sets, Min 1 Protected) */
+function openSetListSheet(){
+ let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
+ let id=row[4],slot=row[5],item=spec(id),p=preferences(id);
+ let rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),a=d.entries[slot]||[];
+ let isPin=item.mode==='raw'&&p.mode==='pin',isLb=item.mode==='raw'&&p.mode==='lbPlate';
+ let canRemove=rows.length>1;
+ let workN=0;
+ let items=rows.map((rObj,idx)=>{
+  if(!rObj.warmup)workN++;
+  let tagLabel=rObj.warmup?'热身组':'第 '+workN+' 组';
+  let wTxt=isPin?((rObj.pinLevel||p.level)?(p.unit==='lb'?platePounds[(rObj.pinLevel||p.level)-1]+' lb':(rObj.pinLevel||p.level)*6.5+' kg'):'选档'):isLb?(rObj.lb??kgToLb(rObj.w))+' lb':rObj.w+' kg';
+  let isCurrent=idx===actIdx;
+  let logged=rObj.loggedSetId?a.find(x=>x.id===rObj.loggedSetId):null;
+  let sub=(rObj.done?'已完成':'待记录')+(logged?.feel&&feelMeta[logged.feel]?' · '+feelMeta[logged.feel][0]:'')+(logged?.pr?' · PR':'');
+  let inner='<button type="button" class="setManageRow'+(isCurrent?' isCurrent':'')+'" data-a="selectRowClose" data-v="'+idx+'">'+
+   '<span class="grow"><b>'+esc(tagLabel)+' · <span class="mono">'+esc(wTxt)+' × '+esc(rObj.r)+'</span></b><small>'+esc(sub)+'</small></span>'+
+   (isCurrent?'<span class="prBadge">当前</span>':(!canRemove?'<span class="protectedTag">保底 1 组</span>':''))+
+  '</button>';
+  return renderSwipeRow({
+   key:rObj.id,
+   list:'train-sets',
+   action:'trainSet',
+   label:'移除',
+   confirmLabel:rObj.done?'含已记组，确认移除':'确认移除',
+   disabled:!canRemove,
+   body:inner
+  });
+ }).join('');
+ let hint='<div class="listGestureHint">'+(canRemove?'左滑移除多余组（至少保留 1 组）':'当前仅剩 1 组（保底保护，不可移除）')+'</div>';
+ let body=hint+'<div class="editlist" id="trainSetList">'+items+'</div><div class="pair" style="margin-top:8px">'+btn('addSetRowInSheet','＋ 增加一组','pillSoft')+btn('close','完成','prime')+'</div>';
+ modal(esc(displayLabel(id,row[0]))+' · 组列表（'+rows.length+' 组）',body,'actionSheet settingsSheet')
+}
+
+/* Clean In-Workout Checklist Sheet (Unified Long-Press Drag Reorder + Left-Swipe Remove) */
 function openTrainChecklist(){
  let d=S().draft;if(!d)return;
  listScope();
  let items=d.ex.map(([name,m,g,r,id,slot],i)=>{
-  let n=d.entries[slot]?.length||0,active=d.currentSlot===slot;
-  return '<button class="checkExRow'+(active?' isCurrent':'')+'" data-a="jump" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(displayLabel(id,name))+'</b><small class="mono">已完成 '+n+' / '+g+' 组 · 目标 '+r+' 次</small></span>'+(active?'<span class="prBadge">当前</span>':'')+'</button>'
+  let n=d.entries[slot]?.length||0,active=d.currentSlot===slot,title=displayLabel(id,name);
+  let inner='<button type="button" class="checkExRow'+(active?' isCurrent':'')+'" data-a="jump" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">已完成 '+n+' / '+g+' 组 · 目标 '+r+' 次</small></span>'+(active?'<span class="prBadge">当前</span>':'')+'</button>';
+  return renderSwipeRow({
+   key:slot,
+   list:'train-checklist',
+   action:'trainMove',
+   label:'移除',
+   confirmLabel:n>0?'含已记组，确认移除':'确认移除',
+   body:inner
+  });
  }).join('');
- let body='<div class="stackSm">'+items+'</div>'+archivedHTML(d)+'<div class="pair" style="margin-top:8px">'+btn('library','＋ 从动作库添加','pillSoft')+btn('newHere','新建动作','pillSoft')+'</div><div class="pair" style="margin-top:4px">'+btn('planHome','暂回开练首页','quiet')+btn('finish','结束训练','prime')+'</div>';
- modal('本次训练清单（'+d.ex.length+' 项）',body,'actionSheet')
+ let hint=d.ex.length?'<div class="listGestureHint">左滑移除 · 长按拖动排序</div>':'';
+ let body=hint+'<div class="editlist" id="trainChecklistList" data-sort="trainChecklist">'+(items||'<p class="note">本次训练暂无待练动作</p>')+'</div>'+undoLink('trainChecklist')+archivedHTML(d)+'<div class="pair" style="margin-top:8px">'+btn('library','＋ 从动作库添加','pillSoft')+btn('newHere','新建动作','pillSoft')+'</div><div class="pair" style="margin-top:4px">'+btn('planHome','暂回开练首页','quiet')+btn('finish','结束训练','prime')+'</div>';
+ modal('本次训练清单（'+d.ex.length+' 项）',body,'actionSheet settingsSheet')
 }
 
 function formInput(id,label,val,type='text',attrs=''){return '<label class="field">'+label+'<input id="'+id+'" type="'+type+'" value="'+esc(val)+'" '+attrs+'></label>'}
@@ -2547,8 +2986,8 @@ function applyPendingImport(mode){
  let incoming=structuredClone(pendingImport.data),st=pendingImport.stats,sp=S();
  if(mode==='overwrite'){
   sp.plans=Array.isArray(incoming.plans)&&incoming.plans.length===4?incoming.plans:structuredClone(base);
-  sp.order=Array.isArray(incoming.order)&&incoming.order.length===4?incoming.order:[0,1,2,3];
-  sp.pos=Number.isInteger(incoming.pos)?incoming.pos:0;
+  sp.order=Array.isArray(incoming.order)&&incoming.order.length&&incoming.order.every(x=>Number.isInteger(x)&&x>=0&&x<=3)?incoming.order:[0,1,2,3];
+  sp.pos=Number.isInteger(incoming.pos)&&incoming.pos>=0&&incoming.pos<sp.order.length?incoming.pos:0;
   sp.days=incoming.days||{};
   sp.custom=Array.isArray(incoming.custom)?incoming.custom:[];
   sp.displayNames=incoming.displayNames||{};
@@ -2638,6 +3077,30 @@ function openDatePickerModal(focusDate=selected){
   '<div class="settingsGroup">'+formInput('historydate','按日期直达',selected,'date','max="'+td+'"')+'<div class="pair">'+btn('selectday','回到今天','pillSoft',td)+btn('close','完成','quiet')+'</div></div>';
  modal('选择历史日期',body,'actionSheet')
 }
+function customLibraryCard(){
+ let customList=S().custom||[];
+ let rowsHtml=customList.map(x=>{
+  let inner='<div class="splitrow"><div class="grow"><b>'+esc(displayName(x.id,x.name))+'<span class="customBadge">自建</span></b><small>'+esc(x.muscle)+' · '+esc(x.gear)+' · '+weightMode(x)+'</small></div></div>';
+  return renderSwipeRow({
+   key:x.id,
+   list:'history-custom',
+   action:'customMove',
+   label:'删除',
+   confirmLabel:'确认删除',
+   cls:'historySetSwipe',
+   body:inner
+  });
+ }).join('');
+ let builtinSample=builtin.slice(0,2).map(x=>renderSwipeRow({
+  key:x.id,
+  list:'history-custom',
+  action:'customMove',
+  disabled:true,
+  cls:'historySetSwipe',
+  body:'<div class="splitrow"><div class="grow"><b>'+esc(displayName(x.id,x.name))+'</b><small>'+esc(x.muscle)+' · '+esc(x.gear)+'</small></div><span class="protectedTag">预设受保护</span></div>'
+ })).join('');
+ return '<section id="customLibrarySection" class="stackSm"><div class="spread"><div><small class="eyebrow">自定义动作库</small><h2>我的自建动作</h2></div>'+btn('customCreateInRecords','＋ 新建','quiet')+'</div><div class="listGestureHint">自建动作可左滑删除 · 预设动作（'+builtin.length+' 项）受保护不可删除</div>'+(rowsHtml||'<p class="note">暂无自建动作，点击右上角「＋ 新建」或在搜索无结果时一键创建。</p>')+'<details style="margin-top:4px"><summary>预设内置动作保护示例（共 '+builtin.length+' 项不可删除）</summary><div class="editlist">'+builtinSample+'</div></details></section>';
+}
 function history(){
  let d=selected,td=today();
  let datePool=[...new Set([td,d,...allDates().filter(x=>x<=td).reverse().slice(0,12)])].sort().reverse();
@@ -2646,7 +3109,36 @@ function history(){
   return '<button class="datePill num'+(x===d?' on':'')+'" data-a="selectday" data-v="'+x+'">'+label+'</button>';
  }).join('');
  let dateStrip='<div class="dateBarRow"><div class="dateRail" id="historyDateRail" aria-label="历史日期条">'+pills+'</div><button class="calPickBtn" id="historyCalBtn" data-a="openDatePicker" aria-label="展开日历选择日期">'+icon('calendar')+'</button></div>';
- return '<div class="cols"><div class="stack">'+dateStrip+'<section class="stack"><div class="spread"><div><small class="eyebrow mono">'+dateText(d)+'</small><h2>当日训练</h2></div>'+btn('backfill','＋ 补记','quiet')+'</div>'+(sessions(d).length?sessions(d).map(s=>{let m=sessionMetrics(s);return '<div class="sessionBlock"><div class="sessionHead"><div><h3>'+splitFull[s.kind]+' · '+m.setCount+' 组</h3><small class="mono muted">'+(s.kind===3?'主动恢复日':'总量 '+formatVol(m.totalVolume)+(m.avgRestSeconds!=null?' · 均休 '+m.avgRestSeconds+'s':''))+'</small></div>'+(s.kind!==3?btn('openShareCard','生成打卡卡片','sessionCardBtn','history|'+d+'|'+(s.id||'')):'')+'</div>'+s.sets.map(x=>'<div class="splitrow"><div class="grow"><b>'+esc(displayLabel(x.exerciseId,x.name))+'</b><p class="mono" style="font-size:13.5px">'+weightText(x)+(x.feel&&feelMeta[x.feel]?' · '+feelMeta[x.feel][0]:'')+'</p>'+restDetail(x)+'</div></div>').join('')+'</div>'}).join(''):'<p class="note">这一天还没有训练记录。</p>')+'</section></div><div class="stack">'+dailyForm(d)+'</div></div>'
+ let daySessions=sessions(d);
+ let sessionsHtml=daySessions.length?('<div class="listGestureHint">左滑删除整次训练或单条记录</div>'+daySessions.map((s,sIdx)=>{
+  let sid=s.id||('sess-'+d+'-'+s.kind+'-'+sIdx);
+  if(!s.id)s.id=sid;
+  let m=sessionMetrics(s);
+  let headInner='<div class="sessionHead"><div class="grow"><h3>'+splitFull[s.kind]+' · '+m.setCount+' 组</h3><small class="mono muted">'+(s.kind===3?'主动恢复日':'总量 '+formatVol(m.totalVolume)+(m.avgRestSeconds!=null?' · 均休 '+m.avgRestSeconds+'s':''))+'</small></div>'+(s.kind!==3?btn('openShareCard','生成打卡卡片','sessionCardBtn','history|'+d+'|'+sid):'')+'</div>';
+  let headSwipe=renderSwipeRow({
+   key:d+'::'+sid,
+   list:'history-sessions',
+   action:'historySession',
+   label:'删除',
+   confirmLabel:'确认删除',
+   cls:'historySessionSwipe',
+   body:headInner
+  });
+  let setRows=(s.sets||[]).map((x,setIdx)=>{
+   let setInner='<div class="splitrow"><div class="grow"><b>'+esc(displayLabel(x.exerciseId,x.name))+'</b><p class="mono" style="font-size:13.5px">'+weightText(x)+(x.feel&&feelMeta[x.feel]?' · '+feelMeta[x.feel][0]:'')+'</p>'+restDetail(x)+'</div></div>';
+   return renderSwipeRow({
+    key:d+'::'+sid+'::'+setIdx,
+    list:'history-sets-'+sid,
+    action:'historySet',
+    label:'删除',
+    confirmLabel:'确认删除',
+    cls:'historySetSwipe',
+    body:setInner
+   });
+  }).join('');
+  return '<div class="sessionBlock" data-session-id="'+esc(sid)+'">'+headSwipe+setRows+'</div>';
+ }).join('')):'<p class="note">这一天还没有训练记录。</p>';
+ return '<div class="cols"><div class="stack">'+dateStrip+'<section class="stack" id="historyDaySection"><div class="spread"><div><small class="eyebrow mono">'+dateText(d)+'</small><h2>当日训练</h2></div>'+btn('backfill','＋ 补记','quiet')+'</div>'+sessionsHtml+'</section></div><div class="stack">'+dailyForm(d)+customLibraryCard()+'</div></div>'
 }
 const routeLevels={report:['日报','周报','月报','年报'],trend:['近期','月趋势','年趋势'],body:['最近测量','测量历史','长期趋势','原始测量']};
 let routes={},rawReturn=null;
@@ -2719,6 +3211,36 @@ function trendBasis(s){
  if(s.mode==='body'||spec(s.exerciseId)?.mode==='body')return '外加重量';
  return '原样重量'
 }
+let trendSearchQ='';
+function trendCandidateItems(){
+ let all=allDates().filter(d=>d<=today()).map(date=>({date,sets:recordedRows(date)})),names=new Map();
+ for(let d of all)for(let s of d.sets)if(!names.has(s.exerciseId))names.set(s.exerciseId,s.name);
+ return [...names.entries()].map(([id,fallbackName])=>{
+  let x=spec(id);
+  return x||{id,name:fallbackName||'未命名动作',muscle:'其他',gear:'其他',aliases:'',mode:'raw'};
+ });
+}
+function renderTrendExerciseList(){
+ let box=$('#trendExerciseList');if(!box)return;
+ let items=trendCandidateItems();
+ let clearBtn=$('#clearTrendSearchBtn');if(clearBtn)clearBtn.hidden=!trendSearchQ;
+ let ranked=fuzzySearchExercises(items,trendSearchQ);
+ let countEl=$('#trendMatchCount');
+ if(countEl)countEl.textContent=trendSearchQ?(ranked.length+' 个匹配'):(items.length+' 个有记录动作');
+ if(!ranked.length){
+  box.innerHTML='<p class="note" style="padding:8px 4px">未找到包含「'+esc(trendSearchQ.trim())+'」的历史训练动作，可清除搜索查看全部。</p>';
+  return;
+ }
+ box.innerHTML=ranked.map(({item,titleIndices,metaIndices,matchTag})=>{
+  let title=displayLabel(item.id,item.name);
+  let metaTxt=item.muscle+' · '+item.gear;
+  let isSel=item.id===trendName;
+  return '<button type="button" class="trendPickRow'+(isSel?' on':'')+'" data-a="pickTrendMove" data-v="'+esc(item.id)+'">'+
+   '<span class="grow"><b>'+highlightText(title,titleIndices)+(matchTag?'<span class="matchTag">'+esc(matchTag)+'</span>':'')+'</b><small>'+highlightText(metaTxt,metaIndices)+'</small></span>'+
+   (isSel?'<span class="prBadge">当前</span>':'')+
+  '</button>';
+ }).join('');
+}
 function trend(){
  let r=route(),[a,b]=limits(periodKind(page,r),r.date),annual=r.level===2,all=allDates().filter(d=>d<=today()).map(date=>({date,sets:recordedRows(date)})),names=new Map();
  for(let d of all)for(let s of d.sets)names.set(s.exerciseId,displayLabel(s.exerciseId,s.name));
@@ -2728,7 +3250,14 @@ function trend(){
  let groups=new Map(),days=new Map();
  for(let row of all.filter(d=>within(d.date,[a,b]))){let rows=row.sets.filter(s=>s.exerciseId===trendName&&trendBasis(s)===r.basis);if(!rows.length)continue;days.set(row.date,rows);let key=annual?row.date.slice(0,7)+'-01':row.date;groups.set(key,(groups.get(key)||[]).concat(rows))}
  let dates=[...days.keys()],focus=dates.includes(r.pick)?r.pick:dates.filter(d=>d<=r.date).at(-1)||dates[0],key=annual&&focus?focus.slice(0,7)+'-01':focus;
- let controls='<section class="stackSm"><label class="field">训练动作<select id="chooseName">'+([...names].map(([id,n])=>'<option value="'+esc(id)+'" '+(id===trendName?'selected':'')+'>'+esc(n)+'</option>').join('')||'<option>暂无训练动作</option>')+'</select></label>'+(basis.length>1?'<div class="btns">'+basis.map(n=>btn('routeBasis',n,n===r.basis?'pillAccent':'pillSoft',n)).join('')+'</div>':'<small>'+esc(r.basis)+'</small>')+(r.level===0?'<div class="btns">'+[7,30,90].map(n=>btn('range',n+' 天',range===n?'prime':'pillSoft',n)).join('')+'</div>':'')+'</section>';
+ let curLabel=trendName?(names.get(trendName)||displayLabel(trendName)):'暂无训练动作';
+ let controls='<section class="stackSm" id="trendExerciseSelector">'+
+  '<div class="spread"><div><small class="eyebrow">训练动作</small><h3 id="trendSelectedLabel" style="margin-top:2px">'+esc(curLabel)+'</h3></div><small class="mono muted" id="trendMatchCount">'+names.size+' 个有记录动作</small></div>'+
+  '<div class="searchBarWrap">'+icon('search')+'<input id="trendSearchMoves" class="searchInput" type="text" inputmode="search" autocomplete="off" placeholder="搜动作、简拼(wt/tj)、跳字或同义词…" aria-label="模糊搜索训练动作趋势" value="'+esc(trendSearchQ)+'"><button type="button" id="clearTrendSearchBtn" class="searchClearBtn" data-a="clearTrendSearch" aria-label="清空搜索" '+(trendSearchQ?'':'hidden')+'>×</button></div>'+
+  '<div class="trendPickerList" id="trendExerciseList" role="listbox" aria-label="动作趋势列表"></div>'+
+  (basis.length>1?'<div class="btns">'+basis.map(n=>btn('routeBasis',n,n===r.basis?'pillAccent':'pillSoft',n)).join('')+'</div>':'<small>'+esc(r.basis)+'</small>')+
+  (r.level===0?'<div class="btns">'+[7,30,90].map(n=>btn('range',n+' 天',range===n?'prime':'pillSoft',n)).join('')+'</div>':'')+
+ '</section>';
  let metrics=[['最重重量','kg',rows=>Math.max(...rows.map(s=>s.pin?.kg??s.w))],['完成组数','组',rows=>rows.length],['总次数','次',rows=>sum(rows,s=>s.r)]];
  let charts=metrics.map(([title,unit,calc])=>seriesChart(title,unit,[...groups].map(([date,rows])=>({date,value:calc(rows)})),key,a,annual?b.slice(0,4)+'-12-01':b,annual,annual?'routeDrill':'routePoint',d=>annual?'1|'+(d===key?focus:[...days.keys()].find(z=>z.startsWith(d.slice(0,7)))):d)).join('');
  return '<div class="stack">'+routeHeader(page)+controls+(focus?'<small class="mono">'+esc(r.basis)+' · '+(annual?key.slice(0,7)+' · 按月汇总':('按日统计 · '+focus))+'</small><div class="charts">'+charts+'</div>'+block('逐组详情','<label class="field">记录日期<select id="pointdate">'+dates.map(d=>'<option '+(d===focus?'selected':'')+'>'+d+'</option>').join('')+'</select></label>'+days.get(focus).map((s,i)=>'<div class="splitrow"><span class="serial mono">'+pad(i+1)+'</span><span class="mono grow">'+weightText(s)+'</span></div>').join('')+btn('routeRaw','查看当日记录 →','quiet',focus)):block('当前范围暂无记录','<p class="note">可浏览其他周期或切换动作。</p>'))+'</div>'
@@ -2770,6 +3299,7 @@ function render(){
  $('#app').innerHTML=(isRecords?recordSections():'')+(page==='history'&&rawReturn?btn('rawBack','‹ 返回'+({trend:'动作趋势',report:'训练报告',body:'身体数据'}[rawReturn.page]),'quiet'):'')+({library,planEditor,home,history,summary:summaryView,shareCard:shareCardView,train,trend,report,body:bodyView}[page])();
  if(page==='train')refreshLogButton();
  if(page==='shareCard')refreshShareCardPreview();
+ if(page==='trend')renderTrendExerciseList();
  showResults();tick();notice()
 }
 
@@ -2778,7 +3308,7 @@ function render(){
    ========================================================= */
 let editScope='today',editKind=0,origin='home',picker=null;
 let listEdit=false,listOpen=false,managed=null;
-let planEditorKind=0,swipeOpenSlot=null,swipeConfirmSlot=null,swipeDrag=null,ignoreClickTimer=null;
+let planEditorKind=0,swipeOpenRow=null,swipeDrag=null,ignoreClickTimer=null;
 function listScope(){
  if(page==='planEditor'){origin='planEditor';editScope='planEditor';editKind=planEditorKind;return}
  if(page==='library'&&origin==='planEditor'){editScope='planEditor';editKind=planEditorKind;return}
@@ -2805,17 +3335,32 @@ function planWrite(rows,persist=true){
 }
 function scopeLabel(){return editScope==='planEditor'?'计划编辑':editScope==='train'?'仅本次训练':'今日安排'}
 function revealList(){render();document.querySelector('#moveList')?.scrollIntoView({block:'start'})}
-function returnList(){swipeOpenSlot=null;swipeConfirmSlot=null;page=origin;listOpen=true;render()}
+function returnList(){closeAllSwipes();page=origin;listOpen=true;render()}
 function openPlanEditor(k){
  planEditorKind=Number.isInteger(k)&&k>=0&&k<=3?k:(S().draft?.k??current());
- swipeOpenSlot=null;swipeConfirmSlot=null;
+ closeAllSwipes();
  go('planEditor');
 }
 function manage(k){openPlanEditor(k)}
 function openRotationSheet(){
- let ord=S().order;
- let rowsHtml=ord.map((k,i)=>'<div class="splitrow"><span class="serial mono">'+pad(i+1)+'</span><b class="grow">'+splitFull[k]+'（'+(S().plans[k]?.length||0)+' 个动作）</b><div class="row" style="gap:4px">'+(i?btn('rotMove','↑','pillSoft',i+'|-1'):'<button disabled style="min-inline-size:40px;min-height:38px;padding:4px 10px">↑</button>')+(i<ord.length-1?btn('rotMove','↓','pillSoft',i+'|1'):'<button disabled style="min-inline-size:40px;min-height:38px;padding:4px 10px">↓</button>')+'</div></div>').join('');
- modal('四日轮换顺序','<p class="note">调整推/拉/腿/休循环顺序，完成后将按此顺序依次推进。</p><div class="stackSm">'+rowsHtml+'</div>'+btn('close','完成','prime'),'actionSheet')
+ let ord=S().order?.length?S().order:[0];
+ let canRemove=ord.length>1;
+ let rowsHtml=ord.map((k,i)=>{
+  let cnt=(S().plans[k]||[]).length;
+  let inner='<div class="rotRowItem" aria-keyshortcuts="Shift+F10" aria-description="长按拖动调整循环顺序，左滑移除。"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+splitFull[k]+'</b><small style="display:block;margin-top:2px">'+(k===3?'主动恢复日':cnt+' 个动作')+'</small></span>'+(canRemove?'':'<span class="protectedTag">保底 1 天</span>')+'</div>'+screenTools('rotation',String(i),splitFull[k]);
+  return renderSwipeRow({
+   key:String(i),
+   list:'rotation',
+   action:'rotationDay',
+   label:'移除',
+   confirmLabel:'确认移除',
+   disabled:!canRemove,
+   body:inner
+  });
+ }).join('');
+ let addRow='<div class="settingsGroup"><small class="eyebrow">添加循环日</small><div class="rotAddRow">'+splitFull.map((name,k)=>btn('rotAdd','＋ '+name,'pillSoft',k)).join('')+'</div></div>';
+ let hint='<div class="listGestureHint">'+(canRemove?'左滑移除 · 长按拖动排序':'长按拖动排序（至少保留 1 天）')+'</div>';
+ modal('循环轮换顺序（共 '+ord.length+' 天）',hint+'<div class="editlist" id="rotationSortList" data-sort="rotation">'+rowsHtml+'</div>'+undoLink('rotation')+addRow+btn('close','完成','prime'),'actionSheet settingsSheet')
 }
 function planEditor(){
  listScope();
@@ -2827,21 +3372,20 @@ function planEditor(){
  }).join('');
  let items=rows.map(([name,m,g,r,id,slot],i)=>{
   let title=displayLabel(id,name);
-  let isOpen=swipeOpenSlot===slot,isConfirm=swipeConfirmSlot===slot;
-  let rowCls='planRow swipeRow'+(isOpen?' isSwipeOpen':'')+(isConfirm?' isSwipeConfirm':'');
-  return '<article class="'+rowCls+'" data-key="'+slot+'" data-swipe-slot="'+slot+'">'+
-   '<div class="swipeActions" aria-hidden="'+(!isOpen&&!isConfirm)+'">'+
-    '<button type="button" class="swipeDelBtn" data-a="swipeDelete" data-v="'+slot+'" aria-label="'+(isConfirm?'确认删除 ':'删除 ')+esc(title)+'">'+(isConfirm?'确认删除':'删除')+'</button>'+
-   '</div>'+
-   '<div class="swipeForeground">'+
-    '<button type="button" class="itemName" aria-keyshortcuts="Shift+F10" aria-description="轻点调整目标组次，左滑删除，长按拖动调顺序。" data-a="targets" data-v="'+slot+'">'+
-     '<span class="serial mono">'+pad(i+1)+'</span>'+
-     '<span class="grow"><b>'+esc(title)+'</b><small class="mono">'+esc(m)+' · '+g+' 组 × '+r+' 次</small></span>'+
-     '<span class="planRowChevron" aria-hidden="true">›</span>'+
-    '</button>'+
-    screenTools('moves',slot,title)+
-   '</div>'+
-  '</article>';
+  let inner='<button type="button" class="itemName" aria-keyshortcuts="Shift+F10" aria-description="轻点调整目标组次，左滑删除，长按拖动排序。" data-a="targets" data-v="'+slot+'">'+
+   '<span class="serial mono">'+pad(i+1)+'</span>'+
+   '<span class="grow"><b>'+esc(title)+'</b><small class="mono">'+esc(m)+' · '+g+' 组 × '+r+' 次</small></span>'+
+   '<span class="planRowChevron" aria-hidden="true">›</span>'+
+  '</button>'+screenTools('moves',slot,title);
+  return renderSwipeRow({
+   key:slot,
+   list:'plan-moves',
+   action:'planMove',
+   label:'删除',
+   confirmLabel:'确认删除',
+   cls:'planRow',
+   body:inner
+  });
  }).join('');
  let emptyHtml=k===3
   ?'<div class="planRestEmpty"><p>休息日默认不安排力量动作，适合主动拉伸、散步与恢复；如希望安排核心或拉伸动作，也可点击下方按钮添加。</p><div class="planRestJump">'+[0,1,2].map(di=>btn('switchPlanDay','去编辑'+splitFull[di],'pillSoft',di)).join('')+'</div></div>'
@@ -2851,7 +3395,7 @@ function planEditor(){
   '<div class="planTopBar">'+btn('exitPlanEditor','← 返回','quiet planBackBtn')+btn('openRotationSheet','轮换顺序','quiet')+'</div>'+
   '<div class="planSegBar" role="tablist" aria-label="切换训练日">'+segHtml+'</div>'+
   '<div class="planHeadBlock"><h1 class="planHeadTitle" id="planEditorHeading">正在编辑：'+splitFull[k]+'</h1><p class="planHeadSub">'+headSub+'</p></div>'+
-  '<div class="planMicroHint" id="planSwipeHint"><span>左滑动作可删除 · 长按拖动调顺序</span></div>'+
+  '<div class="listGestureHint" id="planSwipeHint">左滑删除 · 长按拖动排序</div>'+
   '<div class="planEditCard"><div class="editlist" data-sort="moves">'+(items||emptyHtml)+'</div></div>'+
   undoLink('moves')+
  '</div>'+
@@ -2863,57 +3407,162 @@ function sharedList(){
  let rowRef=page==='home'?previousSession(editKind):null;
  let items=rows.map(([name,m,g,r,id,slot],i)=>{
   let n=draft?.entries[slot]?.length||0,active=draft?.currentSlot===slot,title=displayLabel(id,name);
-  return '<article class="planRow '+(active?'current':'')+'" data-key="'+slot+'"><button class="itemName" aria-keyshortcuts="Shift+F10" aria-description="长按松手打开操作，按住移动排序。" data-a="selectMove" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">'+(active?'当前 · ':'')+(draft?'已记 '+n+' / ':'')+g+' 组 × '+r+' 次</small></span></button>'+screenTools('moves',slot,title)+(page==='home'?rowReference(rowRef,id):'')+'</article>'
+  let inner='<button type="button" class="itemName" aria-keyshortcuts="Shift+F10" aria-description="轻点开始训练，左滑移除，长按拖动排序。" data-a="selectMove" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">'+(active?'当前 · ':'')+(draft?'已记 '+n+' / ':'')+g+' 组 × '+r+' 次</small></span></button>'+screenTools('moves',slot,title)+(page==='home'?rowReference(rowRef,id):'');
+  return renderSwipeRow({
+   key:slot,
+   list:'home-moves',
+   action:draft?'trainMove':'homeMove',
+   label:'移除',
+   confirmLabel:draft&&n>0?'含已记组，确认移除':'确认移除',
+   cls:'planRow'+(active?' current':''),
+   body:inner
+  });
  }).join('');
- return '<div class="moveSection" id="moveList">'+heading+'<div class="editlist" data-sort="moves">'+(items||'<p class="note">'+(editKind===3?'休息日无需安排动作。':'暂无动作，可点右上角「管理计划」添加。')+'</p>')+'</div>'+undoLink('moves')+(editKind!==3?'<div class="moveActions">'+btn('library','＋ 动作库','pillSoft')+btn('newHere','新建动作','pillSoft')+btn('promptTemplate','保存为常用计划','quiet')+'</div>':'')+gestureHint()+'</div>'
+ let hint=rows.length?'<div class="listGestureHint" id="homeGestureHint">左滑移除 · 长按拖动排序</div>':'';
+ return '<div class="moveSection" id="moveList">'+heading+hint+'<div class="editlist" data-sort="moves">'+(items||'<p class="note">'+(editKind===3?'休息日无需安排动作。':'暂无动作，可点右上角「管理计划」添加。')+'</p>')+'</div>'+undoLink('moves')+(editKind!==3?'<div class="moveActions">'+btn('library','＋ 动作库','pillSoft')+btn('newHere','新建动作','pillSoft')+btn('promptTemplate','保存为常用计划','quiet')+'</div>':'')+'</div>'
 }
 function closeAllSwipes(){
- swipeOpenSlot=null;swipeConfirmSlot=null;
+ swipeOpenRow=null;
  document.querySelectorAll('.swipeRow.isSwipeOpen,.swipeRow.isSwipeConfirm').forEach(r=>{
   r.classList.remove('isSwipeOpen','isSwipeConfirm');
   let fg=r.querySelector('.swipeForeground');if(fg){fg.style.transition='';fg.style.paddingRight=''}
-  let b=r.querySelector('.swipeDelBtn');if(b){b.textContent='删除';b.setAttribute('aria-label','删除')}
+  let b=r.querySelector('.swipeDelBtn'),lbl=r.dataset.swipeLabel||'移除';
+  if(b){b.textContent=lbl;b.setAttribute('aria-label',lbl)}
   let act=r.querySelector('.swipeActions');if(act){act.style.transition='';act.style.transform='';act.setAttribute('aria-hidden','true')}
  });
 }
-function applySwipeVisual(row,slot,confirm=false){
+function applySwipeVisual(row,confirm=false){
  closeAllSwipes();
- swipeOpenSlot=slot;swipeConfirmSlot=confirm?slot:null;
- if(!row)return;
+ if(!row||row.dataset.swipeDisabled==='1')return;
+ let list=row.dataset.swipeList||'',key=row.dataset.swipeKey||'',action=row.dataset.swipeAction||'';
+ let label=row.dataset.swipeLabel||'移除',confirmLabel=row.dataset.swipeConfirm||'确认移除';
+ swipeOpenRow={row,list,key,action,confirm};
  row.classList.add('isSwipeOpen');
  row.classList.toggle('isSwipeConfirm',confirm);
  let fg=row.querySelector('.swipeForeground');if(fg){fg.style.transition='';fg.style.paddingRight=''}
  let b=row.querySelector('.swipeDelBtn');
- if(b){b.textContent=confirm?'确认删除':'删除';b.setAttribute('aria-label',(confirm?'确认删除 ':'删除 ')+rowTitle('moves',slot))}
+ if(b){let txt=confirm?confirmLabel:label;b.textContent=txt;b.setAttribute('aria-label',txt)}
  let act=row.querySelector('.swipeActions');if(act){act.style.transition='';act.style.transform='';act.setAttribute('aria-hidden','false')}
+}
+function executeUnifiedSwipeRemove(action,key){
+ closeAllSwipes();
+ if(action==='homeMove'||action==='planMove'){
+  listScope();
+  let rows=[...planRows()],idx=rows.findIndex(r=>r[5]===key);
+  if(idx<0)return;
+  let removed=rows.splice(idx,1)[0],title=displayLabel(removed[4],removed[0]);
+  planWrite(rows);render();
+  toast(action==='planMove'?('已从'+splitFull[planEditorKind]+'移除「'+title+'」'):('已从今日计划移除「'+title+'」'));
+  return;
+ }
+ if(action==='rotationDay'){
+  let ord=S().order;
+  if(!ord||ord.length<=1){toast('轮换至少保留 1 天');return}
+  let idx=Number(key);
+  if(idx<0||idx>=ord.length)return;
+  let removedK=ord.splice(idx,1)[0];
+  if(S().pos>=ord.length)S().pos=0;
+  save();render();
+  if($('#dlg').open)openRotationSheet();
+  toast('已从轮换移除「'+splitFull[removedK]+'」');
+  return;
+ }
+ if(action==='trainMove'){
+  let d=S().draft;if(!d)return;
+  let idx=d.ex.findIndex(r=>r[5]===key);if(idx<0)return;
+  let hadLogged=(d.entries[key]?.length||0)>0;
+  let old=d.ex.splice(idx,1)[0],title=displayLabel(old[4],old[0]);
+  if(hadLogged)d.archived.push(old);else delete d.entries[key];
+  delete d.inputs[key];if(d.setRows)delete d.setRows[key];if(d.activeRowIdx)delete d.activeRowIdx[key];
+  if(d.undo?.slot===key)d.undo=null;
+  if(!d.ex.some(r=>r[5]===d.currentSlot))d.currentSlot=d.ex[Math.min(idx,d.ex.length-1)]?.[5]??null;
+  save();render();
+  if($('#dlg').open){if(d.ex.length)openTrainChecklist();else $('#dlg').close()}
+  toast(hadLogged?('已移除「'+title+'」（已记组已保留）'):('已从本次训练移除「'+title+'」'));
+  return;
+ }
+ if(action==='trainSet'){
+  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
+  let slot=row[5],rows=ensureSetRows(d,row);
+  if(rows.length<=1){toast('至少保留 1 组');return}
+  let idx=rows.findIndex(x=>x.id===key);if(idx<0)return;
+  let removed=rows.splice(idx,1)[0];
+  if(removed.done&&removed.loggedSetId){
+   if(d.activeSet===removed.loggedSetId)endRest(d,'skip');
+   d.entries[slot]=(d.entries[slot]||[]).filter(s=>s.id!==removed.loggedSetId);
+   d.entries[slot].forEach((s,k)=>s.groupNumber=k+1);
+  }
+  if(d.undo?.slot===slot)d.undo=null;
+  let nextAct=Math.min(d.activeRowIdx[slot]??0,rows.length-1);
+  if(nextAct<0)nextAct=0;
+  d.activeRowIdx[slot]=nextAct;
+  syncDraftInput(d,row,rows[nextAct]);
+  save();render();
+  if($('#dlg').open)openSetListSheet();
+  toast('已移除该组（剩余 '+rows.length+' 组）');
+  return;
+ }
+ if(action==='historySession'){
+  let [date,sid]=String(key||'').split('::');
+  let recDay=S().days[date];if(!recDay?.sessions)return;
+  let idx=recDay.sessions.findIndex(s=>s.id===sid);if(idx<0)return;
+  let removed=recDay.sessions.splice(idx,1)[0];
+  save();render();
+  toast('已删除「'+splitFull[removed.kind]+'」训练记录');
+  return;
+ }
+ if(action==='historySet'){
+  let [date,sid,idxStr]=String(key||'').split('::'),setIdx=Number(idxStr);
+  let recDay=S().days[date];if(!recDay?.sessions)return;
+  let sIdx=recDay.sessions.findIndex(s=>s.id===sid);if(sIdx<0)return;
+  let sess=recDay.sessions[sIdx];
+  if(!Array.isArray(sess.sets)||setIdx<0||setIdx>=sess.sets.length)return;
+  let removed=sess.sets.splice(setIdx,1)[0];
+  let title=displayLabel(removed.exerciseId,removed.name);
+  if(!sess.sets.length&&sess.kind!==3)recDay.sessions.splice(sIdx,1);
+  save();render();
+  toast('已删除「'+title+'」记录');
+  return;
+ }
+ if(action==='customMove'){
+  if(!isCustomExercise(key)){toast('预设内置动作受保护，不可删除');return}
+  let idx=(S().custom||[]).findIndex(x=>x.id===key);if(idx<0)return;
+  let removed=S().custom.splice(idx,1)[0];
+  S().plans=S().plans.map(rows=>rows.filter(r=>r[4]!==key));
+  if(S().todayPlans){
+   for(const [k,rows] of Object.entries(S().todayPlans))if(Array.isArray(rows))S().todayPlans[k]=rows.filter(r=>r[4]!==key);
+  }
+  if(picker?.selected)picker.selected.delete(key);
+  save();
+  if(page==='library')showResults();else render();
+  toast('已删除自定义动作「'+removed.name+'」');
+  return;
+ }
 }
 function listAction(a,v){switch(a){
  case 'manageCommon':openPlanEditor(S().draft?.k??current());return true;
  case 'manageKind':openPlanEditor(+v);return true;
- case 'switchPlanDay':planEditorKind=+v;swipeOpenSlot=null;swipeConfirmSlot=null;render();return true;
+ case 'switchPlanDay':planEditorKind=+v;closeAllSwipes();render();return true;
  case 'exitPlanEditor':case 'exitManage':go('home');return true;
  case 'openRotationSheet':openRotationSheet();return true;
- case 'rotMove':{
-  let [idxStr,dirStr]=String(v||'').split('|'),i=+idxStr,j=i+(+dirStr);
-  if(j>=0&&j<S().order.length){[S().order[i],S().order[j]]=[S().order[j],S().order[i]];save();render();openRotationSheet()}
+ case 'rotAdd':{
+  let k=Number(v);if(k>=0&&k<=3){S().order.push(k);save();render();openRotationSheet();toast('已添加「'+splitFull[k]+'」到轮换')}
   return true;
  }
- case 'swipeDelete':{
-  let rowEl=document.querySelector('.swipeRow[data-swipe-slot="'+v+'"]');
-  if(swipeConfirmSlot!==v){
-   applySwipeVisual(rowEl,v,true);
+ case 'unifiedSwipeRemove':{
+  let sep=String(v||'').indexOf('|');
+  let action=sep>=0?v.slice(0,sep):'',key=sep>=0?v.slice(sep+1):'';
+  let rowEl=[...document.querySelectorAll('.swipeRow')].find(r=>r.dataset.swipeAction===action&&r.dataset.swipeKey===key);
+  if(!rowEl||rowEl.dataset.swipeDisabled==='1')return true;
+  if(!(swipeOpenRow&&swipeOpenRow.row===rowEl&&swipeOpenRow.confirm)){
+   applySwipeVisual(rowEl,true);
    return true;
   }
-  let rows=[...planRows()],idx=rows.findIndex(r=>r[5]===v);
-  if(idx<0){closeAllSwipes();return true}
-  let removed=rows.splice(idx,1)[0],title=displayLabel(removed[4],removed[0]);
-  swipeOpenSlot=null;swipeConfirmSlot=null;
-  planWrite(rows);
-  render();
-  toast('已从'+splitFull[planEditorKind]+'移除「'+title+'」');
+  executeUnifiedSwipeRemove(action,key);
   return true;
  }
  case 'selectMove':{let d=S().draft;if(d){if(!d.ex.some(r=>r[5]===v))return true;d.currentSlot=v;save();go('train')}else newDraft(current(),today(),false,v);return true}
+ case 'customCreateInRecords':customForm('records');return true;
  default:return false
 }}
 
@@ -2941,7 +3590,7 @@ function library(){
  return '<div class="stack library">'+
   '<div class="libStickyTop">'+
    '<div class="libTopBar">'+btn('returnEditor','← 返回','quiet planBackBtn')+'<h1 class="libTopTitle">'+esc(heading)+'</h1><small class="muted">'+esc(subTag)+'</small></div>'+
-   '<div class="searchBarWrap">'+icon('search')+'<input id="searchMoves" class="searchInput" type="text" inputmode="search" autocomplete="off" placeholder="搜索动作名称、肌群或器械…" aria-label="搜索动作名称、肌群或器械" value="'+esc(picker.q)+'"><button type="button" id="clearSearchBtn" class="searchClearBtn" data-a="clearSearch" aria-label="清空搜索" '+(picker.q?'':'hidden')+'>×</button></div>'+
+   '<div class="searchBarWrap">'+icon('search')+'<input id="searchMoves" class="searchInput" type="text" inputmode="search" autocomplete="off" placeholder="搜动作、简拼(wt/tj)、跳字或同义词…" aria-label="模糊搜索动作名称、肌群或器械" value="'+esc(picker.q)+'"><button type="button" id="clearSearchBtn" class="searchClearBtn" data-a="clearSearch" aria-label="清空搜索" '+(picker.q?'':'hidden')+'>×</button></div>'+
    '<div class="libFilterRow">'+filterOptions('肌群','muscleFilter',unique('muscle'),picker.muscle)+filterOptions('器械','gearFilter',unique('gear'),picker.gear)+'</div>'+
   '</div>'+
   '<div id="results"></div>'+
@@ -2951,18 +3600,17 @@ function library(){
 function showResults(){
  if(page!=='library')return;
  let p=picker,planned=new Set(planRows().map(r=>r[4]));
- let rawQ=String(p.q||'').trim(),terms=rawQ?rawQ.toLowerCase().split(/\s+/).filter(Boolean):[];
+ let rawQ=String(p.q||'').trim();
  let clearBtn=$('#clearSearchBtn');if(clearBtn)clearBtn.hidden=!p.q;
- let matches=catalog().filter(x=>{
+ let filtered=catalog().filter(x=>{
   if(p.muscle&&x.muscle!==p.muscle)return false;
   if(p.gear&&x.gear!==p.gear)return false;
-  if(!terms.length)return true;
-  let syn=x.muscle==='三头'?'肱三头肌':x.muscle==='二头'?'肱二头肌':'';
-  let hay=norm([displayName(x.id),x.name,x.aliases,x.muscle,x.gear,syn,extraSearch[x.id]||''].join(' '));
-  return terms.every(t=>hay.includes(norm(t)));
+  return true;
  });
+ let ranked=fuzzySearchExercises(filtered,rawQ);
+ let hasCustom=ranked.some(r=>isCustomExercise(r.item.id));
  let emptyBlock='';
- if(!matches.length){
+ if(!ranked.length){
   if(rawQ){
    let quickTxt=p.replace?('+ 新建自定义动作“'+rawQ+'”并替换'):('+ 新建自定义动作“'+rawQ+'”并加入'+splitFull[editKind]);
    emptyBlock='<div class="quickCreateCard"><h3>未找到「'+esc(rawQ)+'」</h3><p class="note">可直接新建为自定义动作，后续计划与历史都会自动保留。</p><button type="button" class="prime quickCreateBtn" id="quickCreateBtn" data-a="quickCreateMove">'+esc(quickTxt)+'</button></div>';
@@ -2970,13 +3618,35 @@ function showResults(){
    emptyBlock='<section class="stackSm"><h3>没有匹配的动作</h3><p class="note">可清除筛选，或手动创建自定义动作。</p></section>';
   }
  }
- $('#results').innerHTML='<div class="spread" style="margin-bottom:6px"><h2>动作列表</h2><small class="mono">'+matches.length+' 个匹配</small></div>'+matches.map(x=>{
-  let chosen=p.selected.has(x.id),exists=planned.has(x.id);
-  return '<button class="librow '+(chosen?'chosen':'')+'" data-a="toggleMove" data-v="'+esc(x.id)+'" aria-pressed="'+chosen+'" '+(exists?'disabled':'')+'><span class="choice">'+(exists?'–':chosen?'✓':'')+'</span><span class="grow"><b>'+esc(displayLabel(x.id,x.name))+'</b><small>'+esc(x.muscle)+' · '+esc(x.gear)+' · '+weightMode(x)+(x.compat?' · 历史兼容':'')+'</small></span>'+(exists?'<small>计划内</small>':'')+'</button>'}).join('')+emptyBlock+'<div style="margin-top:10px">'+btn('customMove','＋ 手动填写新建自定义动作','quiet')+'</div>';
+ let hintHtml=hasCustom?'<div class="listGestureHint">自建动作可左滑删除 · 预设动作受保护</div>':'';
+ $('#results').innerHTML='<div class="spread" style="margin-bottom:4px"><h2>动作列表</h2><small class="mono">'+ranked.length+' 个匹配</small></div>'+hintHtml+ranked.map(({item:x,titleIndices,metaIndices,matchTag})=>{
+  let chosen=p.selected.has(x.id),exists=planned.has(x.id),custom=isCustomExercise(x.id);
+  let title=displayLabel(x.id,x.name);
+  let metaPrefix=x.muscle+' · '+x.gear;
+  let btnHtml='<button class="librow '+(chosen?'chosen':'')+'" data-a="toggleMove" data-v="'+esc(x.id)+'" aria-pressed="'+chosen+'" '+(exists?'disabled':'')+'><span class="choice">'+(exists?'–':chosen?'✓':'')+'</span><span class="grow"><b>'+highlightText(title,titleIndices)+(custom?'<span class="customBadge">自建</span>':'')+(matchTag?'<span class="matchTag">'+esc(matchTag)+'</span>':'')+'</b><small>'+highlightText(metaPrefix,metaIndices)+' · '+weightMode(x)+(x.compat?' · 历史兼容':'')+'</small></span>'+(exists?'<small>计划内</small>':'')+'</button>';
+  if(!custom)return btnHtml;
+  return renderSwipeRow({
+   key:x.id,
+   list:'library-custom',
+   action:'customMove',
+   label:'删除',
+   confirmLabel:'确认删除',
+   cls:'libSwipeRow',
+   body:btnHtml
+  });
+ }).join('')+emptyBlock+'<div style="margin-top:10px">'+btn('customMove','＋ 手动填写新建自定义动作','quiet')+'</div>';
  let b=$('#addSelected');b.disabled=!p.selected.size;b.textContent=(p.replace?'替换动作':'添加到'+splitFull[editKind])+'（'+p.selected.size+'）'
 }
 function options(id,label,arr,selected){return '<label class="field">'+label+'<select id="'+id+'">'+arr.map(([v,t])=>'<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'}
-function customForm(direct=false){let values=key=>[...new Set(builtin.map(x=>x[key]))].map(x=>[x,x]);modal('创建自定义动作','<form id="customForm" data-direct="'+direct+'" class="stackSm">'+formInput('customName','动作名称',direct?'':picker.q,'text','required maxlength="48"')+formInput('aliases','别名（空格分隔）','','text','maxlength="100"')+'<div class="pair">'+options('customMuscle','主肌群',values('muscle'),direct?'':picker.muscle)+options('customGear','器械',[...values('gear'),['其他','其他']],direct?'':picker.gear)+'</div>'+options('customMode','重量口径',[['raw','用户输入重量'],['body','自重 · 仅记外加重量'],['plateSide','每侧挂片 · 仅对称组']],'raw')+'<button class="prime">'+(direct?'创建并加入':'创建并选中')+'</button></form>')}
+function customForm(direct=false){
+ let values=key=>[...new Set(builtin.map(x=>x[key]))].map(x=>[x,x]);
+ let isDirect=direct===true,isRecords=direct==='records';
+ let initQ=isDirect||isRecords?'':(picker?.q||'');
+ let initM=isDirect||isRecords?'':(picker?.muscle||'');
+ let initG=isDirect||isRecords?'':(picker?.gear||'');
+ let btnText=isDirect?'创建并加入':isRecords?'创建自定义动作':'创建并选中';
+ modal('创建自定义动作','<form id="customForm" data-direct="'+esc(String(direct))+'" class="stackSm">'+formInput('customName','动作名称',initQ,'text','required maxlength="48"')+formInput('aliases','别名（空格分隔）','','text','maxlength="100"')+'<div class="pair">'+options('customMuscle','主肌群',values('muscle'),initM)+options('customGear','器械',[...values('gear'),['其他','其他']],initG)+'</div>'+options('customMode','重量口径',[['raw','用户输入重量'],['body','自重 · 仅记外加重量'],['plateSide','每侧挂片 · 仅对称组']],'raw')+'<button class="prime">'+btnText+'</button></form>')
+}
 function targetForm(slot){let r=planRows().find(r=>r[5]===slot);if(!r)return;let min=editScope==='train'?Math.max(1,S().draft.entries[slot].length):1;modal('调整目标组次','<form class="stackSm" id="targetForm" data-slot="'+slot+'"><h3>'+esc(displayLabel(r[4],r[0]))+'</h3><div class="pair">'+formInput('groups','目标组数',r[2],'number','required min="'+min+'" max="9999"')+formInput('reps','目标次数',r[3],'number','required min="1" max="999"')+'</div><p class="note">'+(min>1?'已记录 '+min+' 组，目标至少保留这些组。':'修改后用于后续组。')+'</p><button class="prime">保存组次</button></form>')}
 function changeRows(removed,ids=[],syncCommon=false){
  let rows=[...planRows()],index=removed?rows.findIndex(r=>r[5]===removed):rows.length;
@@ -3010,6 +3680,15 @@ function editAction(a,v){
   picker.q='';
   let inp=$('#searchMoves');if(inp){inp.value='';inp.focus()}
   showResults();return true;
+ }
+ case 'clearTrendSearch':{
+  trendSearchQ='';
+  let inp=$('#trendSearchMoves');if(inp){inp.value='';inp.focus()}
+  renderTrendExerciseList();return true;
+ }
+ case 'pickTrendMove':{
+  if(v){trendName=v;render()}
+  return true;
  }
  case 'clearFilters':picker.q=picker.muscle=picker.gear='';render();return true;
  case 'toggleMove':if(picker.selected.has(v))picker.selected.delete(v);else{if(picker.replace)picker.selected.clear();picker.selected.add(v)}showResults();document.querySelector('[data-a="toggleMove"][data-v="'+v+'"]')?.focus({preventScroll:true});return true;
@@ -3049,6 +3728,7 @@ function editAction(a,v){
 document.addEventListener('input',e=>{
  if(['renameValue','customName'].includes(e.target.id))e.target.setCustomValidity('');
  if(e.target.id==='searchMoves'){picker.q=e.target.value;showResults()}
+ if(e.target.id==='trendSearchMoves'){trendSearchQ=e.target.value;renderTrendExerciseList()}
 });
 document.addEventListener('change',e=>{
  let key={muscleFilter:'muscle',gearFilter:'gear'}[e.target.id];
@@ -3063,6 +3743,7 @@ document.addEventListener('submit',e=>{
   let x={id:'custom-'+uid(),name,muscle:$('#customMuscle').value,gear:$('#customGear').value,aliases:$('#aliases').value.trim(),mode:$('#customMode').value};
   if(x.gear==='自重')x.mode='body';S().custom.push(x);
   if(e.target.dataset.direct==='true'){$('#dlg').close();changeRows('',[x.id]);return}
+  if(e.target.dataset.direct==='records'){$('#dlg').close();save();render();toast('已新建自定义动作「'+name+'」');return}
   if(picker.replace)picker.selected.clear();picker.selected.add(x.id);picker.q=name;picker.muscle=picker.gear='';$('#dlg').close();save();render()
  }else if(e.target.id==='targetForm'){
   let rows=structuredClone(planRows()),slot=e.target.dataset.slot,r=rows.find(x=>x[5]===slot);r[2]=+$('#groups').value;r[3]=+$('#reps').value;
@@ -3212,6 +3893,21 @@ function trainingAction(a,value){
  case 'exerciseHistory':openHistoryDrawer(id,row[0]);return true;
  case 'openExerciseSettings':openSettingsSheet();return true;
  case 'openTrainChecklist':openTrainChecklist();return true;
+ case 'openSetListSheet':openSetListSheet();return true;
+ case 'selectRowClose':{
+  let idx=Number(value);if(idx>=0&&idx<rows.length){
+   d.activeRowIdx[row[5]]=idx;
+   if(d.deadline&&activeRest(d)?.slotId===d.currentSlot)d.restCollapsed=true;
+   syncDraftInput(d,row,rows[idx]);save();render()
+  }return true
+ }
+ case 'addSetRowInSheet':{
+  let prevR=rows.at(-1);
+  rows.push({id:uid(),warmup:false,w:prevR?prevR.w:0,lb:prevR?prevR.lb:null,pinLevel:prevR?prevR.pinLevel:null,r:prevR?prevR.r:row[3],feel:'',done:false,loggedSetId:null,touched:false});
+  d.activeRowIdx[row[5]]=rows.length-1;
+  if(d.deadline&&activeRest(d)?.slotId===d.currentSlot)d.restCollapsed=true;
+  save();render();openSetListSheet();return true
+ }
  case 'collapseRest':d.restCollapsed=true;save();render();return true;
  case 'expandRest':{
   let act=activeRest(d);
@@ -3386,13 +4082,13 @@ function complete(k,list,d,backfill){
  let sid='sess-'+uid(),prev=previousSession(k,d,sid);
  let session={id:sid,kind:k,backfill:!!backfill,startedAt,completedAt:now,durationSeconds,sets:list,notes:structuredClone(S().draft?.exNotes||{}),samplePhotoId:''};
  rec(d).sessions.push(session);
- if(!backfill){if(S().todayPlans.date===d)delete S().todayPlans[k];S().pos=(S().order.indexOf(k)+1)%4;S().override=null}
+ if(!backfill){if(S().todayPlans.date===d)delete S().todayPlans[k];let ord=S().order?.length?S().order:[0],oi=ord.indexOf(k);S().pos=((oi>=0?oi:(S().pos||0))+1)%ord.length;S().override=null}
  S().draft=null;
  summaryInfo={sessionId:sid,date:d,k,prevDate:prev?.date||null,prevSessionId:prev?.session?.id||null};
  startContext(d);save();go('summary')
 }
 
-const keepSheetActions=['close','downloadExport','copyExport','sheetWarmup','sheetPlateScope','sheetPushStyle','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotMove'];
+const keepSheetActions=['close','downloadExport','copyExport','sheetWarmup','sheetPlateScope','sheetPushStyle','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder'];
 function handle(a,v){
  let d=S().draft,k=current(),dlg=$('#dlg');
  if(!keepSheetActions.includes(a)&&dlg.open)dlg.close();
@@ -3526,39 +4222,47 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='bodyform'){let q=rec(selected);for(let k of ['kg','cm']){let t=$('#'+k);if(t.value)q[k]=+t.value;else delete q[k]}save();toast('身体数据已保存')}
 });
 
-/* Long-Press Menu, Drag Reorder & Swipe-to-Delete */
-let gesture=null,ignoreClick=false;
+/* Unified List Gesture Module: Long-Press (320ms) Drag Reorder + Left-Swipe Two-Step Remove */
+let gesture=null,ignoreClick=false,setChipHoldTimer=null;
+const HOLD_DELAY_MS=320;
 function setIgnoreClick(){
  ignoreClick=true;
  clearTimeout(ignoreClickTimer);
- ignoreClickTimer=setTimeout(()=>{ignoreClick=false},140);
+ ignoreClickTimer=setTimeout(()=>{ignoreClick=false},160);
+}
+function isProtectedScrollZone(target){
+ return !!(target.closest('.calSurface')||target.closest('.dateRail')||target.closest('.setRail'));
 }
 function startSwipe(event,x,y,id){
- if(page!=='planEditor'||$('#dlg').open)return;
  if(event.target.closest('.swipeDelBtn'))return;
- let fg=event.target.closest('.swipeForeground');
- let row=fg?.closest('.swipeRow');
- if(!row){
-  if(swipeOpenSlot)closeAllSwipes();
+ if(isProtectedScrollZone(event.target)){
+  if(swipeOpenRow)closeAllSwipes();
   return;
  }
- let slot=row.dataset.swipeSlot;
- if(swipeOpenSlot&&swipeOpenSlot!==slot)closeAllSwipes();
- let wasOpen=swipeOpenSlot===slot;
- let baseOffset=wasOpen?(swipeConfirmSlot===slot?-116:-90):0;
+ let fg=event.target.closest('.swipeForeground');
+ let row=fg?.closest('.swipeRow');
+ if(!row||row.dataset.swipeDisabled==='1'){
+  if(swipeOpenRow&&!event.target.closest('.swipeRow'))closeAllSwipes();
+  return;
+ }
+ if(swipeOpenRow&&swipeOpenRow.row!==row)closeAllSwipes();
+ let wasOpen=!!(swipeOpenRow&&swipeOpenRow.row===row);
+ let openW=parseFloat(getComputedStyle(row).getPropertyValue('--swipe-open-w'))||84;
+ let confirmW=parseFloat(getComputedStyle(row).getPropertyValue('--swipe-confirm-w'))||112;
+ let baseOffset=wasOpen?-(swipeOpenRow.confirm?confirmW+10:openW+10):0;
  let actions=row.querySelector('.swipeActions');
- swipeDrag={row,fg,actions,slot,id,startX:x,startY:y,curX:baseOffset,baseOffset,wasOpen,locked:null};
+ swipeDrag={row,fg,actions,id,startX:x,startY:y,curX:baseOffset,baseOffset,openW,wasOpen,locked:null};
 }
 function moveSwipe(event,x,y){
  let sd=swipeDrag;if(!sd)return;
- if(gesture?.active){swipeDrag=null;return}
+ if(gesture?.active){cancelSwipe();return}
  let dx=x-sd.startX,dy=y-sd.startY;
  if(!sd.locked){
-  if(Math.hypot(dx,dy)<8)return;
-  if(Math.abs(dx)>Math.abs(dy)*1.15){
+  if(Math.hypot(dx,dy)<10)return;
+  if(Math.abs(dx)>Math.abs(dy)*1.35&&(sd.wasOpen||dx<0)){
    sd.locked='horizontal';
    cancelHold();
-   if(swipeOpenSlot&&swipeOpenSlot!==sd.slot)closeAllSwipes();
+   if(swipeOpenRow&&swipeOpenRow.row!==sd.row)closeAllSwipes();
    sd.fg.style.transition='none';
    if(sd.actions)sd.actions.style.transition='none';
   }else{
@@ -3568,12 +4272,13 @@ function moveSwipe(event,x,y){
  }
  if(sd.locked==='horizontal'){
   if(event.cancelable)event.preventDefault();
+  let maxReveal=sd.openW+36;
   let raw=sd.baseOffset+dx;
-  let clamped=raw>0?0:(raw<-120?-120+(raw+120)*0.2:raw);
+  let clamped=raw>0?0:(raw<-maxReveal?-maxReveal+(raw+maxReveal)*0.22:raw);
   sd.curX=clamped;
   let reveal=Math.max(0,-clamped);
   sd.fg.style.paddingRight=reveal+'px';
-  if(sd.actions)sd.actions.style.transform='translateX('+Math.max(0,88-reveal)+'px)';
+  if(sd.actions)sd.actions.style.transform='translateX('+Math.max(0,sd.openW+6-reveal)+'px)';
  }
 }
 function endSwipe(event){
@@ -3586,7 +4291,7 @@ function endSwipe(event){
   if(sd.actions){sd.actions.style.transition='';sd.actions.style.transform=''}
   setIgnoreClick();
   if(sd.curX<=-36){
-   applySwipeVisual(sd.row,sd.slot,false);
+   applySwipeVisual(sd.row,false);
   }else{
    closeAllSwipes();
   }
@@ -3600,77 +4305,122 @@ function endSwipe(event){
 function cancelSwipe(){
  let sd=swipeDrag;if(!sd)return;
  swipeDrag=null;
- sd.fg.style.transition='';sd.fg.style.paddingRight='';
+ sd.fg.style.transition='';
+ sd.fg.style.paddingRight='';
  if(sd.actions){sd.actions.style.transition='';sd.actions.style.transform=''}
 }
 function findSortable(target){
- if(target.closest('.calSurface')||target.closest('.swipeDelBtn'))return null;
- let row=target.closest('[data-key]'),group=row?.parentElement.dataset.sort;
- if(!group||target.closest('dialog'))return null;
- let control=target.closest('button,input,select,label,a,summary');
- if(control&&!control.matches('.itemName,.rotationName,.calTitle'))return null;
+ if(isProtectedScrollZone(target)||target.closest('.swipeDelBtn'))return null;
+ let row=target.closest('[data-key]'),group=row?.parentElement?.dataset?.sort;
+ if(!group)return null;
+ let control=target.closest('button,input,select,textarea,label,a,summary');
+ if(control&&!control.matches('.itemName,.rotationName,.checkExRow,.calTitle,.rowRef summary'))return null;
  return {row,group,parent:row.parentElement}
 }
 function startHold(event,x,y,id){
  ignoreClick=false;if(gesture)cancelHold();
+ clearTimeout(setChipHoldTimer);
+ let chip=event.target.closest?.('.setChip');
+ if(chip&&page==='train'){
+  setChipHoldTimer=setTimeout(()=>{setChipHoldTimer=null;setIgnoreClick();openSetListSheet()},HOLD_DELAY_MS);
+  return;
+ }
  let hit=findSortable(event.target);if(!hit)return;
- let g=gesture={...hit,id,x,y,lastX:x,lastY:y,startScroll:scrollY,key:hit.row.dataset.key};
- g.timer=setTimeout(()=>{if(gesture!==g||!g.row.isConnected||Math.abs(scrollY-g.startScroll)>5)return cancelHold();cancelSwipe();if(swipeOpenSlot)closeAllSwipes();g.active=true;g.row.classList.add('raised');document.body.classList.add('holding')},500)
+ let scrollHost=hit.parent.closest('dialog,.sheetBody')||window;
+ let startScroll=scrollHost===window?scrollY:scrollHost.scrollTop;
+ let g=gesture={...hit,id,x,y,lastX:x,lastY:y,scrollHost,startScroll,key:hit.row.dataset.key};
+ g.timer=setTimeout(()=>{
+  let curScroll=g.scrollHost===window?scrollY:g.scrollHost.scrollTop;
+  if(gesture!==g||!g.row.isConnected||Math.abs(curScroll-g.startScroll)>6)return cancelHold();
+  cancelSwipe();
+  if(swipeOpenRow)closeAllSwipes();
+  g.active=true;
+  g.row.classList.add('raised');
+  document.body.classList.add('holding');
+ },HOLD_DELAY_MS);
 }
 function startDrag(g){
  let rect=g.row.getBoundingClientRect(),ghost=document.createElement('div');
- ghost.className='dragGhost';ghost.textContent=rowTitle(g.group,g.key);ghost.style.width=rect.width+'px';ghost.style.left=rect.left+'px';document.body.append(ghost);
- let gap=document.createElement('div');gap.className='sortGap';gap.style.height=rect.height+'px';g.row.before(gap);g.row.classList.add('sortOff');
- Object.assign(g,{ghost,gap,offset:Math.min(28,Math.max(6,g.y-rect.top)),drag:true});
+ ghost.className='dragGhost';
+ ghost.textContent=rowTitle(g.group,g.key)||g.row.querySelector('b')?.textContent||'排序项';
+ ghost.style.width=rect.width+'px';
+ ghost.style.left=rect.left+'px';
+ ghost.style.top=rect.top+'px';
+ let mount=g.parent.closest('dialog')||document.body;
+ mount.append(ghost);
+ let gap=document.createElement('div');gap.className='sortGap';gap.style.height=Math.max(44,rect.height)+'px';
+ g.row.before(gap);g.row.classList.add('sortOff');
+ Object.assign(g,{ghost,gap,offset:Math.min(28,Math.max(8,g.y-rect.top)),drag:true});
  function frame(){
   if(gesture!==g||!g.drag)return;
   if(!g.parent.isConnected){cancelHold();return}
   let x=g.lastX,y=g.lastY,rect=g.parent.getBoundingClientRect();
-  let floor=innerHeight-72;
-  let valid=x>=rect.left-6&&x<=rect.right+6&&y>=0&&y<=floor;
-  if(valid&&y>floor-75&&rect.bottom>floor)window.scrollBy(0,Math.min(rect.bottom-floor,Math.ceil((y-floor+75)/5)));
-  if(valid&&y<80&&rect.top<0)window.scrollBy(0,-Math.min(-rect.top,Math.ceil((80-y)/5)));
-  rect=g.parent.getBoundingClientRect();g.valid=valid&&y>=rect.top-12&&y<=rect.bottom+12;
-  g.ghost.style.top=Math.min(innerHeight-50,Math.max(0,y-g.offset))+'px';g.ghost.classList.toggle('invalid',!g.valid);
+  let floor=innerHeight-40;
+  let validX=x>=rect.left-28&&x<=rect.right+28;
+  if(g.scrollHost===window){
+   if(validX&&y>floor-70&&rect.bottom>floor)window.scrollBy(0,Math.min(rect.bottom-floor,Math.ceil((y-floor+70)/5)));
+   if(validX&&y<75&&rect.top<0)window.scrollBy(0,-Math.min(-rect.top,Math.ceil((75-y)/5)));
+  }else{
+   let hr=g.scrollHost.getBoundingClientRect();
+   if(validX&&y>hr.bottom-48)g.scrollHost.scrollTop+=Math.ceil((y-(hr.bottom-48))/4);
+   if(validX&&y<hr.top+48)g.scrollHost.scrollTop-=Math.ceil((hr.top+48-y)/4);
+  }
+  rect=g.parent.getBoundingClientRect();
+  g.valid=validX&&y>=rect.top-48&&y<=rect.bottom+48;
+  g.ghost.style.top=Math.min(innerHeight-50,Math.max(4,y-g.offset))+'px';
+  g.ghost.classList.toggle('invalid',!g.valid);
   if(g.valid){
    let others=[...g.parent.children].filter(el=>el!==g.row&&el.hasAttribute('data-key'));
    let next=others.find(el=>{let r=el.getBoundingClientRect();return y<r.top+Math.min(r.height*.5,90)});
-   if(next&&g.gap.nextElementSibling!==next)g.parent.insertBefore(g.gap,next);else if(!next&&g.gap!==g.parent.lastElementChild)g.parent.append(g.gap)
+   if(next&&g.gap.nextElementSibling!==next)g.parent.insertBefore(g.gap,next);
+   else if(!next&&g.gap!==g.parent.lastElementChild)g.parent.append(g.gap);
   }
-  g.frame=requestAnimationFrame(frame)
+  g.frame=requestAnimationFrame(frame);
  }
- frame()
+ frame();
 }
 function moveHold(e,x,y){
+ if(setChipHoldTimer){clearTimeout(setChipHoldTimer);setChipHoldTimer=null}
  let g=gesture;if(!g)return;
  let distance=Math.hypot(x-g.x,y-g.y);
- if(!g.active){if(distance>9)cancelHold();return}
+ if(!g.active){if(distance>8)cancelHold();return}
  if(e.cancelable)e.preventDefault();
- g.lastX=x;g.lastY=y;if(!g.drag&&distance>5)startDrag(g)
+ g.lastX=x;g.lastY=y;
+ if(!g.drag&&distance>4)startDrag(g);
 }
 function cancelHold(){
- let g=gesture;if(!g)return;clearTimeout(g.timer);cancelAnimationFrame(g.frame);g.row.classList.remove('raised','sortOff');g.ghost?.remove();g.gap?.remove();document.body.classList.remove('holding');if(g.active)setIgnoreClick();gesture=null
+ clearTimeout(setChipHoldTimer);setChipHoldTimer=null;
+ let g=gesture;if(!g)return;
+ clearTimeout(g.timer);cancelAnimationFrame(g.frame);
+ g.row.classList.remove('raised','sortOff');
+ g.ghost?.remove();g.gap?.remove();
+ document.body.classList.remove('holding');
+ if(g.active)setIgnoreClick();
+ gesture=null;
 }
 function endHold(e,x,y){
+ clearTimeout(setChipHoldTimer);setChipHoldTimer=null;
  let g=gesture;if(!g)return;
  if(!g.active){cancelHold();return}
- if(e.cancelable)e.preventDefault();let keys=null;
- if(g.drag&&g.valid&&g.parent.contains(document.elementFromPoint(x,y))){
-  keys=[...g.parent.children].filter(el=>el===g.gap||(el!==g.row&&el.hasAttribute('data-key'))).map(el=>el===g.gap?g.key:el.dataset.key)
+ if(e.cancelable)e.preventDefault();
+ let keys=null;
+ if(g.drag&&g.valid){
+  keys=[...g.parent.children].filter(el=>el===g.gap||(el!==g.row&&el.hasAttribute('data-key'))).map(el=>el===g.gap?g.key:el.dataset.key);
  }
- cancelHold();if(keys)orderCommit(g.group,g.key,keys);else if(!g.drag)openTools(g.group,g.key,'pointer')
+ cancelHold();
+ if(keys)orderCommit(g.group,g.key,keys);
 }
 document.addEventListener('touchstart',e=>{if(e.touches.length!==1){cancelHold();cancelSwipe();return}let t=e.changedTouches[0];startHold(e,t.clientX,t.clientY,t.identifier);startSwipe(e,t.clientX,t.clientY,t.identifier)},{capture:true,passive:true});
 document.addEventListener('touchmove',e=>{let tg=[...e.changedTouches].find(t=>t.identifier===gesture?.id);if(tg)moveHold(e,tg.clientX,tg.clientY);let ts=[...e.changedTouches].find(t=>t.identifier===swipeDrag?.id);if(ts)moveSwipe(e,ts.clientX,ts.clientY)},{capture:true,passive:false});
-document.addEventListener('touchend',e=>{let tg=[...e.changedTouches].find(t=>t.identifier===gesture?.id);if(tg)endHold(e,tg.clientX,tg.clientY);let ts=[...e.changedTouches].find(t=>t.identifier===swipeDrag?.id);if(ts)endSwipe(e)},{capture:true,passive:false});
+document.addEventListener('touchend',e=>{let tg=[...e.changedTouches].find(t=>t.identifier===gesture?.id);if(tg)endHold(e,tg.clientX,tg.clientY);else if(setChipHoldTimer){clearTimeout(setChipHoldTimer);setChipHoldTimer=null}let ts=[...e.changedTouches].find(t=>t.identifier===swipeDrag?.id);if(ts)endSwipe(e)},{capture:true,passive:false});
 document.addEventListener('touchcancel',()=>{cancelHold();cancelSwipe()},true);
 document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'&&e.button===0){startHold(e,e.clientX,e.clientY,e.pointerId);startSwipe(e,e.clientX,e.clientY,e.pointerId)}},true);
 document.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'){if(e.pointerId===gesture?.id)moveHold(e,e.clientX,e.clientY);if(e.pointerId===swipeDrag?.id)moveSwipe(e,e.clientX,e.clientY)}},true);
-document.addEventListener('pointerup',e=>{if(e.pointerType!=='touch'){if(e.pointerId===gesture?.id)endHold(e,e.clientX,e.clientY);if(e.pointerId===swipeDrag?.id)endSwipe(e)}},true);
+document.addEventListener('pointerup',e=>{if(e.pointerType!=='touch'){if(e.pointerId===gesture?.id)endHold(e,e.clientX,e.clientY);else if(setChipHoldTimer){clearTimeout(setChipHoldTimer);setChipHoldTimer=null}if(e.pointerId===swipeDrag?.id)endSwipe(e)}},true);
 document.addEventListener('pointercancel',()=>{cancelHold();cancelSwipe()},true);
 document.addEventListener('contextmenu',e=>{let hit=findSortable(e.target);if(!hit)return;e.preventDefault();if(!gesture&&!$('#dlg').open&&e.button===2)openTools(hit.group,hit.row.dataset.key,'pointer')});
 document.addEventListener('click',e=>{if(e.target.closest('.swipeDelBtn')){ignoreClick=false;return}if(ignoreClick&&e.detail){e.preventDefault();e.stopImmediatePropagation();ignoreClick=false}},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&swipeOpenSlot){closeAllSwipes();e.preventDefault();return}if(e.key==='Escape'&&gesture){cancelHold();e.preventDefault();return}if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){let hit=findSortable(e.target);if(hit){e.preventDefault();openTools(hit.group,hit.row.dataset.key,'accessible')}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&swipeOpenRow){closeAllSwipes();e.preventDefault();return}if(e.key==='Escape'&&gesture){cancelHold();e.preventDefault();return}if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){let hit=findSortable(e.target);if(hit){e.preventDefault();openTools(hit.group,hit.row.dataset.key,'accessible')}}});
 window.addEventListener('blur',()=>{cancelHold();cancelSwipe()});
 
 render();setInterval(tick,300);document.addEventListener('visibilitychange',tick);document.addEventListener('resume',tick);window.addEventListener('pageshow',tick);window.addEventListener('focus',tick);
