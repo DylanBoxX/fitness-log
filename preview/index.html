@@ -428,6 +428,17 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 }
 .trainTopBar .quiet:hover{color:var(--ink);background:transparent}
 .trainProgressTag{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.trainProgressBtn{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ max-width:min(220px,56vw);min-height:36px;min-inline-size:0;padding:6px 12px;
+ border-radius:999px;background:rgba(255,255,255,.08);color:#DCE4E8;
+ font-size:12.5px;font-weight:650;letter-spacing:.01em;
+}
+.trainProgressBtn:hover{background:rgba(255,255,255,.14);color:#FFFFFF}
+.trainProgressBtn.hasDone{background:rgba(211,244,120,.15);color:var(--lime)}
+.trainProgressBtn.hasDone:hover{background:rgba(211,244,120,.23);color:var(--lime)}
+.trainProgressBtnText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trainProgressChevron{flex:none;opacity:.75;font-size:12px;line-height:1}
 
 /* Cross-exercise / Collapsed Floating Rest Pill */
 .floatRestBar{
@@ -475,7 +486,7 @@ body.training #app{flex:1;display:flex;flex-direction:column}
  align-items:center;
  text-align:center;
  padding:8px 0;
- height:358px;
+ min-height:358px;
  gap:14px;
 }
 .heroRefLine{
@@ -617,18 +628,27 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 }
 .restCtrlBtn:hover{background:rgba(255,255,255,.15)}
 .restCtrlBtn.skipBtn{background:rgba(211,244,120,.14);color:var(--lime)}
+.restFeelBlock{
+ width:100%;max-width:348px;display:grid;gap:9px;justify-items:center;
+ padding-top:6px;
+}
+.restFeelGuide{
+ font-size:13px;font-weight:600;color:#E2E8EC;line-height:1.4;letter-spacing:.01em;
+ text-align:center;
+}
+.restFeelGuide small{font-size:12px;font-weight:500;color:var(--muted);margin-left:3px}
 .restFeelRow{
- display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
- padding-top:8px;
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;
 }
-.restFeelLabel{font-size:12.5px;color:var(--subtle);margin-right:2px}
 .feelPill{
- min-height:40px;min-inline-size:56px;padding:6px 14px;
- border-radius:999px;background:transparent;color:var(--muted);
- font-size:13px;font-weight:600;
+ min-height:48px;min-inline-size:0;width:100%;padding:10px 8px;
+ border-radius:999px;background:rgba(255,255,255,.13);color:#F4F6F2;
+ font-size:15px;font-weight:700;letter-spacing:.01em;
 }
-.feelPill:hover{background:rgba(255,255,255,.07);color:var(--ink)}
-.feelPill.on{background:rgba(211,244,120,.18);color:var(--lime);font-weight:700}
+.feelPill:hover{background:rgba(255,255,255,.21);color:#FFFFFF}
+.feelPill.on{background:var(--lime);color:var(--lime-ink);font-weight:800;box-shadow:0 6px 18px rgba(211,244,120,.24)}
+.feelPill.feelOpt-easy.on{background:#68E4B9;color:#081913;box-shadow:0 6px 18px rgba(104,228,185,.24)}
+.feelPill.feelOpt-fail.on{background:#F7B862;color:#1C1104;box-shadow:0 6px 18px rgba(247,184,98,.24)}
 
 /* Background Set Rail (Recessed, Frameless) */
 .setRailWrap{display:grid;gap:6px;padding-top:6px;border-top:1px solid var(--hairline)}
@@ -704,9 +724,10 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
  max-width:524px;margin:0 auto;display:flex;align-items:center;gap:10px;
 }
 .trainCtaInner .undoBtn{
- flex:none;min-height:54px;padding:0 16px;border-radius:999px;
- background:rgba(255,255,255,.08);color:var(--muted);font-size:14px;font-weight:600;
+ flex:none;min-height:54px;padding:0 15px;border-radius:999px;
+ background:rgba(255,255,255,.11);color:#E6ECE8;font-size:13.5px;font-weight:650;white-space:nowrap;
 }
+.trainCtaInner .undoBtn:hover{background:rgba(255,255,255,.18);color:#FFFFFF}
 .trainPrimaryBtn{
  flex:1;min-height:56px;border-radius:999px;
  background:var(--lime);color:var(--lime-ink);
@@ -716,9 +737,9 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 .trainPrimaryBtn:hover:not([disabled]){background:#DCF88C}
 .trainPrimaryBtn[disabled]{background:#262E29;color:#829086;opacity:1}
 .trainRestPreviewBtn{
- width:100%;min-height:50px;border-radius:999px;
- background:rgba(255,255,255,.07);color:var(--muted);
- font-size:13.5px;font-weight:500;
+ flex:1;min-width:0;min-height:54px;border-radius:999px;padding:0 14px;
+ background:rgba(255,255,255,.08);color:var(--muted);
+ font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .trainRestPreviewBtn strong{color:var(--ink);font-weight:650;margin-left:4px}
 
@@ -792,8 +813,14 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
  width:100%;background:var(--accent-soft);color:var(--accent-ink);
  border-radius:12px;padding:10px 14px;font-size:12.5px;text-align:center;line-height:1.45;
 }
-.shareActions{display:grid;grid-template-columns:1fr auto;gap:10px;padding-top:2px}
-.shareActions .prime{min-height:52px;font-size:15px}
+.shareActions{display:grid;gap:8px;padding-top:2px}
+.shareActionPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.shareActionPair button{
+ min-height:52px;min-inline-size:0;padding:10px 12px;
+ font-size:15px;font-weight:700;white-space:nowrap;
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+.shareDoneBtn{width:100%;min-height:44px;font-size:13.5px}
 
 /* =========================================================
    RECORDS PAGES (LIGHT AIRY FRAMELESS)
@@ -999,6 +1026,47 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 }
 .setManageRow.isCurrent{background:rgba(211,244,120,.12)}
 .setManageRow:hover{background:rgba(255,255,255,.05)}
+.setManageWrap{display:flex;align-items:center;gap:6px;width:100%}
+.setManageWrap .setManageRow,.setManageWrap .checkExRow{flex:1;min-width:0}
+.miniInlineBtn{
+ flex:none;min-height:36px;min-inline-size:auto;padding:5px 10px;border-radius:999px;
+ background:var(--warn-soft);color:var(--warn);font-size:12px;font-weight:650;white-space:nowrap;
+}
+.miniInlineBtn:hover{opacity:.9}
+.miniInlineBtn.danger{background:var(--danger-soft);color:var(--danger)}
+.miniInlineBtn.isArmed,.dangerBtn.isArmed{background:#DC352B;color:#FFFFFF}
+.doneBadge{
+ display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;
+ background:var(--accent-soft);color:var(--accent-ink);
+ font-size:11px;font-weight:700;white-space:nowrap;flex:none;
+}
+body.training .doneBadge{background:rgba(211,244,120,.2);color:var(--lime)}
+.completedExRow{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ width:100%;text-align:left;padding:11px 12px;border-radius:14px;
+ background:var(--surface-soft);min-height:52px;
+}
+.completedExRow.isDone{background:var(--accent-soft)}
+body.training .completedExRow.isDone{background:rgba(211,244,120,.13)}
+.completedExRow b{font-size:14.5px;display:block;overflow-wrap:anywhere}
+.completedExRow small{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
+.modeGrid{display:flex;flex-wrap:wrap;gap:6px}
+.modeGrid button{
+ flex:1 1 calc(33.33% - 6px);min-height:42px;min-inline-size:84px;padding:6px 8px;
+ border-radius:12px;font-size:13px;font-weight:650;
+ background:var(--surface-soft);color:var(--muted);white-space:nowrap;
+}
+.modeGrid button.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:750}
+body.training .modeGrid button.on{background:rgba(211,244,120,.22);color:var(--lime)}
+.modeSubBox{
+ display:grid;gap:8px;padding:10px 12px;border-radius:14px;
+ background:var(--surface-soft);margin-top:4px;
+}
+body.training .modeSubBox{background:rgba(255,255,255,.045)}
+.modeSubBox .segRow button,.modeSubBox .stepChips button{background:var(--surface)}
+body.training .modeSubBox .segRow button,body.training .modeSubBox .stepChips button{background:rgba(255,255,255,.08)}
+.modeSubBox .segRow button.on,.modeSubBox .stepChips button.on{background:var(--accent-soft);color:var(--accent-ink)}
+body.training .modeSubBox .segRow button.on,body.training .modeSubBox .stepChips button.on{background:rgba(211,244,120,.22);color:var(--lime)}
 .customBadge{
  display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;
  background:var(--accent-soft);color:var(--accent-ink);
@@ -1214,11 +1282,13 @@ body.training .pinGrid button.selected{background:rgba(211,244,120,.22);color:va
  .planSegBtn{font-size:12px;padding:6px 2px}
  .planHeadTitle{font-size:23px}
  .trainExTitle{font-size:21px}
- .heroStage{height:332px}
+ .heroStage{min-height:332px}
  .heroWeightNum{font-size:54px}
  .heroRepsNum{font-size:44px}
  .heroWeightSub{font-size:15px}
  .restBigClock{font-size:64px}
+ .restFeelRow{gap:8px}
+ .feelPill{min-height:46px;font-size:14.5px}
  .heroMetricRow{grid-template-columns:52px minmax(0,1fr) 52px}
  .stepCircle{width:52px;height:52px;min-height:52px;min-inline-size:52px}
  .progChip{padding:6px 9px;font-size:12px}
@@ -1406,7 +1476,7 @@ function fresh(demo){
   data.preferences={
    selector_chest_press:{mode:'pin',unit:'kg',level:7,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5},
    selector_lat_pulldown:{mode:'pin',unit:'kg',level:17,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5},
-   plate_iso_shoulder_press:{mode:'raw',unit:'kg',level:null,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5,plateScope:'perSide',pushStyle:'alternating'},
+   plate_iso_shoulder_press:{mode:'plateSide',modeExplicit:true,unit:'kg',level:null,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5,plateScope:'perSide',pushStyle:'alternating',plateUnit:'kg'},
    cable_pushdown:{mode:'lbPlate',unit:'lb',level:null,seconds:60,warmupSeconds:30,stepKg:2.5,stepLb:5}
   };
   const benchNotes=['动作节奏平稳，离心控制约 2 秒','热身充分，顶峰锁定干净','最后一组微力竭，下次维持同重冲次数','状态不错，起杠稳，胸肌募集清晰','肩胛收紧稳定，底端微停，末组力竭'];
@@ -1443,7 +1513,7 @@ function fresh(demo){
     for(let n=0;n<3;n++)sets.push({name:'左右独立挂片坐姿推肩机',muscle:'肩',mode:'plateSide',side:'both',plateScope:'perSide',pushStyle:isLatest?'alternating':'simultaneous',w:15,r:10-n,feel:n===0?'easy':'just',rest:{startedAt:doneAt-1200000+n*120000,plannedSeconds:90,addedSeconds:0,actualSeconds:84+n*3,skipped:false,reason:'natural',endedAt:doneAt-1200000+n*120000+85000}});
     if(isLatest)sets.push({name:'卷腹',muscle:'核心',w:0,r:12,mode:'body',feel:'easy'});
     notes.barbell_bench_press=isLatest?'肩胛收紧稳定，第 3 组 55 kg 达到力竭，下次可先保质或冲次数':'状态不错，50 kg 控速流畅';
-    notes.selector_chest_press='插销第 7 档（45.5 kg / 100 lb），升第 8 档跨度 14%，建议先加次数';
+    notes.selector_chest_press='插销第 7 档（45.5 kg / 100 lb），控制离心节奏，顶峰收缩稳定';
     notes.plate_iso_shoulder_press=isLatest?'单侧挂片 15 kg · 左右交替推，核心抗旋明显':'单侧挂片 15 kg · 双手同时推，轨迹对称';
    }else if(k!==3){
     let rows=base[k].slice(0,2);
@@ -1622,8 +1692,8 @@ function previousStrip(k,ex,ref){
 let recordTab='history';
 function effectiveKg(s){return s?.pin?s.pin.kg:Number(s?.w)||0}
 function canCopy(row,s,p=preferences(row[4])){
- let mode=spec(row[4]).mode;
- if(s.pin)return mode==='raw'&&Number.isInteger(s.pin.level)&&platePounds[s.pin.level-1]===s.pin.lb&&s.pin.kg===s.pin.level*6.5;
+ let mode=activeLoadMode(row[4],p);
+ if(s.pin)return (mode==='pin'||mode==='raw')&&Number.isInteger(s.pin.level)&&platePounds[s.pin.level-1]===s.pin.lb&&s.pin.kg===s.pin.level*6.5;
  if(mode==='plateSide'){
   let srcScope=s.plateScope||(s.side==='total'?'total':s.side==='both'?'perSide':'unknown');
   return srcScope===(p.plateScope||'perSide')
@@ -1647,36 +1717,35 @@ function progAnalysis(row,src,p){
   let srcLabel=src.plateScope==='total'?'总重':src.side==='both'?'单侧挂片':loadKind(src);
   return {usable:false,reason:'上次为'+srcLabel+'口径'}
  }
- let item=spec(row[4]);
- if(src.pin){
-  let atMax=src.pin.level>=19,nextKg=atMax?src.pin.kg:(src.pin.level+1)*6.5;
-  let jumpPct=src.pin.kg>0?(nextKg-src.pin.kg)/src.pin.kg:0;
-  return {usable:true,atMax,jumpPct,recommendReps:atMax||jumpPct>0.10,loadLabel:atMax?'已顶档':'加一档',src}
+ let mode=activeLoadMode(row[4],p);
+ if(src.pin||mode==='pin'){
+  let lv=src.pin?src.pin.level:Math.max(1,Math.min(19,Math.round(src.w/6.5)||7));
+  let atMax=lv>=19;
+  return {usable:true,atMax,loadLabel:atMax?'已顶档':'加一档',src}
  }
- if(src.loadUnit==='lb'||(item.mode==='raw'&&p.mode==='lbPlate')){
-  let stepLb=p.stepLb||5,baseLb=src.lb??kgToLb(src.w),jumpPct=baseLb>0?stepLb/baseLb:0;
-  return {usable:true,atMax:false,jumpPct,recommendReps:jumpPct>0.10,loadLabel:'加一档',src}
+ if(src.loadUnit==='lb'||mode==='lbPlate'||isPlateLb(row[4],p)){
+  return {usable:true,atMax:false,loadLabel:'加一档',src}
  }
- let stepKg=p.stepKg||2.5,jumpPct=src.w>0?stepKg/src.w:0;
- return {usable:true,atMax:false,jumpPct,recommendReps:jumpPct>0.10,loadLabel:'加一档',src}
+ return {usable:true,atMax:false,loadLabel:'加一档',src}
 }
 function applySourceToRow(d,row,rowIdx,src,action='copy'){
  let p=preferences(row[4]),rows=ensureSetRows(d,row),target=rows[rowIdx];
  if(!target||!src||!canCopy(row,src,p))return false;
- let item=spec(row[4]),r=src.r+(action==='reps'?1:0);
+ let mode=activeLoadMode(row[4],p),r=src.r;
  if(r>999){toast('已达到次数上限');return false}
- if(src.pin){
-  if(action==='load'&&src.pin.level>=19){toast('已达到 19 档上限');return false}
-  let lv=src.pin.level+(action==='load'?1:0);
-  p.mode='pin';p.level=lv;target.pinLevel=lv;target.w=lv*6.5;target.lb=null;
- }else if(src.loadUnit==='lb'||(item.mode==='raw'&&p.mode==='lbPlate')){
+ if(src.pin||mode==='pin'){
+  let baseLv=src.pin?src.pin.level:Math.max(1,Math.min(19,Math.round(src.w/6.5)||7));
+  if(action==='load'&&baseLv>=19){toast('已达到 19 档上限');return false}
+  let lv=baseLv+(action==='load'?1:0);
+  p.mode='pin';p.modeExplicit=true;p.level=lv;target.pinLevel=lv;target.w=lv*6.5;target.lb=null;
+ }else if(src.loadUnit==='lb'||mode==='lbPlate'||isPlateLb(row[4],p)){
   let stepLb=p.stepLb||5,baseLb=src.lb??kgToLb(src.w),lb=baseLb+(action==='load'?stepLb:0);
   let kg=lbToKg(lb);if(kg>1000){toast('已达到重量上限');return false}
-  p.mode='lbPlate';target.lb=lb;target.w=kg;target.pinLevel=null;
+  if(mode!=='plateSide'){p.mode='lbPlate';p.modeExplicit=true}
+  target.lb=lb;target.w=kg;target.pinLevel=null;
  }else{
   let stepKg=p.stepKg||2.5,w=Math.round((src.w+(action==='load'?stepKg:0))*100)/100;
   if(w>1000){toast('已达到重量上限');return false}
-  if(item.mode==='raw')p.mode='raw';
   target.w=w;target.lb=null;target.pinLevel=null;
  }
  target.r=r;target.touched=true;
@@ -1688,7 +1757,7 @@ function applyReference(action){
  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
  let idx=activeRowIndex(d,row),{src}=refForRow(d,row,idx);
  if(!applySourceToRow(d,row,idx,src,action))return;
- save();render();toast(action==='copy'?'已沿用上次成绩':action==='reps'?'已填入上次重量 +1 次':'已按器械档位加重')
+ save();render();toast(action==='copy'?'已沿用上次成绩':'已按器械档位加重')
 }
 function recordSections(){return '<div class="recordTabs" aria-label="记录视图">'+[['history','按日历史'],['trend','动作趋势'],['report','训练报告'],['body','身体数据']].map(([k,n])=>btn('recordTab',n,page===k?'on':'',k)).join('')+'</div>'}
 
@@ -2123,10 +2192,43 @@ function todayRows(k){let local=S().todayPlans;return local.date===today()&&loca
 const currentIndex=d=>d.ex.findIndex(row=>row[5]===d.currentSlot);
 const recorded=d=>Object.values(d.entries).flat().sort((a,b)=>(a.loggedAt||0)-(b.loggedAt||0));
 const sideLabels={both:'单侧挂片',total:'挂片总重',left:'左侧',right:'右侧'};
+let armedSheetConfirm='';
+function activeLoadMode(id,p=preferences(id)){
+ let item=spec(id);
+ if(p.modeExplicit&&p.mode)return p.mode;
+ if(item?.mode==='plateSide')return ['pin','lbPlate','body'].includes(p.mode)?p.mode:'plateSide';
+ if(item?.mode==='body')return p.mode&&p.mode!=='raw'?p.mode:'body';
+ return p.mode||'raw';
+}
+function isPlateLb(id,p=preferences(id)){return activeLoadMode(id,p)==='plateSide'&&p.plateUnit==='lb'}
+function loadModeShortLabel(id){
+ let m=activeLoadMode(id);
+ return m==='pin'?'插销':m==='plateSide'?'挂片':m==='lbPlate'?'按磅':m==='body'?'自重外加':'自由公斤';
+}
+function isExerciseDone(d,row){
+ if(!d||!row)return false;
+ let slot=row[5],entries=d.entries?.[slot]||[];
+ if(!entries.length)return false;
+ let rows=d.setRows?.[slot];
+ if(Array.isArray(rows)&&rows.length)return rows.every(x=>x.done);
+ return entries.length>=Math.max(1,row[2]||1);
+}
+function completedExercisesInfo(d){
+ if(!d||!Array.isArray(d.ex))return {done:[],pending:[],total:0};
+ let done=[],pending=[];
+ d.ex.forEach((row,idx)=>{
+  let info={row,idx,slot:row[5],id:row[4],title:displayLabel(row[4],row[0]),logged:(d.entries?.[row[5]]||[]).length,totalRows:(d.setRows?.[row[5]]?.length||row[2]||3)};
+  if(isExerciseDone(d,row))done.push(info);else pending.push(info);
+ });
+ return {done,pending,total:d.ex.length};
+}
 function weightText(s){
  let style=s.pushStyle&&pushStyleLabels[s.pushStyle]?' · '+pushStyleLabels[s.pushStyle]:'';
  if(s.pin)return '第 '+s.pin.level+' 档 · '+s.pin.kg+' kg / '+s.pin.lb+' lb × '+s.r+' 次'+style;
- if(s.loadUnit==='lb'&&s.lb!=null)return s.lb+' lb ('+s.w+' kg) × '+s.r+' 次'+style;
+ if(s.loadUnit==='lb'&&s.lb!=null){
+  let pre=s.plateScope==='total'||s.side==='total'?'总重 ':s.side==='both'||s.plateScope==='perSide'?'单侧 ':'';
+  return pre+s.lb+' lb ('+s.w+' kg) × '+s.r+' 次'+style;
+ }
  if(s.plateScope==='total'||s.side==='total')return '总重 '+s.w+' kg × '+s.r+' 次'+style;
  let prefix=s.side==='both'||s.plateScope==='perSide'?'单侧 ':s.side==='left'?'左侧 ':s.side==='right'?'右侧 ':s.mode==='body'?'外加 ':spec(s.exerciseId)?.mode==='plateSide'?'侧别未记 ':'';
  return prefix+s.w+' kg × '+s.r+' 次'+style
@@ -2134,13 +2236,29 @@ function weightText(s){
 function compactWeight(s,unit='kg'){
  if(!s)return '—';
  if(s.pin)return unit==='lb'?(s.pin.lb+' lb × '+s.r):(s.pin.kg+' kg × '+s.r);
- if(s.loadUnit==='lb'&&s.lb!=null)return s.lb+' lb × '+s.r;
+ if(s.loadUnit==='lb'&&s.lb!=null){
+  let pre=s.plateScope==='total'||s.side==='total'?'总重 ':s.side==='both'||s.plateScope==='perSide'?'单侧 ':'';
+  return pre+s.lb+' lb × '+s.r;
+ }
  let pre=s.plateScope==='total'||s.side==='total'?'总重 ':s.side==='both'||s.plateScope==='perSide'?'单侧 ':s.mode==='body'?'+':'';
  return pre+s.w+' kg × '+s.r
 }
-function weightMode(item){return item.mode==='plateSide'?'单侧挂片/总重':item.mode==='body'?'自重 · 外加重量':'原样录重'}
-function inputFor(row){return {w:0,r:row[3],...(spec(row[4]).mode==='plateSide'?{side:'both'}:{})}}
-function archivedHTML(d){return d.archived.length?'<div class="settingsGroup"><small class="eyebrow">已归档记录（将计入本次训练）</small>'+d.archived.map(row=>'<div><h3>'+esc(displayLabel(row[4],row[0]))+' · '+d.entries[row[5]].length+' 组</h3>'+d.entries[row[5]].map(s=>'<p class="note">'+weightText(s)+'</p>').join('')+'</div>').join('')+'</div>':''}
+function weightMode(item){
+ let m=item?.id?activeLoadMode(item.id):(item?.mode||'raw');
+ if(m==='pin')return '插销 · 6.5kg/档';
+ if(m==='plateSide')return '挂片 · 单侧/总重';
+ if(m==='lbPlate')return '按磅配重';
+ if(m==='body')return '自重 · 外加重量';
+ return '自由重量 (kg)';
+}
+function inputFor(row){return {w:0,r:row[3],...(activeLoadMode(row[4])==='plateSide'?{side:'both'}:{})}}
+function archivedHTML(d){
+ if(!d.archived.length)return '';
+ return '<div class="settingsGroup"><small class="eyebrow">已归档记录（将计入本次训练）</small>'+d.archived.map(row=>{
+  let slot=row[5],cnt=(d.entries[slot]||[]).length,armKey='archDiscard:'+slot,isArmed=armedSheetConfirm===armKey;
+  return '<div class="stackSm" style="padding:4px 0"><div class="spread"><h3 class="grow">'+esc(displayLabel(row[4],row[0]))+' · '+cnt+' 组</h3>'+btn('discardArchivedEx',isArmed?'确认丢弃 '+cnt+' 组':'丢弃误记','miniInlineBtn danger'+(isArmed?' isArmed':''),slot)+'</div>'+(d.entries[slot]||[]).map(s=>'<p class="note">'+weightText(s)+'</p>').join('')+'</div>';
+ }).join('')+'</div>';
+}
 
 function syncDraftInput(d,row,rObj){
  let slot=row[5];d.inputs[slot]??=inputFor(row);
@@ -2148,7 +2266,7 @@ function syncDraftInput(d,row,rObj){
  if(rObj.lb!=null)d.inputs[slot].lb=rObj.lb;
 }
 function ensureSetRows(d,row){
- let slot=row[5],id=row[4],item=spec(id),p=preferences(id);
+ let slot=row[5],id=row[4],p=preferences(id),mode=activeLoadMode(id,p),useLb=mode==='lbPlate'||isPlateLb(id,p);
  d.setRows??={};d.activeRowIdx??={};d.exNotes??={};
  if(!d.setRows[slot]){
   let entries=d.entries[slot]||[],count=Math.max(row[2]||3,entries.length,1),arr=[];
@@ -2159,8 +2277,8 @@ function ensureSetRows(d,row){
     arr.push({id:uid(),warmup:!!s.warmup,w:s.w,lb:s.lb??null,pinLevel:s.pin?.level??null,r:s.r,feel:s.feel||'',done:true,loggedSetId:s.id,touched:true})
    }else{
     let seed=prevAll[i]||prevAll[0]||null;
-    let defPin=item.mode==='raw'&&p.mode==='pin'?(seed?.pin?.level||p.level||7):null;
-    let defLb=item.mode==='raw'&&p.mode==='lbPlate'?(seed?.lb??d.inputs[slot]?.lb??35):null;
+    let defPin=mode==='pin'?(seed?.pin?.level||p.level||7):null;
+    let defLb=useLb?(seed?.lb??d.inputs[slot]?.lb??(mode==='plateSide'?25:35)):null;
     let defW=defPin?defPin*6.5:defLb!=null?lbToKg(defLb):(seed&&canCopy(row,seed,p)?seed.w:(Number(d.inputs[slot]?.w)||0));
     let defR=seed&&canCopy(row,seed,p)?seed.r:(Number(d.inputs[slot]?.r)||row[3]||10);
     arr.push({id:uid(),warmup:false,w:defW,lb:defLb,pinLevel:defPin,r:defR,feel:'',done:false,loggedSetId:null,touched:false})
@@ -2241,30 +2359,47 @@ function newDraft(k,date,backfill,startSlot){
    PHASE 2 RENDERER: IMMERSIVE DARK HERO STAGE
    ========================================================= */
 function exerciseSubtitle(row,curRow){
- let id=row[4],item=spec(id),p=preferences(id);
- let isPin=item.mode==='raw'&&p.mode==='pin',isLb=item.mode==='raw'&&p.mode==='lbPlate',isPlate=item.mode==='plateSide';
+ let id=row[4],p=preferences(id),mode=activeLoadMode(id,p);
+ let isPin=mode==='pin',isLb=mode==='lbPlate',isPlate=mode==='plateSide',plateLb=isPlateLb(id,p);
  let restSec=curRow.warmup?(p.warmupSeconds||45):(p.seconds||90);
  let setKind=curRow.warmup?'热身组':'正式组';
  if(isPlate){
   let scopeTxt=p.plateScope==='total'?'挂片总重':'单侧挂片';
-  let styleTxt=pushStyleLabels[p.pushStyle||'simultaneous'];
-  return (curRow.warmup?'热身组 · ':'')+scopeTxt+' · '+styleTxt+' · 休 '+restSec+'s · 设置 ›';
+  let styleTxt=p.pushStyle&&pushStyleLabels[p.pushStyle]?(' · '+pushStyleLabels[p.pushStyle]):'';
+  let stepTxt=plateLb?('±'+(p.stepLb||5)+'lb'):('±'+(p.stepKg||2.5)+'kg');
+  return (curRow.warmup?'热身组 · ':'')+scopeTxt+styleTxt+' · '+stepTxt+' · 休 '+restSec+'s · 设置 ›';
  }
- if(isPin)return '插销 6.5kg · '+setKind+' · 休 '+restSec+'s · 设置 ›';
+ if(isPin)return '插销 6.5kg/档 · '+setKind+' · 休 '+restSec+'s · 设置 ›';
  if(isLb)return '按磅 ±'+(p.stepLb||5)+'lb · '+setKind+' · 休 '+restSec+'s · 设置 ›';
- if(item.mode==='body')return '自重外加 · '+setKind+' · 休 '+restSec+'s · 设置 ›';
- return '公斤 ±'+(p.stepKg||2.5)+'kg · '+setKind+' · 休 '+restSec+'s · 设置 ›';
+ if(mode==='body')return '自重外加 · '+setKind+' · 休 '+restSec+'s · 设置 ›';
+ return '自由公斤 ±'+(p.stepKg||2.5)+'kg · '+setKind+' · 休 '+restSec+'s · 设置 ›';
+}
+
+function openCompletedMovesSheet(){
+ let d=S().draft;if(!d)return;
+ let {done,pending,total}=completedExercisesInfo(d);
+ let doneHtml=done.length?done.map(x=>{
+  let isCur=d.currentSlot===x.slot;
+  let setsArr=d.entries[x.slot]||[];
+  let best=setsArr.reduce((a,b)=>(effectiveKg(b)>effectiveKg(a)||(effectiveKg(b)===effectiveKg(a)&&b.r>a.r))?b:a,setsArr[0]);
+  return '<button type="button" class="completedExRow isDone" data-a="jump" data-v="'+esc(x.slot)+'"><span class="grow"><b>'+esc(x.title)+'</b><small class="mono">已完成 '+x.logged+' 组'+(best?' · 最佳 '+compactWeight(best,preferences(x.id).unit):'')+'</small></span><span class="doneBadge">'+(isCur?'已完成 · 当前':'已完成')+'</span></button>';
+ }).join(''):'<p class="note">今日还没有全部练完的动作；练完当前动作全部组后会自动归入这里。</p>';
+ let pendingHtml=pending.length?'<div class="settingsGroup"><small class="eyebrow">进行中 / 待完成（'+pending.length+' 项）</small><div class="stackSm">'+pending.map(x=>{
+  let isCur=d.currentSlot===x.slot;
+  return '<button type="button" class="completedExRow" data-a="jump" data-v="'+esc(x.slot)+'"><span class="grow"><b>'+esc(x.title)+'</b><small class="mono">已记 '+x.logged+' / '+x.totalRows+' 组</small></span>'+(isCur?'<span class="prBadge">正在练</span>':'<small class="muted">待练</small>')+'</button>';
+ }).join('')+'</div></div>':'';
+ modal('今日已完成动作（'+done.length+'/'+total+'）','<div class="stackSm">'+doneHtml+'</div>'+pendingHtml+btn('openTrainChecklist','管理训练清单','pillSoft')+btn('close','关闭','quiet'),'actionSheet settingsSheet');
 }
 
 function train(){
  let d=S().draft;if(!d)return home();
  if(!d.ex.length){
-  return '<div class="trainStage"><div class="trainTopBar">'+btn('finish','结束训练','quiet')+'<span class="trainProgressTag">0 / 0</span>'+btn('openTrainChecklist','清单','quiet')+'</div><div class="heroStage"><p class="note">本次训练已无剩余动作</p>'+archivedHTML(d)+'</div><div class="trainCtaBar"><div class="trainCtaInner">'+btn('finish','结束训练','trainPrimaryBtn')+'</div></div></div>';
+  return '<div class="trainStage"><div class="trainTopBar">'+btn('finish','结束训练','quiet')+'<span class="trainProgressTag mono">已完成 0/0</span>'+btn('openTrainChecklist','清单','quiet')+'</div><div class="heroStage"><p class="note">本次训练已无剩余动作</p>'+archivedHTML(d)+'</div><div class="trainCtaBar"><div class="trainCtaInner">'+btn('finish','结束训练','trainPrimaryBtn')+'</div></div></div>';
  }
  let i=currentIndex(d);if(i<0){i=0;d.currentSlot=d.ex[0][5]}
- let row=d.ex[i],[name,muscle,g,,id,slot]=row,a=d.entries[slot],item=spec(id),p=preferences(id);
+ let row=d.ex[i],[name,muscle,g,,id,slot]=row,a=d.entries[slot],p=preferences(id);
+ let mode=activeLoadMode(id,p),isPin=mode==='pin',isLb=mode==='lbPlate',isPlate=mode==='plateSide',plateLb=isPlateLb(id,p);
  let rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx];
- let isPin=item.mode==='raw'&&p.mode==='pin',isLb=item.mode==='raw'&&p.mode==='lbPlate',isPlate=item.mode==='plateSide';
 
  // Check active rest timer
  let activeSetObj=activeRest(d);
@@ -2272,8 +2407,15 @@ function train(){
  let isCrossRest=hasRest&&activeSetObj.slotId!==d.currentSlot;
  let isBreathingRest=hasRest&&!isCrossRest&&!d.restCollapsed;
 
- // Top Minimal Bar
- let topBar='<div class="trainTopBar">'+btn('finish','结束训练','quiet')+'<span class="trainProgressTag mono">动作 '+(i+1)+'/'+d.ex.length+'</span>'+btn('openTrainChecklist','清单','quiet')+'</div>';
+ // Top Minimal Bar — Show "已完成动作" clearly without confusing with active exercise
+ let compInfo=completedExercisesInfo(d);
+ let doneCnt=compInfo.done.length;
+ let topProgLabel=doneCnt===0
+  ?('已完成 0/'+compInfo.total)
+  :doneCnt===1
+   ?('已完成 1/'+compInfo.total+' · '+compInfo.done[0].title)
+   :('已完成 '+doneCnt+'/'+compInfo.total+' · '+compInfo.done[0].title+'等');
+ let topBar='<div class="trainTopBar">'+btn('finish','结束训练','quiet')+'<button type="button" class="trainProgressBtn mono'+(doneCnt?' hasDone':'')+'" id="completedMovesBtn" data-a="openCompletedMoves" aria-label="查看今日已完成动作列表"><span class="trainProgressBtnText">'+esc(topProgLabel)+'</span><span class="trainProgressChevron" aria-hidden="true">⌄</span></button>'+btn('openTrainChecklist','清单','quiet')+'</div>';
 
  // Floating Rest Pill (only when resting from another exercise or collapsed)
  let floatRest='';
@@ -2294,8 +2436,11 @@ function train(){
  if(isBreathingRest){
   let doneTag=activeSetObj.warmup?'热身组':'第 '+activeSetObj.groupNumber+' 组';
   let prTag=activeSetObj.pr==='weight'?'<span class="prBadge">PR 最重</span>':activeSetObj.pr==='reps'?'<span class="prBadge">PR 最多次</span>':'';
-  let feelHtml=['easy','just','fail'].map(fk=>btn('setLastFeel',feelMeta[fk][0],'feelPill'+(activeSetObj.feel===fk?' on':''),fk)).join('');
-  heroContent='<div class="restHero" id="restbox"><div class="restEyebrow"><span>组间休息 · '+doneTag+'已完成</span>'+prTag+'</div><div class="restBigClock num" id="clock">--:--</div><progress class="restTrack" id="restProgress" max="1" value="1" aria-label="剩余休息时间"></progress><div class="restControlRow">'+btn('shorten','−15s','restCtrlBtn')+btn('extend','+15s','restCtrlBtn')+btn('skip','跳过','restCtrlBtn skipBtn')+'</div><div class="restFeelRow" role="group" aria-label="记录刚完成组体感"><span class="restFeelLabel">体感（选填）</span>'+feelHtml+'</div></div>';
+  let feelHtml=['easy','just','fail'].map(fk=>btn('setLastFeel',feelMeta[fk][0],'feelPill feelOpt-'+fk+(activeSetObj.feel===fk?' on':''),fk)).join('');
+  let feelGuideTxt=activeSetObj.feel&&feelMeta[activeSetObj.feel]
+   ?('已记本组体感「'+feelMeta[activeSetObj.feel][0]+'」，下次更好调重<small>可切换</small>')
+   :('选一下本组体感，下次更好调重<small>（选填）</small>');
+  heroContent='<div class="restHero" id="restbox"><div class="restEyebrow"><span>组间休息 · '+doneTag+'已完成</span>'+prTag+'</div><div class="restBigClock num" id="clock">--:--</div><progress class="restTrack" id="restProgress" max="1" value="1" aria-label="剩余休息时间"></progress><div class="restControlRow">'+btn('shorten','−15s','restCtrlBtn')+btn('extend','+15s','restCtrlBtn')+btn('skip','跳过','restCtrlBtn skipBtn')+'</div><div class="restFeelBlock"><div class="restFeelGuide" id="restFeelGuide">'+feelGuideTxt+'</div><div class="restFeelRow" role="group" aria-label="记录刚完成组体感">'+feelHtml+'</div></div></div>';
  }else{
   let {src:curSrc}=refForRow(d,row,actIdx),prog=progAnalysis(row,curSrc,p);
   let refLineHtml='';
@@ -2305,10 +2450,8 @@ function train(){
   }else{
    refLineHtml='<span class="heroRefEmpty mono">上次同序：—</span>';
   }
-  let recReps=prog.usable&&prog.recommendReps;
   let progStrip='<div class="progStrip">'+
    '<button class="progChip" data-a="applyRef" data-v="copy" '+(prog.usable?'':'disabled')+'>沿用上次</button>'+
-   '<button class="progChip'+(recReps?' isRec':'')+'" data-a="applyRef" data-v="reps" '+(prog.usable?'':'disabled')+'>加 1 次'+(recReps?' · 推荐':'')+'</button>'+
    '<button class="progChip" data-a="applyRef" data-v="load" '+(prog.usable&&!prog.atMax?'':'disabled')+'>'+esc(prog.usable?prog.loadLabel:'加一档')+'</button>'+
   '</div>';
 
@@ -2319,24 +2462,29 @@ function train(){
    let mainNum=lv?(p.unit==='lb'?lb:kg):'选档';
    let mainUnit=lv?(p.unit==='lb'?'lb':'kg'):'';
    weightCenter='<button class="heroPinBtn" id="heroWeightReadout" data-a="pinPick" aria-label="选择或输入插销档位"><span class="heroWeightNum num">'+esc(mainNum)+'</span>'+(mainUnit?'<span class="heroUnit">'+mainUnit+'</span>':'')+'</button>';
-   weightSub=lv?('第 '+lv+' 档 · '+(p.unit==='lb'?kg+' kg':lb+' lb')):'轻点选 1–19 档 · 6.5 kg/档';
+   weightSub=lv?('插销第 '+lv+' 档 · '+(p.unit==='lb'?kg+' kg':lb+' lb')):'轻点选 1–19 档 · 6.5 kg/档';
    minusBtn='<button class="stepCircle" data-a="pinDown" aria-label="减一档" '+(!lv||lv<=1?'disabled':'')+'>−</button>';
    plusBtn='<button class="stepCircle" data-a="pinUp" aria-label="加一档" '+(!lv||lv>=19?'disabled':'')+'>＋</button>';
-  }else if(isLb){
+  }else if(isLb||plateLb){
    let lbVal=curRow.lb??kgToLb(curRow.w);
    weightCenter='<button class="heroNumTrigger" id="heroWeightTrigger" data-a="quickNum" data-v="w" aria-label="点击直接输入重量(lb)"><span class="heroWeightNum num">'+esc(lbVal===''?'—':lbVal)+'</span><span class="heroUnit">lb</span></button>';
-   weightSub='按磅配重 · 约 '+(curRow.w===''?'—':curRow.w)+' kg';
+   if(plateLb){
+    let nLb=Number(lbVal)||0,stShort=p.pushStyle&&pushStyleShort[p.pushStyle]?(' · '+pushStyleShort[p.pushStyle]):'';
+    weightSub=p.plateScope==='total'?('挂片总重 '+nLb+' lb · 单侧 '+(Math.round(nLb*5)/10)+' lb'+stShort):('单侧挂片 '+nLb+' lb · 总 '+(Math.round(nLb*20)/10)+' lb'+stShort);
+   }else{
+    weightSub='按磅配重 · 约 '+(curRow.w===''?'—':curRow.w)+' kg';
+   }
    minusBtn='<button class="stepCircle" data-a="adjust" data-v="w-" aria-label="减重量">−</button>';
    plusBtn='<button class="stepCircle" data-a="adjust" data-v="w+" aria-label="加重量">＋</button>';
   }else{
    weightCenter='<button class="heroNumTrigger" id="heroWeightTrigger" data-a="quickNum" data-v="w" aria-label="点击直接输入重量(kg)"><span class="heroWeightNum num">'+esc(curRow.w===''?'—':curRow.w)+'</span><span class="heroUnit">kg</span></button>';
    if(isPlate){
-    let wNum=Number(curRow.w)||0,stShort=pushStyleShort[p.pushStyle||'simultaneous'];
-    weightSub=p.plateScope==='total'?('总重 '+wNum+' kg · 单侧 '+(Math.round(wNum*5)/10)+' kg · '+stShort):('单侧 '+wNum+' kg · 总 '+(Math.round(wNum*20)/10)+' kg · '+stShort);
-   }else if(item.mode==='body'){
+    let wNum=Number(curRow.w)||0,stShort=p.pushStyle&&pushStyleShort[p.pushStyle]?(' · '+pushStyleShort[p.pushStyle]):'';
+    weightSub=p.plateScope==='total'?('挂片总重 '+wNum+' kg · 单侧 '+(Math.round(wNum*5)/10)+' kg'+stShort):('单侧挂片 '+wNum+' kg · 总 '+(Math.round(wNum*20)/10)+' kg'+stShort);
+   }else if(mode==='body'){
     weightSub='自重外加 · 不计自重';
    }else{
-    weightSub='公斤档位 · ±'+(p.stepKg||2.5)+' kg';
+    weightSub='自由公斤 · ±'+(p.stepKg||2.5)+' kg';
    }
    minusBtn='<button class="stepCircle" data-a="adjust" data-v="w-" aria-label="减重量">−</button>';
    plusBtn='<button class="stepCircle" data-a="adjust" data-v="w+" aria-label="加重量">＋</button>';
@@ -2358,7 +2506,7 @@ function train(){
   let cls='setChip '+(rObj.done?'isDone':'isPending')+(isCurrent?' isCurrent':'');
   let wBrief='';
   if(isPin){let lv=rObj.pinLevel||p.level;wBrief=lv?(p.unit==='lb'?platePounds[lv-1]+'lb':lv*6.5+'kg'):'选档'}
-  else if(isLb){wBrief=(rObj.lb??kgToLb(rObj.w))+'lb'}
+  else if(isLb||plateLb){wBrief=(rObj.lb??kgToLb(rObj.w))+'lb'}
   else{wBrief=(rObj.w===''?'—':rObj.w)+'kg'}
   let prDot=logged?.pr?'<span class="prBadge">PR</span>':'';
   let doneMark=rObj.done?'✓':'';
@@ -2367,72 +2515,101 @@ function train(){
 
  let allDone=rows.every(x=>x.done);
  let nextExPrompt=allDone&&i<d.ex.length-1?'<div class="nextExHint">'+btn('next','下一动作：'+esc(displayLabel(d.ex[i+1][4],d.ex[i+1][0]))+' →','pillAccent')+'</div>':'';
- let microGuide=S().trainGuideSeen?'':'<div class="microGuide" id="trainGuide"><span>点动作名看历史 · 点副标题调档位与休息</span>'+btn('dismissTrainGuide','×','quiet')+'</div>';
+ let microGuide=S().trainGuideSeen?'':'<div class="microGuide" id="trainGuide"><span>点动作名看历史 · 点副标题调插销/挂片与休息</span>'+btn('dismissTrainGuide','×','quiet')+'</div>';
  let setRailHead='<div class="setRailHead"><small class="mono">共 '+rows.length+' 组 · 已完成 '+a.length+' 组</small><button type="button" class="setRailManageBtn" id="openSetListBtn" data-a="openSetListSheet">管理组 ⌄</button></div>';
  let setRailSection='<div class="setRailWrap">'+nextExPrompt+setRailHead+'<div class="setRail" role="tablist" aria-label="动作组序">'+setChips+btn('addSetRow','＋ 组','setAddChip')+'</div>'+microGuide+'</div>';
 
  // Bottom Single High-Contrast Primary CTA Bar
  let ctaBar='';
  if(isBreathingRest){
-  let nextW=isPin?((curRow.pinLevel||p.level)?(p.unit==='lb'?platePounds[(curRow.pinLevel||p.level)-1]+' lb':(curRow.pinLevel||p.level)*6.5+' kg'):'选档'):isLb?(curRow.lb??kgToLb(curRow.w))+' lb':curRow.w+' kg';
-  ctaBar='<div class="trainCtaBar"><div class="trainCtaInner"><button class="trainRestPreviewBtn" data-a="collapseRest">下一组 · '+curLabel+'<strong class="mono">'+esc(nextW)+' × '+esc(curRow.r)+'</strong> · 轻点提前调整</button></div></div>';
+  let nextW=isPin?((curRow.pinLevel||p.level)?(p.unit==='lb'?platePounds[(curRow.pinLevel||p.level)-1]+' lb':(curRow.pinLevel||p.level)*6.5+' kg'):'选档'):(isLb||plateLb)?(curRow.lb??kgToLb(curRow.w))+' lb':curRow.w+' kg';
+  ctaBar='<div class="trainCtaBar"><div class="trainCtaInner">'+(d.undo?btn('undo','撤销本组','undoBtn'):'')+'<button class="trainRestPreviewBtn" data-a="collapseRest">下一组 · '+curLabel+'<strong class="mono">'+esc(nextW)+' × '+esc(curRow.r)+'</strong></button></div></div>';
  }else{
   let btnLabel=(curRow.done?'更新':'完成')+curLabel;
-  ctaBar='<div class="trainCtaBar"><div class="trainCtaInner">'+(d.undo?btn('undo','撤销','undoBtn'):'')+'<button class="trainPrimaryBtn" data-a="log">'+icon('check')+'<span>'+btnLabel+'</span></button></div></div>';
+  let leftAction=curRow.done?btn('uncheckCurrentSet','撤销完成','undoBtn'):(d.undo?btn('undo','撤销','undoBtn'):'');
+  ctaBar='<div class="trainCtaBar"><div class="trainCtaInner">'+leftAction+'<button class="trainPrimaryBtn" data-a="log">'+icon('check')+'<span>'+btnLabel+'</span></button></div></div>';
  }
 
  return '<div class="trainStage">'+topBar+floatRest+exHead+'<div class="heroStage">'+heroContent+'</div>'+setRailSection+'</div>'+ctaBar
 }
 
+function renderEquipmentConfigHTML(opts){
+ let {mode,p,prefix,showPinPick=false}=opts;
+ let isPin=mode==='pin',isPlate=mode==='plateSide',isLb=mode==='lbPlate',plateLb=isPlate&&p.plateUnit==='lb';
+ let modeBtns=[
+  ['pin','插销'],
+  ['plateSide','挂片'],
+  ['raw','自由公斤'],
+  ['lbPlate','按磅'],
+  ['body','自重外加']
+ ].map(([val,lbl])=>btn(prefix+'Mode',lbl,mode===val?'on':'',val)).join('');
+ let subHtml='';
+ if(isPin){
+  subHtml='<div class="modeSubBox"><small class="note">健身房默认 6.5 kg / 档（1–19 档，末档 123.5 kg / 272 lb），支持 kg 与 lb 标牌同步换算。</small><div class="'+(showPinPick?'pair':'segRow')+'">'+
+   (showPinPick?btn('pinPick','选择 1–19 档标牌','pillSoft'):'')+
+   btn(prefix+'Units',p.unit==='lb'?'主显 lb ⇄ kg':'主显 kg ⇄ lb',showPinPick?'pillSoft':(p.unit==='lb'?'on':''),'toggle')+
+  '</div></div>';
+ }else if(isPlate){
+  subHtml='<div class="modeSubBox">'+
+   '<small class="eyebrow">挂片负重口径</small><div class="segRow">'+
+    btn(prefix+'PlateScope','单侧挂片',p.plateScope!=='total'?'on':'','perSide')+
+    btn(prefix+'PlateScope','总重',p.plateScope==='total'?'on':'','total')+
+   '</div>'+
+   '<small class="eyebrow">推举/发力方式（可选）</small><div class="segRow">'+
+    btn(prefix+'PushStyle','双手同时推',p.pushStyle==='simultaneous'?'on':'','simultaneous')+
+    btn(prefix+'PushStyle','左右交替推',p.pushStyle==='alternating'?'on':'','alternating')+
+    btn(prefix+'PushStyle','不区分',!p.pushStyle?'on':'','none')+
+   '</div>'+
+   '<small class="eyebrow">挂片单位与增减档位</small><div class="segRow">'+
+    btn(prefix+'PlateUnit','公斤片 (kg)',!plateLb?'on':'','kg')+
+    btn(prefix+'PlateUnit','磅片 (lb)',plateLb?'on':'','lb')+
+   '</div>'+
+   (plateLb
+    ?'<div class="stepChips">'+[2.5,5,10,25].map(s=>btn(prefix+'StepLb','±'+s+' lb',(p.stepLb||5)===s?'on':'',s)).join('')+'</div>'
+    :'<div class="stepChips">'+[1.25,2.5,5,10].map(s=>btn(prefix+'StepKg','±'+s+' kg',(p.stepKg||2.5)===s?'on':'',s)).join('')+'</div>')+
+  '</div>';
+ }else if(isLb){
+  subHtml='<div class="modeSubBox"><small class="eyebrow">磅片增减步长</small><div class="stepChips">'+[2.5,5,10,25].map(s=>btn(prefix+'StepLb','±'+s+' lb',(p.stepLb||5)===s?'on':'',s)).join('')+'</div></div>';
+ }else{
+  subHtml='<div class="modeSubBox"><small class="eyebrow">公斤增减步长</small><div class="stepChips">'+[1.25,2.5,5,10].map(s=>btn(prefix+'StepKg','±'+s+' kg',(p.stepKg||2.5)===s?'on':'',s)).join('')+'</div></div>';
+ }
+ return '<div class="modeGrid" role="group" aria-label="配重类型">'+modeBtns+'</div>'+subHtml;
+}
+
 /* Bottom Light Sheet for Low-Frequency Exercise Settings */
 function openSettingsSheet(){
  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
- let id=row[4],slot=row[5],item=spec(id),p=preferences(id),rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx];
- let isPin=item.mode==='raw'&&p.mode==='pin',isLb=item.mode==='raw'&&p.mode==='lbPlate',isPlate=item.mode==='plateSide';
+ let id=row[4],slot=row[5],p=preferences(id),mode=activeLoadMode(id,p),rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx],a=d.entries[slot]||[];
  let body='';
  // 1. Warmup / Working set
  body+='<div class="settingsGroup"><small class="eyebrow">当前组类型（第 '+(actIdx+1)+' 组）</small><div class="segRow">'+
   btn('sheetWarmup','正式组',!curRow.warmup?'on':'','0')+
   btn('sheetWarmup','热身组',curRow.warmup?'on':'','1')+
- '</div>'+(curRow.done?btn('sheetUncheck','取消该组完成状态','quiet',actIdx):'')+'</div>';
+ '</div>'+(curRow.done?btn('sheetUncheck','撤销该组完成状态','quiet',actIdx):'')+'</div>';
 
- // 2. PlateSide scope & push style
- if(isPlate){
-  body+='<div class="settingsGroup"><small class="eyebrow">挂片负重口径</small><div class="segRow">'+
-   btn('sheetPlateScope','单侧挂片',p.plateScope!=='total'?'on':'','perSide')+
-   btn('sheetPlateScope','总重',p.plateScope==='total'?'on':'','total')+
-  '</div><small class="eyebrow" style="margin-top:6px">推举方式</small><div class="segRow">'+
-   btn('sheetPushStyle','双手同时推',p.pushStyle!=='alternating'?'on':'','simultaneous')+
-   btn('sheetPushStyle','左右交替推',p.pushStyle==='alternating'?'on':'','alternating')+
-  '</div></div>';
- }
+ // 2. Equipment Mode & Steps (Explicit 插销 & 挂片 options for all exercises)
+ body+='<div class="settingsGroup" id="settingsEquipmentGroup"><small class="eyebrow">配重类型与器械设置（按动作记住）</small>'+
+  renderEquipmentConfigHTML({mode,p,prefix:'sheet',showPinPick:true})+
+ '</div>';
 
- // 3. Equipment Mode & Steps
- if(item.mode==='raw'){
-  body+='<div class="settingsGroup"><small class="eyebrow">器械档位规则（按动作记住）</small><div class="segRow">'+
-   btn('sheetMode','公斤档位',p.mode==='raw'?'on':'','raw')+
-   btn('sheetMode','6.5kg 插销',p.mode==='pin'?'on':'','pin')+
-   btn('sheetMode','按磅杠铃片',p.mode==='lbPlate'?'on':'','lbPlate')+
-  '</div>';
-  if(isPin){
-   body+='<div class="pair" style="margin-top:4px">'+btn('pinPick','选择 1–19 档标牌','pillSoft')+btn('sheetUnits',p.unit==='kg'?'主显 kg ⇄ lb':'主显 lb ⇄ kg','pillSoft')+'</div>';
-  }else if(isLb){
-   body+='<small class="eyebrow" style="margin-top:4px">磅片增减步长</small><div class="stepChips">'+[2.5,5,10,25].map(s=>btn('sheetStepLb','±'+s+' lb',p.stepLb===s?'on':'',s)).join('')+'</div>';
-  }else{
-   body+='<small class="eyebrow" style="margin-top:4px">公斤增减步长</small><div class="stepChips">'+[1.25,2.5,5,10].map(s=>btn('sheetStepKg','±'+s+' kg',p.stepKg===s?'on':'',s)).join('')+'</div>';
-  }
-  body+='</div>';
- }else{
-  body+='<div class="settingsGroup"><small class="eyebrow">公斤增减步长</small><div class="stepChips">'+[1.25,2.5,5,10].map(s=>btn('sheetStepKg','±'+s+' kg',p.stepKg===s?'on':'',s)).join('')+'</div></div>';
- }
-
- // 4. Default Rest Duration
+ // 3. Default Rest Duration
  body+='<div class="settingsGroup"><small class="eyebrow">默认组间休息（正式 '+(p.seconds||90)+'s · 热身 '+(p.warmupSeconds||45)+'s）</small><div class="restQuickGrid">'+
   [45,60,90,120,180].map(s=>btn('sheetRestQuick',s+'s',p.seconds===s?'on':'',s)).join('')+
  '</div>'+btn('restConfig','自定义正式 / 热身休息秒数','quiet')+'</div>';
 
- // 5. Optional Exercise Note
+ // 4. Optional Exercise Note
  body+='<div class="settingsGroup"><small class="eyebrow">本动作备注（记入近 5 次历史）</small><input id="exNoteInput" type="text" maxlength="120" placeholder="如：肩胛收紧、底端微停…" value="'+esc(d.exNotes?.[id]||'')+'"></div>';
+
+ // 5. Undo / Clear / Discard Mistaken Exercise Progress (Lightweight Two-Step Confirm)
+ let clearKey='clearEx:'+slot,discardKey='discardEx:'+slot;
+ let clearArmed=armedSheetConfirm===clearKey,discardArmed=armedSheetConfirm===discardKey;
+ body+='<div class="settingsGroup" id="exerciseProgressRecovery"><small class="eyebrow">误选纠错与进度回退</small>'+
+  (a.length
+   ?(btn('clearExProgress',clearArmed?'确认清空本动作 '+a.length+' 组进度':'清空本动作本次进度（已记 '+a.length+' 组）','dangerBtn'+(clearArmed?' isArmed':''),slot)+
+     btn('discardExFromDraft',discardArmed?'确认移除并丢弃 '+a.length+' 组进度':'移除误选动作及本次进度','pillSoft'+(discardArmed?' dangerBtn isArmed':''),slot)+
+     '<p class="note">仅回退本次训练中该动作的记录，不影响过往历史与常用计划。</p>')
+   :(btn('discardExFromDraft',discardArmed?'确认从本次训练移除此动作':'从本次训练移除此动作','pillSoft'+(discardArmed?' dangerBtn isArmed':''),slot)))+
+ '</div>';
 
  // 6. Manage Sets / Replace Exercise / Return Home
  body+='<div class="settingsGroup"><div class="pair">'+btn('openSetListSheet','管理本动作组列表','pillSoft')+btn('replace','替换动作','pillSoft',slot)+'</div>'+btn('planHome','暂回开练首页','quiet')+'</div>';
@@ -2440,25 +2617,25 @@ function openSettingsSheet(){
  modal(esc(displayLabel(id,row[0]))+' · 设置',body,'actionSheet settingsSheet')
 }
 
-/* Clean In-Workout Set List Sheet (Swipe to Remove Extra Sets, Min 1 Protected) */
+/* Clean In-Workout Set List Sheet (Inline Uncheck + Swipe to Remove Extra Sets, Min 1 Protected) */
 function openSetListSheet(){
  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
- let id=row[4],slot=row[5],item=spec(id),p=preferences(id);
+ let id=row[4],slot=row[5],p=preferences(id),mode=activeLoadMode(id,p);
  let rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),a=d.entries[slot]||[];
- let isPin=item.mode==='raw'&&p.mode==='pin',isLb=item.mode==='raw'&&p.mode==='lbPlate';
+ let isPin=mode==='pin',useLb=mode==='lbPlate'||isPlateLb(id,p);
  let canRemove=rows.length>1;
  let workN=0;
  let items=rows.map((rObj,idx)=>{
   if(!rObj.warmup)workN++;
   let tagLabel=rObj.warmup?'热身组':'第 '+workN+' 组';
-  let wTxt=isPin?((rObj.pinLevel||p.level)?(p.unit==='lb'?platePounds[(rObj.pinLevel||p.level)-1]+' lb':(rObj.pinLevel||p.level)*6.5+' kg'):'选档'):isLb?(rObj.lb??kgToLb(rObj.w))+' lb':rObj.w+' kg';
+  let wTxt=isPin?((rObj.pinLevel||p.level)?(p.unit==='lb'?platePounds[(rObj.pinLevel||p.level)-1]+' lb':(rObj.pinLevel||p.level)*6.5+' kg'):'选档'):useLb?(rObj.lb??kgToLb(rObj.w))+' lb':rObj.w+' kg';
   let isCurrent=idx===actIdx;
   let logged=rObj.loggedSetId?a.find(x=>x.id===rObj.loggedSetId):null;
   let sub=(rObj.done?'已完成':'待记录')+(logged?.feel&&feelMeta[logged.feel]?' · '+feelMeta[logged.feel][0]:'')+(logged?.pr?' · PR':'');
-  let inner='<button type="button" class="setManageRow'+(isCurrent?' isCurrent':'')+'" data-a="selectRowClose" data-v="'+idx+'">'+
+  let inner='<div class="setManageWrap"><button type="button" class="setManageRow'+(isCurrent?' isCurrent':'')+'" data-a="selectRowClose" data-v="'+idx+'">'+
    '<span class="grow"><b>'+esc(tagLabel)+' · <span class="mono">'+esc(wTxt)+' × '+esc(rObj.r)+'</span></b><small>'+esc(sub)+'</small></span>'+
-   (isCurrent?'<span class="prBadge">当前</span>':(!canRemove?'<span class="protectedTag">保底 1 组</span>':''))+
-  '</button>';
+   (isCurrent?'<span class="prBadge">当前</span>':(!canRemove&&!rObj.done?'<span class="protectedTag">保底 1 组</span>':''))+
+  '</button>'+(rObj.done?btn('uncheckSetInSheet','撤销完成','miniInlineBtn',idx):'')+'</div>';
   return renderSwipeRow({
    key:rObj.id,
    list:'train-sets',
@@ -2469,18 +2646,21 @@ function openSetListSheet(){
    body:inner
   });
  }).join('');
- let hint='<div class="listGestureHint">'+(canRemove?'左滑移除多余组（至少保留 1 组）':'当前仅剩 1 组（保底保护，不可移除）')+'</div>';
+ let hint='<div class="listGestureHint">'+(canRemove?'点「撤销完成」可回退误记组 · 左滑移除多余组（至少保留 1 组）':'点「撤销完成」可回退误记组（当前仅剩 1 组，保底不可移除）')+'</div>';
  let body=hint+'<div class="editlist" id="trainSetList">'+items+'</div><div class="pair" style="margin-top:8px">'+btn('addSetRowInSheet','＋ 增加一组','pillSoft')+btn('close','完成','prime')+'</div>';
  modal(esc(displayLabel(id,row[0]))+' · 组列表（'+rows.length+' 组）',body,'actionSheet settingsSheet')
 }
 
-/* Clean In-Workout Checklist Sheet (Unified Long-Press Drag Reorder + Left-Swipe Remove) */
+/* Clean In-Workout Checklist Sheet (Unified Long-Press Drag Reorder + Left-Swipe Remove + Clear Progress) */
 function openTrainChecklist(){
  let d=S().draft;if(!d)return;
  listScope();
- let items=d.ex.map(([name,m,g,r,id,slot],i)=>{
-  let n=d.entries[slot]?.length||0,active=d.currentSlot===slot,title=displayLabel(id,name);
-  let inner='<button type="button" class="checkExRow'+(active?' isCurrent':'')+'" data-a="jump" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">已完成 '+n+' / '+g+' 组 · 目标 '+r+' 次</small></span>'+(active?'<span class="prBadge">当前</span>':'')+'</button>';
+ let items=d.ex.map((row,i)=>{
+  let [name,m,g,r,id,slot]=row;
+  let n=d.entries[slot]?.length||0,active=d.currentSlot===slot,done=isExerciseDone(d,row),title=displayLabel(id,name);
+  let armKey='chkClear:'+slot,isArmed=armedSheetConfirm===armKey;
+  let badgeHtml=done?'<span class="doneBadge">已完成</span>':active?'<span class="prBadge">正在练</span>':'';
+  let inner='<div class="setManageWrap"><button type="button" class="checkExRow'+(active?' isCurrent':'')+'" data-a="jump" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">已完成 '+n+' / '+(d.setRows?.[slot]?.length||g)+' 组 · 目标 '+r+' 次</small></span>'+badgeHtml+'</button>'+(n>0?btn('checklistClearEx',isArmed?'确认清空 '+n+' 组':'清空进度','miniInlineBtn danger'+(isArmed?' isArmed':''),slot):'')+'</div>';
   return renderSwipeRow({
    key:slot,
    list:'train-checklist',
@@ -2490,7 +2670,7 @@ function openTrainChecklist(){
    body:inner
   });
  }).join('');
- let hint=d.ex.length?'<div class="listGestureHint">左滑移除 · 长按拖动排序</div>':'';
+ let hint=d.ex.length?'<div class="listGestureHint">左滑移除 · 长按拖动排序 · 误选可点「清空进度」回退</div>':'';
  let body=hint+'<div class="editlist" id="trainChecklistList" data-sort="trainChecklist">'+(items||'<p class="note">本次训练暂无待练动作</p>')+'</div>'+undoLink('trainChecklist')+archivedHTML(d)+'<div class="pair" style="margin-top:8px">'+btn('library','＋ 从动作库添加','pillSoft')+btn('newHere','新建动作','pillSoft')+'</div><div class="pair" style="margin-top:4px">'+btn('planHome','暂回开练首页','quiet')+btn('finish','结束训练','prime')+'</div>';
  modal('本次训练清单（'+d.ex.length+' 项）',body,'actionSheet settingsSheet')
 }
@@ -2875,12 +3055,16 @@ function openShareCard(originPage,date,sessionId){
  shareState={origin:originPage||'history',date,sessionId:sess.id,style:hasScene?'photo':'minimal',sceneId:sess.samplePhotoId||'plates_glow',dataUrl:'',statusNote:''};
  go('shareCard')
 }
+function shareCardFilename(sess){
+ let splitTag=sess&&splitFull[sess.kind]?splitFull[sess.kind]:'训练';
+ return '健身打卡-'+splitTag+'-'+(shareState?.date||today())+'.png';
+}
 function shareCardView(){
  if(!shareState)return '<div class="shareShell"><p class="note">请从练后收尾页或记录页训练详情进入打卡卡片。</p>'+btn('nav','返回记录','prime','history')+'</div>';
  let sess=findSession(shareState.date,shareState.sessionId);
  if(!sess)return '<div class="shareShell"><p class="note">该训练记录已不存在。</p>'+btn('backFromShare','返回','prime')+'</div>';
  let sceneRow=shareState.style==='photo'?'<div class="stackSm"><small class="eyebrow">切换示例图（代码合成 · 无隐私）</small><div class="sceneChips">'+sampleScenes.map(sc=>btn('shareScene',sc.name,shareState.sceneId===sc.id?'on':'',sc.id)).join('')+'</div></div>':'';
- return '<div class="shareShell"><div class="spread">'+btn('backFromShare','← 返回'+(shareState.origin==='summary'?'收尾页':'记录'),'quiet')+'<small class="mono muted">'+shareState.date+' · '+splitFull[sess.kind]+'</small></div><div class="shareStyleBar" role="group" aria-label="打卡卡片样式">'+btn('shareStyle','纯数据极简版',shareState.style==='minimal'?'on':'','minimal')+btn('shareStyle','带练后打卡照版',shareState.style==='photo'?'on':'','photo')+'</div>'+sceneRow+'<div class="shareStage"><img id="shareCardImg" class="sharePreviewImg" alt="'+esc(splitFull[sess.kind]+'打卡卡片 · '+(shareState.style==='photo'?'带练后打卡照版':'纯数据极简版'))+'"><div class="shareTip">真实 Canvas 生成 PNG（900×1260）· 手机端可长按上方图片保存</div>'+(shareState.statusNote?'<div class="shareStatus" id="shareStatusNote">'+esc(shareState.statusNote)+'</div>':'')+'</div><div class="shareActions">'+btn('saveShareCard','保存图片 / 分享','prime')+btn('backFromShare','完成','pillSoft')+'</div></div>'
+ return '<div class="shareShell"><div class="spread">'+btn('backFromShare','← 返回'+(shareState.origin==='summary'?'收尾页':'记录'),'quiet')+'<small class="mono muted">'+shareState.date+' · '+splitFull[sess.kind]+'</small></div><div class="shareStyleBar" role="group" aria-label="打卡卡片样式">'+btn('shareStyle','纯数据极简版',shareState.style==='minimal'?'on':'','minimal')+btn('shareStyle','带练后打卡照版',shareState.style==='photo'?'on':'','photo')+'</div>'+sceneRow+'<div class="shareStage"><img id="shareCardImg" class="sharePreviewImg" alt="'+esc(splitFull[sess.kind]+'打卡卡片 · '+(shareState.style==='photo'?'带练后打卡照版':'纯数据极简版'))+'"><div class="shareTip">真实 Canvas 生成 PNG（900×1260）· 手机端也可长按上方图片保存</div>'+(shareState.statusNote?'<div class="shareStatus" id="shareStatusNote">'+esc(shareState.statusNote)+'</div>':'')+'</div><div class="shareActions"><div class="shareActionPair"><button type="button" class="prime" id="saveCardImgBtn" data-a="downloadShareCard">保存图片</button><button type="button" class="pillAccent" id="shareCardNativeBtn" data-a="shareCardNative">分享</button></div>'+btn('backFromShare','完成并返回','quiet shareDoneBtn')+'</div></div>'
 }
 function refreshShareCardPreview(){
  if(page!=='shareCard'||!shareState)return;
@@ -2894,30 +3078,61 @@ function dataUrlToBlob(dataUrl){
  for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
  return new Blob([arr],{type:mime})
 }
-async function saveOrShareCard(){
+function downloadShareCardPng(){
  if(!shareState?.dataUrl)refreshShareCardPreview();
  let dataUrl=shareState?.dataUrl;if(!dataUrl)return;
- let filename='fitness-checkin-'+shareState.date+'-'+shareState.style+'.png';
- let isMobileUA=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'');
+ let sess=findSession(shareState.date,shareState.sessionId);
+ let filename=shareCardFilename(sess);
  let inFrame=false;try{inFrame=window.self!==window.top}catch{inFrame=true}
- if(isMobileUA&&!inFrame){
-  try{
-   if(typeof navigator!=='undefined'&&navigator.share&&navigator.canShare){
-    let blob=dataUrlToBlob(dataUrl),file=new File([blob],filename,{type:'image/png'});
-    if(navigator.canShare({files:[file]})){
-     await navigator.share({files:[file],title:'练后打卡卡片 · '+shareState.date});
-     shareState.statusNote='已唤起系统分享面板，可直接发送或长按上方图片保存。';render();toast('已打开系统分享');return
-    }
-   }
-  }catch(err){if(err?.name==='AbortError')return}
- }
+ let urlToRevoke=null;
  try{
-  let a=document.createElement('a');a.href=dataUrl;a.download=filename;document.body.appendChild(a);a.click();a.remove();
-  shareState.statusNote=inFrame||warning?'已尝试导出 PNG；当前为沙盒预览环境，若下载受限请直接长按上方图片保存。':'已导出 PNG 图片（'+filename+'），手机端也可直接长按上方图片保存。';
+  let a=document.createElement('a');
+  try{
+   let blob=dataUrlToBlob(dataUrl);
+   urlToRevoke=URL.createObjectURL(blob);
+   a.href=urlToRevoke;
+  }catch{
+   a.href=dataUrl;
+  }
+  a.download=filename;
+  a.rel='noopener';
+  document.body.appendChild(a);a.click();a.remove();
+  if(urlToRevoke)setTimeout(()=>{try{URL.revokeObjectURL(urlToRevoke)}catch{}},1500);
+  shareState.statusNote=inFrame||warning
+   ?('已触发保存（'+filename+'）；当前为沙盒预览环境，若下载受限可直接长按上方图片保存。')
+   :('已保存 PNG 图片（'+filename+'）；手机端如未自动入相册，可直接长按上方图片保存。');
+  render();
+  toast(inFrame||warning?'已触发保存 · 可直接长按上方图片保存':'已保存图片：'+filename);
  }catch{
   shareState.statusNote='当前环境下载受限，可直接长按上方 PNG 图片保存到相册。';
+  render();
+  toast('可直接长按上方图片保存');
  }
- render();toast(inFrame||warning?'可直接长按上方图片保存':'已触发 PNG 保存')
+}
+async function shareShareCardPng(){
+ if(!shareState?.dataUrl)refreshShareCardPreview();
+ let dataUrl=shareState?.dataUrl;if(!dataUrl)return;
+ let sess=findSession(shareState.date,shareState.sessionId);
+ let filename=shareCardFilename(sess);
+ let inFrame=false;try{inFrame=window.self!==window.top}catch{inFrame=true}
+ if(!inFrame&&typeof navigator!=='undefined'&&typeof navigator.share==='function'){
+  try{
+   let blob=dataUrlToBlob(dataUrl);
+   let file=typeof File==='function'?new File([blob],filename,{type:'image/png'}):null;
+   if(file&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})){
+    await navigator.share({files:[file],title:'健身打卡 · '+(sess?splitFull[sess.kind]:'')+' '+shareState.date});
+    shareState.statusNote='已唤起系统分享面板；也可随时点击左侧「保存图片」或长按上方图片保存。';
+    render();toast('已唤起系统分享');return
+   }
+  }catch(err){
+   if(err?.name==='AbortError'){
+    shareState.statusNote='已取消分享，可点击左侧「保存图片」或长按上方图片保存。';
+    render();toast('已取消分享');return
+   }
+  }
+ }
+ shareState.statusNote='当前环境暂不支持直接唤起系统分享，请点击左侧「保存图片」下载 PNG，或直接长按上方图片保存。';
+ render();toast('请点左侧「保存图片」或长按图片保存')
 }
 
 /* =========================================================
@@ -3174,7 +3389,8 @@ function step2Action(a,v){
    let sess=findSession(shareState.date,shareState.sessionId);if(sess){sess.samplePhotoId=v;save()}
    render()
   }return true;
- case 'saveShareCard':saveOrShareCard();return true;
+ case 'saveShareCard':case 'downloadShareCard':downloadShareCardPng();return true;
+ case 'shareCardNative':shareShareCardPng();return true;
  case 'exportJson':openExportPreview('json');return true;
  case 'exportCsv':openExportPreview('csv');return true;
  case 'downloadExport':
@@ -3517,7 +3733,7 @@ function planEditor(){
   let title=displayLabel(id,name);
   let inner='<button type="button" class="itemName" aria-keyshortcuts="Shift+F10" aria-description="轻点调整目标组次，左滑删除，长按拖动排序。" data-a="targets" data-v="'+slot+'">'+
    '<span class="serial mono">'+pad(i+1)+'</span>'+
-   '<span class="grow"><b>'+esc(title)+'</b><small class="mono">'+esc(m)+' · '+g+' 组 × '+r+' 次</small></span>'+
+   '<span class="grow"><b>'+esc(title)+'</b><small class="mono">'+esc(m)+' · '+g+' 组 × '+r+' 次 · '+esc(loadModeShortLabel(id))+'</small></span>'+
    '<span class="planRowChevron" aria-hidden="true">›</span>'+
   '</button>'+screenTools('moves',slot,title);
   return renderSwipeRow({
@@ -3714,7 +3930,8 @@ function inferExerciseMeta(name,fallbackKind,filterMuscle,filterGear){
  let gear=filterGear||(/绳索|龙门架|拉力/.test(s)?'绳索':/哑铃/.test(s)?'哑铃':/杠铃/.test(s)?'杠铃':/史密斯/.test(s)?'史密斯':/插销/.test(s)?'插销':/挂片/.test(s)?'挂片':/自重|俯卧撑|引体|双杠|卷腹/.test(s)?'自重':'其他');
  let defaultMuscle=['胸','背','腿','核心'][fallbackKind]||'胸';
  let muscle=filterMuscle||(/卧推|夹胸|飞鸟|推胸|俯卧撑/.test(s)?'胸':/下拉|划船|引体|背/.test(s)?'背':/推肩|肩|侧平举|面拉/.test(s)?'肩':/弯举|二头/.test(s)?'二头':/下压|臂屈伸|三头/.test(s)?'三头':/深蹲|腿|倒蹬|箭步/.test(s)?'腿':/硬拉|臀/.test(s)?'臀':/提踵|小腿/.test(s)?'小腿':/卷腹|腹|核心|举腿/.test(s)?'核心':defaultMuscle);
- return {muscle,gear,mode:gear==='自重'?'body':'raw'}
+ let loadMode=gear==='插销'?'pin':gear==='挂片'?'plateSide':gear==='自重'?'body':'raw';
+ return {muscle,gear,mode:loadMode==='plateSide'?'plateSide':loadMode==='body'?'body':'raw',loadMode}
 }
 function openReplaceScopeModal(removedSlot,newId){
  let oldRow=planRows().find(r=>r[5]===removedSlot),newSpec=spec(newId);
@@ -3781,16 +3998,29 @@ function showResults(){
  let b=$('#addSelected');b.disabled=!p.selected.size;b.textContent=(p.replace?'替换动作':'添加到'+splitFull[editKind])+'（'+p.selected.size+'）'
 }
 function options(id,label,arr,selected){return '<label class="field">'+label+'<select id="'+id+'">'+arr.map(([v,t])=>'<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'}
+let customDraftCfg=null,targetSlotEditing=null;
+function refreshCustomModeSection(){
+ let host=$('#customEquipBox');if(!host||!customDraftCfg)return;
+ host.innerHTML=renderEquipmentConfigHTML({mode:customDraftCfg.mode,p:customDraftCfg,prefix:'custom',showPinPick:false});
+}
 function customForm(direct=false){
  let values=key=>[...new Set(builtin.map(x=>x[key]))].map(x=>[x,x]);
  let isDirect=direct===true,isRecords=direct==='records';
  let initQ=isDirect||isRecords?'':(picker?.q||'');
  let initM=isDirect||isRecords?'':(picker?.muscle||'');
  let initG=isDirect||isRecords?'':(picker?.gear||'');
+ let inferredMode=initG==='插销'?'pin':initG==='挂片'?'plateSide':initG==='自重'?'body':'raw';
+ customDraftCfg={mode:inferredMode,unit:'kg',level:7,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg',stepKg:2.5,stepLb:5};
  let btnText=isDirect?'创建并加入':isRecords?'创建自定义动作':'创建并选中';
- modal('创建自定义动作','<form id="customForm" data-direct="'+esc(String(direct))+'" class="stackSm">'+formInput('customName','动作名称',initQ,'text','required maxlength="48"')+formInput('aliases','别名（空格分隔）','','text','maxlength="100"')+'<div class="pair">'+options('customMuscle','主肌群',values('muscle'),initM)+options('customGear','器械',[...values('gear'),['其他','其他']],initG)+'</div>'+options('customMode','重量口径',[['raw','用户输入重量'],['body','自重 · 仅记外加重量'],['plateSide','每侧挂片 · 仅对称组']],'raw')+'<button class="prime">'+btnText+'</button></form>')
+ modal('创建自定义动作','<form id="customForm" data-direct="'+esc(String(direct))+'" class="stackSm">'+formInput('customName','动作名称',initQ,'text','required maxlength="48"')+formInput('aliases','别名（空格分隔）','','text','maxlength="100"')+'<div class="pair">'+options('customMuscle','主肌群',values('muscle'),initM)+options('customGear','器械',[...values('gear'),['其他','其他']],initG)+'</div><div class="settingsGroup" style="padding-bottom:2px"><small class="eyebrow">配重类型（支持插销 / 挂片）</small><div id="customEquipBox">'+renderEquipmentConfigHTML({mode:customDraftCfg.mode,p:customDraftCfg,prefix:'custom',showPinPick:false})+'</div></div><button class="prime">'+btnText+'</button></form>','actionSheet settingsSheet')
 }
-function targetForm(slot){let r=planRows().find(r=>r[5]===slot);if(!r)return;let min=editScope==='train'?Math.max(1,S().draft.entries[slot].length):1;modal('调整目标组次','<form class="stackSm" id="targetForm" data-slot="'+slot+'"><h3>'+esc(displayLabel(r[4],r[0]))+'</h3><div class="pair">'+formInput('groups','目标组数',r[2],'number','required min="'+min+'" max="9999"')+formInput('reps','目标次数',r[3],'number','required min="1" max="999"')+'</div><p class="note">'+(min>1?'已记录 '+min+' 组，目标至少保留这些组。':'修改后用于后续组。')+'</p><button class="prime">保存组次</button></form>')}
+function targetForm(slot){
+ let r=planRows().find(x=>x[5]===slot);if(!r)return;
+ targetSlotEditing=slot;
+ let id=r[4],p=preferences(id),mode=activeLoadMode(id,p);
+ let min=editScope==='train'?Math.max(1,S().draft.entries[slot].length):1;
+ modal('动作设置与目标组次','<form class="stackSm" id="targetForm" data-slot="'+slot+'"><h3>'+esc(displayLabel(r[4],r[0]))+'</h3><div class="pair">'+formInput('groups','目标组数',r[2],'number','required min="'+min+'" max="9999"')+formInput('reps','目标次数',r[3],'number','required min="1" max="999"')+'</div><div class="settingsGroup"><small class="eyebrow">配重类型与器械设置（按动作记住）</small><div id="planEquipBox">'+renderEquipmentConfigHTML({mode,p,prefix:'plan',showPinPick:false})+'</div></div><p class="note">'+(min>1?'已记录 '+min+' 组，目标至少保留这些组。':'配重设置保存后在训练中自动沿用。')+'</p><button class="prime">保存设置</button></form>','actionSheet settingsSheet')
+}
 function changeRows(removed,ids=[],syncCommon=false){
  let rows=[...planRows()],index=removed?rows.findIndex(r=>r[5]===removed):rows.length;
  if(index<0)return;
@@ -3839,7 +4069,12 @@ function editAction(a,v){
   let rawQ=(picker?.q||'').trim();if(!rawQ)return true;
   let meta=inferExerciseMeta(rawQ,editKind,picker.muscle,picker.gear);
   let x={id:'custom-'+uid(),name:rawQ,muscle:meta.muscle,gear:meta.gear,aliases:'',mode:meta.mode};
-  S().custom.push(x);save();
+  S().custom.push(x);
+  if(meta.loadMode==='pin'||meta.loadMode==='plateSide'||meta.loadMode==='body'){
+   let p=preferences(x.id);p.mode=meta.loadMode;p.modeExplicit=true;
+   if(meta.loadMode==='pin')p.level=7;
+  }
+  save();
   if(picker.replace){
    if(editScope==='train'){openReplaceScopeModal(picker.replace,x.id);return true}
    changeRows(picker.replace,[x.id]);
@@ -3876,6 +4111,13 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
  let key={muscleFilter:'muscle',gearFilter:'gear'}[e.target.id];
  if(key){picker[key]=e.target.value;showResults()}
+ if(e.target.id==='customGear'&&customDraftCfg){
+  let g=e.target.value;
+  if(g==='插销')customDraftCfg.mode='pin';
+  else if(g==='挂片')customDraftCfg.mode='plateSide';
+  else if(g==='自重')customDraftCfg.mode='body';
+  refreshCustomModeSection();
+ }
 });
 document.addEventListener('submit',e=>{
  if(e.target.id==='renameForm'){let el=$('#renameValue'),name=el.value.trim();if(!name){el.setCustomValidity('请输入有效名称');el.reportValidity();return}(S().displayNames??={})[e.target.dataset.id]=name;$('#dlg').close();save();render();toast('显示名称已更新');return}
@@ -3883,8 +4125,20 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='customForm'){
   let name=$('#customName').value.trim();
   if(!name){$('#customName').setCustomValidity('请输入动作名称');$('#customName').reportValidity();return}
-  let x={id:'custom-'+uid(),name,muscle:$('#customMuscle').value,gear:$('#customGear').value,aliases:$('#aliases').value.trim(),mode:$('#customMode').value};
-  if(x.gear==='自重')x.mode='body';S().custom.push(x);
+  let cfg=customDraftCfg||{mode:'raw',unit:'kg',level:7,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg',stepKg:2.5,stepLb:5};
+  let gear=$('#customGear').value;
+  let itemMode=cfg.mode==='plateSide'?'plateSide':cfg.mode==='body'?'body':'raw';
+  let x={id:'custom-'+uid(),name,muscle:$('#customMuscle').value,gear,aliases:$('#aliases').value.trim(),mode:itemMode};
+  S().custom.push(x);
+  let p=preferences(x.id);
+  p.mode=cfg.mode;p.modeExplicit=true;
+  p.unit=cfg.mode==='lbPlate'?'lb':cfg.unit||'kg';
+  p.level=cfg.mode==='pin'?(cfg.level||7):null;
+  p.plateScope=cfg.plateScope||'perSide';
+  p.pushStyle=cfg.pushStyle===undefined?'simultaneous':cfg.pushStyle;
+  p.plateUnit=cfg.plateUnit==='lb'?'lb':'kg';
+  p.stepKg=cfg.stepKg||2.5;p.stepLb=cfg.stepLb||5;
+  customDraftCfg=null;
   if(e.target.dataset.direct==='true'){$('#dlg').close();changeRows('',[x.id]);return}
   if(e.target.dataset.direct==='records'){$('#dlg').close();save();render();toast('已新建自定义动作「'+name+'」');return}
   if(picker.replace)picker.selected.clear();picker.selected.add(x.id);picker.q=name;picker.muscle=picker.gear='';$('#dlg').close();save();render()
@@ -3932,12 +4186,13 @@ function storeInfo(){
 const reasons={natural:'自然到点',skip:'手动跳过',next:'提前记下一组',finish:'结束训练'};
 function preferences(id){
  let all=S().preferences??={};
- let p=all[id]??={mode:'raw',unit:'kg',level:null,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5,plateScope:'perSide',pushStyle:'simultaneous'};
+ let p=all[id]??={mode:'raw',unit:'kg',level:null,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg'};
  if(p.warmupSeconds==null)p.warmupSeconds=45;
  if(p.stepKg==null)p.stepKg=2.5;
  if(p.stepLb==null)p.stepLb=5;
  if(!p.plateScope)p.plateScope='perSide';
- if(!p.pushStyle)p.pushStyle='simultaneous';
+ if(p.pushStyle===undefined)p.pushStyle='simultaneous';
+ if(!p.plateUnit)p.plateUnit='kg';
  return p
 }
 function activeRest(d){if(!d?.activeSet)return null;return recorded(d).find(s=>s.id===d.activeSet)||null}
@@ -3966,22 +4221,24 @@ function pinDialog(p,curRow){
  let quickForm='<form id="pinQuickForm" class="pinQuickForm"><input id="pinLevelInput" class="num" type="number" inputmode="numeric" min="1" max="19" step="1" aria-label="直接输入档位 1 到 19" value="'+curLv+'"><span id="pinQuickPreview" class="pinQuickPreview num">'+previewTxt+'</span><button class="prime" style="min-height:46px;padding:6px 16px">确认</button></form>';
  modal('选择插销档位（6.5 kg / 档）',quickForm+'<p class="note">可直接输入 1–19 档或点选下方标牌，kg 与 lb 同步对应（末档 123.5 kg / 272 lb）。</p><div class="pinGrid">'+platePounds.map((lb,i)=>btn('pinLevel','<small>'+pad(i+1)+' 档</small><b class="mono">'+(i+1)*6.5+' kg</b><span class="mono" style="font-size:11.5px;color:var(--muted)">'+lb+' lb</span>',curLv===i+1?'selected':'',i+1)).join('')+'</div>','actionSheet')
 }
-function quickNumSubText(field,val,item,p){
+function quickNumSubText(field,val,id,p){
  if(field==='r')return '当前目标次数，可直接输入或快捷微调';
  let num=Number(val);
  if(!Number.isFinite(num)||val==='')return '请输入有效数值';
- if(item.mode==='raw'&&p.mode==='lbPlate')return '按磅配重 · 约 '+lbToKg(num)+' kg';
- if(item.mode==='plateSide'){
-  let stShort=pushStyleShort[p.pushStyle||'simultaneous'];
-  return p.plateScope==='total'?('总重 '+num+' kg · 单侧 '+(Math.round(num*5)/10)+' kg · '+stShort):('单侧 '+num+' kg · 总 '+(Math.round(num*20)/10)+' kg · '+stShort);
+ let mode=activeLoadMode(id,p),plateLb=isPlateLb(id,p);
+ if(mode==='lbPlate')return '按磅配重 · 约 '+lbToKg(num)+' kg';
+ if(mode==='plateSide'){
+  let stShort=p.pushStyle&&pushStyleShort[p.pushStyle]?(' · '+pushStyleShort[p.pushStyle]):'';
+  if(plateLb)return p.plateScope==='total'?('挂片总重 '+num+' lb (约 '+lbToKg(num)+' kg) · 单侧 '+(Math.round(num*5)/10)+' lb'+stShort):('单侧挂片 '+num+' lb (约 '+lbToKg(num)+' kg) · 总 '+(Math.round(num*20)/10)+' lb'+stShort);
+  return p.plateScope==='total'?('挂片总重 '+num+' kg · 单侧 '+(Math.round(num*5)/10)+' kg'+stShort):('单侧挂片 '+num+' kg · 总 '+(Math.round(num*20)/10)+' kg'+stShort);
  }
- if(item.mode==='body')return '自重外加 · 填 0 表示纯自重';
+ if(mode==='body')return '自重外加 · 填 0 表示纯自重';
  return '自由输入重量（kg），确认后同步至当前组';
 }
 function openQuickNumSheet(field){
  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
- let item=spec(row[4]),p=preferences(row[4]),rows=ensureSetRows(d,row),cur=rows[activeRowIndex(d,row)];
- let isLb=field==='w'&&item.mode==='raw'&&p.mode==='lbPlate';
+ let id=row[4],p=preferences(id),mode=activeLoadMode(id,p),rows=ensureSetRows(d,row),cur=rows[activeRowIndex(d,row)];
+ let isLb=field==='w'&&(mode==='lbPlate'||isPlateLb(id,p));
  let unit=field==='r'?'次':isLb?'lb':'kg';
  let initVal=field==='r'?cur.r:isLb?(cur.lb??kgToLb(cur.w)):cur.w;
  let min=field==='r'?1:0,max=field==='r'?999:isLb?2200:1000,step=field==='r'?'1':isLb?'0.5':'0.5';
@@ -3990,7 +4247,7 @@ function openQuickNumSheet(field){
  let presetsHtml=field==='r'?'<div class="quickPresetGrid">'+[5,8,10,12,15,20].map(n=>btn('quickNumSet',n+'次','',n)).join('')+'</div>':'';
  let body='<form id="quickNumForm" data-field="'+field+'" class="stackSm">'+
   '<div class="quickNumInputWrap"><input id="quickNumInput" class="quickNumInput num" type="number" inputmode="'+(field==='r'?'numeric':'decimal')+'" min="'+min+'" max="'+max+'" step="any" value="'+esc(initVal)+'"><span class="quickNumUnit">'+unit+'</span></div>'+
-  '<small id="quickNumPreview" class="note" style="text-align:center">'+esc(quickNumSubText(field,initVal,item,p))+'</small>'+
+  '<small id="quickNumPreview" class="note" style="text-align:center">'+esc(quickNumSubText(field,initVal,id,p))+'</small>'+
   '<div class="quickStepGrid">'+deltas.map(delta=>btn('quickNumDelta',(delta>0?'+':'')+delta,'',delta)).join('')+'</div>'+
   presetsHtml+
   '<div class="pair" style="margin-top:4px">'+btn('close','取消','quiet')+'<button class="prime" id="quickNumConfirm">确认</button></div>'+
@@ -4001,24 +4258,24 @@ function openQuickNumSheet(field){
 function adjustQuickNumInput(delta,setExact=false){
  const form=$('#quickNumForm'),inp=$('#quickNumInput');if(!form||!inp)return;
  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
- let field=form.dataset.field,item=spec(row[4]),p=preferences(row[4]);
- let isLb=field==='w'&&item.mode==='raw'&&p.mode==='lbPlate';
+ let field=form.dataset.field,id=row[4],p=preferences(id),mode=activeLoadMode(id,p);
+ let isLb=field==='w'&&(mode==='lbPlate'||isPlateLb(id,p));
  let min=field==='r'?1:0,max=field==='r'?999:isLb?2200:1000;
  let curVal=Number(inp.value)||0;
  let next=setExact?Number(delta):(curVal+Number(delta));
  next=Math.max(min,Math.min(max,field==='r'?Math.round(next):Math.round(next*100)/100));
  inp.value=String(next);
- let pv=$('#quickNumPreview');if(pv)pv.textContent=quickNumSubText(field,next,item,p);
+ let pv=$('#quickNumPreview');if(pv)pv.textContent=quickNumSubText(field,next,id,p);
 }
 function commitQuickNum(){
  const form=$('#quickNumForm'),inp=$('#quickNumInput');if(!form||!inp)return;
  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
- let field=form.dataset.field,item=spec(row[4]),p=preferences(row[4]),rows=ensureSetRows(d,row),cur=rows[activeRowIndex(d,row)];
+ let field=form.dataset.field,id=row[4],p=preferences(id),mode=activeLoadMode(id,p),rows=ensureSetRows(d,row),cur=rows[activeRowIndex(d,row)];
  let val=Number(inp.value);
  if(field==='r'){
   if(!Number.isInteger(val)||val<1||val>999){toast('请输入 1–999 的有效次数');return}
   cur.r=val;
- }else if(item.mode==='raw'&&p.mode==='lbPlate'){
+ }else if(mode==='lbPlate'||isPlateLb(id,p)){
   if(!Number.isFinite(val)||val<0||val>2200){toast('请输入有效磅数');return}
   cur.lb=Math.round(val*10)/10;cur.w=lbToKg(cur.lb);
  }else{
@@ -4029,14 +4286,143 @@ function commitQuickNum(){
  $('#dlg').close();save();render();
 }
 
+function applyModeToSetRows(d,row,p,newMode){
+ let slot=row[5],rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row);
+ let useLb=newMode==='lbPlate'||(newMode==='plateSide'&&p.plateUnit==='lb');
+ rows.forEach((rObj,idx)=>{
+  if(rObj.done)return;
+  if(idx!==actIdx&&rObj.touched)return;
+  if(newMode==='pin'){
+   if(!p.level)p.level=7;
+   rObj.pinLevel=p.level;rObj.w=p.level*6.5;rObj.lb=null;
+  }else if(useLb){
+   rObj.pinLevel=null;
+   if(rObj.lb==null)rObj.lb=rObj.w?kgToLb(rObj.w):(newMode==='plateSide'?25:35);
+   rObj.w=lbToKg(rObj.lb);
+  }else{
+   rObj.pinLevel=null;rObj.lb=null;
+  }
+ });
+ syncDraftInput(d,row,rows[actIdx]);
+}
+function equipmentConfigAction(a,value){
+ if(a.startsWith('custom')&&customDraftCfg&&['customMode','customUnits','customPlateScope','customPushStyle','customPlateUnit','customStepKg','customStepLb'].includes(a)){
+  let cfg=customDraftCfg;
+  if(a==='customMode'){
+   cfg.mode=value;
+   if(value==='pin'&&!cfg.level)cfg.level=7;
+   let gearEl=$('#customGear');
+   if(gearEl){
+    if(value==='pin')gearEl.value='插销';
+    else if(value==='plateSide')gearEl.value='挂片';
+    else if(value==='body')gearEl.value='自重';
+   }
+  }else if(a==='customUnits'){cfg.unit=cfg.unit==='lb'?'kg':'lb'}
+  else if(a==='customPlateScope'){cfg.plateScope=value==='total'?'total':'perSide'}
+  else if(a==='customPushStyle'){cfg.pushStyle=value==='none'?'':(value==='alternating'?'alternating':'simultaneous')}
+  else if(a==='customPlateUnit'){cfg.plateUnit=value==='lb'?'lb':'kg'}
+  else if(a==='customStepKg'){cfg.stepKg=Number(value)}
+  else if(a==='customStepLb'){cfg.stepLb=Number(value)}
+  refreshCustomModeSection();return true;
+ }
+ if(a.startsWith('plan')&&targetSlotEditing&&['planMode','planUnits','planPlateScope','planPushStyle','planPlateUnit','planStepKg','planStepLb'].includes(a)){
+  let r=planRows().find(x=>x[5]===targetSlotEditing);if(!r)return true;
+  let id=r[4],p=preferences(id);
+  if(a==='planMode'){p.mode=value;p.modeExplicit=true;if(value==='pin'&&!p.level)p.level=7}
+  else if(a==='planUnits'){p.unit=p.unit==='lb'?'kg':'lb'}
+  else if(a==='planPlateScope'){p.plateScope=value==='total'?'total':'perSide'}
+  else if(a==='planPushStyle'){p.pushStyle=value==='none'?'':(value==='alternating'?'alternating':'simultaneous')}
+  else if(a==='planPlateUnit'){p.plateUnit=value==='lb'?'lb':'kg'}
+  else if(a==='planStepKg'){p.stepKg=Number(value)}
+  else if(a==='planStepLb'){p.stepLb=Number(value)}
+  save();
+  let host=$('#planEquipBox');
+  if(host)host.innerHTML=renderEquipmentConfigHTML({mode:activeLoadMode(id,p),p,prefix:'plan',showPinPick:false});
+  return true;
+ }
+ return false;
+}
+function clearExerciseProgressInDraft(d,slot){
+ let row=d?.ex.find(r=>r[5]===slot);if(!row)return 0;
+ let count=(d.entries[slot]||[]).length;
+ if(activeRest(d)?.slotId===slot)endRest(d,'skip');
+ d.entries[slot]=[];
+ if(d.setRows?.[slot]){
+  d.setRows[slot].forEach(rObj=>{rObj.done=false;rObj.loggedSetId=null;rObj.feel=''});
+ }
+ d.activeRowIdx[slot]=0;
+ if(d.undo?.slot===slot)d.undo=null;
+ let rows=ensureSetRows(d,row);
+ syncDraftInput(d,row,rows[0]);
+ return count;
+}
+function discardExerciseFromDraft(d,slot){
+ let idx=d?.ex.findIndex(r=>r[5]===slot);if(idx==null||idx<0)return null;
+ let row=d.ex.splice(idx,1)[0],title=displayLabel(row[4],row[0]),count=(d.entries[slot]||[]).length;
+ if(activeRest(d)?.slotId===slot)endRest(d,'skip');
+ delete d.entries[slot];delete d.inputs[slot];
+ if(d.setRows)delete d.setRows[slot];
+ if(d.activeRowIdx)delete d.activeRowIdx[slot];
+ if(d.undo?.slot===slot)d.undo=null;
+ if(d.exNotes&&!d.ex.some(r=>r[4]===row[4]))delete d.exNotes[row[4]];
+ if(!d.ex.some(r=>r[5]===d.currentSlot))d.currentSlot=d.ex[Math.min(idx,d.ex.length-1)]?.[5]??null;
+ return {title,count};
+}
+
 function trainingAction(a,value){
- let d=S().draft,row=d?.ex.find(r=>r[5]===d.currentSlot);if(!row)return false;
- let p=preferences(row[4]),id=row[4],item=spec(id),rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx];
+ let d=S().draft;if(!d)return false;
+ if(a==='openCompletedMoves'){openCompletedMovesSheet();return true}
+ if(a==='openTrainChecklist'){armedSheetConfirm='';openTrainChecklist();return true}
+ if(a==='checklistClearEx'){
+  let slot=String(value||''),row=d.ex.find(r=>r[5]===slot);if(!row)return true;
+  let armKey='chkClear:'+slot;
+  if(armedSheetConfirm!==armKey){armedSheetConfirm=armKey;openTrainChecklist();return true}
+  armedSheetConfirm='';
+  let cnt=clearExerciseProgressInDraft(d,slot);
+  save();render();openTrainChecklist();
+  toast('已清空「'+displayLabel(row[4],row[0])+'」本次 '+cnt+' 组进度');return true;
+ }
+ if(a==='discardArchivedEx'){
+  let slot=String(value||''),idx=(d.archived||[]).findIndex(r=>r[5]===slot);if(idx<0)return true;
+  let armKey='archDiscard:'+slot;
+  if(armedSheetConfirm!==armKey){armedSheetConfirm=armKey;openTrainChecklist();return true}
+  armedSheetConfirm='';
+  let row=d.archived.splice(idx,1)[0],cnt=(d.entries[slot]||[]).length;
+  delete d.entries[slot];
+  save();render();
+  if($('#dlg').open)openTrainChecklist();
+  toast('已丢弃「'+displayLabel(row[4],row[0])+'」误记 '+cnt+' 组');return true;
+ }
+ let row=d.ex.find(r=>r[5]===d.currentSlot);if(!row)return false;
+ let p=preferences(row[4]),id=row[4],rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx];
  switch(a){
  case 'exerciseHistory':openHistoryDrawer(id,row[0]);return true;
- case 'openExerciseSettings':openSettingsSheet();return true;
- case 'openTrainChecklist':openTrainChecklist();return true;
+ case 'openExerciseSettings':armedSheetConfirm='';openSettingsSheet();return true;
  case 'openSetListSheet':openSetListSheet();return true;
+ case 'uncheckCurrentSet':uncheckRow(d,row,actIdx);return true;
+ case 'uncheckSetInSheet':{
+  let idx=Number(value);
+  uncheckRow(d,row,idx);
+  if($('#dlg').open)openSetListSheet();
+  return true;
+ }
+ case 'clearExProgress':{
+  let slot=String(value||row[5]),armKey='clearEx:'+slot;
+  if(armedSheetConfirm!==armKey){armedSheetConfirm=armKey;openSettingsSheet();return true}
+  armedSheetConfirm='';
+  let cnt=clearExerciseProgressInDraft(d,slot);
+  $('#dlg').close();save();render();
+  toast('已清空「'+displayLabel(id,row[0])+'」本次 '+cnt+' 组进度');return true;
+ }
+ case 'discardExFromDraft':{
+  let slot=String(value||row[5]),armKey='discardEx:'+slot;
+  if(armedSheetConfirm!==armKey){armedSheetConfirm=armKey;openSettingsSheet();return true}
+  armedSheetConfirm='';
+  let res=discardExerciseFromDraft(d,slot);
+  $('#dlg').close();save();render();
+  if(res)toast(res.count?('已移除误选动作「'+res.title+'」并回退 '+res.count+' 组进度'):('已从本次训练移除「'+res.title+'」'));
+  return true;
+ }
  case 'selectRowClose':{
   let idx=Number(value);if(idx>=0&&idx<rows.length){
    d.activeRowIdx[row[5]]=idx;
@@ -4047,9 +4433,11 @@ function trainingAction(a,value){
  case 'addSetRowInSheet':{
   let prevR=rows.at(-1);
   rows.push({id:uid(),warmup:false,w:prevR?prevR.w:0,lb:prevR?prevR.lb:null,pinLevel:prevR?prevR.pinLevel:null,r:prevR?prevR.r:row[3],feel:'',done:false,loggedSetId:null,touched:false});
-  d.activeRowIdx[row[5]]=rows.length-1;
-  if(d.deadline&&activeRest(d)?.slotId===d.currentSlot)d.restCollapsed=true;
-  save();render();openSetListSheet();return true
+  let isRestingHere=!!(d.deadline&&activeRest(d)?.slotId===d.currentSlot&&!d.restCollapsed);
+  if(!isRestingHere||curRow.done)d.activeRowIdx[row[5]]=rows.length-1;
+  save();render();openSetListSheet();
+  toast(d.deadline?'已增加第 '+rows.length+' 组（休息倒计时继续）':'已增加第 '+rows.length+' 组');
+  return true
  }
  case 'collapseRest':d.restCollapsed=true;save();render();return true;
  case 'expandRest':{
@@ -4074,9 +4462,11 @@ function trainingAction(a,value){
  case 'addSetRow':{
   let prevR=rows.at(-1);
   rows.push({id:uid(),warmup:false,w:prevR?prevR.w:0,lb:prevR?prevR.lb:null,pinLevel:prevR?prevR.pinLevel:null,r:prevR?prevR.r:row[3],feel:'',done:false,loggedSetId:null,touched:false});
-  d.activeRowIdx[row[5]]=rows.length-1;
-  if(d.deadline&&activeRest(d)?.slotId===d.currentSlot)d.restCollapsed=true;
-  save();render();return true
+  let isRestingHere=!!(d.deadline&&activeRest(d)?.slotId===d.currentSlot&&!d.restCollapsed);
+  if(!isRestingHere||curRow.done)d.activeRowIdx[row[5]]=rows.length-1;
+  save();render();
+  toast(d.deadline?'已增加第 '+rows.length+' 组（休息倒计时继续）':'已增加第 '+rows.length+' 组');
+  return true
  }
  // In-sheet settings actions (refresh sheet smoothly without closing!)
  case 'sheetWarmup':{
@@ -4086,24 +4476,26 @@ function trainingAction(a,value){
  }
  case 'sheetUncheck':uncheckRow(d,row,Number(value));$('#dlg').close();return true;
  case 'sheetPlateScope':{
-  if(item.mode!=='plateSide')return true;
   p.plateScope=value==='total'?'total':'perSide';save();render();openSettingsSheet();return true
  }
  case 'sheetPushStyle':{
-  if(item.mode!=='plateSide')return true;
-  p.pushStyle=value==='alternating'?'alternating':'simultaneous';
+  p.pushStyle=value==='none'?'':(value==='alternating'?'alternating':'simultaneous');
   if(curRow.done&&curRow.loggedSetId){let lg=d.entries[row[5]].find(x=>x.id===curRow.loggedSetId);if(lg)lg.pushStyle=p.pushStyle}
   save();render();openSettingsSheet();return true
  }
- case 'sheetMode':{
-  if(item.mode!=='raw')return true;
-  if(value==='pin'){p.mode='pin';if(!p.level)p.level=7;curRow.pinLevel=p.level;curRow.w=p.level*6.5;curRow.lb=null}
-  else if(value==='lbPlate'){p.mode='lbPlate';if(curRow.lb==null)curRow.lb=kgToLb(curRow.w);curRow.pinLevel=null}
-  else{p.mode='raw';curRow.lb=null;curRow.pinLevel=null}
+ case 'sheetPlateUnit':{
+  p.plateUnit=value==='lb'?'lb':'kg';
+  applyModeToSetRows(d,row,p,activeLoadMode(id,p));
   save();render();openSettingsSheet();return true
  }
- case 'sheetStepKg':p.stepKg=Number(value);if(item.mode==='raw')p.mode='raw';save();render();openSettingsSheet();return true;
- case 'sheetStepLb':p.stepLb=Number(value);if(item.mode==='raw'){p.mode='lbPlate';if(curRow.lb==null)curRow.lb=kgToLb(curRow.w)}save();render();openSettingsSheet();return true;
+ case 'sheetMode':{
+  p.mode=value;p.modeExplicit=true;
+  if(value==='pin'&&!p.level)p.level=7;
+  applyModeToSetRows(d,row,p,value);
+  save();render();openSettingsSheet();return true
+ }
+ case 'sheetStepKg':p.stepKg=Number(value);save();render();openSettingsSheet();return true;
+ case 'sheetStepLb':p.stepLb=Number(value);save();render();openSettingsSheet();return true;
  case 'sheetUnits':p.unit=p.unit==='kg'?'lb':'kg';save();render();openSettingsSheet();return true;
  case 'sheetRestQuick':p.seconds=Number(value);save();render();openSettingsSheet();return true;
  case 'quickNum':openQuickNumSheet(value==='r'?'r':'w');return true;
@@ -4121,8 +4513,8 @@ function trainingAction(a,value){
 }}
 
 function rowValuesFor(row,rObj){
- const item=spec(row[4]),p=preferences(row[4]);
- const isPin=item.mode==='raw'&&p.mode==='pin',isLb=item.mode==='raw'&&p.mode==='lbPlate',isPlate=item.mode==='plateSide';
+ const id=row[4],p=preferences(id),mode=activeLoadMode(id,p);
+ const isPin=mode==='pin',isLb=mode==='lbPlate',isPlate=mode==='plateSide',plateLb=isPlateLb(id,p);
  if(isPin){
   let lv=rObj.pinLevel||p.level;
   if(!Number.isInteger(lv)||lv<1||lv>platePounds.length)return {error:'请选择 1–19 档'};
@@ -4131,12 +4523,18 @@ function rowValuesFor(row,rObj){
   if(!Number.isInteger(values.r)||values.r<1||values.r>999)return {error:'请输入有效次数'};
   return {values,label:lv+'档 '+(p.unit==='lb'?lb+'lb':kg+'kg')+' × '+values.r}
  }
- if(isLb){
+ if(isLb||plateLb){
   let lb=Number(rObj.lb);
   if(!Number.isFinite(lb)||lb<0||lb>2200)return {error:'请输入有效磅数'};
   let kg=lbToKg(lb),r=Number(rObj.r);
   if(!Number.isInteger(r)||r<1||r>999)return {error:'请输入有效次数'};
-  return {values:{w:kg,lb,loadUnit:'lb',r},label:lb+' lb ('+kg+'kg) × '+r}
+  let values={w:kg,lb,loadUnit:'lb',r};
+  if(isPlate){
+   values.plateScope=p.plateScope||'perSide';
+   values.side=values.plateScope==='total'?'total':'both';
+   if(p.pushStyle)values.pushStyle=p.pushStyle;
+  }
+  return {values,label:lb+' lb ('+kg+'kg) × '+r}
  }
  let w=Number(rObj.w),r=Number(rObj.r);
  if(rObj.w===''||!Number.isFinite(w)||w<0||w>1000)return {error:'请输入有效重量'};
@@ -4145,7 +4543,7 @@ function rowValuesFor(row,rObj){
  if(isPlate){
   values.plateScope=p.plateScope||'perSide';
   values.side=values.plateScope==='total'?'total':'both';
-  values.pushStyle=p.pushStyle||'simultaneous';
+  if(p.pushStyle)values.pushStyle=p.pushStyle;
  }
  return {values,label:w+' kg × '+r}
 }
@@ -4184,7 +4582,9 @@ function logRow(d,row,idx){
  d.undo={slot,rowIdx:idx,deadline:d.deadline,activeSet:d.activeSet,previous:old?structuredClone(old.rest):null,weightPreference:{mode:p.mode,level:p.level,unit:p.unit},v:{...d.inputs[slot]}};
  endRest(d,'next',now);
  let planRest=rObj.warmup?(p.warmupSeconds||45):(p.seconds||90);
- let set={id:uid(),slotId:slot,exerciseId:row[4],name:row[0],muscle:row[1],mode:item.mode,loggedAt:now,groupNumber:d.entries[slot].length+1,warmup:!!rObj.warmup,feel:rObj.feel||'',...next.values,rest:{startedAt:now,plannedSeconds:planRest,addedSeconds:0,actualSeconds:null,skipped:false,reason:null,endedAt:null}};
+ let loadMode=activeLoadMode(row[4],p);
+ let setMode=loadMode==='plateSide'?'plateSide':loadMode==='body'?'body':'raw';
+ let set={id:uid(),slotId:slot,exerciseId:row[4],name:row[0],muscle:row[1],mode:setMode,loggedAt:now,groupNumber:d.entries[slot].length+1,warmup:!!rObj.warmup,feel:rObj.feel||'',...next.values,rest:{startedAt:now,plannedSeconds:planRest,addedSeconds:0,actualSeconds:null,skipped:false,reason:null,endedAt:null}};
  set.pr=computePR(row[4],set,set.id);
  d.entries[slot].push(set);
  rObj.done=true;rObj.loggedSetId=set.id;rObj.touched=true;
@@ -4231,12 +4631,12 @@ function complete(k,list,d,backfill){
  startContext(d);save();go('summary')
 }
 
-const keepSheetActions=['close','downloadExport','copyExport','sheetWarmup','sheetPlateScope','sheetPushStyle','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','syncSaveKey','syncNow','syncClearKey'];
+const keepSheetActions=['close','downloadExport','copyExport','sheetWarmup','sheetPlateScope','sheetPushStyle','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','customMode','customUnits','customPlateScope','customPushStyle','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPushStyle','planPlateUnit','planStepKg','planStepLb'];
 function handle(a,v){
  let d=S().draft,k=current(),dlg=$('#dlg');
- if(!keepSheetActions.includes(a)&&dlg.open)dlg.close();
+ if(!keepSheetActions.includes(a)&&dlg.open){armedSheetConfirm='';dlg.close()}
  settle(d);
- if(calendarAction(a,v)||mobileAction(a,v)||trainingAction(a,v)||listAction(a,v)||editAction(a,v)||step2Action(a,v))return;
+ if(equipmentConfigAction(a,v)||calendarAction(a,v)||mobileAction(a,v)||trainingAction(a,v)||listAction(a,v)||editAction(a,v)||step2Action(a,v))return;
  switch(a){
  case 'close':dlg.close();break;
  case 'storage':storeInfo();break;
@@ -4247,10 +4647,10 @@ function handle(a,v){
  case 'start':if(d){go('train');break}if(k===3){modal('完成今日休息？','<p class="note">保存主动恢复记录，并进入轮换下一步。</p>'+btn('restDone','确认完成','prime'),'actionSheet');break}newDraft(k,today(),false);break;
  case 'restDone':complete(3,[],today(),false);break;
  case 'adjust':{
-  let row=d.ex[currentIndex(d)],item=spec(row[4]),p=preferences(row[4]),rows=ensureSetRows(d,row),idx=activeRowIndex(d,row),cur=rows[idx];
+  let row=d.ex[currentIndex(d)],id=row[4],p=preferences(id),mode=activeLoadMode(id,p),rows=ensureSetRows(d,row),idx=activeRowIndex(d,row),cur=rows[idx];
   let key=v[0],dir=v[1]==='+'?1:-1;
   if(key==='w'){
-   if(item.mode==='raw'&&p.mode==='lbPlate'){
+   if(mode==='lbPlate'||isPlateLb(id,p)){
     let step=p.stepLb||5,lb=Math.max(0,Math.min(2200,Math.round(((Number(cur.lb??kgToLb(cur.w))||0)+dir*step)*2)/2));
     cur.lb=lb;cur.w=lbToKg(lb);
    }else{
@@ -4304,7 +4704,7 @@ document.addEventListener('input',e=>{
   let form=$('#quickNumForm'),d=S().draft,row=d?.ex[currentIndex(d)];
   if(form&&row){
    let pv=$('#quickNumPreview');
-   if(pv)pv.textContent=quickNumSubText(form.dataset.field,e.target.value,spec(row[4]),preferences(row[4]));
+   if(pv)pv.textContent=quickNumSubText(form.dataset.field,e.target.value,row[4],preferences(row[4]));
   }
   return
  }
@@ -4315,6 +4715,7 @@ document.addEventListener('input',e=>{
  }
 });
 
+$('#dlg').addEventListener('close',()=>{armedSheetConfirm='';targetSlotEditing=null});
 $('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
 $('#dlg').addEventListener('toggle',e=>{if(e.target?.id==='syncFoldDetails')syncFoldOpen=e.target.open},true);
 $('#dlg').addEventListener('keydown',e=>{if(e.target?.id==='syncKeyInput'&&e.key==='Enter'){e.preventDefault();handleSyncSaveKey()}});
