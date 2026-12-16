@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitness-log-v3';
+const CACHE_NAME = 'fitness-log-v4';
 const NETWORK_TIMEOUT_MS = 4000;
 const PRECACHE_URLS = [
   './',
@@ -40,6 +40,7 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (/\/api(?:\/|$)/.test(url.pathname)) return;
 
   const isNavigation = req.mode === 'navigate';
 

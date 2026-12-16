@@ -10,6 +10,7 @@ local.properties
 *.key
 .env
 .env.*
+*.env
 *.apk
 delivery/
 preview/测试证据/
