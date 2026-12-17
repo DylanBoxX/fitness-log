@@ -6063,7 +6063,7 @@ async function probeSelfHostHealth(force=false){
   return false;
  }
  try{
-  const res=await fetchWithTimeout(baseApi+'/health',{method:'GET',cache:'no-store'},3000);
+  const res=await fetchWithTimeout(baseApi+'/health',{method:'GET',cache:'no-store'},8000);
   if(res&&res.ok){
    const json=await res.json().catch(()=>null);
    if(json&&json.ok===true){
@@ -6139,7 +6139,7 @@ async function pushSelfHostState(reason='auto'){
   refreshSyncUi();
   return {ok:false,reason:'offline'};
  }
- if(!syncHealth.available){
+ if(!syncHealth.available&&!isSelfHostOnly()){
   const okHealth=await probeSelfHostHealth(reason==='manual');
   if(!okHealth){
    syncStatus='offline';
@@ -6217,7 +6217,7 @@ async function pushSelfHostState(reason='auto'){
 }
 function scheduleSelfHostPush(){
  clearTimeout(syncPushTimer);
- if(syncApplyingRemote||isolatedPreview||!canUseSelfHostApi()||!syncHealth.available||syncAuthFailed||!getSelfHostKey())return;
+ if(syncApplyingRemote||isolatedPreview||!canUseSelfHostApi()||(!syncHealth.available&&!isSelfHostOnly())||syncAuthFailed||!getSelfHostKey())return;
  if(db.mode!=='blank'||!hasRealDbData(db))return;
  syncPushTimer=setTimeout(()=>{
   if(!syncInitialPullDone)syncWithServer({trigger:'prePush'});
@@ -6231,7 +6231,7 @@ function onLocalStateSaved(){
  syncMeta.pendingPush=true;
  saveSyncMeta();
  refreshSyncUi();
- if(canUseSelfHostApi()&&syncHealth.available&&getSelfHostKey()&&!syncAuthFailed){
+ if(canUseSelfHostApi()&&(syncHealth.available||isSelfHostOnly())&&getSelfHostKey()&&!syncAuthFailed){
   scheduleSelfHostPush();
  }
 }
@@ -6258,18 +6258,20 @@ async function syncWithServer(opts={}){
  syncStatusDetail='';
  refreshSyncUi();
  try{
-  const okHealth=await probeSelfHostHealth(isManual);
-  if(!okHealth){
-   syncStatus=syncMeta.pendingPush?'offline':'idle';
-   refreshSyncUi();
-   return {ok:false,reason:'unreachable'};
+  if(!syncHealth.available&&!isSelfHostOnly()){
+   const okHealth=await probeSelfHostHealth(isManual);
+   if(!okHealth){
+    syncStatus=syncMeta.pendingPush?'offline':'idle';
+    refreshSyncUi();
+    return {ok:false,reason:'unreachable'};
+   }
   }
   const baseApi=resolveSelfHostApiBase();
   const res=await fetchWithTimeout(baseApi+'/state',{
    method:'GET',
    cache:'no-store',
    headers:{'X-Access-Key':key}
-  },8000);
+  },10000);
   if(res.status===401){
    clearTimeout(syncPushTimer);
    syncAuthFailed=true;
@@ -6290,6 +6292,8 @@ async function syncWithServer(opts={}){
    refreshSyncUi();
    return {ok:false,reason:'invalid_response'};
   }
+  syncHealth.checked=true;
+  syncHealth.available=true;
   syncAuthFailed=false;
   syncLastPullAt=Date.now();
   const remoteExists=data.exists===true&&data.state&&typeof data.state==='object';
