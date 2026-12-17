@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitness-log-v6';
+const CACHE_NAME = 'fitness-log-v7';
 const NETWORK_TIMEOUT_MS = 4000;
 const PRECACHE_URLS = [
   './',
@@ -12,7 +12,7 @@ const PRECACHE_URLS = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(PRECACHE_URLS))
+      .then(cache => cache.addAll(PRECACHE_URLS.map(u => new Request(u, { cache: 'no-cache' }))))
       .then(() => self.skipWaiting())
   );
 });

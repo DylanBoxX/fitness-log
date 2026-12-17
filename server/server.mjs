@@ -627,7 +627,22 @@ function sendStaticNotFound(req, res) {
   }
 }
 
-async function serveStaticFile(req, res, filePath, size) {
+const SELFHOST_FLAG_SCRIPT = '<script>window.__FITNESS_SELFHOST_ONLY__=true;</script>';
+
+function injectSelfHostOnlyFlag(html) {
+  if (html.includes(SELFHOST_FLAG_SCRIPT)) {
+    return html;
+  }
+  if (/<meta\s+charset=["']?utf-8["']?\s*\/?>/i.test(html)) {
+    return html.replace(/<meta\s+charset=["']?utf-8["']?\s*\/?>/i, `$&\n${SELFHOST_FLAG_SCRIPT}`);
+  }
+  if (/<head[^>]*>/i.test(html)) {
+    return html.replace(/<head[^>]*>/i, `$&\n${SELFHOST_FLAG_SCRIPT}`);
+  }
+  return `${SELFHOST_FLAG_SCRIPT}\n${html}`;
+}
+
+async function serveStaticFile(req, res, filePath, size, realPreviewRoot) {
   const ext = path.extname(filePath).toLowerCase();
   const baseName = path.basename(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
@@ -635,6 +650,29 @@ async function serveStaticFile(req, res, filePath, size) {
     NO_CACHE_EXTS.has(ext) || NO_CACHE_BASENAMES.has(baseName)
       ? 'no-cache'
       : 'public, max-age=300';
+
+  const isPreviewIndex =
+    Boolean(realPreviewRoot) &&
+    path.relative(realPreviewRoot, filePath).split(path.sep).join('/').toLowerCase() === 'index.html';
+
+  if (isPreviewIndex) {
+    const rawHtml = await fsp.readFile(filePath, 'utf8');
+    const injectedHtml = injectSelfHostOnlyFlag(rawHtml);
+    const bodyBuf = Buffer.from(injectedHtml, 'utf8');
+    const headers = {
+      ...baseSecurityHeaders(),
+      'Content-Type': contentType,
+      'Cache-Control': 'no-cache',
+      'Content-Length': bodyBuf.length,
+    };
+    res.writeHead(200, headers);
+    if (req.method === 'HEAD') {
+      res.end();
+    } else {
+      res.end(bodyBuf);
+    }
+    return;
+  }
 
   const headers = {
     ...baseSecurityHeaders(),
@@ -728,6 +766,7 @@ async function startServer() {
               ok: true,
               hasWebhook: Boolean(config.webhookUrl),
               authRequired: true,
+              selfHostOnly: true,
               updatedAt,
             },
             config.corsOrigins
@@ -1090,7 +1129,7 @@ async function startServer() {
           sendStaticNotFound(req, res);
           return;
         }
-        await serveStaticFile(req, res, resolved.filePath, resolved.size);
+        await serveStaticFile(req, res, resolved.filePath, resolved.size, realPreviewRoot);
         return;
       }
 

@@ -1561,6 +1561,45 @@ body.training .fbStatusTag.uploaded{background:var(--accent-soft);color:var(--ac
 .syncStatusLine.err{background:var(--danger-soft);color:var(--danger)}
 .syncBtns{display:flex;gap:8px;flex-wrap:wrap}
 .syncBtns button{min-height:40px;font-size:13px;padding:6px 13px;border-radius:12px}
+.syncPill{
+ display:inline-flex;align-items:center;gap:6px;
+ min-height:34px;min-inline-size:auto;padding:5px 11px;
+ border-radius:999px;font-size:12.5px;font-weight:650;line-height:1;
+ background:var(--surface);color:var(--muted);
+ border:1px solid var(--hairline-strong);
+ box-shadow:0 1px 2px rgba(17,19,21,.04);
+ white-space:nowrap;
+}
+.syncPill:hover{background:var(--surface-soft);color:var(--ink)}
+.syncPillDot{width:7px;height:7px;border-radius:999px;background:var(--subtle);flex:none}
+.syncPill.tone-ok{background:#E4F2ED;color:#124E3F;border-color:rgba(27,110,89,.22)}
+.syncPill.tone-ok .syncPillDot{background:#1B6E59}
+.syncPill.tone-syncing{background:#E7F0F8;color:#163F66;border-color:rgba(31,86,137,.22)}
+.syncPill.tone-syncing .syncPillDot{background:#1F5689}
+.syncPill.tone-warn{background:var(--warn-soft);color:var(--warn);border-color:rgba(155,90,18,.24)}
+.syncPill.tone-warn .syncPillDot{background:var(--warn)}
+.syncPill.tone-err{background:var(--danger-soft);color:var(--danger);border-color:rgba(181,55,42,.24)}
+.syncPill.tone-err .syncPillDot{background:var(--danger)}
+aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-height:40px;padding:8px 12px}
+.selfhostUnlockCard{
+ background:var(--surface);border:1px solid var(--hairline-strong);border-radius:16px;
+ padding:14px 15px;display:grid;gap:10px;
+ box-shadow:0 2px 10px rgba(17,19,21,.045);
+}
+.selfhostUnlockCard.isErr{border-color:rgba(181,55,42,.28);background:var(--surface)}
+.unlockHead{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.unlockHead h3{font-size:14.5px;font-weight:700;color:var(--ink)}
+.unlockBadge{
+ display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;
+ background:var(--accent-soft);color:var(--accent-ink);
+ font-size:11px;font-weight:700;flex:none;
+}
+.unlockBadge.err{background:var(--danger-soft);color:var(--danger)}
+.unlockSyncForm{display:flex;align-items:center;gap:8px}
+.unlockSyncForm input{flex:1;min-width:0;min-height:44px;padding:8px 12px;border-radius:12px;font-size:14px}
+.unlockSyncForm button{flex:none;min-height:44px;padding:8px 16px;font-size:13.5px;white-space:nowrap}
+.selfhostUnlockCard .quiet{min-height:32px;min-inline-size:auto;padding:4px 8px;font-size:12.5px;flex:none}
+@media(min-width:640px){.backupGrid.selfhost .file{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -1677,6 +1716,8 @@ function fresh(demo){
 
 const SCHEMA_VERSION=2;
 const isolatedPreview=new URLSearchParams(location.search).get('preview')==='private';
+let selfHostOnlyMode=window.__FITNESS_SELFHOST_ONLY__===true&&!isolatedPreview;
+function isSelfHostOnly(){return selfHostOnlyMode===true}
 const storageKey=isolatedPreview?'training.journal.private-preview':'training.journal.v1';
 const legacyStorageKeys=isolatedPreview?[]:['training.journal.v0'];
 let warning='',rawDb=null,db=null,loadedFromLegacyKey=false;
@@ -1690,19 +1731,29 @@ try{
  }
  rawDb=JSON.parse(rawStr||'null');
 }catch{warning='当前为沙盒预览环境，本地存储不可用，记录暂存在本页。'}
-let S=()=>db[db.mode],page='home',selected=today(),trendName='',range=30,editing=0,summaryInfo=null,shareState=null,pendingExport=null,pendingImport=null,lock=0,toastTimer,pendingReplace=null,datePickerFocus=today();
-let syncInitialized=false,syncApplyingRemote=false;
-function save(){
+let S=()=>db[isSelfHostOnly()?'blank':db.mode],page='home',selected=today(),trendName='',range=30,editing=0,summaryInfo=null,shareState=null,pendingExport=null,pendingImport=null,lock=0,toastTimer,pendingReplace=null,datePickerFocus=today();
+let syncInitialized=false,syncApplyingRemote=false,syncInitialPullDone=false;
+function saveLocalOnly(){
  db.schemaVersion=SCHEMA_VERSION;
+ if(isSelfHostOnly()){
+  db.mode='blank';
+  db.guided=true;
+  db.realStarted=true;
+  db.demo=null;
+  delete db.legacyDemo;
+ }
  try{localStorage.setItem(storageKey,JSON.stringify(db));warning=''}
  catch{warning='当前为沙盒预览环境，本地存储不可用，新更改仅在当前页面有效。'}
  notice();
+}
+function save(){
+ saveLocalOnly();
  if(syncInitialized&&!syncApplyingRemote&&typeof onLocalStateSaved==='function')onLocalStateSaved();
 }
 function notice(){$('#notice').className=warning?'error':'';$('#notice').textContent=warning}
 function toast(s){$('#live').innerHTML='<div class="toast">'+esc(s)+'</div>';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#live').innerHTML='',1800)}
 function rec(d){return S().days[d]??={sessions:[],photos:[]}}
-const sessions=d=>S().days[d]?.sessions||[], sets=d=>sessions(d).flatMap(s=>s.sets),allDates=()=>Object.keys(S().days).sort(),current=()=>{let ord=S().order?.length?S().order:[0];return S().override?.date===today()?S().override.kind:ord[(S().pos||0)%ord.length]??ord[0]??0},tag=()=>db.mode!=='blank'?'示例空间':isolatedPreview?'私有预览':'我的记录';
+const sessions=d=>S().days[d]?.sessions||[], sets=d=>sessions(d).flatMap(s=>s.sets),allDates=()=>Object.keys(S().days).sort(),current=()=>{let ord=S().order?.length?S().order:[0];return S().override?.date===today()?S().override.kind:ord[(S().pos||0)%ord.length]??ord[0]??0},tag=()=>isSelfHostOnly()?'我的记录':db.mode!=='blank'?'示例空间':isolatedPreview?'私有预览':'我的记录';
 function go(p){if(p!=='library'&&p!=='planEditor'){managed=null;listEdit=false;listOpen=false}closeAllSwipes();swipeDrag=null;clearTimeout(toastTimer);$('#live').innerHTML='';page=p;render();window.scrollTo(0,0)}
 function modal(title,body,extraCls=''){
  const dlg=$('#dlg');dlg.classList.remove('actionSheet','historySheet','settingsSheet');dlg.style.transform='';
@@ -1839,7 +1890,7 @@ function previousStrip(k,ex,ref){
 }
 let recordTab='history';
 function effectiveKg(s){return s?.pin?s.pin.kg:Number(s?.w)||0}
-function canCopy(row,s,p=preferences(row[4])){
+function canCopy(row,s,p=peekPreferences(row[4])){
  let mode=activeLoadMode(row[4],p);
  if(s.pin)return (mode==='pin'||mode==='raw')&&Number.isInteger(s.pin.level)&&platePounds[s.pin.level-1]===s.pin.lb&&s.pin.kg===s.pin.level*6.5;
  if(mode==='plateSide'){
@@ -1959,7 +2010,9 @@ document.addEventListener('touchcancel',()=>calTouch=null);
 
 function home(){
  let k=S().draft?.k??current(),ex=S().draft?.ex??todayRows(k),total=sum(ex,x=>x[2]),ref=previousSession(k);
- let guide=db.guided?'':'<div class="onboardStrip"><div class="spread"><h3>开启你的训练日志</h3>'+btn('mode','跳过','quiet','blank')+'</div><div class="btns">'+btn('mode','体验示例数据','prime','demo')+btn('mode','从空白开始','pillSoft','blank')+'</div></div>';
+ let guide=isSelfHostOnly()
+  ?(typeof renderSelfHostUnlockCard==='function'?renderSelfHostUnlockCard():'')
+  :(db.guided?'':'<div class="onboardStrip"><div class="spread"><h3>开启你的训练日志</h3>'+btn('mode','跳过','quiet','blank')+'</div><div class="btns">'+btn('mode','体验示例数据','prime','demo')+btn('mode','从空白开始','pillSoft','blank')+'</div></div>');
  const subInfo=k===3?'<span>主动恢复 · 完成后推进轮换</span>':'<span><b>'+ex.length+'</b> 个动作 · <b>'+total+'</b> 组</span>';
  let ord=S().order?.length?S().order:[0],rotIdx=ord.indexOf(k);
  const rotLabel=rotIdx>=0?('轮换 '+pad(rotIdx+1)+' / '+pad(ord.length)):'临时计划';
@@ -2295,6 +2348,30 @@ function migrate(space){
  space.version=4;
  space.schemaVersion=SCHEMA_VERSION
 }
+function isDemoSession(s){
+ return !!(s&&typeof s.id==='string'&&s.id.startsWith('demo-'));
+}
+function stripDemoFromSpace(sp){
+ if(!sp||typeof sp!=='object'||Array.isArray(sp))return sp;
+ if(sp.days&&typeof sp.days==='object'&&!Array.isArray(sp.days)){
+  for(const [dt,recDay] of Object.entries(sp.days)){
+   if(!recDay||typeof recDay!=='object'){delete sp.days[dt];continue}
+   if(Array.isArray(recDay.sessions)){
+    const before=recDay.sessions.length;
+    recDay.sessions=recDay.sessions.filter(s=>!isDemoSession(s));
+    const hasBody=(recDay.kg!=null&&recDay.kg!=='')||(recDay.cm!=null&&recDay.cm!=='')||(recDay.body&&typeof recDay.body==='object'&&Object.keys(recDay.body).length>0);
+    const hasPhotos=Array.isArray(recDay.photos)&&recDay.photos.length>0;
+    if(before>0&&recDay.sessions.length===0&&!hasBody&&!hasPhotos){
+     delete sp.days[dt];
+    }
+   }
+  }
+ }
+ if(Array.isArray(sp.custom)){
+  sp.custom=sp.custom.filter(c=>!(c&&typeof c.id==='string'&&c.id.startsWith('custom-sample-')));
+ }
+ return sp;
+}
 function normalizeSpace(rawSpace,isDemo=false){
  const fallback=fresh(isDemo);
  if(!rawSpace||typeof rawSpace!=='object'||Array.isArray(rawSpace)){migrate(fallback);return fallback}
@@ -2314,14 +2391,28 @@ function normalizeSpace(rawSpace,isDemo=false){
 }
 function migrateState(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)){
+  if(isSelfHostOnly()){
+   return {schemaVersion:SCHEMA_VERSION,mode:'blank',guided:true,realStarted:true,blank:normalizeSpace(null,false),demo:null};
+  }
   const init={schemaVersion:SCHEMA_VERSION,mode:'demo',guided:true,realStarted:false,blank:normalizeSpace(null,false),demo:normalizeSpace(null,true)};
   return init
  }
  // Handle standalone space payload (e.g., backup data object)
  if(raw.days&&!raw.blank&&!raw.demo){
-  return normalizeSpace(raw,false)
+  const sp=normalizeSpace(raw,false);
+  return isSelfHostOnly()?stripDemoFromSpace(sp):sp;
  }
  const out=structuredClone(raw);
+ if(isSelfHostOnly()){
+  out.mode='blank';
+  out.guided=true;
+  out.realStarted=true;
+  out.blank=stripDemoFromSpace(normalizeSpace(out.blank,false));
+  out.demo=null;
+  delete out.legacyDemo;
+  out.schemaVersion=SCHEMA_VERSION;
+  return out
+ }
  out.mode=['demo','blank','legacyDemo'].includes(out.mode)?out.mode:'demo';
  if(out.mode==='legacyDemo'&&!out.legacyDemo)out.mode='demo';
  out.guided=out.guided!==false;
@@ -2332,23 +2423,28 @@ function migrateState(raw){
  out.schemaVersion=SCHEMA_VERSION;
  return out
 }
-const needsStartupSave=!!rawDb&&(rawDb.schemaVersion!==SCHEMA_VERSION||loadedFromLegacyKey||rawDb.blank?.version!==4||rawDb.demo?.version!==4);
+const needsStartupSave=!!rawDb&&(rawDb.schemaVersion!==SCHEMA_VERSION||loadedFromLegacyKey||rawDb.blank?.version!==4||(!isSelfHostOnly()&&rawDb.demo?.version!==4)||(isSelfHostOnly()&&(rawDb.mode!=='blank'||rawDb.demo!=null||rawDb.legacyDemo!=null)));
 db=migrateState(rawDb);
-if(needsStartupSave)save();
+if(needsStartupSave)saveLocalOnly();
 page=S().draft?'train':'home';
 function todayRows(k){let local=S().todayPlans;return local.date===today()&&local[k]?local[k]:S().plans[k]}
 const currentIndex=d=>d.ex.findIndex(row=>row[5]===d.currentSlot);
 const recorded=d=>Object.values(d.entries).flat().sort((a,b)=>(a.loggedAt||0)-(b.loggedAt||0));
 const sideLabels={both:'单侧挂片',total:'挂片总重',left:'左侧',right:'右侧'};
 let armedSheetConfirm='';
-function activeLoadMode(id,p=preferences(id)){
+const DEFAULT_PREF=Object.freeze({mode:'raw',unit:'kg',level:null,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg'});
+function peekPreferences(id){
+ let p=S().preferences?.[id];
+ return p?{...DEFAULT_PREF,...p}:DEFAULT_PREF;
+}
+function activeLoadMode(id,p=peekPreferences(id)){
  let item=spec(id);
  if(p.modeExplicit&&p.mode)return p.mode;
  if(item?.mode==='plateSide')return ['pin','lbPlate','body'].includes(p.mode)?p.mode:'plateSide';
  if(item?.mode==='body')return p.mode&&p.mode!=='raw'?p.mode:'body';
  return p.mode||'raw';
 }
-function isPlateLb(id,p=preferences(id)){return activeLoadMode(id,p)==='plateSide'&&p.plateUnit==='lb'}
+function isPlateLb(id,p=peekPreferences(id)){return activeLoadMode(id,p)==='plateSide'&&p.plateUnit==='lb'}
 function loadModeShortLabel(id){
  let m=activeLoadMode(id);
  return m==='pin'?'插销':m==='plateSide'?'挂片':m==='lbPlate'?'按磅':m==='body'?'自重外加':'自由公斤';
@@ -2530,7 +2626,7 @@ function openCompletedMovesSheet(){
   let isCur=d.currentSlot===x.slot;
   let setsArr=d.entries[x.slot]||[];
   let best=setsArr.reduce((a,b)=>(effectiveKg(b)>effectiveKg(a)||(effectiveKg(b)===effectiveKg(a)&&b.r>a.r))?b:a,setsArr[0]);
-  return '<button type="button" class="completedExRow isDone" data-a="jump" data-v="'+esc(x.slot)+'"><span class="grow"><b>'+esc(x.title)+'</b><small class="mono">已完成 '+x.logged+' 组'+(best?' · 最佳 '+compactWeight(best,preferences(x.id).unit):'')+'</small></span><span class="doneBadge">'+(isCur?'已完成 · 当前':'已完成')+'</span></button>';
+  return '<button type="button" class="completedExRow isDone" data-a="jump" data-v="'+esc(x.slot)+'"><span class="grow"><b>'+esc(x.title)+'</b><small class="mono">已完成 '+x.logged+' 组'+(best?' · 最佳 '+compactWeight(best,peekPreferences(x.id).unit):'')+'</small></span><span class="doneBadge">'+(isCur?'已完成 · 当前':'已完成')+'</span></button>';
  }).join(''):'<p class="note">今日还没有全部练完的动作；练完当前动作全部组后会自动归入这里。</p>';
  let pendingHtml=pending.length?'<div class="settingsGroup"><small class="eyebrow">进行中 / 待完成（'+pending.length+' 项）</small><div class="stackSm">'+pending.map(x=>{
   let isCur=d.currentSlot===x.slot;
@@ -3330,15 +3426,23 @@ function spaceBackupSummary(space=S()){
 function openDataManager(){
  let st=spaceBackupSummary();
  let isDemo=db.mode!=='blank';
- let modeSection='<div class="settingsGroup"><small class="eyebrow">真实记录与示例空间</small>'+
+ let selfOnly=isSelfHostOnly();
+ let modeSection=selfOnly?'':'<div class="settingsGroup"><small class="eyebrow">真实记录与示例空间</small>'+
   btn('promptStartReal','清空示例数据，开启我的真实记录',isDemo?'prime':'pillSoft')+
   btn('restoreDemo','恢复示例数据（用于演示与测试）','quiet')+
   '<p class="note">开启「我的记录」将清空示例训练与身体记录，完整保留全部预设动作库与四日推/拉/腿/休循环计划。</p></div>';
- let body='<div class="spread" style="margin-bottom:4px"><small class="mono accent">'+tag()+'</small><small class="mono muted">Schema v'+SCHEMA_VERSION+'</small></div>'+
+ let backupBtns=btn('exportJson','导出 JSON 备份','pillSoft')+
+  btn('exportCsv','导出 CSV 记录','pillSoft')+
+  '<label class="file pillSoft">导入 JSON 备份<input type="file" id="importBackupFile" aria-label="导入 JSON 备份" accept=".json,application/json"></label>'+
+  (selfOnly?'':btn('loadSampleBackup','载入示例备份预览','pillAccent'));
+ let body='<div data-sync-modal="dataManager" class="stackSm">'+
+  '<div class="spread" style="margin-bottom:4px"><small class="mono accent">'+tag()+'</small><small class="mono muted">Schema v'+SCHEMA_VERSION+'</small></div>'+
   '<div class="backupStats"><div class="backupStat"><strong class="mono">'+st.sessionCount+'</strong><small>训练记录</small></div><div class="backupStat"><strong class="mono">'+st.bodyCount+'</strong><small>身体数据天</small></div><div class="backupStat"><strong class="mono">'+st.customCount+'</strong><small>自建动作</small></div></div>'+
-  '<div class="settingsGroup"><small class="eyebrow">备份导出与导入</small><div class="backupGrid">'+btn('exportJson','导出 JSON 备份','pillSoft')+btn('exportCsv','导出 CSV 记录','pillSoft')+'<label class="file pillSoft">导入 JSON 备份<input type="file" id="importBackupFile" aria-label="导入 JSON 备份" accept=".json,application/json"></label>'+btn('loadSampleBackup','载入示例备份预览','pillAccent')+'</div><p class="note">JSON 备份携带 schemaVersion 与 exportedAt，导入前自动差异核对并提供合并/覆盖二选一。</p></div>'+
+  (selfOnly?renderSelfHostSyncSection(true):'')+
+  '<div class="settingsGroup"><small class="eyebrow">备份导出与导入</small><div class="backupGrid'+(selfOnly?' selfhost':'')+'">'+backupBtns+'</div><p class="note">JSON 备份携带 schemaVersion 与 exportedAt，导入前自动差异核对并提供合并/覆盖二选一。</p></div>'+
   modeSection+
-  renderSelfHostSyncSection();
+  (selfOnly?'':renderSelfHostSyncSection(false))+
+ '</div>';
  modal('数据管理',body,'actionSheet settingsSheet')
 }
 function promptStartRealMode(){
@@ -3372,9 +3476,10 @@ function restoreDemoMode(){
  toast('已恢复示例数据')
 }
 function buildBackupPayload(){
- let sp=S();
+ let sp=structuredClone(S());
+ if(isSelfHostOnly())stripDemoFromSpace(sp);
  return {
-  schema:'fitness-journal-backup',schemaVersion:SCHEMA_VERSION,version:SCHEMA_VERSION,exportedAt:new Date().toISOString(),space:db.mode,
+  schema:'fitness-journal-backup',schemaVersion:SCHEMA_VERSION,version:SCHEMA_VERSION,exportedAt:new Date().toISOString(),space:isSelfHostOnly()?'real':db.mode,
   data:{
    schemaVersion:SCHEMA_VERSION,version:sp.version||4,plans:structuredClone(sp.plans),order:structuredClone(sp.order),pos:sp.pos,
    days:structuredClone(sp.days),custom:structuredClone(sp.custom||[]),displayNames:structuredClone(sp.displayNames||{}),
@@ -3519,6 +3624,7 @@ function openImportPreview(parsed){
 function applyPendingImport(mode){
  if(!pendingImport?.data)return;
  let incoming=structuredClone(pendingImport.data),st=pendingImport.stats,sp=S();
+ if(isSelfHostOnly())stripDemoFromSpace(incoming);
  if(mode==='overwrite'){
   sp.plans=Array.isArray(incoming.plans)&&incoming.plans.length===4?incoming.plans:structuredClone(base);
   sp.order=Array.isArray(incoming.order)&&incoming.order.length&&incoming.order.every(x=>Number.isInteger(x)&&x>=0&&x<=3)?incoming.order:[0,1,2,3];
@@ -3580,15 +3686,16 @@ function step2Action(a,v){
    toast(ok?'已尝试下载 '+pendingExport.filename:'当前环境下载受限，请点「一键复制」')
   }return true;
  case 'copyExport':copyPendingExport();return true;
- case 'loadSampleBackup':openImportPreview(buildSampleBackup());return true;
+ case 'loadSampleBackup':if(!isSelfHostOnly())openImportPreview(buildSampleBackup());return true;
  case 'confirmImport':applyPendingImport(v==='overwrite'?'overwrite':'merge');return true;
  case 'openDataManager':openDataManager();return true;
+ case 'openSyncSettings':openSyncSettings();return true;
  case 'syncSaveKey':handleSyncSaveKey();return true;
  case 'syncNow':handleSyncNow();return true;
  case 'syncClearKey':handleSyncClearKey();return true;
- case 'promptStartReal':promptStartRealMode();return true;
- case 'confirmStartReal':activateRealRecordMode();return true;
- case 'restoreDemo':restoreDemoMode();return true;
+ case 'promptStartReal':if(!isSelfHostOnly())promptStartRealMode();return true;
+ case 'confirmStartReal':if(!isSelfHostOnly())activateRealRecordMode();return true;
+ case 'restoreDemo':if(!isSelfHostOnly())restoreDemoMode();return true;
  case 'openDatePicker':datePickerFocus=selected;openDatePickerModal(datePickerFocus);return true;
  case 'datePickerMonth':datePickerFocus=monthShift(datePickerFocus,Number(v)||0);openDatePickerModal(datePickerFocus);return true;
  default:return false
@@ -3600,7 +3707,7 @@ function step2Action(a,v){
    ========================================================= */
 function dailyForm(d){
  let q=S().days[d]||{};
- return '<section id="bodyRecord" class="stack"><div class="spread"><h2>每日打卡</h2>'+btn('check',q.checked?'✓ 已打卡':'今日打卡',q.checked?'pillAccent':'pillSoft')+'</div><form id="bodyform" class="stackSm"><div class="pair">'+formInput('kg','体重 · kg',q.kg??'','number','min=".1" max="600" step=".1"')+formInput('cm','腰围 · cm',q.cm??'','number','min=".1" max="400" step=".1"')+'</div><button class="pillSoft">保存身体数据</button></form></section><section id="photoRecord" class="stack"><div class="spread"><h2>当日相册</h2><small class="mono">'+(q.photos?.length||0)+' 张</small></div><div class="photos">'+(q.photos||[]).map((p,i)=>'<img src="'+esc(p)+'" alt="'+(p===samplePhoto?'示例照片':'本地照片')+' '+(i+1)+'">').join('')+'</div><div class="btns"><label class="file pillSoft">选择本地照片<input type="file" id="photo" aria-label="选择本地照片" accept="image/*"></label>'+btn('sample','添加示例照片','quiet')+'</div><p class="note">按日期模拟相册，缩图仅保存在当前浏览器来源。</p></section>'
+ return '<section id="bodyRecord" class="stack"><div class="spread"><h2>每日打卡</h2>'+btn('check',q.checked?'✓ 已打卡':'今日打卡',q.checked?'pillAccent':'pillSoft')+'</div><form id="bodyform" class="stackSm"><div class="pair">'+formInput('kg','体重 · kg',q.kg??'','number','min=".1" max="600" step=".1"')+formInput('cm','腰围 · cm',q.cm??'','number','min=".1" max="400" step=".1"')+'</div><button class="pillSoft">保存身体数据</button></form></section><section id="photoRecord" class="stack"><div class="spread"><h2>当日相册</h2><small class="mono">'+(q.photos?.length||0)+' 张</small></div><div class="photos">'+(q.photos||[]).map((p,i)=>'<img src="'+esc(p)+'" alt="'+(p===samplePhoto?'示例照片':'本地照片')+' '+(i+1)+'">').join('')+'</div><div class="btns"><label class="file pillSoft">选择本地照片<input type="file" id="photo" aria-label="选择本地照片" accept="image/*"></label>'+(isSelfHostOnly()?'':btn('sample','添加示例照片','quiet'))+'</div><p class="note">按日期模拟相册，缩图仅保存在当前浏览器来源。</p></section>'
 }
 function openDatePickerModal(focusDate=selected){
  let dt=dateObj(focusDate),y=dt.getFullYear(),m=dt.getMonth(),start=new Date(y,m,1),days=new Date(y,m+1,0).getDate();
@@ -3638,7 +3745,7 @@ function customLibraryCard(){
   cls:'historySetSwipe',
   body:'<div class="splitrow"><div class="grow"><b>'+esc(displayName(x.id,x.name))+'</b><small>'+esc(x.muscle)+' · '+esc(x.gear)+'</small></div><span class="protectedTag">预设受保护</span></div>'
  })).join('');
- return '<section id="customLibrarySection" class="stackSm"><div class="spread"><div><small class="eyebrow">自定义动作库</small><h2>我的自建动作</h2></div>'+btn('customCreateInRecords','＋ 新建','quiet')+'</div><div class="listGestureHint">自建动作可左滑删除 · 预设动作（'+builtin.length+' 项）受保护不可删除</div>'+(rowsHtml||'<p class="note">暂无自建动作，点击右上角「＋ 新建」或在搜索无结果时一键创建。</p>')+'<details style="margin-top:4px"><summary>预设内置动作保护示例（共 '+builtin.length+' 项不可删除）</summary><div class="editlist">'+builtinSample+'</div></details></section>';
+ return '<section id="customLibrarySection" class="stackSm"><div class="spread"><div><small class="eyebrow">自定义动作库</small><h2>我的自建动作</h2></div>'+btn('customCreateInRecords','＋ 新建','quiet')+'</div><div class="listGestureHint">自建动作可左滑删除 · 预设动作（'+builtin.length+' 项）受保护不可删除</div>'+(rowsHtml||'<p class="note">暂无自建动作，点击右上角「＋ 新建」或在搜索无结果时一键创建。</p>')+'<details style="margin-top:4px"><summary>'+(isSelfHostOnly()?('预设内置动作（共 '+builtin.length+' 项受保护不可删除）'):('预设内置动作保护示例（共 '+builtin.length+' 项不可删除）'))+'</summary><div class="editlist">'+builtinSample+'</div></details></section>';
 }
 function history(){
  let d=selected,td=today();
@@ -3832,11 +3939,14 @@ function render(){
  let metaTheme=document.querySelector('meta[name="theme-color"]');
  if(metaTheme)metaTheme.content=isTrain?'#0B0D0F':'#F6F7F5';
  $('#brand').innerHTML=$('#mobileBrand').innerHTML='<span class="logo">'+icon('brand')+'</span>健身记录';
- $('#space').textContent=tag()+' ⌄';
- const deskLocal=$('.local');if(deskLocal)deskLocal.textContent=tag()+' ⌄';
+ if(typeof updateTopbarSyncControl==='function')updateTopbarSyncControl();
+ else{
+  $('#space').textContent=tag()+' ⌄';
+  const deskLocal=$('.local');if(deskLocal)deskLocal.textContent=tag()+' ⌄';
+ }
  $('nav').innerHTML=Object.entries(navs).map(([k,n])=>btn('nav',icon(k)+'<span>'+n+'</span>','navbtn '+((page===k||(k==='home'&&['train','library','planEditor'].includes(page))||(k==='history'&&['trend','report','body','summary','shareCard'].includes(page)))?'on':''),k)).join('');
  $('.title').textContent=({editor:'编辑动作',library:picker?.replace?'替换动作':'动作库'}[page]||titles[page]);
- $('#context').textContent=isRecords?'':(db.mode!=='blank'?'示例 · ':'')+dateText(routeLevels[page]?route().date:page==='shareCard'&&shareState?shareState.date:page==='history'||page==='summary'?selected:today());
+ $('#context').textContent=isRecords?'':(!isSelfHostOnly()&&db.mode!=='blank'?'示例 · ':'')+dateText(routeLevels[page]?route().date:page==='shareCard'&&shareState?shareState.date:page==='history'||page==='summary'?selected:today());
  $('#pageHeadAction').innerHTML=isRecords?'<button class="dataManageBtn" id="dataManageBtn" data-a="openDataManager">'+icon('sliders')+'<span>数据管理</span></button>':'';
  $('#app').innerHTML=(isRecords?recordSections():'')+(page==='history'&&rawReturn?btn('rawBack','‹ 返回'+({trend:'动作趋势',report:'训练报告',body:'身体数据'}[rawReturn.page]),'quiet'):'')+({library,planEditor,home,history,summary:summaryView,shareCard:shareCardView,train,trend,report,body:bodyView}[page])();
  if(page==='train')refreshLogButton();
@@ -4406,6 +4516,7 @@ document.addEventListener('submit',e=>{
 });
 
 function storeInfo(){
+ if(isSelfHostOnly()){openSyncSettings();return}
  let isDemo=db.mode!=='blank';
  let blankStats=spaceBackupSummary(db.blank);
  let hasRealData=blankStats.sessionCount>0||blankStats.bodyCount>0;
@@ -4975,9 +5086,9 @@ function handle(a,v){
  if(equipmentConfigAction(a,v)||calendarAction(a,v)||mobileAction(a,v)||trainingAction(a,v)||listAction(a,v)||editAction(a,v)||step2Action(a,v))return;
  switch(a){
  case 'close':dlg.close();break;
- case 'storage':storeInfo();break;
+ case 'storage':if(isSelfHostOnly())openSyncSettings();else storeInfo();break;
  case 'nav':go(v==='history'?recordTab:v==='home'&&d?'train':v);break;
- case 'mode':if(v==='demo'&&db.demo.sequenceVersion!==3){db.legacyDemo??=db.demo;db.demo=fresh(true);migrate(db.demo)}db.mode=v;db.guided=true;startContext(today());save();go(S().draft?'train':'home');break;
+ case 'mode':if(isSelfHostOnly())break;if(v==='demo'&&db.demo.sequenceVersion!==3){db.legacyDemo??=db.demo;db.demo=fresh(true);migrate(db.demo)}db.mode=v;db.guided=true;startContext(today());save();go(S().draft?'train':'home');break;
  case 'swap':modal('切换今日计划','<p class="note">完成所选训练后进入该类型的下一步，常用轮换保持原样。</p><div class="pair">'+splitFull.map((n,i)=>btn('pick',n,i===k?'prime':'pillSoft',i)).join('')+'</div>','actionSheet');break;
  case 'pick':S().override={kind:+v,date:today()};save();render();break;
  case 'start':if(d){go('train');break}if(k===3){modal('完成今日休息？','<p class="note">保存主动恢复记录，并进入轮换下一步。</p>'+btn('restDone','确认完成','prime'),'actionSheet');break}newDraft(k,today(),false);break;
@@ -5017,7 +5128,7 @@ function handle(a,v){
  case 'backfill':if(d){modal('有进行中的训练','<p class="note">完成当前训练后可补记其他日期。</p>'+btn('nav','继续训练','prime','train'));break}modal('补记 '+selected,'<div class="pair">'+splitFull.slice(0,3).map((n,i)=>btn('backkind',n,'pillSoft',i)).join('')+'</div>','actionSheet');break;
  case 'backkind':newDraft(+v,selected,true);break;
  case 'check':rec(selected).checked=true;save();render();toast('已打卡');break;
- case 'sample':rec(selected).photos.push(samplePhoto);save();render();toast('已添加示例照片');break;
+ case 'sample':if(isSelfHostOnly())break;rec(selected).photos.push(samplePhoto);save();render();toast('已添加示例照片');break;
  case 'range':range=+v;render();break;
  }
 }
@@ -5102,6 +5213,7 @@ document.addEventListener('change',async e=>{
 document.addEventListener('submit',e=>{
  e.preventDefault();
  if(e.target.id==='bodyform'){let q=rec(selected);for(let k of ['kg','cm']){let t=$('#'+k);if(t.value)q[k]=+t.value;else delete q[k]}save();toast('身体数据已保存')}
+ else if(e.target.id==='unlockSyncForm'){handleUnlockSyncSubmit()}
 });
 
 /* Unified List Gesture Module: Long-Press (320ms) Drag Reorder + Left-Swipe Two-Step Remove */
@@ -5366,7 +5478,7 @@ function saveSyncMeta(){
 }
 
 let syncMeta=loadSyncMeta();
-let syncHealth={checked:false,available:false,hasWebhook:false,serverUpdatedAt:null};
+let syncHealth={checked:false,available:false,hasWebhook:false,selfHostOnly:false,serverUpdatedAt:null};
 let syncStatus='idle'; // static | no_key | checking | syncing | connected | offline | auth_error
 let syncStatusDetail='';
 let syncAuthFailed=false;
@@ -5413,6 +5525,26 @@ function formatSyncTime(iso){
   return pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
  }catch{return ''}
 }
+function enableSelfHostOnlyMode(){
+ if(isolatedPreview)return;
+ const was=selfHostOnlyMode;
+ selfHostOnlyMode=true;
+ const needsClean=!was||db.mode!=='blank'||db.demo!==null||!!db.legacyDemo||!db.realStarted;
+ if(needsClean){
+  db.mode='blank';
+  db.guided=true;
+  db.realStarted=true;
+  db.blank=stripDemoFromSpace(normalizeSpace(db.blank,false));
+  db.demo=null;
+  delete db.legacyDemo;
+  saveLocalOnly();
+  if(S().draft)page='train';
+  else if(page==='train')page='home';
+  render();
+ }else{
+  refreshSyncUi();
+ }
+}
 let defaultBlankPlansSig=null;
 function planSignature(plans){
  if(!Array.isArray(plans))return '';
@@ -5426,17 +5558,18 @@ function hasRealSpaceData(sp){
  if(!sp||typeof sp!=='object')return false;
  for(const recDay of Object.values(sp.days||{})){
   if(!recDay||typeof recDay!=='object')continue;
-  if(Array.isArray(recDay.sessions)&&recDay.sessions.length>0)return true;
+  if(Array.isArray(recDay.sessions)&&recDay.sessions.some(s=>s&&!isDemoSession(s)))return true;
   if(recDay.checked)return true;
   if(recDay.kg!=null&&recDay.kg!=='')return true;
   if(recDay.cm!=null&&recDay.cm!=='')return true;
+  if(recDay.body&&typeof recDay.body==='object'&&Object.keys(recDay.body).length>0)return true;
   if(Array.isArray(recDay.photos)&&recDay.photos.length>0)return true;
  }
  if(sp.draft&&typeof sp.draft==='object'){
   if(sp.draft.entries&&Object.values(sp.draft.entries).some(arr=>Array.isArray(arr)&&arr.length>0))return true;
   if(sp.draft.exNotes&&Object.values(sp.draft.exNotes).some(v=>typeof v==='string'&&v.trim().length>0))return true;
  }
- if(Array.isArray(sp.custom)&&sp.custom.length>0)return true;
+ if(Array.isArray(sp.custom)&&sp.custom.some(c=>c&&!(typeof c.id==='string'&&c.id.startsWith('custom-sample-'))))return true;
  if(sp.displayNames&&Object.keys(sp.displayNames).length>0)return true;
  if(sp.preferences&&Object.keys(sp.preferences).length>0)return true;
  if(Array.isArray(sp.order)&&sp.order.join(',')!=='0,1,2,3')return true;
@@ -5445,20 +5578,290 @@ function hasRealSpaceData(sp){
  if(sp.plans&&!plansMatchDefault(sp.plans))return true;
  return false;
 }
+function extractRealSpace(stateObj){
+ if(!stateObj||typeof stateObj!=='object')return null;
+ if(stateObj.blank&&typeof stateObj.blank==='object')return stateObj.blank;
+ if(stateObj.days&&typeof stateObj.days==='object')return stateObj;
+ return null;
+}
 function hasRealDbData(stateObj){
- if(!stateObj||typeof stateObj!=='object')return false;
- if(stateObj.blank)return hasRealSpaceData(stateObj.blank);
- if(stateObj.days)return hasRealSpaceData(stateObj);
- return false;
+ const sp=extractRealSpace(stateObj);
+ return sp?hasRealSpaceData(sp):false;
+}
+function sessionLatestTs(sess){
+ if(!sess||typeof sess!=='object')return 0;
+ const c=Number(sess.completedAt)||0;
+ const s=Number(sess.startedAt)||0;
+ let maxSet=0;
+ if(Array.isArray(sess.sets)){
+  for(const st of sess.sets){
+   const t=Number(st?.loggedAt)||0;
+   if(t>maxSet)maxSet=t;
+  }
+ }
+ return Math.max(c,s,maxSet);
+}
+function spaceLatestTs(sp,fallbackMs=0){
+ let best=Number(fallbackMs)||0;
+ if(!sp||typeof sp!=='object')return best;
+ for(const recDay of Object.values(sp.days||{})){
+  for(const sess of (recDay?.sessions||[])){
+   if(isDemoSession(sess))continue;
+   const t=sessionLatestTs(sess);
+   if(t>best)best=t;
+  }
+ }
+ return best;
+}
+function pickBetterSession(localSess,remoteSess,localNewer){
+ const lSets=Array.isArray(localSess.sets)?localSess.sets.length:0;
+ const rSets=Array.isArray(remoteSess.sets)?remoteSess.sets.length:0;
+ const lTs=sessionLatestTs(localSess);
+ const rTs=sessionLatestTs(remoteSess);
+ let winner,loser;
+ if(lSets!==rSets&&(lSets===0||rSets===0)&&localSess.kind!==3&&remoteSess.kind!==3){
+  winner=lSets>rSets?localSess:remoteSess;
+  loser=winner===localSess?remoteSess:localSess;
+ }else if(lTs!==rTs){
+  winner=lTs>rTs?localSess:remoteSess;
+  loser=winner===localSess?remoteSess:localSess;
+ }else if(lSets!==rSets){
+  winner=lSets>rSets?localSess:remoteSess;
+  loser=winner===localSess?remoteSess:localSess;
+ }else{
+  const lNotes=localSess.notes&&typeof localSess.notes==='object'?Object.keys(localSess.notes).length:0;
+  const rNotes=remoteSess.notes&&typeof remoteSess.notes==='object'?Object.keys(remoteSess.notes).length:0;
+  if(lNotes!==rNotes){
+   winner=lNotes>rNotes?localSess:remoteSess;
+   loser=winner===localSess?remoteSess:localSess;
+  }else{
+   winner=localNewer?localSess:remoteSess;
+   loser=winner===localSess?remoteSess:localSess;
+  }
+ }
+ const merged=structuredClone(winner);
+ if(loser.notes&&typeof loser.notes==='object'){
+  merged.notes={...structuredClone(loser.notes),...(merged.notes&&typeof merged.notes==='object'?merged.notes:{})};
+ }
+ if(!merged.samplePhotoId&&loser.samplePhotoId)merged.samplePhotoId=loser.samplePhotoId;
+ return merged;
+}
+function mergePhotosList(remotePhotos,localPhotos){
+ const out=[],seen=new Set();
+ const add=list=>{
+  if(!Array.isArray(list))return;
+  for(const item of list){
+   if(item==null||item==='')continue;
+   const key=typeof item==='string'?item:(typeof item==='object'&&item.id?('id:'+item.id):JSON.stringify(item));
+   if(seen.has(key))continue;
+   seen.add(key);
+   out.push(structuredClone(item));
+  }
+ };
+ add(remotePhotos);
+ add(localPhotos);
+ return out;
+}
+function mergeRealSpaces(localRaw,remoteRaw,opts={}){
+ const localNorm=stripDemoFromSpace(normalizeSpace(localRaw,false));
+ const remoteNorm=stripDemoFromSpace(normalizeSpace(remoteRaw,false));
+ const localHasReal=opts.localHasReal!==undefined?!!opts.localHasReal:hasRealSpaceData(localNorm);
+ const remoteHasReal=opts.remoteHasReal!==undefined?!!opts.remoteHasReal:hasRealSpaceData(remoteNorm);
+ if(!localHasReal&&remoteHasReal)return remoteNorm;
+ if(localHasReal&&!remoteHasReal)return localNorm;
+ if(!localHasReal&&!remoteHasReal)return remoteNorm;
+
+ const lTs=spaceLatestTs(localNorm,opts.localTs||0);
+ const rTs=spaceLatestTs(remoteNorm,opts.remoteTs||0);
+ const localNewer=opts.localTs&&opts.remoteTs&&opts.localTs!==opts.remoteTs
+  ?(opts.localTs>opts.remoteTs)
+  :(lTs>rTs);
+
+ // 1. Days union by date, sessions union by session.id
+ const allDayKeys=[...new Set([...Object.keys(remoteNorm.days||{}),...Object.keys(localNorm.days||{})])].sort();
+ const mergedDays={};
+ for(const dt of allDayKeys){
+  const rDay=remoteNorm.days?.[dt]||null;
+  const lDay=localNorm.days?.[dt]||null;
+  const sessMap=new Map();
+  const rSessions=(rDay?.sessions||[]).filter(s=>s&&!isDemoSession(s));
+  const lSessions=(lDay?.sessions||[]).filter(s=>s&&!isDemoSession(s));
+  rSessions.forEach((s,idx)=>{
+   const copy=structuredClone(s);
+   copy.id=copy.id||('sess-'+dt+'-'+copy.kind+'-'+idx);
+   sessMap.set(copy.id,copy);
+  });
+  lSessions.forEach((s,idx)=>{
+   const copy=structuredClone(s);
+   copy.id=copy.id||('sess-'+dt+'-'+copy.kind+'-'+idx);
+   if(sessMap.has(copy.id)){
+    sessMap.set(copy.id,pickBetterSession(copy,sessMap.get(copy.id),localNewer));
+   }else{
+    sessMap.set(copy.id,copy);
+   }
+  });
+  const mergedSessions=[...sessMap.values()].sort((a,b)=>(Number(a.startedAt||a.completedAt)||0)-(Number(b.startedAt||b.completedAt)||0));
+  const checked=Boolean(lDay?.checked||rDay?.checked||mergedSessions.length>0);
+  const mergedPhotos=mergePhotosList(rDay?.photos,lDay?.photos);
+  const hasLKg=lDay?.kg!=null&&lDay.kg!=='';
+  const hasRKg=rDay?.kg!=null&&rDay.kg!=='';
+  const hasLCm=lDay?.cm!=null&&lDay.cm!=='';
+  const hasRCm=rDay?.cm!=null&&rDay.cm!=='';
+  const hasLBody=lDay?.body&&typeof lDay.body==='object'&&!Array.isArray(lDay.body);
+  const hasRBody=rDay?.body&&typeof rDay.body==='object'&&!Array.isArray(rDay.body);
+
+  if(!mergedSessions.length&&!checked&&!hasLKg&&!hasRKg&&!hasLCm&&!hasRCm&&!hasLBody&&!hasRBody&&!mergedPhotos.length){
+   continue;
+  }
+  const dayObj={sessions:mergedSessions,photos:mergedPhotos};
+  if(checked)dayObj.checked=true;
+  if(hasLKg&&hasRKg)dayObj.kg=localNewer?lDay.kg:rDay.kg;
+  else if(hasLKg)dayObj.kg=lDay.kg;
+  else if(hasRKg)dayObj.kg=rDay.kg;
+  if(hasLCm&&hasRCm)dayObj.cm=localNewer?lDay.cm:rDay.cm;
+  else if(hasLCm)dayObj.cm=lDay.cm;
+  else if(hasRCm)dayObj.cm=rDay.cm;
+  if(hasLBody||hasRBody){
+   dayObj.body=localNewer
+    ?{...(hasRBody?structuredClone(rDay.body):{}),...(hasLBody?structuredClone(lDay.body):{})}
+    :{...(hasLBody?structuredClone(lDay.body):{}),...(hasRBody?structuredClone(rDay.body):{})};
+  }
+  mergedDays[dt]=dayObj;
+ }
+
+ // 2. Custom exercises union by id
+ const customMap=new Map();
+ for(const c of (remoteNorm.custom||[])){
+  if(c&&c.id)customMap.set(c.id,structuredClone(c));
+ }
+ for(const c of (localNorm.custom||[])){
+  if(!c||!c.id)continue;
+  if(!customMap.has(c.id)||localNewer)customMap.set(c.id,structuredClone(c));
+ }
+ const mergedCustom=[...customMap.values()];
+
+ // 3. displayNames & preferences union by key (newer side wins on conflict)
+ const mergedDisplayNames=localNewer
+  ?{...structuredClone(remoteNorm.displayNames||{}),...structuredClone(localNorm.displayNames||{})}
+  :{...structuredClone(localNorm.displayNames||{}),...structuredClone(remoteNorm.displayNames||{})};
+
+ const prefKeys=[...new Set([...Object.keys(remoteNorm.preferences||{}),...Object.keys(localNorm.preferences||{})])];
+ const mergedPrefs={};
+ for(const k of prefKeys){
+  const rp=remoteNorm.preferences?.[k];
+  const lp=localNorm.preferences?.[k];
+  if(rp&&lp){
+   mergedPrefs[k]=localNewer?{...structuredClone(rp),...structuredClone(lp)}:{...structuredClone(lp),...structuredClone(rp)};
+  }else if(lp){
+   mergedPrefs[k]=structuredClone(lp);
+  }else if(rp){
+   mergedPrefs[k]=structuredClone(rp);
+  }
+ }
+
+ // 4. plans / order / pos / homeOrder / override / todayPlans / draft
+ const lDefaultPlan=plansMatchDefault(localNorm.plans);
+ const rDefaultPlan=plansMatchDefault(remoteNorm.plans);
+ let mergedPlans;
+ if(lDefaultPlan&&!rDefaultPlan)mergedPlans=structuredClone(remoteNorm.plans);
+ else if(!lDefaultPlan&&rDefaultPlan)mergedPlans=structuredClone(localNorm.plans);
+ else mergedPlans=structuredClone(localNewer?localNorm.plans:remoteNorm.plans);
+
+ const lDefaultOrd=localNorm.order.join(',')==='0,1,2,3';
+ const rDefaultOrd=remoteNorm.order.join(',')==='0,1,2,3';
+ let mergedOrder;
+ if(lDefaultOrd&&!rDefaultOrd)mergedOrder=structuredClone(remoteNorm.order);
+ else if(!lDefaultOrd&&rDefaultOrd)mergedOrder=structuredClone(localNorm.order);
+ else mergedOrder=structuredClone(localNewer?localNorm.order:remoteNorm.order);
+
+ const rawPos=localNewer?localNorm.pos:remoteNorm.pos;
+ const mergedPos=Number.isInteger(rawPos)&&rawPos>=0&&rawPos<mergedOrder.length?rawPos:(Number.isInteger(remoteNorm.pos)&&remoteNorm.pos>=0&&remoteNorm.pos<mergedOrder.length?remoteNorm.pos:0);
+
+ let mergedHomeOrder=null;
+ if(Array.isArray(localNorm.homeOrder)&&Array.isArray(remoteNorm.homeOrder)){
+  mergedHomeOrder=structuredClone(localNewer?localNorm.homeOrder:remoteNorm.homeOrder);
+ }else if(Array.isArray(localNorm.homeOrder)){
+  mergedHomeOrder=structuredClone(localNorm.homeOrder);
+ }else if(Array.isArray(remoteNorm.homeOrder)){
+  mergedHomeOrder=structuredClone(remoteNorm.homeOrder);
+ }
+
+ const td=today();
+ const lOv=localNorm.override?.date===td?localNorm.override:null;
+ const rOv=remoteNorm.override?.date===td?remoteNorm.override:null;
+ const mergedOverride=(lOv&&rOv)?structuredClone(localNewer?lOv:rOv):structuredClone(lOv||rOv||null);
+
+ const mergedTodayPlans={};
+ if(remoteNorm.todayPlans?.date===td)Object.assign(mergedTodayPlans,structuredClone(remoteNorm.todayPlans));
+ if(localNorm.todayPlans?.date===td){
+  if(localNewer||!mergedTodayPlans.date)Object.assign(mergedTodayPlans,structuredClone(localNorm.todayPlans));
+ }
+
+ let mergedDraft=null;
+ if(localNorm.draft&&remoteNorm.draft)mergedDraft=structuredClone(localNewer?localNorm.draft:remoteNorm.draft);
+ else if(localNorm.draft)mergedDraft=structuredClone(localNorm.draft);
+ else if(remoteNorm.draft)mergedDraft=structuredClone(remoteNorm.draft);
+
+ const out={
+  plans:mergedPlans,
+  order:mergedOrder,
+  pos:mergedPos,
+  override:mergedOverride,
+  days:mergedDays,
+  draft:mergedDraft,
+  custom:mergedCustom,
+  displayNames:mergedDisplayNames,
+  preferences:mergedPrefs,
+  todayPlans:mergedTodayPlans,
+  version:4,
+  schemaVersion:SCHEMA_VERSION
+ };
+ if(mergedHomeOrder)out.homeOrder=mergedHomeOrder;
+ if(localNorm.gestureLearned||remoteNorm.gestureLearned)out.gestureLearned=true;
+ if(localNorm.trainGuideSeen||remoteNorm.trainGuideSeen)out.trainGuideSeen=true;
+ return stripDemoFromSpace(normalizeSpace(out,false));
+}
+function canonicalJson(val){
+ if(val===null||typeof val!=='object')return JSON.stringify(val);
+ if(Array.isArray(val))return '['+val.map(canonicalJson).join(',')+']';
+ const keys=Object.keys(val).filter(k=>val[k]!==undefined).sort();
+ return '{'+keys.map(k=>JSON.stringify(k)+':'+canonicalJson(val[k])).join(',')+'}';
+}
+function canonicalRealSpaceSig(sp){
+ const norm=stripDemoFromSpace(normalizeSpace(sp,false));
+ const semanticPlans=(norm.plans||[]).map(rows=>Array.isArray(rows)?rows.map(r=>Array.isArray(r)?r.slice(0,5):r):[]);
+ return canonicalJson({
+  plans:semanticPlans,
+  order:norm.order||[0,1,2,3],
+  pos:norm.pos||0,
+  override:norm.override||null,
+  days:norm.days||{},
+  draft:norm.draft||null,
+  custom:(norm.custom||[]).slice().sort((a,b)=>String(a?.id||'').localeCompare(String(b?.id||''))),
+  displayNames:norm.displayNames||{},
+  preferences:norm.preferences||{},
+  homeOrder:Array.isArray(norm.homeOrder)?norm.homeOrder:null
+ });
 }
 function buildSyncStatePayload(){
+ const cleanBlank=stripDemoFromSpace(structuredClone(db.blank));
+ if(isSelfHostOnly()){
+  return {
+   schemaVersion:SCHEMA_VERSION,
+   mode:'blank',
+   guided:true,
+   realStarted:true,
+   blank:cleanBlank,
+   demo:null
+  };
+ }
  const out={
   schemaVersion:SCHEMA_VERSION,
   mode:db.mode,
   guided:db.guided!==false,
   realStarted:!!(db.realStarted||db.mode==='blank'),
-  blank:structuredClone(db.blank),
-  demo:structuredClone(db.demo)
+  blank:cleanBlank,
+  demo:db.demo?structuredClone(db.demo):null
  };
  if(db.legacyDemo)out.legacyDemo=structuredClone(db.legacyDemo);
  return out;
@@ -5467,6 +5870,78 @@ function parseIsoMs(iso){
  if(typeof iso!=='string'||!iso)return 0;
  const t=Date.parse(iso);
  return Number.isFinite(t)?t:0;
+}
+function getSyncPillView(){
+ const hasKey=!!getSelfHostKey();
+ if(syncStatus==='auth_error'||syncAuthFailed){
+  return {label:'口令无效',tone:'err',title:'同步口令无效，点击重新设置'};
+ }
+ if(syncStatus==='syncing'||syncStatus==='checking'){
+  return {label:'同步中',tone:'syncing',title:'正在与云端同步'};
+ }
+ if(!hasKey){
+  return {label:'待连接',tone:'idle',title:'尚未配置同步口令，点击连接'};
+ }
+ if(syncStatus==='offline'||syncMeta.pendingPush){
+  return {label:'待同步',tone:'warn',title:'有未上传的本地更改，联网后自动同步'};
+ }
+ if(syncStatus==='connected'){
+  return {label:'已同步',tone:'ok',title:'已与自托管服务同步，点击管理口令'};
+ }
+ return {label:'待连接',tone:'idle',title:'点击查看同步状态与口令设置'};
+}
+function updateTopbarSyncControl(){
+ const mobBtn=$('#space');
+ const deskBtn=$('.local');
+ if(isSelfHostOnly()){
+  const pv=getSyncPillView();
+  const html='<i class="syncPillDot" aria-hidden="true"></i><span>'+esc(pv.label)+'</span>';
+  if(mobBtn){
+   mobBtn.className='syncPill tone-'+pv.tone;
+   mobBtn.dataset.a='openSyncSettings';
+   mobBtn.setAttribute('aria-label','同步状态：'+pv.label+'，点击打开同步设置');
+   mobBtn.title=pv.title;
+   mobBtn.innerHTML=html;
+  }
+  if(deskBtn){
+   deskBtn.className='local syncPill tone-'+pv.tone;
+   deskBtn.dataset.a='openSyncSettings';
+   deskBtn.setAttribute('aria-label','同步状态：'+pv.label+'，点击打开同步设置');
+   deskBtn.title=pv.title;
+   deskBtn.innerHTML=html;
+  }
+ }else{
+  if(mobBtn){
+   mobBtn.className='quiet';
+   mobBtn.dataset.a='storage';
+   mobBtn.removeAttribute('title');
+   mobBtn.textContent=tag()+' ⌄';
+  }
+  if(deskBtn){
+   deskBtn.className='quiet local';
+   deskBtn.dataset.a='storage';
+   deskBtn.removeAttribute('title');
+   deskBtn.textContent=tag()+' ⌄';
+  }
+ }
+}
+function renderSelfHostUnlockCard(){
+ if(!isSelfHostOnly())return '';
+ const hasKey=!!getSelfHostKey();
+ if(hasKey&&!syncAuthFailed)return '';
+ const isErr=syncAuthFailed;
+ const busy=syncStatus==='syncing'||syncStatus==='checking';
+ return '<section class="selfhostUnlockCard'+(isErr?' isErr':'')+'" id="selfhostUnlockCard" aria-label="连接线上训练记录">'+
+  '<div class="spread" style="gap:8px">'+
+   '<div class="unlockHead"><span class="unlockBadge'+(isErr?' err':'')+'">'+(isErr?'口令无效':'云端同步')+'</span><h3>'+(isErr?'同步口令无效，请重新输入':'输入口令以拉取你的线上训练记录')+'</h3></div>'+
+   btn('openSyncSettings','口令设置','quiet')+
+  '</div>'+
+  '<p class="note">'+(isErr?'服务端拒绝了当前口令（401），已暂停自动同步且不会覆盖线上数据。':'本机尚未保存同步口令。输入后自动拉取你的真实训练记录与动作偏好，口令仅存当前浏览器。')+'</p>'+
+  '<form id="unlockSyncForm" class="unlockSyncForm" autocomplete="off">'+
+   '<input id="unlockSyncKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="输入同步口令" aria-label="输入同步口令">'+
+   '<button type="submit" id="unlockSyncSubmitBtn" class="prime"'+(busy?' disabled':'')+'>'+(busy?'连接中…':'连接并拉取')+'</button>'+
+  '</form>'+
+ '</section>';
 }
 function getSyncStatusView(){
  const hasKey=!!getSelfHostKey();
@@ -5480,28 +5955,29 @@ function getSyncStatusView(){
   return {meta:'口令无效',text:'口令无效（401），已暂停自动同步，请核对后重新保存',tone:'err'};
  }
  if(!hasKey){
-  return {meta:'未配置口令',text:'未配置同步口令（仅本机保存；配置后自动与电脑端双向同步）',tone:''};
+  return {meta:'待连接',text:'未配置同步口令（仅本机保存；输入口令后自动拉取并双向同步）',tone:''};
  }
  if(syncStatus==='syncing'||syncStatus==='checking'){
   return {meta:'同步中…',text:'正在与自托管服务同步…',tone:''};
  }
  if(syncStatus==='offline'||syncMeta.pendingPush){
   const t=formatSyncTime(syncMeta.lastSyncedAt);
-  return {meta:'待同步',text:'离线待同步（有未上传更改，联网后自动补传'+(t?' · 上次 '+t:'')+'）',tone:'warn'};
+  return {meta:'待同步',text:'待同步（有未上传的本地更改，联网后自动双向合并补传'+(t?' · 上次 '+t:'')+'）',tone:'warn'};
  }
  if(syncStatus==='connected'){
   const t=formatSyncTime(syncMeta.lastSyncedAt);
   const tail=syncStatusDetail?(' · '+syncStatusDetail):(t?(' · 最近同步 '+t):' · 就绪');
-  return {meta:'已连接同步',text:'已连接自托管同步'+tail,tone:'ok'};
+  return {meta:'已同步',text:'已连接自托管同步'+tail,tone:'ok'};
  }
- return {meta:hasKey?'已配置口令':'未配置口令',text:hasKey?'已配置口令，等待同步检测…':'未配置同步口令（仅本机保存）',tone:''};
+ return {meta:hasKey?'待连接':'待连接',text:hasKey?'已配置口令，等待同步检测…':'未配置同步口令（仅本机保存）',tone:''};
 }
-function renderSelfHostSyncSection(){
+function renderSelfHostSyncSection(defaultOpen=false){
  const view=getSyncStatusView();
  const hasKey=!!getSelfHostKey();
  const busy=syncStatus==='syncing'||syncStatus==='checking';
  const ph=hasKey?'已保存本机口令（留空保持不变，重新输入可替换）':'输入自托管服务 SYNC_ACCESS_KEY';
- return '<details id="syncFoldDetails" class="fbFold"'+(syncFoldOpen?' open':'')+'>'+
+ const isOpen=defaultOpen||syncFoldOpen;
+ return '<details id="syncFoldDetails" class="fbFold"'+(isOpen?' open':'')+'>'+
   '<summary><span>自托管同步</span><span class="fbFoldMeta" id="syncFoldMeta">'+esc(view.meta)+'</span></summary>'+
   '<div class="fbFoldBody">'+
    '<div id="syncStatusLine" class="syncStatusLine'+(view.tone?' '+view.tone:'')+'">'+esc(view.text)+'</div>'+
@@ -5515,10 +5991,46 @@ function renderSelfHostSyncSection(){
   '</div>'+
  '</details>';
 }
+function openSyncSettings(){
+ const view=getSyncStatusView();
+ const hasKey=!!getSelfHostKey();
+ const busy=syncStatus==='syncing'||syncStatus==='checking';
+ const ph=hasKey?'已保存本机口令（留空保持不变，重新输入可替换）':'输入自托管服务 SYNC_ACCESS_KEY';
+ const revInfo=syncMeta.lastSyncedRev>0?(' · rev '+syncMeta.lastSyncedRev):'';
+ const body='<div data-sync-modal="settings" class="stackSm">'+
+  '<div class="spread"><small class="mono accent">我的记录 · 自托管同步</small><small class="mono muted">Schema v'+SCHEMA_VERSION+revInfo+'</small></div>'+
+  '<div id="syncStatusLine" class="syncStatusLine'+(view.tone?' '+view.tone:'')+'">'+esc(view.text)+'</div>'+
+  '<label class="field">同步口令（仅存本机）<input id="syncKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="'+esc(ph)+'" value=""></label>'+
+  '<div class="syncBtns">'+
+   '<button type="button" id="syncSaveKeyBtn" class="prime" data-a="syncSaveKey">保存口令</button>'+
+   '<button type="button" id="syncNowBtn" class="pillSoft" data-a="syncNow"'+(busy?' disabled':'')+'>'+(busy?'同步中…':'立即同步 / 测试连接')+'</button>'+
+   '<button type="button" id="syncClearKeyBtn" class="quiet" data-a="syncClearKey">清除口令</button>'+
+  '</div>'+
+  '<p class="note">口令仅保存在本机浏览器独立键，不写入训练数据，也不随 JSON/CSV 备份导出。同步采用防空覆盖与按记录 ID 双向无损合并。</p>'+
+ '</div>';
+ modal('自托管同步与口令设置',body,'actionSheet settingsSheet');
+}
+function refreshSyncUi(fullRedraw=false){
+ updateTopbarSyncControl();
+ const unlockBtn=$('#unlockSyncSubmitBtn');
+ if(unlockBtn){
+  const busy=syncStatus==='syncing'||syncStatus==='checking';
+  unlockBtn.disabled=busy;
+  unlockBtn.textContent=busy?'连接中…':'连接并拉取';
+ }
+ refreshSyncUiInModal(fullRedraw);
+}
 function refreshSyncUiInModal(fullRedraw=false){
- const fold=$('#syncFoldDetails');
- if(!fold||!$('#dlg')?.open)return;
- if(fullRedraw){openDataManager();return}
+ const dlg=$('#dlg');
+ if(!dlg?.open)return;
+ const host=dlg.querySelector('[data-sync-modal]');
+ if(!host&&!$('#syncFoldDetails'))return;
+ const modalKind=host?.dataset?.syncModal||'dataManager';
+ if(fullRedraw){
+  if(modalKind==='settings')openSyncSettings();
+  else openDataManager();
+  return;
+ }
  const view=getSyncStatusView();
  const metaEl=$('#syncFoldMeta');
  if(metaEl)metaEl.textContent=view.meta;
@@ -5540,14 +6052,14 @@ function refreshSyncUiInModal(fullRedraw=false){
 }
 async function probeSelfHostHealth(force=false){
  if(!canUseSelfHostApi()||isolatedPreview){
-  syncHealth={checked:true,available:false,hasWebhook:false,serverUpdatedAt:null};
+  syncHealth={checked:true,available:false,hasWebhook:false,selfHostOnly:false,serverUpdatedAt:null};
   syncStatus='static';
   return false;
  }
  if(syncHealth.checked&&syncHealth.available&&!force)return true;
  const baseApi=resolveSelfHostApiBase();
  if(!baseApi){
-  syncHealth={checked:true,available:false,hasWebhook:false,serverUpdatedAt:null};
+  syncHealth={checked:true,available:false,hasWebhook:false,selfHostOnly:false,serverUpdatedAt:null};
   return false;
  }
  try{
@@ -5559,40 +6071,47 @@ async function probeSelfHostHealth(force=false){
      checked:true,
      available:true,
      hasWebhook:!!json.hasWebhook,
+     selfHostOnly:json.selfHostOnly===true,
      serverUpdatedAt:typeof json.updatedAt==='string'?json.updatedAt:null
     };
+    if(syncHealth.selfHostOnly)enableSelfHostOnlyMode();
     return true;
    }
   }
  }catch{}
- syncHealth={checked:true,available:false,hasWebhook:false,serverUpdatedAt:null};
+ syncHealth={checked:true,available:false,hasWebhook:false,selfHostOnly:false,serverUpdatedAt:null};
  return false;
 }
-function applyRemoteStateSafely(remoteState,serverUpdatedAt,serverRev){
+function applyRealSpaceSafely(realSpace,serverUpdatedAt,serverRev,opts={}){
  syncApplyingRemote=true;
  try{
-  let restored;
-  if(remoteState&&typeof remoteState==='object'&&remoteState.days&&!remoteState.blank&&!remoteState.demo){
-   restored=migrateState(db);
-   restored.blank=normalizeSpace(remoteState,false);
-   restored.mode='blank';
-   restored.realStarted=true;
+  const cleanSpace=stripDemoFromSpace(normalizeSpace(realSpace,false));
+  if(isSelfHostOnly()){
+   db={
+    schemaVersion:SCHEMA_VERSION,
+    mode:'blank',
+    guided:true,
+    realStarted:true,
+    blank:cleanSpace,
+    demo:null
+   };
   }else{
-   restored=migrateState(remoteState);
-   if(hasRealSpaceData(restored.blank)){
+   const restored=migrateState(db);
+   restored.blank=cleanSpace;
+   if(hasRealSpaceData(cleanSpace)){
     restored.mode='blank';
     restored.realStarted=true;
    }
+   db=restored;
   }
-  db=restored;
-  db.schemaVersion=SCHEMA_VERSION;
-  try{localStorage.setItem(storageKey,JSON.stringify(db));warning=''}
-  catch{warning='当前为沙盒预览环境，本地存储不可用，新更改仅在当前页面有效。'}
-  notice();
-  syncMeta.lastSyncedAt=serverUpdatedAt||new Date().toISOString();
-  syncMeta.localUpdatedAt=syncMeta.lastSyncedAt;
-  syncMeta.lastSyncedRev=Number.isInteger(serverRev)&&serverRev>=0?serverRev:syncMeta.lastSyncedRev;
-  syncMeta.pendingPush=false;
+  saveLocalOnly();
+  syncInitialPullDone=true;
+  if(typeof serverUpdatedAt==='string'&&serverUpdatedAt)syncMeta.lastSyncedAt=serverUpdatedAt;
+  if(!opts.keepLocalUpdatedAt){
+   syncMeta.localUpdatedAt=serverUpdatedAt||syncMeta.lastSyncedAt||new Date().toISOString();
+  }
+  if(Number.isInteger(serverRev)&&serverRev>=0)syncMeta.lastSyncedRev=serverRev;
+  syncMeta.pendingPush=!!opts.pendingPush;
   saveSyncMeta();
   summaryInfo=null;shareState=null;
   startContext(today());
@@ -5606,14 +6125,18 @@ function applyRemoteStateSafely(remoteState,serverUpdatedAt,serverRev){
 async function pushSelfHostState(reason='auto'){
  if(syncApplyingRemote||isolatedPreview)return {ok:false,reason:'blocked'};
  if(!canUseSelfHostApi())return {ok:false,reason:'static'};
- if(syncAuthFailed&&reason!=='manual')return {ok:false,reason:'unauthorized'};
+ if(syncAuthFailed&&reason!=='manual'&&reason!=='merged')return {ok:false,reason:'unauthorized'};
  const key=getSelfHostKey();
  if(!key)return {ok:false,reason:'no_key'};
  if(db.mode!=='blank'||!hasRealDbData(db))return {ok:false,reason:'no_real_data'};
+ // Strict anti-overwrite guard: never push blindly before completing an initial pull/merge
+ if(!syncInitialPullDone&&reason!=='merged'){
+  return await syncWithServer({trigger:reason==='manual'?'manual':'prePush'});
+ }
  if(typeof navigator!=='undefined'&&navigator.onLine===false){
   syncStatus='offline';
   syncStatusDetail='';
-  refreshSyncUiInModal();
+  refreshSyncUi();
   return {ok:false,reason:'offline'};
  }
  if(!syncHealth.available){
@@ -5621,7 +6144,7 @@ async function pushSelfHostState(reason='auto'){
   if(!okHealth){
    syncStatus='offline';
    syncStatusDetail='';
-   refreshSyncUiInModal();
+   refreshSyncUi();
    return {ok:false,reason:'unreachable'};
   }
  }
@@ -5631,6 +6154,8 @@ async function pushSelfHostState(reason='auto'){
  }
  syncInFlight=true;
  syncReschedulePush=false;
+ syncStatus='syncing';
+ refreshSyncUi();
  const pushStamp=syncMeta.localUpdatedAt||new Date().toISOString();
  const baseApi=resolveSelfHostApiBase();
  try{
@@ -5653,17 +6178,19 @@ async function pushSelfHostState(reason='auto'){
    syncAuthFailed=true;
    syncStatus='auth_error';
    syncStatusDetail='';
-   refreshSyncUiInModal();
+   refreshSyncUi();
+   if(isSelfHostOnly())render();
    return {ok:false,reason:'unauthorized',status:401};
   }
   if(!res.ok){
    syncStatus='offline';
    syncStatusDetail='';
-   refreshSyncUiInModal();
+   refreshSyncUi();
    return {ok:false,reason:'http_'+res.status,status:res.status};
   }
   const data=await res.json().catch(()=>({}));
   syncAuthFailed=false;
+  syncInitialPullDone=true;
   syncMeta.lastSyncedAt=typeof data?.updatedAt==='string'?data.updatedAt:new Date().toISOString();
   if(Number.isInteger(data?.revision))syncMeta.lastSyncedRev=data.revision;
   if(!syncMeta.localUpdatedAt||syncMeta.localUpdatedAt===pushStamp){
@@ -5672,13 +6199,13 @@ async function pushSelfHostState(reason='auto'){
   }
   saveSyncMeta();
   syncStatus='connected';
-  syncStatusDetail='';
-  refreshSyncUiInModal();
+  syncStatusDetail=reason==='merged'?'已完成双向合并同步':'';
+  refreshSyncUi();
   return {ok:true,revision:syncMeta.lastSyncedRev,updatedAt:syncMeta.lastSyncedAt};
  }catch{
   syncStatus='offline';
   syncStatusDetail='';
-  refreshSyncUiInModal();
+  refreshSyncUi();
   return {ok:false,reason:'network'};
  }finally{
   syncInFlight=false;
@@ -5692,7 +6219,10 @@ function scheduleSelfHostPush(){
  clearTimeout(syncPushTimer);
  if(syncApplyingRemote||isolatedPreview||!canUseSelfHostApi()||!syncHealth.available||syncAuthFailed||!getSelfHostKey())return;
  if(db.mode!=='blank'||!hasRealDbData(db))return;
- syncPushTimer=setTimeout(()=>{pushSelfHostState('auto')},SYNC_DEBOUNCE_MS);
+ syncPushTimer=setTimeout(()=>{
+  if(!syncInitialPullDone)syncWithServer({trigger:'prePush'});
+  else pushSelfHostState('auto');
+ },SYNC_DEBOUNCE_MS);
 }
 function onLocalStateSaved(){
  if(syncApplyingRemote||isolatedPreview||!syncInitialized)return;
@@ -5700,10 +6230,9 @@ function onLocalStateSaved(){
  syncMeta.localUpdatedAt=new Date().toISOString();
  syncMeta.pendingPush=true;
  saveSyncMeta();
+ refreshSyncUi();
  if(canUseSelfHostApi()&&syncHealth.available&&getSelfHostKey()&&!syncAuthFailed){
   scheduleSelfHostPush();
- }else{
-  refreshSyncUiInModal();
  }
 }
 async function syncWithServer(opts={}){
@@ -5712,14 +6241,14 @@ async function syncWithServer(opts={}){
  if(isolatedPreview||!canUseSelfHostApi()){
   syncStatus='static';
   syncStatusDetail='';
-  refreshSyncUiInModal();
+  refreshSyncUi();
   return {ok:false,reason:'static'};
  }
  const key=getSelfHostKey();
  if(!key){
   syncStatus='no_key';
   syncStatusDetail='';
-  refreshSyncUiInModal();
+  refreshSyncUi();
   return {ok:false,reason:'no_key'};
  }
  if(syncAuthFailed&&!isManual)return {ok:false,reason:'unauthorized'};
@@ -5727,12 +6256,12 @@ async function syncWithServer(opts={}){
  syncInFlight=true;
  syncStatus='syncing';
  syncStatusDetail='';
- refreshSyncUiInModal();
+ refreshSyncUi();
  try{
   const okHealth=await probeSelfHostHealth(isManual);
   if(!okHealth){
    syncStatus=syncMeta.pendingPush?'offline':'idle';
-   refreshSyncUiInModal();
+   refreshSyncUi();
    return {ok:false,reason:'unreachable'};
   }
   const baseApi=resolveSelfHostApiBase();
@@ -5746,65 +6275,136 @@ async function syncWithServer(opts={}){
    syncAuthFailed=true;
    syncStatus='auth_error';
    syncStatusDetail='';
-   refreshSyncUiInModal();
+   refreshSyncUi();
+   if(isSelfHostOnly())render();
    return {ok:false,reason:'unauthorized',status:401};
   }
   if(!res.ok){
    syncStatus='offline';
-   refreshSyncUiInModal();
+   refreshSyncUi();
    return {ok:false,reason:'http_'+res.status,status:res.status};
   }
   const data=await res.json().catch(()=>null);
   if(!data||data.ok!==true){
    syncStatus='offline';
-   refreshSyncUiInModal();
+   refreshSyncUi();
    return {ok:false,reason:'invalid_response'};
   }
   syncAuthFailed=false;
   syncLastPullAt=Date.now();
   const remoteExists=data.exists===true&&data.state&&typeof data.state==='object';
-  const remoteHasReal=remoteExists&&hasRealDbData(data.state);
-  const localHasReal=hasRealDbData(db);
+  const remoteRawSpace=remoteExists?extractRealSpace(data.state):null;
+  const remoteNorm=remoteRawSpace?stripDemoFromSpace(normalizeSpace(remoteRawSpace,false)):null;
+  const remoteHasReal=!!(remoteNorm&&hasRealSpaceData(remoteNorm));
+  const localNorm=stripDemoFromSpace(normalizeSpace(db.blank,false));
+  const localHasReal=hasRealSpaceData(localNorm);
   const remoteTs=parseIsoMs(data.updatedAt);
   const localTs=parseIsoMs(syncMeta.localUpdatedAt);
-  const shouldRestore=remoteHasReal&&(
-   !localHasReal||
-   (remoteTs>0&&(!localTs||remoteTs>localTs)&&(!syncMeta.pendingPush||remoteTs>localTs))
-  );
-  if(shouldRestore){
-   applyRemoteStateSafely(data.state,data.updatedAt,data.revision);
+
+  // Case 1: Remote has real data, local has NO real data -> pure pull, ZERO POST
+  if(remoteHasReal&&!localHasReal){
    syncStatus='connected';
-   syncStatusDetail='已从服务端恢复';
-   refreshSyncUiInModal(true);
+   syncStatusDetail='已从服务端拉取';
+   applyRealSpaceSafely(remoteNorm,data.updatedAt,data.revision,{pendingPush:false});
+   refreshSyncUi(true);
    return {ok:true,action:'restored',revision:syncMeta.lastSyncedRev};
   }
-  if(!localHasReal&&syncMeta.pendingPush){
+
+  // Case 2: Both local and remote have real data -> lossless union merge
+  if(remoteHasReal&&localHasReal){
+   const merged=mergeRealSpaces(localNorm,remoteNorm,{localTs,remoteTs,localHasReal:true,remoteHasReal:true});
+   const mergedSig=canonicalRealSpaceSig(merged);
+   const remoteSig=canonicalRealSpaceSig(remoteNorm);
+   const localSig=canonicalRealSpaceSig(localNorm);
+   const differsFromRemote=mergedSig!==remoteSig;
+   const differsFromLocal=mergedSig!==localSig;
+
+   if(!differsFromRemote){
+    syncStatus='connected';
+    syncStatusDetail=differsFromLocal?'已从服务端同步':'';
+    if(differsFromLocal||syncMeta.pendingPush||!syncInitialPullDone){
+     applyRealSpaceSafely(merged,data.updatedAt,data.revision,{pendingPush:false});
+     refreshSyncUi(true);
+    }else{
+     syncInitialPullDone=true;
+     if(typeof data.updatedAt==='string')syncMeta.lastSyncedAt=data.updatedAt;
+     if(Number.isInteger(data.revision))syncMeta.lastSyncedRev=data.revision;
+     saveSyncMeta();
+     refreshSyncUi();
+    }
+    return {ok:true,action:differsFromLocal?'restored':'noop',revision:syncMeta.lastSyncedRev};
+   }
+
+   // Local genuinely contains real data missing on remote -> apply merged locally & push merged to remote
+   applyRealSpaceSafely(merged,data.updatedAt,data.revision,{pendingPush:true,keepLocalUpdatedAt:true});
+   syncInFlight=false;
+   const pushRes=await pushSelfHostState('merged');
+   if(pushRes.ok){
+    refreshSyncUi(true);
+    return {ok:true,action:'merged',revision:pushRes.revision};
+   }
+   return pushRes;
+  }
+
+  // Case 3: Remote has NO real data, local HAS real data -> safe push of local real data
+  if(!remoteHasReal&&localHasReal&&db.mode==='blank'){
+   syncInitialPullDone=true;
+   syncInFlight=false;
+   const pushRes=await pushSelfHostState('merged');
+   if(pushRes.ok){
+    syncStatusDetail='已同步上传至服务端';
+    refreshSyncUi(true);
+    return {ok:true,action:'pushed',revision:pushRes.revision};
+   }
+   return pushRes;
+  }
+
+  // Case 4: Both empty -> mark pulled, ZERO POST
+  syncInitialPullDone=true;
+  if(syncMeta.pendingPush){
    syncMeta.pendingPush=false;
    saveSyncMeta();
-  }
-  const shouldPush=localHasReal&&db.mode==='blank'&&(
-   !remoteHasReal||
-   syncMeta.pendingPush||
-   (isManual&&localTs>remoteTs)
-  );
-  if(shouldPush){
-   syncInFlight=false;
-   const pushRes=await pushSelfHostState(isManual?'manual':'auto');
-   return pushRes.ok?{ok:true,action:'pushed',revision:pushRes.revision}:pushRes;
   }
   if(typeof data.updatedAt==='string')syncMeta.lastSyncedAt=data.updatedAt;
   if(Number.isInteger(data.revision))syncMeta.lastSyncedRev=data.revision;
   saveSyncMeta();
   syncStatus='connected';
-  syncStatusDetail=remoteHasReal?'':'云端尚无记录';
-  refreshSyncUiInModal();
+  syncStatusDetail='云端尚无记录';
+  refreshSyncUi();
   return {ok:true,action:'noop',revision:syncMeta.lastSyncedRev};
  }catch{
   syncStatus='offline';
-  refreshSyncUiInModal();
+  refreshSyncUi();
   return {ok:false,reason:'network'};
  }finally{
   syncInFlight=false;
+ }
+}
+async function handleUnlockSyncSubmit(){
+ const inp=$('#unlockSyncKeyInput');
+ const val=String(inp?.value||'').trim();
+ if(!val){
+  toast('请先输入同步口令');
+  inp?.focus();
+  return;
+ }
+ setSelfHostKey(val);
+ syncAuthFailed=false;
+ if(inp)inp.value='';
+ refreshSyncUi();
+ const res=await syncWithServer({trigger:'saveKey'});
+ if(res.ok){
+  toast(res.action==='merged'?'已连接并完成双向无损合并同步':res.action==='restored'?'已连接，已拉取你的线上训练记录':res.action==='pushed'?'已连接，已同步本地记录至服务端':'已连接自托管同步');
+  render();
+ }else if(res.reason==='unauthorized'){
+  toast('口令无效（401），请核对后重试');
+  render();
+ }else if(res.reason==='unreachable'){
+  toast('口令已保存，暂未检测到同源自托管服务');
+  render();
+ }else{
+  toast('口令已保存，当前离线，联网后将自动同步');
+  render();
  }
 }
 async function handleSyncSaveKey(){
@@ -5819,14 +6419,15 @@ async function handleSyncSaveKey(){
  setSelfHostKey(val);
  syncAuthFailed=false;
  if(inp)inp.value='';
- refreshSyncUiInModal();
+ refreshSyncUi();
  if(!canUseSelfHostApi()||isolatedPreview){
   toast('口令已保存至本机（当前为静态模式）');
   return;
  }
  const res=await syncWithServer({trigger:'saveKey'});
  if(res.ok){
-  toast(res.action==='restored'?'口令已保存，已从服务端恢复记录':res.action==='pushed'?'口令已保存，已同步上传至服务端':'口令已保存，自托管同步已连接');
+  toast(res.action==='merged'?'口令已保存，已完成双向无损合并同步':res.action==='restored'?'口令已保存，已从服务端拉取记录':res.action==='pushed'?'口令已保存，已同步上传至服务端':'口令已保存，自托管同步已连接');
+  if(isSelfHostOnly())render();
  }else if(res.reason==='unauthorized'){
   toast('口令无效（401），请核对服务端 SYNC_ACCESS_KEY');
  }else if(res.reason==='unreachable'){
@@ -5845,7 +6446,7 @@ async function handleSyncNow(){
  }
  if(!canUseSelfHostApi()||isolatedPreview){
   toast('当前为非自托管静态模式，无需联网同步');
-  refreshSyncUiInModal();
+  refreshSyncUi();
   return;
  }
  if(!getSelfHostKey()){
@@ -5856,7 +6457,8 @@ async function handleSyncNow(){
  syncAuthFailed=false;
  const res=await syncWithServer({trigger:'manual'});
  if(res.ok){
-  toast(res.action==='restored'?'连接成功，已从服务端恢复记录':res.action==='pushed'?'连接成功，已将最新记录同步至服务端':'连接成功，数据已同步');
+  toast(res.action==='merged'?'连接成功，已完成双向无损合并同步':res.action==='restored'?'连接成功，已从服务端拉取最新记录':res.action==='pushed'?'连接成功，已将最新记录同步至服务端':'连接成功，数据已同步');
+  if(isSelfHostOnly())render();
  }else if(res.reason==='unauthorized'){
   toast('口令无效（401），请核对后重新保存');
  }else if(res.reason==='unreachable'){
@@ -5869,46 +6471,43 @@ function handleSyncClearKey(){
  clearTimeout(syncPushTimer);
  setSelfHostKey('');
  syncAuthFailed=false;
+ syncInitialPullDone=false;
  syncStatus=canUseSelfHostApi()&&!isolatedPreview?'no_key':'static';
  syncStatusDetail='';
  const inp=$('#syncKeyInput');
  if(inp)inp.value='';
- refreshSyncUiInModal();
+ refreshSyncUi();
+ if(isSelfHostOnly())render();
  toast('已清除本机同步口令');
 }
 function initSelfHostSync(){
  syncInitialized=true;
  if(!canUseSelfHostApi()||isolatedPreview){
   syncStatus='static';
+  refreshSyncUi();
   return;
  }
  (async()=>{
   const ok=await probeSelfHostHealth(false);
   if(!ok){
-   refreshSyncUiInModal();
+   refreshSyncUi();
    return;
   }
   if(!getSelfHostKey()){
    syncStatus='no_key';
-   refreshSyncUiInModal();
+   refreshSyncUi();
    return;
   }
   await syncWithServer({trigger:'startup'});
  })();
  window.addEventListener('online',()=>{
   if(!canUseSelfHostApi()||isolatedPreview||syncAuthFailed||!getSelfHostKey())return;
-  if(syncMeta.pendingPush&&db.mode==='blank'&&hasRealDbData(db)){
-   pushSelfHostState('auto');
-  }else{
-   syncWithServer({trigger:'online'});
-  }
+  syncWithServer({trigger:'online'});
  });
  document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState!=='visible')return;
   if(!canUseSelfHostApi()||isolatedPreview||syncAuthFailed||!getSelfHostKey())return;
-  if(syncMeta.pendingPush&&db.mode==='blank'&&hasRealDbData(db)){
-   pushSelfHostState('auto');
-  }else if(Date.now()-syncLastPullAt>30000){
+  if(syncMeta.pendingPush||!syncInitialPullDone||Date.now()-syncLastPullAt>30000){
    syncWithServer({trigger:'resume'});
   }
  });
