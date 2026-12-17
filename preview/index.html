@@ -25,11 +25,17 @@
  --subtle:#8B959F;
  --hairline:rgba(17,19,21,.085);
  --hairline-strong:rgba(17,19,21,.15);
- --accent:#126845;
- --accent-soft:#E2F1EA;
- --accent-ink:#0D4E33;
- --lime:#D3F478;
- --lime-ink:#11160B;
+ --accent:#B54B26;
+ --accent-soft:#F9ECE6;
+ --accent-ink:#8C3618;
+ --accent-sub:#F7C69C;
+ --accent-hover:#F6B47E;
+ --accent-glow:rgba(242,163,101,.24);
+ --accent-ring:rgba(242,163,101,.36);
+ --split-mist:rgba(181,75,38,.065);
+ --split-cta-icon:#F2A365;
+ --lime:#F2A365;
+ --lime-ink:#1A1008;
  --warn:#9B5A12;
  --warn-soft:#FCF1E1;
  --danger:#B5372A;
@@ -40,6 +46,34 @@
  background:var(--bg);
  font-size:15px;
  -webkit-font-smoothing:antialiased;
+}
+body[data-split="push"]{
+ --accent:#B54B26;
+ --accent-soft:#F9ECE6;
+ --accent-ink:#8C3618;
+ --split-mist:rgba(181,75,38,.068);
+ --split-cta-icon:#F2A365;
+}
+body[data-split="pull"]{
+ --accent:#1F5689;
+ --accent-soft:#E7F0F8;
+ --accent-ink:#163F66;
+ --split-mist:rgba(31,86,137,.068);
+ --split-cta-icon:#6BB8F7;
+}
+body[data-split="legs"]{
+ --accent:#1B6E59;
+ --accent-soft:#E4F2ED;
+ --accent-ink:#124E3F;
+ --split-mist:rgba(27,110,89,.068);
+ --split-cta-icon:#52D1A8;
+}
+body[data-split="rest"]{
+ --accent:#525B65;
+ --accent-soft:#E9ECEF;
+ --accent-ink:#384048;
+ --split-mist:rgba(82,91,101,.05);
+ --split-cta-icon:#9BA5B0;
 }
 body.training{
  color-scheme:dark;
@@ -52,14 +86,70 @@ body.training{
  --subtle:#646E78;
  --hairline:rgba(255,255,255,.085);
  --hairline-strong:rgba(255,255,255,.15);
- --accent:#D3F478;
- --accent-soft:rgba(211,244,120,.14);
- --accent-ink:#D3F478;
+ --accent:#F2A365;
+ --accent-soft:rgba(242,163,101,.16);
+ --accent-ink:#F2A365;
+ --accent-sub:#F7C69C;
+ --accent-hover:#F6B47E;
+ --accent-glow:rgba(242,163,101,.24);
+ --accent-ring:rgba(242,163,101,.38);
+ --lime:#F2A365;
+ --lime-ink:#1A1008;
  --warn:#F4C274;
  --warn-soft:rgba(244,194,116,.14);
  --danger:#F28B82;
  --danger-soft:rgba(242,139,130,.15);
 }
+body.training[data-split="push"]{
+ --accent:#F2A365;
+ --accent-soft:rgba(242,163,101,.16);
+ --accent-ink:#F2A365;
+ --accent-sub:#F7C69C;
+ --accent-hover:#F6B47E;
+ --accent-glow:rgba(242,163,101,.24);
+ --accent-ring:rgba(242,163,101,.38);
+ --lime:#F2A365;
+ --lime-ink:#1A1008;
+}
+body.training[data-split="pull"]{
+ --accent:#6BB8F7;
+ --accent-soft:rgba(107,184,247,.16);
+ --accent-ink:#6BB8F7;
+ --accent-sub:#A5D4FA;
+ --accent-hover:#84C6FA;
+ --accent-glow:rgba(107,184,247,.24);
+ --accent-ring:rgba(107,184,247,.38);
+ --lime:#6BB8F7;
+ --lime-ink:#081420;
+}
+body.training[data-split="legs"]{
+ --accent:#52D1A8;
+ --accent-soft:rgba(82,209,168,.16);
+ --accent-ink:#52D1A8;
+ --accent-sub:#9AE4CB;
+ --accent-hover:#6ADBB6;
+ --accent-glow:rgba(82,209,168,.24);
+ --accent-ring:rgba(82,209,168,.38);
+ --lime:#52D1A8;
+ --lime-ink:#071A14;
+}
+body.training[data-split="rest"]{
+ --accent:#9BA5B0;
+ --accent-soft:rgba(155,165,176,.16);
+ --accent-ink:#9BA5B0;
+ --accent-sub:#C3CBD3;
+ --accent-hover:#B0B9C2;
+ --accent-glow:rgba(155,165,176,.22);
+ --accent-ring:rgba(155,165,176,.34);
+ --lime:#9BA5B0;
+ --lime-ink:#111417;
+}
+body:not(.training)::before{
+ content:"";position:fixed;inset:0 0 auto 0;height:210px;
+ background:linear-gradient(180deg,var(--split-mist) 0%,rgba(246,247,245,0) 100%);
+ pointer-events:none;z-index:0;transition:background .24s ease;
+}
+main{position:relative;z-index:1}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);overflow-x:hidden}
 body{min-height:100vh;min-height:100dvh;transition:background-color .22s ease,color .22s ease}
@@ -119,7 +209,7 @@ p{line-height:1.6}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .icon{width:20px;height:20px;flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .brand{font-weight:750;letter-spacing:-.01em;font-size:16px}
-.logo{display:inline-grid;place-items:center;width:28px;height:28px;background:#111315;color:var(--lime);border-radius:8px;flex:none}
+.logo{display:inline-grid;place-items:center;width:28px;height:28px;background:#111315;color:var(--split-cta-icon);border-radius:8px;flex:none}
 .logo .icon{width:16px;height:16px}
 .file{display:inline-flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
@@ -199,7 +289,7 @@ body.cleanHead header.pageHead{display:none!important}
 }
 body.training .toast{
  top:max(12px,env(safe-area-inset-top));bottom:auto;
- background:rgba(211,244,120,.96);color:var(--lime-ink);
+ background:var(--accent);color:var(--lime-ink);
  border:1px solid rgba(255,255,255,.16);
  box-shadow:0 10px 28px rgba(0,0,0,.46);
 }
@@ -234,10 +324,18 @@ section,.surfaceBlock{
  display:grid;gap:8px;
 }
 .onboardStrip h3{font-size:14.5px}
-.homeHero{display:grid;gap:3px;padding:2px 0 0}
-.homeMeta{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.homeMeta .eyebrow{font-size:12px;color:var(--muted);letter-spacing:.03em;text-transform:none;font-weight:500}
-.homeMeta .quiet{min-height:34px;min-inline-size:auto;padding:4px 8px;font-size:12.5px}
+.homeHero{display:grid;gap:4px;padding:2px 0 0}
+.homeMeta{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.homeMeta .eyebrow{font-size:12px;color:var(--muted);letter-spacing:.02em;text-transform:none;font-weight:500;white-space:nowrap}
+.homeMeta .quiet{min-height:34px;min-inline-size:auto;padding:4px 8px;font-size:12.5px;white-space:nowrap;flex:none}
+.splitBadge{
+ display:inline-flex;align-items:center;gap:6px;
+ padding:3px 10px;border-radius:999px;
+ background:var(--accent-soft);color:var(--accent-ink);
+ font-size:11.5px;font-weight:700;letter-spacing:.04em;
+ width:fit-content;white-space:nowrap;
+}
+.splitDot{width:6px;height:6px;border-radius:999px;background:var(--accent);flex:none}
 .homeTitleRow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .homeTitleLeft{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .homeSplitTitle{font-size:38px;font-weight:800;letter-spacing:-.045em;line-height:1.05;color:var(--ink)}
@@ -272,8 +370,8 @@ section,.surfaceBlock{
 .calDay.done b{background:var(--accent-soft);color:var(--accent-ink)}
 .calDay.rest b{background:var(--surface-soft);color:var(--accent-ink)}
 .calDay.future b,.calDay.future span{color:var(--subtle)}
-.calDay.isToday b{background:#111315;color:#FFFFFF}
-.calDay.isToday span{color:var(--ink);font-weight:650}
+.calDay.isToday b{background:var(--accent);color:#FFFFFF}
+.calDay.isToday span{color:var(--accent-ink);font-weight:700}
 .calDay.calFocus:not(.isToday) b{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .calDay.thisWeek{background:rgba(17,19,21,.03)}
 .monthGrid>small{text-align:center;padding:5px 0;font-size:11px;color:var(--subtle)}
@@ -360,7 +458,8 @@ section,.surfaceBlock{
  box-shadow:0 10px 26px rgba(17,19,21,.16);
 }
 .homeStartBtn:hover{background:#1D2125}
-.homeStartBtn .icon{color:var(--lime);width:18px;height:18px}
+.homeStartBtn .icon{color:var(--split-cta-icon);width:18px;height:18px}
+.homeStartBtn .ctaSplitTag{color:var(--split-cta-icon);font-weight:800}
 
 /* Gesture & Drag Reorder */
 .homeModule{position:relative;user-select:none;-webkit-user-select:none}
@@ -389,7 +488,7 @@ body.training .raised{
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 body.training .dragGhost{
- background:#1F262D;color:#F5F6F2;border:1px solid rgba(211,244,120,.38);
+ background:#1F262D;color:#F5F6F2;border:1px solid var(--accent-ring);
  box-shadow:0 16px 38px rgba(0,0,0,.62);
 }
 .dragGhost.invalid{opacity:.5}
@@ -435,8 +534,8 @@ body.training #app{flex:1;display:flex;flex-direction:column}
  font-size:12.5px;font-weight:650;letter-spacing:.01em;
 }
 .trainProgressBtn:hover{background:rgba(255,255,255,.14);color:#FFFFFF}
-.trainProgressBtn.hasDone{background:rgba(211,244,120,.15);color:var(--lime)}
-.trainProgressBtn.hasDone:hover{background:rgba(211,244,120,.23);color:var(--lime)}
+.trainProgressBtn.hasDone{background:var(--accent-soft);color:var(--accent)}
+.trainProgressBtn.hasDone:hover{background:var(--accent-soft);color:var(--accent);filter:brightness(1.08)}
 .trainProgressBtnText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trainProgressChevron{flex:none;opacity:.75;font-size:12px;line-height:1}
 
@@ -445,7 +544,7 @@ body.training #app{flex:1;display:flex;flex-direction:column}
  display:flex;align-items:center;justify-content:space-between;gap:10px;
  padding:6px 6px 6px 14px;
  border-radius:999px;
- background:rgba(211,244,120,.12);
+ background:var(--accent-soft);
  min-height:48px;
 }
 .floatRestMain{
@@ -453,8 +552,8 @@ body.training #app{flex:1;display:flex;flex-direction:column}
  background:transparent;padding:4px 0;min-height:40px;text-align:left;border-radius:999px;
 }
 .floatRestMain:hover{background:transparent}
-.floatRestLabel{font-size:12.5px;color:#DCE8C7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.floatRestTime{font-size:16px;font-weight:750;color:var(--lime);flex:none}
+.floatRestLabel{font-size:12.5px;color:var(--accent-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.floatRestTime{font-size:16px;font-weight:750;color:var(--accent);flex:none}
 .floatRestSkip{
  min-height:38px;min-inline-size:48px;padding:4px 12px;
  border-radius:999px;background:rgba(255,255,255,.1);color:var(--ink);font-size:12.5px;font-weight:600;flex:none;
@@ -500,21 +599,38 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 .heroRefEmpty{font-size:13.5px;color:var(--subtle)}
 .progStrip{
  display:flex;align-items:center;justify-content:center;gap:6px;
- min-height:36px;flex-wrap:nowrap;max-width:100%;
+ min-height:36px;flex-wrap:wrap;max-width:100%;
 }
 .progChip{
  background:transparent;color:var(--muted);
  font-size:12.5px;font-weight:600;
- padding:6px 12px;min-height:38px;min-inline-size:48px;border-radius:999px;
+ padding:6px 11px;min-height:38px;min-inline-size:48px;border-radius:999px;
  white-space:nowrap;
 }
 .progChip:hover:not([disabled]){background:rgba(255,255,255,.08);color:var(--ink)}
 .progChip.isRec{
- background:rgba(211,244,120,.16);
- color:var(--lime);
+ background:var(--accent-soft);
+ color:var(--accent);
  font-weight:700;
 }
-.progChip.isRec:hover{background:rgba(211,244,120,.24);color:var(--lime)}
+.progChip.isRec:hover{background:var(--accent-soft);color:var(--accent);filter:brightness(1.08)}
+.progChip.syncNextChip{
+ color:var(--accent-sub);
+ background:var(--accent-soft);
+ font-weight:650;
+}
+.progChip.syncNextChip:hover{color:var(--accent);filter:brightness(1.1)}
+.doneFeelRow{
+ display:flex;align-items:center;justify-content:center;gap:8px;
+ padding-top:2px;
+}
+.doneFeelPill{
+ min-height:34px;min-inline-size:56px;padding:4px 12px;border-radius:999px;
+ background:rgba(255,255,255,.08);color:var(--muted);
+ font-size:12.5px;font-weight:650;
+}
+.doneFeelPill:hover{background:rgba(255,255,255,.15);color:var(--ink)}
+.doneFeelPill.on{background:var(--accent);color:var(--lime-ink);font-weight:750}
 
 /* Giant Core Weight & Reps Readouts */
 .heroReadoutBlock{width:100%;display:grid;gap:6px;justify-items:center}
@@ -554,7 +670,7 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 }
 .heroWeightSub{
  font-size:16px;font-weight:600;line-height:1.3;
- color:#C9E88E;
+ color:var(--accent-sub);
  min-height:24px;
  padding:0 8px;
  letter-spacing:-.01em;
@@ -627,7 +743,7 @@ body.training #app{flex:1;display:flex;flex-direction:column}
  font-size:14.5px;font-weight:650;
 }
 .restCtrlBtn:hover{background:rgba(255,255,255,.15)}
-.restCtrlBtn.skipBtn{background:rgba(211,244,120,.14);color:var(--lime)}
+.restCtrlBtn.skipBtn{background:var(--accent-soft);color:var(--accent)}
 .restFeelBlock{
  width:100%;max-width:348px;display:grid;gap:9px;justify-items:center;
  padding-top:6px;
@@ -646,9 +762,7 @@ body.training #app{flex:1;display:flex;flex-direction:column}
  font-size:15px;font-weight:700;letter-spacing:.01em;
 }
 .feelPill:hover{background:rgba(255,255,255,.21);color:#FFFFFF}
-.feelPill.on{background:var(--lime);color:var(--lime-ink);font-weight:800;box-shadow:0 6px 18px rgba(211,244,120,.24)}
-.feelPill.feelOpt-easy.on{background:#68E4B9;color:#081913;box-shadow:0 6px 18px rgba(104,228,185,.24)}
-.feelPill.feelOpt-fail.on{background:#F7B862;color:#1C1104;box-shadow:0 6px 18px rgba(247,184,98,.24)}
+.feelPill.on{background:var(--accent);color:var(--lime-ink);font-weight:800;box-shadow:0 6px 18px var(--accent-glow)}
 
 /* Background Set Rail (Recessed, Frameless) */
 .setRailWrap{display:grid;gap:6px;padding-top:6px;border-top:1px solid var(--hairline)}
@@ -692,7 +806,7 @@ body.training #app{flex:1;display:flex;flex-direction:column}
  background:var(--accent-soft);color:var(--accent-ink);
  font-size:10.5px;font-weight:750;letter-spacing:.02em;white-space:nowrap;
 }
-body.training .prBadge{background:rgba(211,244,120,.18);color:var(--lime)}
+body.training .prBadge{background:var(--accent-soft);color:var(--accent)}
 .feelTag{
  display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;
  font-size:10.5px;font-weight:600;background:var(--surface-soft);color:var(--muted);
@@ -712,7 +826,7 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 .nextExHint{
  display:flex;align-items:center;justify-content:center;
 }
-.nextExHint button{min-height:42px;font-size:13px;color:var(--lime);background:rgba(211,244,120,.1);padding:6px 16px}
+.nextExHint button{min-height:42px;font-size:13px;color:var(--accent);background:var(--accent-soft);padding:6px 16px}
 
 /* Bottom Single High-Contrast Primary CTA in Training */
 .trainCtaBar{
@@ -730,11 +844,11 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 .trainCtaInner .undoBtn:hover{background:rgba(255,255,255,.18);color:#FFFFFF}
 .trainPrimaryBtn{
  flex:1;min-height:56px;border-radius:999px;
- background:var(--lime);color:var(--lime-ink);
+ background:var(--accent);color:var(--lime-ink);
  font-size:16.5px;font-weight:800;letter-spacing:.01em;
  display:flex;align-items:center;justify-content:center;gap:8px;
 }
-.trainPrimaryBtn:hover:not([disabled]){background:#DCF88C}
+.trainPrimaryBtn:hover:not([disabled]){background:var(--accent-hover)}
 .trainPrimaryBtn[disabled]{background:#262E29;color:#829086;opacity:1}
 .trainRestPreviewBtn{
  flex:1;min-width:0;min-height:54px;border-radius:999px;padding:0 14px;
@@ -1024,7 +1138,7 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
  width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
  padding:10px 8px;min-height:50px;border-radius:12px;background:transparent;text-align:left;
 }
-.setManageRow.isCurrent{background:rgba(211,244,120,.12)}
+.setManageRow.isCurrent{background:var(--accent-soft)}
 .setManageRow:hover{background:rgba(255,255,255,.05)}
 .setManageWrap{display:flex;align-items:center;gap:6px;width:100%}
 .setManageWrap .setManageRow,.setManageWrap .checkExRow{flex:1;min-width:0}
@@ -1040,14 +1154,14 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
  background:var(--accent-soft);color:var(--accent-ink);
  font-size:11px;font-weight:700;white-space:nowrap;flex:none;
 }
-body.training .doneBadge{background:rgba(211,244,120,.2);color:var(--lime)}
+body.training .doneBadge{background:var(--accent-soft);color:var(--accent)}
 .completedExRow{
  display:flex;align-items:center;justify-content:space-between;gap:10px;
  width:100%;text-align:left;padding:11px 12px;border-radius:14px;
  background:var(--surface-soft);min-height:52px;
 }
 .completedExRow.isDone{background:var(--accent-soft)}
-body.training .completedExRow.isDone{background:rgba(211,244,120,.13)}
+body.training .completedExRow.isDone{background:var(--accent-soft)}
 .completedExRow b{font-size:14.5px;display:block;overflow-wrap:anywhere}
 .completedExRow small{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
 .modeGrid{display:flex;flex-wrap:wrap;gap:6px}
@@ -1057,7 +1171,7 @@ body.training .completedExRow.isDone{background:rgba(211,244,120,.13)}
  background:var(--surface-soft);color:var(--muted);white-space:nowrap;
 }
 .modeGrid button.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:750}
-body.training .modeGrid button.on{background:rgba(211,244,120,.22);color:var(--lime)}
+body.training .modeGrid button.on{background:var(--accent-soft);color:var(--accent)}
 .modeSubBox{
  display:grid;gap:8px;padding:10px 12px;border-radius:14px;
  background:var(--surface-soft);margin-top:4px;
@@ -1066,7 +1180,14 @@ body.training .modeSubBox{background:rgba(255,255,255,.045)}
 .modeSubBox .segRow button,.modeSubBox .stepChips button{background:var(--surface)}
 body.training .modeSubBox .segRow button,body.training .modeSubBox .stepChips button{background:rgba(255,255,255,.08)}
 .modeSubBox .segRow button.on,.modeSubBox .stepChips button.on{background:var(--accent-soft);color:var(--accent-ink)}
-body.training .modeSubBox .segRow button.on,body.training .modeSubBox .stepChips button.on{background:rgba(211,244,120,.22);color:var(--lime)}
+body.training .modeSubBox .segRow button.on,body.training .modeSubBox .stepChips button.on{background:var(--accent-soft);color:var(--accent)}
+.pinLevelInline{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ background:var(--surface);border-radius:12px;padding:4px 6px;
+}
+body.training .pinLevelInline{background:rgba(255,255,255,.07)}
+.pinLevelInline button{min-height:38px;min-inline-size:40px;padding:4px 10px;border-radius:10px;font-size:16px;font-weight:700}
+.pinLevelInline span{font-size:13px;font-weight:650;color:var(--ink);text-align:center}
 .customBadge{
  display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;
  background:var(--accent-soft);color:var(--accent-ink);
@@ -1080,7 +1201,7 @@ body.training .modeSubBox .segRow button.on,body.training .modeSubBox .stepChips
  background:var(--accent-soft);color:var(--accent-ink);
  font-weight:800;border-radius:3px;padding:0 1px;
 }
-body.training .fuzzyHl{background:rgba(211,244,120,.2);color:var(--lime)}
+body.training .fuzzyHl{background:var(--accent-soft);color:var(--accent)}
 .matchTag{
  display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;
  background:var(--surface-soft);color:var(--muted);
@@ -1198,7 +1319,7 @@ dialog.settingsSheet{max-height:84vh;overflow-y:auto}
 .restQuickGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .restQuickGrid button{min-height:42px;min-inline-size:0;padding:4px 2px;border-radius:12px;font-size:12.5px;font-weight:600;background:var(--surface-soft);color:var(--muted)}
 .restQuickGrid button.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
-body.training .restQuickGrid button.on{background:rgba(211,244,120,.2);color:var(--lime)}
+body.training .restQuickGrid button.on{background:var(--accent-soft);color:var(--accent)}
 .segRow{display:flex;gap:6px;flex-wrap:wrap}
 .segRow button{
  flex:1;min-height:44px;min-inline-size:70px;padding:6px 10px;
@@ -1206,15 +1327,15 @@ body.training .restQuickGrid button.on{background:rgba(211,244,120,.2);color:var
  background:var(--surface-soft);color:var(--muted);white-space:nowrap;
 }
 .segRow button.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
-body.training .segRow button.on{background:rgba(211,244,120,.2);color:var(--lime)}
+body.training .segRow button.on{background:var(--accent-soft);color:var(--accent)}
 .stepChips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .stepChips button{min-height:44px;min-inline-size:0;padding:6px 4px;border-radius:12px;font-size:13px}
 .stepChips button.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
-body.training .stepChips button.on{background:rgba(211,244,120,.2);color:var(--lime)}
+body.training .stepChips button.on{background:var(--accent-soft);color:var(--accent)}
 .pinGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:54vh;overflow-y:auto;padding:2px}
 .pinGrid button{padding:10px 6px;display:grid;text-align:center;gap:2px;border-radius:12px;background:var(--surface-soft)}
 .pinGrid button.selected{background:var(--accent-soft);color:var(--accent-ink)}
-body.training .pinGrid button.selected{background:rgba(211,244,120,.22);color:var(--lime)}
+body.training .pinGrid button.selected{background:var(--accent-soft);color:var(--accent)}
 .histSession{padding:12px 0;border-bottom:1px solid var(--hairline);display:grid;gap:6px}
 .histSession:last-child{border-bottom:0}
 .histNote{font-size:12.5px;color:var(--muted);border-left:2px solid var(--accent);padding:2px 0 2px 10px;line-height:1.45}
@@ -1228,7 +1349,7 @@ body.training .pinGrid button.selected{background:rgba(211,244,120,.22);color:va
  display:flex;align-items:center;justify-content:space-between;gap:10px;
  width:100%;text-align:left;padding:11px 8px;border-radius:12px;background:transparent;
 }
-.checkExRow.isCurrent{background:rgba(211,244,120,.12)}
+.checkExRow.isCurrent{background:var(--accent-soft)}
 .checkExRow b{font-size:15px;display:block;overflow-wrap:anywhere}
 .checkExRow small{display:block;margin-top:2px}
 
@@ -1355,7 +1476,7 @@ dialog.feedbackSheet{
  pointer-events:none;
 }
 body.training .fbTopToast{
- background:rgba(211,244,120,.96);color:var(--lime-ink);
+ background:var(--accent);color:var(--lime-ink);
  border:1px solid rgba(255,255,255,.16);
 }
 .fbTopToast[hidden]{display:none!important}
@@ -1375,7 +1496,7 @@ body.training .fbTopToast{
 }
 .fbCatBtn:hover{background:var(--surface-hover);color:var(--ink)}
 .fbCatBtn.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
-body.training .fbCatBtn.on{background:rgba(211,244,120,.18);color:var(--lime)}
+body.training .fbCatBtn.on{background:var(--accent-soft);color:var(--accent)}
 .fbTextarea{
  width:100%;min-height:92px;max-height:188px;resize:vertical;
  border:0;border-radius:14px;padding:11px 12px;
@@ -1417,10 +1538,21 @@ body.training .fbCatBtn.on{background:rgba(211,244,120,.18);color:var(--lime)}
  font-size:10.5px;font-weight:700;white-space:nowrap;
 }
 .fbStatusTag.uploaded{background:var(--accent-soft);color:var(--accent-ink)}
-body.training .fbStatusTag.uploaded{background:rgba(211,244,120,.16);color:var(--lime)}
+body.training .fbStatusTag.uploaded{background:var(--accent-soft);color:var(--accent)}
 .fbStatusTag.pending{background:var(--warn-soft);color:var(--warn)}
 .fbRecordText{font-size:12.5px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
 .fbRecordCtx{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.fbSwipeRow{
+ --swipe-bg:var(--surface-soft);
+ border-bottom:0;border-radius:12px;
+}
+.fbSwipeRow .swipeForeground{padding:0;border-radius:12px;background:var(--surface-soft)}
+.fbSwipeRow .swipeActions{padding:0 0 0 6px}
+.fbSwipeRow .swipeDelBtn{border-radius:12px;min-height:100%}
+.fbSwipeRow.isSwipeOpen .fbRecordText,.fbSwipeRow.isSwipeConfirm .fbRecordText,
+.fbSwipeRow.isSwipeOpen .fbRecordCtx,.fbSwipeRow.isSwipeConfirm .fbRecordCtx{
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
 .fbWebhookBtns{display:flex;gap:8px;flex-wrap:wrap}
 .fbWebhookBtns button{min-height:40px;font-size:13px;padding:6px 14px;border-radius:12px}
 .syncStatusLine{padding:8px 10px;border-radius:12px;background:var(--surface-soft);color:var(--muted);font-size:12.5px;line-height:1.45}
@@ -1459,6 +1591,22 @@ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const paths={brand:'M3 15l6-9m0 12L17 5m-2 13 6-9',home:'M3 10l9-7 9 7v10h-6v-6H9v6H3z',history:'M4 8h16v13H4z M7 3v5m10-5v5M4 12h16',calendar:'M4 7h16v13H4z M8 3v4m8-4v4M4 11h16',sliders:'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm5 12 4.5 4.5',trend:'M3 4v16h18M6 15l4-5 4 2 6-7',report:'M5 3h11l3 3v15H5zM8 15v3m4-7v7m4-10v10',play:'M7 4l13 8-13 8z',arrow:'M4 12h16m-6-6 6 6-6 6',check:'M4 12l5 5L20 6',timer:'M9 2h6m-3 0v3m0 4v5l3 2 M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0'};
 const icon=k=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>',btn=(a,t,cls='',v='')=>'<button type="button" class="'+cls+'" data-a="'+a+'" data-v="'+esc(v)+'">'+t+'</button>';
 const labels=['推','拉','腿','休息'],splitFull=['推日','拉日','腿日','休息日'],eng=['PUSH','PULL','LEGS','REST'],navs={home:'开练',history:'记录'},titles={body:'记录',home:'开练',history:'记录',trend:'记录',report:'记录',train:'训练进行中',summary:'练后收尾',shareCard:'分享打卡卡片',planEditor:'编辑计划'};
+const splitKeys=['push','pull','legs','rest'];
+const SPLIT_THEMES=[
+ {key:'push',code:'PUSH',name:'推日',lightAccent:'#B54B26',lightInk:'#8C3618',lightSoft:'#F9ECE6',darkAccent:'#F2A365',darkInk:'#1A1008',darkSub:'#F7C69C',accentRgb:'242,163,101',deepRgb:'181,75,38',posterTop:'#14100E',posterBot:'#090808'},
+ {key:'pull',code:'PULL',name:'拉日',lightAccent:'#1F5689',lightInk:'#163F66',lightSoft:'#E7F0F8',darkAccent:'#6BB8F7',darkInk:'#081420',darkSub:'#A5D4FA',accentRgb:'107,184,247',deepRgb:'31,86,137',posterTop:'#0D1218',posterBot:'#07090C'},
+ {key:'legs',code:'LEGS',name:'腿日',lightAccent:'#1B6E59',lightInk:'#124E3F',lightSoft:'#E4F2ED',darkAccent:'#52D1A8',darkInk:'#071A14',darkSub:'#9AE4CB',accentRgb:'82,209,168',deepRgb:'27,110,89',posterTop:'#0C1311',posterBot:'#070A09'},
+ {key:'rest',code:'REST',name:'休息日',lightAccent:'#525B65',lightInk:'#384048',lightSoft:'#E9ECEF',darkAccent:'#9BA5B0',darkInk:'#111417',darkSub:'#C3CBD3',accentRgb:'155,165,176',deepRgb:'82,91,101',posterTop:'#101214',posterBot:'#08090B'}
+];
+const splitTheme=k=>SPLIT_THEMES[Number.isInteger(k)&&k>=0&&k<=3?k:0];
+function activeSplitKind(){
+ if(page==='train'&&S().draft)return S().draft.k;
+ if(page==='summary'){let s=findSession(summaryInfo?.date||selected,summaryInfo?.sessionId);if(s)return s.kind}
+ if(page==='shareCard'&&shareState){let s=findSession(shareState.date,shareState.sessionId);if(s)return s.kind}
+ if(page==='planEditor')return planEditorKind;
+ if(page==='library')return editKind;
+ return S().draft?.k??current();
+}
 const base=[[['杠铃卧推','胸',4,8],['上斜哑铃卧推','胸',3,10],['哑铃肩推','肩',3,10],['绳索下压','肱三头肌',3,12]],[['高位下拉','背',4,10],['坐姿划船','背',3,10],['哑铃锤式弯举','二头',3,12]],[['杠铃深蹲','腿',4,8],['哑铃罗马尼亚硬拉','臀',3,8],['坐姿腿屈伸','腿',3,12]],[]];
 const day=(shift=0,from=new Date())=>{const d=new Date(from);d.setDate(d.getDate()+shift);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}, today=()=>day(), dateObj=d=>new Date(d+'T12:00:00'), dateText=d=>dateObj(d).toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'}),sum=(a,fn)=>a.reduce((s,x)=>s+fn(x),0),pad=n=>String(n).padStart(2,'0');
 const platePounds=[14,29,43,57,72,86,100,114,129,143,157,172,186,200,215,229,243,257,272];
@@ -1815,8 +1963,8 @@ function home(){
  const subInfo=k===3?'<span>主动恢复 · 完成后推进轮换</span>':'<span><b>'+ex.length+'</b> 个动作 · <b>'+total+'</b> 组</span>';
  let ord=S().order?.length?S().order:[0],rotIdx=ord.indexOf(k);
  const rotLabel=rotIdx>=0?('轮换 '+pad(rotIdx+1)+' / '+pad(ord.length)):'临时计划';
- const mast='<div class="homeHero"><div class="homeMeta"><small class="eyebrow">'+dateText(today())+' · '+rotLabel+'</small>'+(S().draft?'':btn('swap','换计划','quiet'))+'</div><div class="homeTitleRow"><div class="homeTitleLeft"><h1 class="homeSplitTitle">'+splitFull[k]+'</h1><div class="homeSplitSub">'+subInfo+'</div></div><span class="eyebrow mono" style="color:var(--subtle)">'+eng[k]+'</span></div></div>';
- let ctaLabel=S().draft?'继续今日'+splitFull[k]+'训练':k===3?'完成今日休息':'开始今日'+splitFull[k]+'训练';
+ const mast='<div class="homeHero"><div class="homeMeta"><div class="row" style="gap:8px;min-width:0;flex-wrap:wrap"><span class="splitBadge" id="homeSplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[k]+'</span> · '+splitFull[k]+'</span><small class="eyebrow">'+dateText(today())+' · '+rotLabel+'</small></div>'+(S().draft?'':btn('swap','换计划','quiet'))+'</div><div class="homeTitleRow"><div class="homeTitleLeft"><h1 class="homeSplitTitle">'+splitFull[k]+'</h1><div class="homeSplitSub">'+subInfo+'</div></div><span class="eyebrow mono" style="color:var(--accent);opacity:.82">'+eng[k]+'</span></div></div>';
+ let ctaLabel=S().draft?('继续今日<span class="ctaSplitTag">'+splitFull[k]+'</span>训练'):k===3?'完成今日休息':('开始今日<span class="ctaSplitTag">'+splitFull[k]+'</span>训练');
  let cta='<div class="homeCtaWrap"><div class="homeCtaInner"><button class="homeStartBtn" data-a="start">'+icon(S().draft?'arrow':k===3?'check':'play')+'<span>'+ctaLabel+'</span></button></div></div>';
  return '<div class="homeFlow">'+guide+mast+calendarCard()+previousStrip(k,ex,ref)+sharedList()+'</div>'+cta
 }
@@ -2450,9 +2598,11 @@ function train(){
   }else{
    refLineHtml='<span class="heroRefEmpty mono">上次同序：—</span>';
   }
+  let subsequentPendingCnt=rows.filter((x,idx)=>idx>actIdx&&!x.done).length;
   let progStrip='<div class="progStrip">'+
    '<button class="progChip" data-a="applyRef" data-v="copy" '+(prog.usable?'':'disabled')+'>沿用上次</button>'+
    '<button class="progChip" data-a="applyRef" data-v="load" '+(prog.usable&&!prog.atMax?'':'disabled')+'>'+esc(prog.usable?prog.loadLabel:'加一档')+'</button>'+
+   (subsequentPendingCnt>0?'<button type="button" class="progChip syncNextChip" id="syncSubsequentBtn" data-a="openSyncSubsequent">同步后续组</button>':'')+
   '</div>';
 
   // Weight Readout & Prominent Subtitle (Click giant number for quick direct input)
@@ -2492,8 +2642,11 @@ function train(){
 
   let weightBlock='<div class="heroReadoutBlock"><div class="heroMetricRow">'+minusBtn+weightCenter+plusBtn+'</div><div class="heroWeightSub num" id="heroWeightSub">'+esc(weightSub)+'</div></div>';
   let repsBlock='<div class="heroMetricRow"><button class="stepCircle" data-a="adjust" data-v="r-" aria-label="减次数">−</button><div class="heroValueWrap"><button class="heroNumTrigger heroRepsTrigger" id="heroRepsTrigger" data-a="quickNum" data-v="r" aria-label="点击直接输入次数"><span class="heroRepsNum num">'+esc(curRow.r===''?'—':curRow.r)+'</span><span class="heroRepsUnit">次</span></button></div><button class="stepCircle" data-a="adjust" data-v="r+" aria-label="加次数">＋</button></div>';
+  let doneFeelBlock=curRow.done
+   ?('<div class="doneFeelRow" id="doneSetFeelRow" role="group" aria-label="修改本组体感">'+['easy','just','fail'].map(fk=>btn('setRowFeel',feelMeta[fk][0],'doneFeelPill'+(curRow.feel===fk?' on':''),fk)).join('')+'</div>')
+   :'';
 
-  heroContent='<div class="heroRefLine">'+refLineHtml+'</div>'+progStrip+weightBlock+'<div class="heroDivider" aria-hidden="true"></div>'+repsBlock;
+  heroContent='<div class="heroRefLine">'+refLineHtml+'</div>'+progStrip+weightBlock+'<div class="heroDivider" aria-hidden="true"></div>'+repsBlock+doneFeelBlock;
  }
 
  // Background Recessed Set Rail
@@ -2534,7 +2687,7 @@ function train(){
 }
 
 function renderEquipmentConfigHTML(opts){
- let {mode,p,prefix,showPinPick=false}=opts;
+ let {mode,p,prefix,showPinPick=false,showPinStepper=false}=opts;
  let isPin=mode==='pin',isPlate=mode==='plateSide',isLb=mode==='lbPlate',plateLb=isPlate&&p.plateUnit==='lb';
  let modeBtns=[
   ['pin','插销'],
@@ -2545,7 +2698,15 @@ function renderEquipmentConfigHTML(opts){
  ].map(([val,lbl])=>btn(prefix+'Mode',lbl,mode===val?'on':'',val)).join('');
  let subHtml='';
  if(isPin){
-  subHtml='<div class="modeSubBox"><small class="note">健身房默认 6.5 kg / 档（1–19 档，末档 123.5 kg / 272 lb），支持 kg 与 lb 标牌同步换算。</small><div class="'+(showPinPick?'pair':'segRow')+'">'+
+  let curLv=Math.max(1,Math.min(19,Number(p.level)||7));
+  let pinStepHtml=showPinStepper
+   ?('<small class="eyebrow">默认插销档位（1–19 档）</small><div class="pinLevelInline">'+
+     '<button type="button" data-a="'+prefix+'PinDown" aria-label="降低默认档位"'+(curLv<=1?' disabled':'')+'>−</button>'+
+     '<span class="mono" id="planPinLevelText">第 '+curLv+' 档 · '+(curLv*6.5)+' kg / '+platePounds[curLv-1]+' lb</span>'+
+     '<button type="button" data-a="'+prefix+'PinUp" aria-label="提高默认档位"'+(curLv>=19?' disabled':'')+'>＋</button>'+
+    '</div>')
+   :'';
+  subHtml='<div class="modeSubBox"><small class="note">健身房默认 6.5 kg / 档（1–19 档，末档 123.5 kg / 272 lb），支持 kg 与 lb 标牌同步换算。</small>'+pinStepHtml+'<div class="'+(showPinPick?'pair':'segRow')+'">'+
    (showPinPick?btn('pinPick','选择 1–19 档标牌','pillSoft'):'')+
    btn(prefix+'Units',p.unit==='lb'?'主显 lb ⇄ kg':'主显 kg ⇄ lb',showPinPick?'pillSoft':(p.unit==='lb'?'on':''),'toggle')+
   '</div></div>';
@@ -2686,11 +2847,12 @@ const sampleScenes=[
  {id:'dumbbell_rack',name:'哑铃架剪影',sub:'深色灯光 · 合成示例图'},
  {id:'studio_minimal',name:'极简训练氛围',sub:'几何光束 · 合成示例图'}
 ];
-function sampleSceneThumbUrl(sceneId){
+function sampleSceneThumbUrl(sceneId,kind=0){
+ const t=splitTheme(kind),acc=t.darkAccent;
  const svgs={
-  plates_glow:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#141a1e"/><stop offset="1" stop-color="#0b0e11"/></linearGradient></defs><rect width="240" height="160" fill="url(#g)"/><circle cx="152" cy="84" r="54" fill="#1b2328" stroke="#c8f169" stroke-opacity=".55" stroke-width="4"/><circle cx="152" cy="84" r="34" fill="#13191d" stroke="#45535a" stroke-width="3"/><circle cx="152" cy="84" r="12" fill="#0d1114" stroke="#c8f169" stroke-width="2"/><rect x="28" y="79" width="110" height="10" rx="4" fill="#59686f"/><rect x="44" y="54" width="16" height="60" rx="5" fill="#2b363c" stroke="#85959c" stroke-width="2"/><text x="14" y="24" fill="#9aa7ad" font-size="11" font-family="Arial">SAMPLE · 无隐私</text></svg>',
-  dumbbell_rack:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" fill="#0f1418"/><polygon points="70,0 170,0 212,160 28,160" fill="#c8f169" fill-opacity=".07"/><rect x="28" y="102" width="184" height="8" rx="3" fill="#2a353b"/><rect x="44" y="64" width="152" height="7" rx="3" fill="#242e33"/><g fill="#3a474f" stroke="#80929a" stroke-width="1.5"><rect x="52" y="48" width="14" height="28" rx="4"/><rect x="66" y="58" width="24" height="8"/><rect x="90" y="48" width="14" height="28" rx="4"/><rect x="132" y="48" width="14" height="28" rx="4"/><rect x="146" y="58" width="24" height="8"/><rect x="170" y="48" width="14" height="28" rx="4"/></g><rect x="28" y="132" width="76" height="3" rx="1.5" fill="#c8f169" fill-opacity=".75"/><text x="14" y="24" fill="#9aa7ad" font-size="11" font-family="Arial">SAMPLE · 无隐私</text></svg>',
-  studio_minimal:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" fill="#0d1114"/><path d="M0 118 L240 66 L240 160 L0 160 Z" fill="#171f24"/><path d="M162 0 L204 0 L132 160 L98 160 Z" fill="#c8f169" fill-opacity=".14"/><circle cx="158" cy="106" r="24" fill="#242e34" stroke="#c8f169" stroke-opacity=".6" stroke-width="3"/><path d="M144 84 A14 14 0 0 1 172 84" fill="none" stroke="#8b9aa0" stroke-width="5" stroke-linecap="round"/><rect x="28" y="124" width="84" height="12" rx="4" fill="#28343a"/><text x="14" y="24" fill="#9aa7ad" font-size="11" font-family="Arial">SAMPLE · 无隐私</text></svg>'
+  plates_glow:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#141a1e"/><stop offset="1" stop-color="#0b0e11"/></linearGradient></defs><rect width="240" height="160" fill="url(#g)"/><circle cx="152" cy="84" r="54" fill="#1b2328" stroke="'+acc+'" stroke-opacity=".55" stroke-width="4"/><circle cx="152" cy="84" r="34" fill="#13191d" stroke="#45535a" stroke-width="3"/><circle cx="152" cy="84" r="12" fill="#0d1114" stroke="'+acc+'" stroke-width="2"/><rect x="28" y="79" width="110" height="10" rx="4" fill="#59686f"/><rect x="44" y="54" width="16" height="60" rx="5" fill="#2b363c" stroke="#85959c" stroke-width="2"/><text x="14" y="24" fill="#9aa7ad" font-size="11" font-family="Arial">SAMPLE · 无隐私</text></svg>',
+  dumbbell_rack:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" fill="#0f1418"/><polygon points="70,0 170,0 212,160 28,160" fill="'+acc+'" fill-opacity=".08"/><rect x="28" y="102" width="184" height="8" rx="3" fill="#2a353b"/><rect x="44" y="64" width="152" height="7" rx="3" fill="#242e33"/><g fill="#3a474f" stroke="#80929a" stroke-width="1.5"><rect x="52" y="48" width="14" height="28" rx="4"/><rect x="66" y="58" width="24" height="8"/><rect x="90" y="48" width="14" height="28" rx="4"/><rect x="132" y="48" width="14" height="28" rx="4"/><rect x="146" y="58" width="24" height="8"/><rect x="170" y="48" width="14" height="28" rx="4"/></g><rect x="28" y="132" width="76" height="3" rx="1.5" fill="'+acc+'" fill-opacity=".78"/><text x="14" y="24" fill="#9aa7ad" font-size="11" font-family="Arial">SAMPLE · 无隐私</text></svg>',
+  studio_minimal:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" fill="#0d1114"/><path d="M0 118 L240 66 L240 160 L0 160 Z" fill="#171f24"/><path d="M162 0 L204 0 L132 160 L98 160 Z" fill="'+acc+'" fill-opacity=".14"/><circle cx="158" cy="106" r="24" fill="#242e34" stroke="'+acc+'" stroke-opacity=".62" stroke-width="3"/><path d="M144 84 A14 14 0 0 1 172 84" fill="none" stroke="#8b9aa0" stroke-width="5" stroke-linecap="round"/><rect x="28" y="124" width="84" height="12" rx="4" fill="#28343a"/><text x="14" y="24" fill="#9aa7ad" font-size="11" font-family="Arial">SAMPLE · 无隐私</text></svg>'
  };
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgs[sceneId]||svgs.plates_glow)
 }
@@ -2760,7 +2922,7 @@ function summaryView(){
  let info=summaryInfo,date=info?.date||selected,sess=findSession(date,info?.sessionId);
  if(!sess)return '<div class="summaryFlow"><div class="summaryMast"><small class="eyebrow">练后收尾</small><h1>暂无可复盘的训练</h1></div><p class="note">完成一次训练后，这里会呈现舒展清爽的本次对照与分享卡片入口。</p>'+btn('nav','返回开练','prime','home')+'</div>';
  if(sess.kind===3){
-  return '<div class="summaryFlow"><div class="summaryMast"><small class="eyebrow">恢复日完成 · '+dateText(date)+'</small><h1>今日休息已记录</h1></div><p class="note">主动恢复也是渐进的一部分，四日训练轮换已推进至下一步。</p><div class="summaryActions">'+btn('nav','完成并返回','prime','home')+'</div></div>'
+  return '<div class="summaryFlow"><div class="summaryMast"><span class="splitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">REST</span> · 休息日</span><small class="eyebrow">恢复日完成 · '+dateText(date)+'</small><h1>今日休息已记录</h1></div><p class="note">主动恢复也是渐进的一部分，四日训练轮换已推进至下一步。</p><div class="summaryActions">'+btn('nav','完成并返回','prime','home')+'</div></div>'
  }
  let prev=info?.prevSessionId&&info?.prevDate?{date:info.prevDate,session:findSession(info.prevDate,info.prevSessionId)}:previousSession(sess.kind,date,sess.id);
  let prevSess=prev?.session||null;
@@ -2772,11 +2934,11 @@ function summaryView(){
  let prHtml=curM.prs.length?'<div class="prEditorial"><small class="eyebrow">本次新刷新 PR · '+curM.prs.length+' 项</small>'+curM.prs.map(s=>'<div class="prItemRow"><div class="grow"><b>'+esc(displayLabel(s.exerciseId,s.name))+'</b><small style="display:block;margin-top:2px" class="mono">'+esc(weightText(s))+'</small></div><span class="prBadge">'+(s.pr==='weight'?'PR 最重':'PR 最多次')+'</span></div>').join('')+'</div>':'';
  let scene=sampleScenes.find(x=>x.id===sess.samplePhotoId);
  let photoRow=scene
-  ?'<div class="photoToggleRow"><img src="'+sampleSceneThumbUrl(scene.id)+'" alt="'+esc(scene.name)+'（示例图）"><div class="grow"><b>打卡示例图 · '+esc(scene.name)+'</b><small style="display:block">合成示例图（无隐私）· 已关联卡片</small></div>'+btn('pickSamplePhoto','更换','quiet',date+'|'+sess.id)+'</div>'
+  ?'<div class="photoToggleRow"><img src="'+sampleSceneThumbUrl(scene.id,sess.kind)+'" alt="'+esc(scene.name)+'（示例图）"><div class="grow"><b>打卡示例图 · '+esc(scene.name)+'</b><small style="display:block">合成示例图（无隐私）· 已关联卡片</small></div>'+btn('pickSamplePhoto','更换','quiet',date+'|'+sess.id)+'</div>'
   :'<div class="spread" style="padding:2px 0"><small class="muted">分享卡片配图（无隐私合成）</small>'+btn('pickSamplePhoto','关联打卡照（示例图） ›','quiet',date+'|'+sess.id)+'</div>';
  let cardRef='summary|'+date+'|'+sess.id;
  return '<div class="summaryFlow" id="postWorkoutReview">'+
-  '<div class="summaryMast"><small class="eyebrow">练后收尾 · '+eng[sess.kind]+' DAY</small><h1>'+splitFull[sess.kind]+'训练已完成</h1><div class="summarySub"><span>'+dateText(date)+' · '+curM.exerciseCount+' 个动作</span><span>'+(prevSess?'对照上次 '+prev.date:'首次同类基线')+'</span></div></div>'+
+  '<div class="summaryMast"><span class="splitBadge" id="summarySplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[sess.kind]+'</span> · '+splitFull[sess.kind]+'</span><h1>'+splitFull[sess.kind]+'训练已完成</h1><div class="summarySub"><span>'+dateText(date)+' · '+curM.exerciseCount+' 个动作</span><span>'+(prevSess?'对照上次 '+prev.date:'首次同类基线')+'</span></div></div>'+
   '<div class="summaryHeroVol"><small class="eyebrow">总训练量</small><div class="summaryHeroNum mono">'+curM.totalVolume.toLocaleString('zh-CN')+'<small>kg</small></div><div class="summaryDelta '+volD.cls+'">'+volD.text+'</div></div>'+
   '<div class="summaryRow3">'+
    '<div class="summaryStat"><small>完成组数</small><strong class="mono">'+curM.setCount+' 组</strong><span class="'+setD.cls+'">'+setD.text+'</span></div>'+
@@ -2793,7 +2955,7 @@ function summaryView(){
 function openSamplePhotoPicker(date,sessionId){
  let sess=findSession(date,sessionId);if(!sess)return;
  let cur=sess.samplePhotoId||'';
- modal('关联打卡照（示例图）','<p class="note">以下均为代码合成的无隐私示例图（不含个人照片或外部图床），关联后将带入「带练后打卡照版」海报。</p><div class="sceneGrid">'+sampleScenes.map(sc=>'<button class="sceneOpt '+(cur===sc.id?'on':'')+'" data-a="attachSamplePhoto" data-v="'+esc(date+'|'+sess.id+'|'+sc.id)+'"><img src="'+sampleSceneThumbUrl(sc.id)+'" alt="'+esc(sc.name)+'"><span>'+esc(sc.name)+'</span></button>').join('')+'</div>'+(cur?btn('attachSamplePhoto','取消关联示例图','quiet',date+'|'+sess.id+'|'):'')+btn('close','稍后再说','quiet'),'actionSheet')
+ modal('关联打卡照（示例图）','<p class="note">以下均为代码合成的无隐私示例图（不含个人照片或外部图床），关联后将带入「带练后打卡照版」海报。</p><div class="sceneGrid">'+sampleScenes.map(sc=>'<button class="sceneOpt '+(cur===sc.id?'on':'')+'" data-a="attachSamplePhoto" data-v="'+esc(date+'|'+sess.id+'|'+sc.id)+'"><img src="'+sampleSceneThumbUrl(sc.id,sess.kind)+'" alt="'+esc(sc.name)+'"><span>'+esc(sc.name)+'</span></button>').join('')+'</div>'+(cur?btn('attachSamplePhoto','取消关联示例图','quiet',date+'|'+sess.id+'|'):'')+btn('close','稍后再说','quiet'),'actionSheet')
 }
 
 function canvasRoundRect(ctx,x,y,w,h,r){
@@ -2804,13 +2966,14 @@ function canvasEllipsis(ctx,text,maxW){
  while(str.length>1&&ctx.measureText(str+'…').width>maxW)str=str.slice(0,-1);
  return str+'…'
 }
-function drawSampleSceneCanvas(ctx,x,y,w,h,sceneId,fullBleed=false){
+function drawSampleSceneCanvas(ctx,x,y,w,h,sceneId,fullBleed=false,kind=0){
+ const t=splitTheme(kind),acc=t.darkAccent,accRgb=t.accentRgb,deepRgb=t.deepRgb;
  ctx.save();
  if(!fullBleed){canvasRoundRect(ctx,x,y,w,h,20);ctx.clip()}
  let bg=ctx.createLinearGradient(x,y,x+w*0.85,y+h);
- if(sceneId==='dumbbell_rack'){bg.addColorStop(0,'#1A242B');bg.addColorStop(0.55,'#0F151A');bg.addColorStop(1,'#07090B')}
- else if(sceneId==='studio_minimal'){bg.addColorStop(0,'#162123');bg.addColorStop(0.55,'#0D1316');bg.addColorStop(1,'#07090B')}
- else{bg.addColorStop(0,'#1A252B');bg.addColorStop(0.55,'#0E1418');bg.addColorStop(1,'#07090B')}
+ if(sceneId==='dumbbell_rack'){bg.addColorStop(0,'#1A2128');bg.addColorStop(0.55,'#0F1419');bg.addColorStop(1,'#07090B')}
+ else if(sceneId==='studio_minimal'){bg.addColorStop(0,'#161D22');bg.addColorStop(0.55,'#0D1216');bg.addColorStop(1,'#07090B')}
+ else{bg.addColorStop(0,'#192026');bg.addColorStop(0.55,'#0E1317');bg.addColorStop(1,'#07090B')}
  ctx.fillStyle=bg;ctx.fillRect(x,y,w,h);
  // Subtle architectural ambient grid
  ctx.strokeStyle='rgba(255,255,255,0.03)';ctx.lineWidth=1;
@@ -2820,11 +2983,11 @@ function drawSampleSceneCanvas(ctx,x,y,w,h,sceneId,fullBleed=false){
  if(sceneId==='dumbbell_rack'){
   // Sweeping studio spotlight from top
   let cone=ctx.createLinearGradient(x+w*0.5,y,x+w*0.5,y+artH*1.1);
-  cone.addColorStop(0,'rgba(211,244,120,0.22)');cone.addColorStop(0.55,'rgba(211,244,120,0.07)');cone.addColorStop(1,'rgba(211,244,120,0)');
+  cone.addColorStop(0,'rgba('+accRgb+',0.24)');cone.addColorStop(0.55,'rgba('+accRgb+',0.07)');cone.addColorStop(1,'rgba('+accRgb+',0)');
   ctx.fillStyle=cone;ctx.beginPath();ctx.moveTo(x+w*0.22,y);ctx.lineTo(x+w*0.78,y);ctx.lineTo(x+w*0.98,y+artH*1.1);ctx.lineTo(x+w*0.02,y+artH*1.1);ctx.closePath();ctx.fill();
-  // Ambient lime rim glow behind rack
+  // Ambient themed rim glow behind rack
   let rim=ctx.createRadialGradient(x+w*0.5,y+artH*0.52,30,x+w*0.5,y+artH*0.52,380);
-  rim.addColorStop(0,'rgba(18,104,69,0.28)');rim.addColorStop(1,'rgba(18,104,69,0)');
+  rim.addColorStop(0,'rgba('+deepRgb+',0.32)');rim.addColorStop(1,'rgba('+deepRgb+',0)');
   ctx.fillStyle=rim;ctx.fillRect(x,y,w,h);
   const topY=y+(fullBleed?280:250),botY=y+(fullBleed?430:368);
   ctx.fillStyle='#1E282F';canvasRoundRect(ctx,x+70,topY,w-140,18,7);ctx.fill();
@@ -2834,14 +2997,14 @@ function drawSampleSceneCanvas(ctx,x,y,w,h,sceneId,fullBleed=false){
    ctx.fillStyle='#243038';ctx.strokeStyle='#91A2AA';ctx.lineWidth=2.2;
    canvasRoundRect(ctx,dx-60*s,dy-30*s,28*s,60*s,8*s);ctx.fill();ctx.stroke();
    canvasRoundRect(ctx,dx+32*s,dy-30*s,28*s,60*s,8*s);ctx.fill();ctx.stroke();
-   ctx.fillStyle='rgba(211,244,120,0.75)';ctx.fillRect(dx-52*s,dy-21*s,4.5*s,42*s);ctx.fillRect(dx+47.5*s,dy-21*s,4.5*s,42*s);
+   ctx.fillStyle='rgba('+accRgb+',0.78)';ctx.fillRect(dx-52*s,dy-21*s,4.5*s,42*s);ctx.fillRect(dx+47.5*s,dy-21*s,4.5*s,42*s);
   };
   drawDB(x+w*0.24,topY-36,1.02);drawDB(x+w*0.50,topY-36,1.1);drawDB(x+w*0.76,topY-36,1.18);
   drawDB(x+w*0.22,botY-40,1.22);drawDB(x+w*0.50,botY-40,1.28);drawDB(x+w*0.78,botY-40,1.34);
  }else if(sceneId==='studio_minimal'){
   // Diagonal architectural light beam across full height
   let beam=ctx.createLinearGradient(x+w*0.72,y,x+w*0.24,y+h*0.85);
-  beam.addColorStop(0,'rgba(211,244,120,0.26)');beam.addColorStop(0.6,'rgba(211,244,120,0.06)');beam.addColorStop(1,'rgba(211,244,120,0)');
+  beam.addColorStop(0,'rgba('+accRgb+',0.26)');beam.addColorStop(0.6,'rgba('+accRgb+',0.06)');beam.addColorStop(1,'rgba('+accRgb+',0)');
   ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(x+w*0.54,y);ctx.lineTo(x+w*0.84,y);ctx.lineTo(x+w*0.44,y+h*0.92);ctx.lineTo(x+w*0.14,y+h*0.92);ctx.closePath();ctx.fill();
   // Horizon geometry
   ctx.fillStyle='#11181D';ctx.beginPath();ctx.moveTo(x,y+artH*0.82);ctx.lineTo(x+w,y+artH*0.54);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.closePath();ctx.fill();
@@ -2851,13 +3014,13 @@ function drawSampleSceneCanvas(ctx,x,y,w,h,sceneId,fullBleed=false){
   let kb=ctx.createRadialGradient(kx-28,ky-26,14,kx,ky,114);
   kb.addColorStop(0,'#384851');kb.addColorStop(1,'#161E24');
   ctx.fillStyle=kb;ctx.beginPath();ctx.arc(kx,ky,98,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='rgba(211,244,120,0.72)';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(kx,ky,98,-0.95,0.75);ctx.stroke();
+  ctx.strokeStyle='rgba('+accRgb+',0.78)';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(kx,ky,98,-0.95,0.75);ctx.stroke();
   ctx.fillStyle='#243038';canvasRoundRect(ctx,x+92,y+artH*0.68,268,28,9);ctx.fill();
   ctx.fillStyle='#192228';ctx.fillRect(x+128,y+artH*0.68+28,20,96);ctx.fillRect(x+306,y+artH*0.68+28,20,96);
  }else{
-  // Plates Glow: dramatic full-bleed calibrated barbell plate with neon rim
+  // Plates Glow: dramatic full-bleed calibrated barbell plate with split-themed rim
   let glow=ctx.createRadialGradient(x+w*0.64,y+artH*0.52,24,x+w*0.64,y+artH*0.52,420);
-  glow.addColorStop(0,'rgba(211,244,120,0.26)');glow.addColorStop(0.55,'rgba(18,104,69,0.14)');glow.addColorStop(1,'rgba(11,13,15,0)');
+  glow.addColorStop(0,'rgba('+accRgb+',0.26)');glow.addColorStop(0.55,'rgba('+deepRgb+',0.18)');glow.addColorStop(1,'rgba(11,13,15,0)');
   ctx.fillStyle=glow;ctx.fillRect(x,y,w,h);
   let barY=y+artH*0.52;
   ctx.fillStyle='#62727A';canvasRoundRect(ctx,x-20,barY-14,w*0.66,28,8);ctx.fill();
@@ -2867,11 +3030,11 @@ function drawSampleSceneCanvas(ctx,x,y,w,h,sceneId,fullBleed=false){
   let cx=x+w*0.65,cy=barY;
   ctx.fillStyle='#172026';ctx.beginPath();ctx.arc(cx,cy,214,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle='#52646D';ctx.lineWidth=16;ctx.stroke();
-  ctx.strokeStyle='rgba(211,244,120,0.82)';ctx.lineWidth=4.5;ctx.beginPath();ctx.arc(cx,cy,214,-1.15,0.85);ctx.stroke();
+  ctx.strokeStyle='rgba('+accRgb+',0.86)';ctx.lineWidth=4.5;ctx.beginPath();ctx.arc(cx,cy,214,-1.15,0.85);ctx.stroke();
   ctx.fillStyle='#11171B';ctx.beginPath();ctx.arc(cx,cy,144,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle='#3B4A52';ctx.lineWidth=4;ctx.stroke();
   ctx.fillStyle='#0B0E11';ctx.beginPath();ctx.arc(cx,cy,44,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='#D3F478';ctx.lineWidth=4.5;ctx.stroke();
+  ctx.strokeStyle=acc;ctx.lineWidth=4.5;ctx.stroke();
   ctx.fillStyle='rgba(176,192,199,0.72)';ctx.font='700 24px Consolas,monospace';ctx.textAlign='center';ctx.fillText('20 KG',cx,cy-86);ctx.fillText('CALIBRATED',cx,cy+106);
  }
  if(fullBleed){
@@ -2901,6 +3064,7 @@ function buildShareCardDataUrl(session,date,style,sceneId){
  const ctx=canvas.getContext('2d');
  const sans='"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",Arial,sans-serif';
  const mono='Consolas,"Microsoft YaHei",monospace';
+ const t=splitTheme(session.kind),acc=t.darkAccent,accRgb=t.accentRgb,deepRgb=t.deepRgb;
  const m=sessionMetrics(session);
  const prev=previousSession(session.kind,date,session.id);
  const pm=prev?sessionMetrics(prev.session):null;
@@ -2909,17 +3073,23 @@ function buildShareCardDataUrl(session,date,style,sceneId){
 
  if(style==='photo'){
   // FULL-BLEED EDITORIAL MAGAZINE POSTER — Edge-to-edge artwork + seamless bottom dark gradient
-  drawSampleSceneCanvas(ctx,0,0,W,H,sceneId||'plates_glow',true);
+  drawSampleSceneCanvas(ctx,0,0,W,H,sceneId||'plates_glow',true,session.kind);
 
-  // Top minimal translucent brand mark (left) & ultra-restrained sample watermark (right)
+  // Top minimal translucent brand mark (left) & split badge + sample watermark (right)
   ctx.fillStyle='rgba(255,255,255,0.12)';canvasRoundRect(ctx,56,48,34,34,9);ctx.fill();
-  ctx.strokeStyle='#D3F478';ctx.lineWidth=3;ctx.lineCap='round';
+  ctx.strokeStyle=acc;ctx.lineWidth=3;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(63,72);ctx.lineTo(70,58);ctx.moveTo(71,75);ctx.lineTo(79,55);ctx.moveTo(78,75);ctx.lineTo(84,62);ctx.stroke();
   ctx.fillStyle='rgba(245,246,242,0.92)';ctx.font='700 22px '+sans;ctx.textAlign='left';ctx.fillText('健身记录',102,73);
-  ctx.fillStyle='rgba(245,246,242,0.52)';ctx.font='500 15px '+sans;ctx.textAlign='right';ctx.fillText('合成示例图 · 无隐私',W-56,71);
+  // Restrained split corner badge
+  const badgeText=t.code+' · '+t.name;
+  ctx.font='700 17px '+mono;
+  const bw=Math.max(134,Math.ceil(ctx.measureText(badgeText).width)+36);
+  ctx.fillStyle='rgba('+accRgb+',0.18)';canvasRoundRect(ctx,W-56-bw,46,bw,36,18);ctx.fill();
+  ctx.fillStyle=acc;ctx.textAlign='center';ctx.fillText(badgeText,W-56-bw/2,70);
+  ctx.fillStyle='rgba(245,246,242,0.48)';ctx.font='500 14px '+sans;ctx.textAlign='right';ctx.fillText('合成示例图 · 无隐私',W-56,108);
 
   // Overlaid Editorial Headline directly on the dark gradient
-  ctx.fillStyle='#D3F478';ctx.font='700 20px '+mono;ctx.textAlign='left';
+  ctx.fillStyle=acc;ctx.font='700 20px '+mono;ctx.textAlign='left';
   ctx.fillText(eng[session.kind]+' DAY  ·  '+date.replace(/-/g,'.'),56,568);
   ctx.fillStyle='#FFFFFF';ctx.font='800 54px '+sans;
   ctx.fillText(splitFull[session.kind]+'训练打卡',56,634);
@@ -2932,8 +3102,8 @@ function buildShareCardDataUrl(session,date,style,sceneId){
   const volNumStr=m.totalVolume.toLocaleString('zh-CN');
   ctx.fillStyle='#FFFFFF';ctx.font='800 108px '+mono;ctx.fillText(volNumStr,56,804);
   let vw=ctx.measureText(volNumStr).width;
-  ctx.fillStyle='rgba(211,244,120,0.88)';ctx.font='700 30px '+mono;ctx.fillText('kg',56+vw+14,800);
-  ctx.fillStyle=volDiff.cls==='up'?'#D3F478':'rgba(245,246,242,0.72)';ctx.font='600 21px '+sans;
+  ctx.fillStyle='rgba('+accRgb+',0.92)';ctx.font='700 30px '+mono;ctx.fillText('kg',56+vw+14,800);
+  ctx.fillStyle=volDiff.cls==='up'?acc:'rgba(245,246,242,0.72)';ctx.font='600 21px '+sans;
   ctx.fillText(volDiff.text+(prev?'  ·  对照 '+prev.date:''),56,846);
 
   // Translucent Hairline
@@ -2950,7 +3120,7 @@ function buildShareCardDataUrl(session,date,style,sceneId){
    let cx=56+idx*268;
    if(idx>0){ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx-20,908);ctx.lineTo(cx-20,1004);ctx.stroke()}
    ctx.fillStyle='rgba(245,246,242,0.52)';ctx.font='600 17px '+sans;ctx.textAlign='left';ctx.fillText(lbl,cx,930);
-   ctx.fillStyle=idx===2?'#D3F478':'#FFFFFF';ctx.font='700 34px '+mono;ctx.fillText(val,cx,976);
+   ctx.fillStyle=idx===2?acc:'#FFFFFF';ctx.font='700 34px '+mono;ctx.fillText(val,cx,976);
    ctx.fillStyle='rgba(245,246,242,0.6)';ctx.font='500 15.5px '+sans;ctx.fillText(canvasEllipsis(ctx,sub,238),cx,1004);
   });
 
@@ -2966,8 +3136,8 @@ function buildShareCardDataUrl(session,date,style,sceneId){
    ctx.fillText(canvasEllipsis(ctx,item.name,390),56,iy);
    if(item.pr){
     let tagText=item.pr==='weight'?'PR 最重':'PR 最多次',tx=468;
-    ctx.fillStyle='rgba(211,244,120,0.2)';canvasRoundRect(ctx,tx,iy-21,102,28,14);ctx.fill();
-    ctx.fillStyle='#D3F478';ctx.font='700 14.5px '+sans;ctx.textAlign='center';ctx.fillText(tagText,tx+51,iy-2);
+    ctx.fillStyle='rgba('+accRgb+',0.2)';canvasRoundRect(ctx,tx,iy-21,102,28,14);ctx.fill();
+    ctx.fillStyle=acc;ctx.font='700 14.5px '+sans;ctx.textAlign='center';ctx.fillText(tagText,tx+51,iy-2);
    }
    ctx.fillStyle='rgba(245,246,242,0.82)';ctx.font='600 21px '+mono;ctx.textAlign='right';
    ctx.fillText(canvasEllipsis(ctx,compactWeight(item.best),230),W-56,iy);
@@ -2976,25 +3146,36 @@ function buildShareCardDataUrl(session,date,style,sceneId){
   // Minimal Bottom Colophon
   ctx.fillStyle='rgba(245,246,242,0.42)';ctx.font='500 15.5px '+sans;ctx.textAlign='left';
   ctx.fillText('自律记录 · 稳步渐进',56,1224);
-  ctx.fillStyle='rgba(211,244,120,0.72)';ctx.font='600 15.5px '+sans;ctx.textAlign='right';
-  ctx.fillText('全出血画报版',W-56,1224);
+  ctx.fillStyle='rgba('+accRgb+',0.78)';ctx.font='600 15.5px '+sans;ctx.textAlign='right';
+  ctx.fillText(t.code+' · 全出血画报版',W-56,1224);
  }else{
-  // Pure Data Minimalist Magazine Poster (Obsidian architectural dark, ZERO boxes)
-  let bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0E1114');bg.addColorStop(1,'#080A0C');
+  // Pure Data Minimalist Magazine Poster (Split-tinted architectural obsidian, ZERO boxes)
+  let bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,t.posterTop);bg.addColorStop(1,t.posterBot);
   ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-  // Subtle editorial top lime bar
-  ctx.fillStyle='#D3F478';ctx.fillRect(64,60,52,5);
+  // Subtle top split atmospheric glow (ultra-restrained)
+  let topWash=ctx.createRadialGradient(W*0.82,110,20,W*0.82,110,460);
+  topWash.addColorStop(0,'rgba('+deepRgb+',0.22)');topWash.addColorStop(1,'rgba('+deepRgb+',0)');
+  ctx.fillStyle=topWash;ctx.fillRect(0,0,W,520);
+
+  // Subtle editorial top theme rule
+  ctx.fillStyle=acc;ctx.fillRect(64,60,56,5);
   ctx.fillStyle='#F5F6F2';ctx.font='700 24px '+sans;ctx.textAlign='left';ctx.fillText('健身记录',64,108);
-  ctx.fillStyle='#7D8790';ctx.font='600 19px '+mono;ctx.textAlign='right';ctx.fillText(date.replace(/-/g,'.')+'  /  '+eng[session.kind]+' DAY',W-64,106);
+  // Split corner badge on top-right
+  const badgeText=t.code+' · '+t.name;
+  ctx.font='700 18px '+mono;
+  const bw=Math.max(142,Math.ceil(ctx.measureText(badgeText).width)+38);
+  ctx.fillStyle='rgba('+accRgb+',0.16)';canvasRoundRect(ctx,W-64-bw,74,bw,40,20);ctx.fill();
+  ctx.fillStyle=acc;ctx.textAlign='center';ctx.fillText(badgeText,W-64-bw/2,100);
+  ctx.fillStyle='#7D8790';ctx.font='600 18px '+mono;ctx.textAlign='right';ctx.fillText(date.replace(/-/g,'.'),W-64,142);
 
   // Giant Editorial Split Heading + Date
-  ctx.fillStyle='#D3F478';ctx.font='600 22px '+sans;ctx.textAlign='left';ctx.fillText(splitFull[session.kind]+'训练 · '+dateText(date),64,202);
+  ctx.fillStyle=acc;ctx.font='600 22px '+sans;ctx.textAlign='left';ctx.fillText(splitFull[session.kind]+'训练 · '+dateText(date),64,202);
   ctx.fillStyle='#7D8790';ctx.font='600 20px '+sans;ctx.fillText('TOTAL VOLUME · 总训练量',64,284);
   const volNumStr=m.totalVolume.toLocaleString('zh-CN');
   ctx.fillStyle='#F5F6F2';ctx.font='700 124px '+mono;ctx.fillText(volNumStr,64,418);
   let vw=ctx.measureText(volNumStr).width;
-  ctx.fillStyle='#D3F478';ctx.font='700 38px '+mono;ctx.fillText('kg',64+vw+18,414);
-  ctx.fillStyle=volDiff.cls==='up'?'#D3F478':'#9DA7B0';ctx.font='600 24px '+sans;
+  ctx.fillStyle=acc;ctx.font='700 38px '+mono;ctx.fillText('kg',64+vw+18,414);
+  ctx.fillStyle=volDiff.cls==='up'?acc:'#9DA7B0';ctx.font='600 24px '+sans;
   ctx.fillText(volDiff.text+(prev?'   ·   对照 '+prev.date:''),64,474);
 
   // Razor-thin hairline
@@ -3011,7 +3192,7 @@ function buildShareCardDataUrl(session,date,style,sceneId){
    let cx=64+idx*266;
    if(idx>0){ctx.strokeStyle='rgba(255,255,255,0.09)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx-24,572);ctx.lineTo(cx-24,704);ctx.stroke()}
    ctx.fillStyle='#7D8790';ctx.font='600 19px '+sans;ctx.textAlign='left';ctx.fillText(lbl,cx,602);
-   ctx.fillStyle=idx===2?'#D3F478':'#F5F6F2';ctx.font='700 42px '+mono;ctx.fillText(val,cx,662);
+   ctx.fillStyle=idx===2?acc:'#F5F6F2';ctx.font='700 42px '+mono;ctx.fillText(val,cx,662);
    ctx.fillStyle='#8D97A0';ctx.font='500 17px '+sans;ctx.fillText(canvasEllipsis(ctx,sub,234),cx,700);
   });
 
@@ -3020,7 +3201,7 @@ function buildShareCardDataUrl(session,date,style,sceneId){
   ctx.beginPath();ctx.moveTo(64,748);ctx.lineTo(W-64,748);ctx.stroke();
 
   // Highlights & PR section (expansive editorial typography)
-  ctx.fillStyle='#D3F478';ctx.font='700 20px '+sans;ctx.textAlign='left';
+  ctx.fillStyle=acc;ctx.font='700 20px '+sans;ctx.textAlign='left';
   ctx.fillText(m.prs.length?'KEY LIFTS · 本次新 PR':'KEY LIFTS · 核心动作',64,804);
   let listItems=m.highlights.slice(0,3);
   if(!listItems.length){
@@ -3033,8 +3214,8 @@ function buildShareCardDataUrl(session,date,style,sceneId){
     ctx.fillStyle='#7D8790';ctx.font='500 18px '+sans;ctx.fillText('完成 '+item.sets+' 组',64,iy+30);
     if(item.pr){
      let tagText=item.pr==='weight'?'PR 最重':'PR 最多次',tx=492;
-     ctx.fillStyle='rgba(211,244,120,0.18)';canvasRoundRect(ctx,tx,iy-24,112,36,18);ctx.fill();
-     ctx.fillStyle='#D3F478';ctx.font='700 17px '+sans;ctx.textAlign='center';ctx.fillText(tagText,tx+56,iy);
+     ctx.fillStyle='rgba('+accRgb+',0.18)';canvasRoundRect(ctx,tx,iy-24,112,36,18);ctx.fill();
+     ctx.fillStyle=acc;ctx.font='700 17px '+sans;ctx.textAlign='center';ctx.fillText(tagText,tx+56,iy);
     }
     ctx.fillStyle='#DCE4E8';ctx.font='700 25px '+mono;ctx.textAlign='right';ctx.fillText(canvasEllipsis(ctx,compactWeight(item.best),220),W-64,iy+4);
    });
@@ -3043,7 +3224,7 @@ function buildShareCardDataUrl(session,date,style,sceneId){
   // Footer colophon
   ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(64,1176);ctx.lineTo(W-64,1176);ctx.stroke();
   ctx.fillStyle='#7D8790';ctx.font='500 19px '+sans;ctx.textAlign='left';ctx.fillText('自律记录 · 稳步渐进',64,1216);
-  ctx.fillStyle='#D3F478';ctx.font='600 18px '+sans;ctx.textAlign='right';ctx.fillText('纯数据极简版',W-64,1216);
+  ctx.fillStyle=acc;ctx.font='600 18px '+sans;ctx.textAlign='right';ctx.fillText(t.code+' · 纯数据极简版',W-64,1216);
  }
  return canvas.toDataURL('image/png')
 }
@@ -3556,7 +3737,7 @@ function report(){
 }
 function seriesChart(title,unit,rows,focus,a,b,isMonth,action,value){
  let vals=rows.map(x=>x.value),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(1,daysApart(b,a)),x=d=>18+244*daysApart(d,a)/span,y=v=>78-(lo===hi?.5:(v-lo)/(hi-lo))*54;
- let marks=rows.map(({date,value:v},i)=>{let prev=rows[i-1],cont=prev&&(isMonth?monthShift(prev.date,1)===date:daysApart(date,prev.date)===1);return (cont?'<line x1="'+x(prev.date)+'" y1="'+y(prev.value)+'" x2="'+x(date)+'" y2="'+y(v)+'" stroke="#126845" stroke-width="2"/>':'')+'<g class="chartpoint" tabindex="0" role="button" aria-label="'+date+' '+title+' '+v+unit+'" data-a="'+action+'" data-v="'+value(date)+'"><circle cx="'+x(date)+'" cy="'+y(v)+'" r="'+(date===focus?6:4)+'" fill="'+(date===focus?'#111315':'#126845')+'"/><circle cx="'+x(date)+'" cy="'+y(v)+'" r="18" fill="transparent"/></g>'}).join('');
+ let marks=rows.map(({date,value:v},i)=>{let prev=rows[i-1],cont=prev&&(isMonth?monthShift(prev.date,1)===date:daysApart(date,prev.date)===1);return (cont?'<line x1="'+x(prev.date)+'" y1="'+y(prev.value)+'" x2="'+x(date)+'" y2="'+y(v)+'" stroke="var(--accent)" stroke-width="2"/>':'')+'<g class="chartpoint" tabindex="0" role="button" aria-label="'+date+' '+title+' '+v+unit+'" data-a="'+action+'" data-v="'+value(date)+'"><circle cx="'+x(date)+'" cy="'+y(v)+'" r="'+(date===focus?6:4)+'" fill="'+(date===focus?'#111315':'var(--accent)')+'"/><circle cx="'+x(date)+'" cy="'+y(v)+'" r="18" fill="transparent"/></g>'}).join('');
  return '<section class="chartbox"><h3>'+title+'</h3><div class="metric mono">'+(rows.find(z=>z.date===focus)?.value??'—')+' <small>'+unit+'</small></div><svg class="chart" viewBox="0 0 280 100" aria-label="'+title+'"><path d="M12 25H268M12 52H268M12 79H268" stroke="rgba(17,19,21,0.1)" stroke-dasharray="3 5"/>'+marks+'</svg><div class="spread"><small class="mono">'+a+'</small><small class="mono">'+b+'</small></div></section>'
 }
 function trendBasis(s){
@@ -3640,6 +3821,9 @@ function render(){
  const isTrain=page==='train';
  const isImmersive=['train','summary','shareCard','planEditor','library'].includes(page);
  const isRecords=['history','trend','report','body'].includes(page);
+ const splitK=activeSplitKind();
+ document.body.dataset.split=splitKeys[splitK]||'push';
+ document.body.dataset.page=page;
  document.body.classList.toggle('training',isTrain);
  document.body.classList.toggle('hideNav',isImmersive||page==='editor');
  document.body.classList.toggle('catalogPage',page==='library'||page==='editor'||page==='planEditor');
@@ -3766,7 +3950,7 @@ function sharedList(){
  let rowRef=page==='home'?previousSession(editKind):null;
  let items=rows.map(([name,m,g,r,id,slot],i)=>{
   let n=draft?.entries[slot]?.length||0,active=draft?.currentSlot===slot,title=displayLabel(id,name);
-  let inner='<button type="button" class="itemName" aria-keyshortcuts="Shift+F10" aria-description="轻点开始训练，左滑移除，长按拖动排序。" data-a="selectMove" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">'+(active?'当前 · ':'')+(draft?'已记 '+n+' / ':'')+g+' 组 × '+r+' 次</small></span></button>'+screenTools('moves',slot,title)+(page==='home'?rowReference(rowRef,id):'');
+  let inner='<button type="button" class="itemName" aria-keyshortcuts="Shift+F10" aria-description="轻点开始训练，长按编辑或拖动排序，左滑移除。" data-a="selectMove" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">'+(active?'当前 · ':'')+(draft?'已记 '+n+' / ':'')+g+' 组 × '+r+' 次 · '+esc(loadModeShortLabel(id))+'</small></span></button>'+screenTools('moves',slot,title)+(page==='home'?rowReference(rowRef,id):'');
   return renderSwipeRow({
    key:slot,
    list:'home-moves',
@@ -3777,7 +3961,7 @@ function sharedList(){
    body:inner
   });
  }).join('');
- let hint=rows.length?'<div class="listGestureHint" id="homeGestureHint">左滑移除 · 长按拖动排序</div>':'';
+ let hint=rows.length?'<div class="listGestureHint" id="homeGestureHint">长按编辑或拖动排序 · 左滑移除</div>':'';
  return '<div class="moveSection" id="moveList">'+heading+hint+'<div class="editlist" data-sort="moves">'+(items||'<p class="note">'+(editKind===3?'休息日无需安排动作。':'暂无动作，可点右上角「管理计划」添加。')+'</p>')+'</div>'+undoLink('moves')+(editKind!==3?'<div class="moveActions">'+btn('library','＋ 动作库','pillSoft')+btn('newHere','新建动作','pillSoft')+btn('promptTemplate','保存为常用计划','quiet')+'</div>':'')+'</div>'
 }
 function closeAllSwipes(){
@@ -3897,6 +4081,16 @@ function executeUnifiedSwipeRemove(action,key){
   toast('已删除自定义动作「'+removed.name+'」');
   return;
  }
+ if(action==='feedbackPending'){
+  let idx=fbRecords.findIndex(x=>x.id===key&&x.status==='pending');
+  if(idx<0)return;
+  fbRecords.splice(idx,1);
+  saveFbRecords();
+  updateFeedbackFabBadge();
+  renderFeedbackDialog();
+  fbToast('已删除该条待上传反馈');
+  return;
+ }
 }
 function listAction(a,v){switch(a){
  case 'manageCommon':openPlanEditor(S().draft?.k??current());return true;
@@ -4014,12 +4208,24 @@ function customForm(direct=false){
  let btnText=isDirect?'创建并加入':isRecords?'创建自定义动作':'创建并选中';
  modal('创建自定义动作','<form id="customForm" data-direct="'+esc(String(direct))+'" class="stackSm">'+formInput('customName','动作名称',initQ,'text','required maxlength="48"')+formInput('aliases','别名（空格分隔）','','text','maxlength="100"')+'<div class="pair">'+options('customMuscle','主肌群',values('muscle'),initM)+options('customGear','器械',[...values('gear'),['其他','其他']],initG)+'</div><div class="settingsGroup" style="padding-bottom:2px"><small class="eyebrow">配重类型（支持插销 / 挂片）</small><div id="customEquipBox">'+renderEquipmentConfigHTML({mode:customDraftCfg.mode,p:customDraftCfg,prefix:'custom',showPinPick:false})+'</div></div><button class="prime">'+btnText+'</button></form>','actionSheet settingsSheet')
 }
-function targetForm(slot){
+function targetForm(slot,opts={}){
+ listScope();
  let r=planRows().find(x=>x[5]===slot);if(!r)return;
  targetSlotEditing=slot;
- let id=r[4],p=preferences(id),mode=activeLoadMode(id,p);
- let min=editScope==='train'?Math.max(1,S().draft.entries[slot].length):1;
- modal('动作设置与目标组次','<form class="stackSm" id="targetForm" data-slot="'+slot+'"><h3>'+esc(displayLabel(r[4],r[0]))+'</h3><div class="pair">'+formInput('groups','目标组数',r[2],'number','required min="'+min+'" max="9999"')+formInput('reps','目标次数',r[3],'number','required min="1" max="999"')+'</div><div class="settingsGroup"><small class="eyebrow">配重类型与器械设置（按动作记住）</small><div id="planEquipBox">'+renderEquipmentConfigHTML({mode,p,prefix:'plan',showPinPick:false})+'</div></div><p class="note">'+(min>1?'已记录 '+min+' 组，目标至少保留这些组。':'配重设置保存后在训练中自动沿用。')+'</p><button class="prime">保存设置</button></form>','actionSheet settingsSheet')
+ let id=r[4],x=spec(id),p=preferences(id),mode=activeLoadMode(id,p);
+ let curName=displayName(id,r[0]);
+ let canRestoreOrig=!!(x&&!isCustomExercise(id)&&S().displayNames?.[id]&&S().displayNames[id]!==x.name);
+ let min=editScope==='train'?Math.max(1,S().draft.entries[slot]?.length||0):1;
+ let sheetTitle=opts.fromHome?'编辑动作':'动作设置与目标组次';
+ let noteTxt=min>1
+  ?('已记录 '+min+' 组，目标至少保留这些组；保存后同步更新今日清单与常用计划。')
+  :'保存后立即同步生效到今日动作清单与常用计划。';
+ modal(sheetTitle,'<form class="stackSm" id="targetForm" data-slot="'+esc(slot)+'" data-id="'+esc(id)+'">'+
+  formInput('editMoveName','动作名称',curName,'text','required maxlength="48"')+
+  (canRestoreOrig?('<div class="spread" style="margin-top:-2px"><small class="muted">预设原名：'+esc(x.name)+'</small>'+btn('restoreTargetName','恢复原名','quiet',id)+'</div>'):'')+
+  '<div class="pair">'+formInput('groups','默认目标组数',r[2],'number','required min="'+min+'" max="9999"')+formInput('reps','默认目标次数',r[3],'number','required min="1" max="999"')+'</div>'+
+  '<div class="settingsGroup"><small class="eyebrow">器械与配重类型（步长 / 档位按动作记住）</small><div id="planEquipBox">'+renderEquipmentConfigHTML({mode,p,prefix:'plan',showPinPick:false,showPinStepper:true})+'</div></div>'+
+  '<p class="note">'+noteTxt+'</p><button class="prime" id="saveTargetBtn">保存</button></form>','actionSheet settingsSheet')
 }
 function changeRows(removed,ids=[],syncCommon=false){
  let rows=[...planRows()],index=removed?rows.findIndex(r=>r[5]===removed):rows.length;
@@ -4104,7 +4310,7 @@ function editAction(a,v){
 }}
 
 document.addEventListener('input',e=>{
- if(['renameValue','customName'].includes(e.target.id))e.target.setCustomValidity('');
+ if(['renameValue','customName','editMoveName'].includes(e.target.id))e.target.setCustomValidity('');
  if(e.target.id==='searchMoves'){picker.q=e.target.value;showResults()}
  if(e.target.id==='trendSearchMoves'){trendSearchQ=e.target.value;renderTrendExerciseList()}
 });
@@ -4143,16 +4349,50 @@ document.addEventListener('submit',e=>{
   if(e.target.dataset.direct==='records'){$('#dlg').close();save();render();toast('已新建自定义动作「'+name+'」');return}
   if(picker.replace)picker.selected.clear();picker.selected.add(x.id);picker.q=name;picker.muscle=picker.gear='';$('#dlg').close();save();render()
  }else if(e.target.id==='targetForm'){
-  let rows=structuredClone(planRows()),slot=e.target.dataset.slot,r=rows.find(x=>x[5]===slot);r[2]=+$('#groups').value;r[3]=+$('#reps').value;
-  if(editScope==='train'){
-   let d=S().draft;d.inputs[slot].r=r[3];
-   if(d.setRows?.[slot]){
-    let cur=d.setRows[slot];
-    while(cur.length<r[2])cur.push({id:uid(),warmup:false,w:cur.at(-1)?.w??0,lb:cur.at(-1)?.lb??null,pinLevel:cur.at(-1)?.pinLevel??null,r:r[3],feel:'',done:false,loggedSetId:null,touched:false});
-    while(cur.length>r[2]&&!cur.at(-1).done)cur.pop();
+  listScope();
+  let rows=structuredClone(planRows()),slot=e.target.dataset.slot,r=rows.find(x=>x[5]===slot);
+  if(!r)return;
+  let id=r[4],x=spec(id);
+  let nameEl=$('#editMoveName');
+  let nextName=nameEl?nameEl.value.trim():displayName(id,r[0]);
+  if(nameEl&&!nextName){nameEl.setCustomValidity('请输入有效的动作名称');nameEl.reportValidity();return}
+  let nextGroups=+$('#groups').value,nextReps=+$('#reps').value;
+  if(!Number.isInteger(nextGroups)||nextGroups<1||!Number.isInteger(nextReps)||nextReps<1){toast('请输入有效的目标组数和次数');return}
+  // Persist name edit (built-in via displayNames; custom directly on catalog + rows)
+  if(nameEl){
+   if(isCustomExercise(id)&&x){
+    x.name=nextName;
+    if(S().displayNames)delete S().displayNames[id];
+    r[0]=nextName;
+    S().plans.forEach(list=>list.forEach(item=>{if(item[4]===id)item[0]=nextName}));
+    if(S().todayPlans){
+     for(const list of Object.values(S().todayPlans))if(Array.isArray(list))list.forEach(item=>{if(item[4]===id)item[0]=nextName});
+    }
+    if(S().draft?.ex)S().draft.ex.forEach(item=>{if(item[4]===id)item[0]=nextName});
+   }else{
+    if(x&&nextName===x.name){if(S().displayNames)delete S().displayNames[id]}
+    else{(S().displayNames??={})[id]=nextName}
    }
   }
-  $('#dlg').close();planWrite(rows);render();toast('目标已保存')
+  r[2]=nextGroups;r[3]=nextReps;
+  // Sync into active draft if editing during/with an active draft
+  if(editScope==='train'&&S().draft){
+   let d=S().draft;
+   if(d.inputs?.[slot])d.inputs[slot].r=nextReps;
+   if(d.setRows?.[slot]){
+    let cur=d.setRows[slot];
+    while(cur.length<nextGroups)cur.push({id:uid(),warmup:false,w:cur.at(-1)?.w??0,lb:cur.at(-1)?.lb??null,pinLevel:cur.at(-1)?.pinLevel??null,r:nextReps,feel:'',done:false,loggedSetId:null,touched:false});
+    while(cur.length>nextGroups&&!cur.at(-1).done)cur.pop();
+   }
+   applyModeToSetRows(d,r,preferences(id),activeLoadMode(id));
+  }
+  // Always sync targets into common plan for editKind so edits from Home take effect immediately in both Today & Common Plan
+  if(editScope!=='planEditor'&&Array.isArray(S().plans?.[editKind])){
+   let commonList=S().plans[editKind];
+   let hit=commonList.find(item=>item[5]===slot)||commonList.find(item=>item[4]===id);
+   if(hit){hit[2]=nextGroups;hit[3]=nextReps;if(isCustomExercise(id))hit[0]=r[0]}
+  }
+  $('#dlg').close();planWrite(rows);render();toast('动作设置已保存并同步')
  }else if(e.target.id==='quickNumForm'){
   commitQuickNum();
  }else if(e.target.id==='pinQuickForm'){
@@ -4325,7 +4565,17 @@ function equipmentConfigAction(a,value){
   else if(a==='customStepLb'){cfg.stepLb=Number(value)}
   refreshCustomModeSection();return true;
  }
- if(a.startsWith('plan')&&targetSlotEditing&&['planMode','planUnits','planPlateScope','planPushStyle','planPlateUnit','planStepKg','planStepLb'].includes(a)){
+ if(a==='restoreTargetName'&&targetSlotEditing){
+  let x=spec(value);
+  let inp=$('#editMoveName');
+  if(x&&inp){inp.value=x.name;inp.setCustomValidity('')}
+  if(S().displayNames)delete S().displayNames[value];
+  save();
+  toast('已填入预设原名，点「保存」生效');
+  return true;
+ }
+ if(a.startsWith('plan')&&targetSlotEditing&&['planMode','planUnits','planPlateScope','planPushStyle','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown'].includes(a)){
+  listScope();
   let r=planRows().find(x=>x[5]===targetSlotEditing);if(!r)return true;
   let id=r[4],p=preferences(id);
   if(a==='planMode'){p.mode=value;p.modeExplicit=true;if(value==='pin'&&!p.level)p.level=7}
@@ -4335,9 +4585,11 @@ function equipmentConfigAction(a,value){
   else if(a==='planPlateUnit'){p.plateUnit=value==='lb'?'lb':'kg'}
   else if(a==='planStepKg'){p.stepKg=Number(value)}
   else if(a==='planStepLb'){p.stepLb=Number(value)}
+  else if(a==='planPinUp'){p.level=Math.min(19,(Number(p.level)||7)+1)}
+  else if(a==='planPinDown'){p.level=Math.max(1,(Number(p.level)||7)-1)}
   save();
   let host=$('#planEquipBox');
-  if(host)host.innerHTML=renderEquipmentConfigHTML({mode:activeLoadMode(id,p),p,prefix:'plan',showPinPick:false});
+  if(host)host.innerHTML=renderEquipmentConfigHTML({mode:activeLoadMode(id,p),p,prefix:'plan',showPinPick:false,showPinStepper:true});
   return true;
  }
  return false;
@@ -4367,6 +4619,69 @@ function discardExerciseFromDraft(d,slot){
  if(d.exNotes&&!d.ex.some(r=>r[4]===row[4]))delete d.exNotes[row[4]];
  if(!d.ex.some(r=>r[5]===d.currentSlot))d.currentSlot=d.ex[Math.min(idx,d.ex.length-1)]?.[5]??null;
  return {title,count};
+}
+
+function openSyncSubsequentSheet(){
+ let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
+ let id=row[4],p=preferences(id),mode=activeLoadMode(id,p),rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx];
+ let targets=rows.filter((x,idx)=>idx>actIdx&&!x.done);
+ if(!targets.length){toast('后续已无未完成组');return}
+ let isPin=mode==='pin',isLb=mode==='lbPlate',isPlate=mode==='plateSide',plateLb=isPlateLb(id,p);
+ let curWorkNum=rows.slice(0,actIdx+1).filter(x=>!x.warmup).length;
+ let curLabel=curRow.warmup?'热身组':'第 '+curWorkNum+' 组';
+ let weightDesc='';
+ if(isPin){
+  let lv=curRow.pinLevel||p.level;
+  if(!lv){toast('请先选择插销档位');return}
+  weightDesc='第 '+lv+' 档（'+(p.unit==='lb'?(platePounds[lv-1]+' lb / '+lv*6.5+' kg'):(lv*6.5+' kg / '+platePounds[lv-1]+' lb'))+'）';
+ }else if(isLb||plateLb){
+  let lbVal=curRow.lb??kgToLb(curRow.w);
+  let pre=isPlate?(p.plateScope==='total'?'总重 ':'单侧 '):'';
+  weightDesc=pre+lbVal+' lb';
+ }else{
+  let pre=isPlate?(p.plateScope==='total'?'总重 ':'单侧 '):mode==='body'?'外加 ':'';
+  weightDesc=pre+curRow.w+' kg';
+ }
+ let count=targets.length;
+ let body='<p class="note">当前'+esc(curLabel)+'：<b class="mono" style="color:var(--ink)">'+esc(weightDesc)+' × '+esc(curRow.r)+' 次</b> · 仅写入后续 '+count+' 个未完成组，不改动已完成组。</p>'+
+  '<div class="importChoices">'+
+   btn('applySyncSubsequent','<b>仅同步重量（推荐）</b><small>将 '+esc(weightDesc)+' 写入后续 '+count+' 个未完成组，各组原次数保留不变。</small>','choiceCard prime','weight')+
+   btn('applySyncSubsequent','<b>同步重量 + 次数</b><small>将 '+esc(weightDesc)+' × '+esc(curRow.r)+' 次一并写入后续 '+count+' 个未完成组。</small>','choiceCard pillSoft','both')+
+  '</div>'+
+  btn('close','取消','quiet');
+ modal('同步至后续 '+count+' 组',body,'actionSheet');
+}
+function applySyncSubsequent(syncMode){
+ let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
+ let id=row[4],p=preferences(id),mode=activeLoadMode(id,p),rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx];
+ let targets=rows.filter((x,idx)=>idx>actIdx&&!x.done);
+ if(!targets.length){toast('后续已无未完成组');return}
+ let isPin=mode==='pin',isLb=mode==='lbPlate',plateLb=isPlateLb(id,p);
+ if(isPin){
+  let lv=curRow.pinLevel||p.level;
+  if(!lv){toast('请先选择插销档位');return}
+  targets.forEach(t=>{
+   t.pinLevel=lv;t.w=lv*6.5;t.lb=null;
+   if(syncMode==='both')t.r=curRow.r;
+   t.touched=true;
+  });
+ }else if(isLb||plateLb){
+  let lb=curRow.lb??kgToLb(curRow.w),kg=lbToKg(lb);
+  targets.forEach(t=>{
+   t.lb=lb;t.w=kg;t.pinLevel=null;
+   if(syncMode==='both')t.r=curRow.r;
+   t.touched=true;
+  });
+ }else{
+  targets.forEach(t=>{
+   t.w=curRow.w;t.lb=null;t.pinLevel=null;
+   if(syncMode==='both')t.r=curRow.r;
+   t.touched=true;
+  });
+ }
+ S().trainGuideSeen=true;
+ save();render();
+ toast(syncMode==='both'?('已同步重量与次数至后续 '+targets.length+' 组'):('已同步重量至后续 '+targets.length+' 组'));
 }
 
 function trainingAction(a,value){
@@ -4452,6 +4767,17 @@ function trainingAction(a,value){
   if(targetRows){let hit=targetRows.find(x=>x.loggedSetId===act.id);if(hit)hit.feel=nextFeel}
   save();render();return true
  }
+ case 'setRowFeel':{
+  let nextFeel=curRow.feel===value?'':value;
+  curRow.feel=nextFeel;
+  if(curRow.done&&curRow.loggedSetId){
+   let existing=d.entries[row[5]].find(x=>x.id===curRow.loggedSetId);
+   if(existing)existing.feel=nextFeel;
+  }
+  save();render();return true
+ }
+ case 'openSyncSubsequent':openSyncSubsequentSheet();return true;
+ case 'applySyncSubsequent':applySyncSubsequent(value==='both'?'both':'weight');return true;
  case 'selectRow':{
   let idx=Number(value);if(idx>=0&&idx<rows.length){
    d.activeRowIdx[row[5]]=idx;
@@ -4573,9 +4899,19 @@ function logRow(d,row,idx){
  if(rObj.done&&rObj.loggedSetId){
   let existing=d.entries[slot].find(x=>x.id===rObj.loggedSetId);
   if(existing){
-   Object.assign(existing,next.values,{warmup:!!rObj.warmup,feel:rObj.feel||''});
+   const preservedRest=existing.rest;
+   const loadMode=activeLoadMode(row[4],p);
+   const setMode=loadMode==='plateSide'?'plateSide':loadMode==='body'?'body':'raw';
+   delete existing.pin;delete existing.lb;delete existing.loadUnit;delete existing.plateScope;delete existing.side;delete existing.pushStyle;
+   Object.assign(existing,next.values,{mode:setMode,warmup:!!rObj.warmup,feel:rObj.feel||''});
+   if(preservedRest)existing.rest=preservedRest;
    existing.pr=computePR(row[4],existing,existing.id);
-   save();render();toast('已更新该组记录');return
+   let workNum=rows.slice(0,idx+1).filter(x=>!x.warmup).length;
+   let setTag=rObj.warmup?'热身组':('第 '+workNum+' 组');
+   let restRunning=!!(d.deadline&&d.deadline>Date.now()&&activeRest(d));
+   save();render();
+   toast(restRunning?('已更新'+setTag+'（休息倒计时继续）'):('已更新'+setTag+'记录'));
+   return
   }
  }
  settle(d);let old=activeRest(d);
@@ -4631,7 +4967,7 @@ function complete(k,list,d,backfill){
  startContext(d);save();go('summary')
 }
 
-const keepSheetActions=['close','downloadExport','copyExport','sheetWarmup','sheetPlateScope','sheetPushStyle','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','customMode','customUnits','customPlateScope','customPushStyle','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPushStyle','planPlateUnit','planStepKg','planStepLb'];
+const keepSheetActions=['close','downloadExport','copyExport','sheetWarmup','sheetPlateScope','sheetPushStyle','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','customMode','customUnits','customPlateScope','customPushStyle','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPushStyle','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
 function handle(a,v){
  let d=S().draft,k=current(),dlg=$('#dlg');
  if(!keepSheetActions.includes(a)&&dlg.open){armedSheetConfirm='';dlg.close()}
@@ -4780,7 +5116,7 @@ function isProtectedScrollZone(target){
  return !!(target.closest('.calSurface')||target.closest('.dateRail')||target.closest('.setRail'));
 }
 function startSwipe(event,x,y,id){
- if(event.target?.closest?.('#feedbackFab,#feedbackDlg'))return;
+ if(event.target?.closest?.('#feedbackFab'))return;
  if(event.target.closest('.swipeDelBtn'))return;
  if(isProtectedScrollZone(event.target)){
   if(swipeOpenRow)closeAllSwipes();
@@ -4934,7 +5270,9 @@ function moveHold(e,x,y){
  if(!g.active){if(distance>8)cancelHold();return}
  if(e.cancelable)e.preventDefault();
  g.lastX=x;g.lastY=y;
- if(!g.drag&&distance>4)startDrag(g);
+ g.maxMove=Math.max(g.maxMove||0,distance);
+ const dragThreshold=(page==='home'&&g.group==='moves')?10:4;
+ if(!g.drag&&(Math.abs(y-g.y)>=dragThreshold||distance>=dragThreshold))startDrag(g);
 }
 function cancelHold(){
  clearTimeout(setChipHoldTimer);setChipHoldTimer=null;
@@ -4955,8 +5293,12 @@ function endHold(e,x,y){
  if(g.drag&&g.valid){
   keys=[...g.parent.children].filter(el=>el===g.gap||(el!==g.row&&el.hasAttribute('data-key'))).map(el=>el===g.gap?g.key:el.dataset.key);
  }
+ let releaseDist=Math.hypot(x-g.x,y-g.y);
+ let shouldOpenHomeEdit=page==='home'&&g.group==='moves'&&!g.drag&&(g.maxMove||0)<10&&releaseDist<10;
+ let editKey=g.key;
  cancelHold();
  if(keys)orderCommit(g.group,g.key,keys);
+ else if(shouldOpenHomeEdit)targetForm(editKey,{fromHome:true});
 }
 document.addEventListener('touchstart',e=>{if(e.touches.length!==1){cancelHold();cancelSwipe();return}let t=e.changedTouches[0];startHold(e,t.clientX,t.clientY,t.identifier);startSwipe(e,t.clientX,t.clientY,t.identifier)},{capture:true,passive:true});
 document.addEventListener('touchmove',e=>{let tg=[...e.changedTouches].find(t=>t.identifier===gesture?.id);if(tg)moveHold(e,tg.clientX,tg.clientY);let ts=[...e.changedTouches].find(t=>t.identifier===swipeDrag?.id);if(ts)moveSwipe(e,ts.clientX,ts.clientY)},{capture:true,passive:false});
@@ -4967,7 +5309,7 @@ document.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'){if(e.poi
 document.addEventListener('pointerup',e=>{if(e.pointerType!=='touch'){if(e.pointerId===gesture?.id)endHold(e,e.clientX,e.clientY);else if(setChipHoldTimer){clearTimeout(setChipHoldTimer);setChipHoldTimer=null}if(e.pointerId===swipeDrag?.id)endSwipe(e)}},true);
 document.addEventListener('pointercancel',()=>{cancelHold();cancelSwipe()},true);
 document.addEventListener('contextmenu',e=>{let hit=findSortable(e.target);if(!hit)return;e.preventDefault();if(!gesture&&!$('#dlg').open&&e.button===2)openTools(hit.group,hit.row.dataset.key,'pointer')});
-document.addEventListener('click',e=>{if(e.target.closest('#feedbackFab,#feedbackDlg'))return;if(e.target.closest('.swipeDelBtn')){ignoreClick=false;return}if(ignoreClick&&e.detail){e.preventDefault();e.stopImmediatePropagation();ignoreClick=false}},true);
+document.addEventListener('click',e=>{if(e.target.closest('#feedbackFab'))return;if(e.target.closest('.swipeDelBtn')){ignoreClick=false;return}if(ignoreClick&&e.detail){e.preventDefault();e.stopImmediatePropagation();ignoreClick=false}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&swipeOpenRow){closeAllSwipes();e.preventDefault();return}if(e.key==='Escape'&&gesture){cancelHold();e.preventDefault();return}if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){let hit=findSortable(e.target);if(hit){e.preventDefault();openTools(hit.group,hit.row.dataset.key,'accessible')}}});
 window.addEventListener('blur',()=>{cancelHold();cancelSwipe()});
 
@@ -5634,7 +5976,7 @@ function loadFbRecords(){
   const raw=fbStoreGet(FB_QUEUE_KEY);
   if(raw){
    const arr=JSON.parse(raw);
-   if(Array.isArray(arr))return arr.filter(x=>x&&x.payload&&typeof x.payload.content==='string');
+   if(Array.isArray(arr))return arr.filter(x=>x&&x.payload&&typeof x.payload.content==='string').map(x=>x.id?x:{...x,id:uid()});
   }
  }catch{}
  return [];
@@ -5678,7 +6020,7 @@ function fbRectsOverlap(a,b,pad=0){
 }
 function fbProtectedRects(){
  const vh=window.innerHeight||800,vw=window.innerWidth||390;
- const sels='#bottomNav,.homeStartBtn,.trainPrimaryBtn,.trainRestPreviewBtn,.planAddBtn,.pickerfoot,.summaryActions button,.shareActions button,.stepCircle,.restCtrlBtn,.setRailManageBtn,.setAddChip,.setRail,.microGuide button';
+ const sels='#bottomNav,.homeStartBtn,.trainPrimaryBtn,.trainRestPreviewBtn,.planAddBtn,.pickerfoot,.summaryActions button,.shareActions button,.shareTip,.stepCircle,.restCtrlBtn,.setRailManageBtn,.setAddChip,.setRail,.microGuide button';
  const out=[];
  document.querySelectorAll(sels).forEach(el=>{
   const st=getComputedStyle(el);
@@ -5946,16 +6288,27 @@ function renderFeedbackDialog(){
   ?'<div class="fbPendingBar" id="fbPendingBar"><span>本地待上传队列：'+pendingCnt+' 条</span><button type="button" data-fb="retryQueue" '+(fbRetrying?'disabled':'')+'>'+(fbRetrying?'重传中…':'重试上传')+'</button></div>'
   :'';
  const recordsHtml=recent.length
-  ?recent.map(item=>{
+  ?('<div class="listGestureHint" id="fbQueueSwipeHint">左滑可删除待上传反馈</div>'+recent.map(item=>{
+   if(!item.id)item.id=uid();
    const isUp=item.status==='uploaded';
    const tagText=isUp?'已上传':'待上传';
    const p=item.payload||{};
-   return '<div class="fbRecordItem" data-fb-status="'+esc(item.status)+'">'+
+   const cardHtml='<div class="fbRecordItem" data-fb-status="'+esc(item.status)+'">'+
     '<div class="fbRecordHead"><span class="fbRecordCat">'+esc(p.category||'反馈')+'</span><span class="fbRecordTime mono">'+esc(formatFbTime(p.createdAt))+'</span><span class="fbStatusTag '+(isUp?'uploaded':'pending')+'">'+tagText+'</span></div>'+
     '<div class="fbRecordText">'+esc(p.content||'')+'</div>'+
     '<div class="fbRecordCtx mono">'+esc(p.pageContext||'')+(p.viewport?' · '+esc(p.viewport):'')+'</div>'+
    '</div>';
-  }).join('')
+   return renderSwipeRow({
+    key:item.id,
+    list:'feedback-pending',
+    action:'feedbackPending',
+    label:'删除',
+    confirmLabel:'确认删除',
+    disabled:isUp,
+    cls:'fbSwipeRow',
+    body:cardHtml
+   });
+  }).join(''))
   :'<p class="note">暂无反馈提交记录。</p>';
  const retryInFold=pendingCnt>0?'<button type="button" class="pillAccent" data-fb="retryQueue" style="min-height:40px;font-size:13px" '+(fbRetrying?'disabled':'')+'>'+(fbRetrying?'正在重试上传…':'一键重试上传（'+pendingCnt+' 条待上传）')+'</button>':'';
  const storageHint=fbStorageDegraded?' · 当前为沙盒内存态':'';
@@ -6169,6 +6522,7 @@ function initFeedbackFab(){
   openFeedbackPanel();
  });
 
+ dlg.addEventListener('close',()=>{closeAllSwipes()});
  dlg.addEventListener('click',e=>{
   if(e.target===dlg){dlg.close();return}
   const btnEl=e.target.closest('[data-fb]');
