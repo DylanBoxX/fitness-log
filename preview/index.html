@@ -909,18 +909,15 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 
 /* Shareable Poster Screen */
 .shareShell{display:grid;gap:12px;max-width:560px;margin:0 auto;padding:4px 0 24px}
-.shareStyleBar{
- display:grid;grid-template-columns:1fr 1fr;gap:4px;
- background:var(--surface-soft);border-radius:999px;padding:4px;
-}
-.shareStyleBar button{
- min-height:42px;border-radius:999px;background:transparent;color:var(--muted);
- font-size:13.5px;font-weight:650;padding:6px 10px;
-}
-.shareStyleBar button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(17,19,21,.08)}
-.sceneChips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.sceneChips button{min-height:40px;padding:5px 8px;font-size:12.5px;background:var(--surface);color:var(--muted)}
-.sceneChips button.on{background:#111315;color:#FFFFFF;font-weight:650}
+.sharePhotoBar{display:grid;gap:10px;padding:12px 14px;border-radius:16px;background:var(--surface)}
+.sharePhotoMeta{display:flex;align-items:center;gap:10px;min-width:0;padding-right:32px}
+.sharePhotoMeta img{width:58px;height:44px;object-fit:cover;border-radius:10px;flex:none}
+.sharePhotoMeta>div{min-width:0}
+.sharePhotoBar b{display:block;font-size:13.5px;line-height:1.35;color:var(--ink)}
+.sharePhotoBar small{display:block;font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:2px}
+.sharePhotoOps{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.sharePhotoBar .pillSoft{justify-self:end;min-height:40px;padding:6px 14px;font-size:13px;white-space:nowrap}
+.sharePhotoOps button{min-height:40px;padding:6px 12px;font-size:12.5px;white-space:nowrap}
 .shareStage{display:grid;justify-items:center;gap:8px;padding:2px 0}
 .sharePreviewImg{
  width:auto;max-width:min(324px,100%);max-height:52vh;height:auto;border-radius:16px;display:block;
@@ -2943,6 +2940,12 @@ function formInput(id,label,val,type='text',attrs=''){return '<label class="fiel
    PHASE 3: POST-WORKOUT EDITORIAL SUMMARY & MAGAZINE POSTERS
    ========================================================= */
 const samplePhoto='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150"><rect width="200" height="150" fill="#414f53"/><path d="m0 130 140-80 60 60v40H0" fill="#283034"/><g transform="rotate(-20 100 75)" fill="#a6afaa" stroke="#202526" stroke-width="4"><rect x="38" y="67" width="124" height="12"/><rect x="48" y="43" width="18" height="61" rx="6"/><rect x="68" y="36" width="15" height="75" rx="5"/><rect x="119" y="36" width="15" height="75" rx="5"/><rect x="137" y="43" width="16" height="61" rx="5"/></g></svg>');
+const SHARE_POSTER_COPY={
+ 0:{tag:'PUSH',sub:'PUSH SESSION // 胸 · 前束 · 三头',title:'推日训练实录'},
+ 1:{tag:'PULL',sub:'PULL SESSION // 背阔 · 斜方 · 二头',title:'拉日训练实录'},
+ 2:{tag:'LEGS',sub:'LEGS SESSION // 股四 · 臀腿 · 后链',title:'腿日训练实录'},
+ 3:{tag:'REST',sub:'REST SESSION // 恢复 · 拉伸 · 睡眠',title:'休息日记录'}
+};
 const sampleScenes=[
  {id:'plates_glow',name:'力量区光影',sub:'杠铃片轮廓 · 合成示例图'},
  {id:'dumbbell_rack',name:'哑铃架剪影',sub:'深色灯光 · 合成示例图'},
@@ -3035,8 +3038,8 @@ function summaryView(){
  let prHtml=curM.prs.length?'<div class="prEditorial"><small class="eyebrow">本次新刷新 PR · '+curM.prs.length+' 项</small>'+curM.prs.map(s=>'<div class="prItemRow"><div class="grow"><b>'+esc(displayLabel(s.exerciseId,s.name))+'</b><small style="display:block;margin-top:2px" class="mono">'+esc(weightText(s))+'</small></div><span class="prBadge">'+(s.pr==='weight'?'PR 最重':'PR 最多次')+'</span></div>').join('')+'</div>':'';
  let scene=sampleScenes.find(x=>x.id===sess.samplePhotoId);
  let photoRow=scene
-  ?'<div class="photoToggleRow"><img src="'+sampleSceneThumbUrl(scene.id,sess.kind)+'" alt="'+esc(scene.name)+'（示例图）"><div class="grow"><b>练后配图（示例图）· '+esc(scene.name)+'</b><small style="display:block">合成示例图（无隐私）· 已关联卡片</small></div>'+btn('pickSamplePhoto','更换','quiet',date+'|'+sess.id)+'</div>'
-  :'<div class="spread" style="padding:2px 0"><small class="muted">分享卡片配图（无隐私合成）</small>'+btn('pickSamplePhoto','关联练后配图（示例图） ›','quiet',date+'|'+sess.id)+'</div>';
+  ?'<div class="photoToggleRow"><img src="'+sampleSceneThumbUrl(scene.id,sess.kind)+'" alt="'+esc(scene.name)+'"><div class="grow"><b>练后照片（内置示例）· '+esc(scene.name)+'</b><small style="display:block">无隐私合成照片 · 已叠加到分享卡片</small></div>'+btn('pickSamplePhoto','更换照片','quiet',date+'|'+sess.id)+'</div>'
+  :'<div class="spread" style="padding:2px 0"><small class="muted">分享卡片照片（内置示例）</small>'+btn('pickSamplePhoto','选择练后照片 ›','quiet',date+'|'+sess.id)+'</div>';
  let cardRef='summary|'+date+'|'+sess.id;
  return '<div class="summaryFlow" id="postWorkoutReview">'+
   '<div class="summaryMast"><span class="splitBadge" id="summarySplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[sess.kind]+'</span> · '+splitFull[sess.kind]+'</span><h1>'+splitFull[sess.kind]+'训练已完成</h1><div class="summarySub"><span>'+dateText(date)+' · '+curM.exerciseCount+' 个动作</span><span>'+(prevSess?'对照上次 '+prev.date:'首次同类基线')+'</span></div></div>'+
@@ -3056,7 +3059,7 @@ function summaryView(){
 function openSamplePhotoPicker(date,sessionId){
  let sess=findSession(date,sessionId);if(!sess)return;
  let cur=sess.samplePhotoId||'';
- modal('关联练后配图（示例图）','<p class="note">以下均为代码合成的无隐私示例图（不含个人照片或外部图床），关联后将带入「全出血带图版」海报。</p><div class="sceneGrid">'+sampleScenes.map(sc=>'<button class="sceneOpt '+(cur===sc.id?'on':'')+'" data-a="attachSamplePhoto" data-v="'+esc(date+'|'+sess.id+'|'+sc.id)+'"><img src="'+sampleSceneThumbUrl(sc.id,sess.kind)+'" alt="'+esc(sc.name)+'"><span>'+esc(sc.name)+'</span></button>').join('')+'</div>'+(cur?btn('attachSamplePhoto','取消关联示例图','quiet',date+'|'+sess.id+'|'):'')+btn('close','稍后再说','quiet'),'actionSheet')
+ modal('选择练后照片','<p class="note">以下为内置无隐私示例照片（代码合成，不含个人照片或外部图床）；选择后将全出血叠加到极简杂志海报，可随时还原默认视觉。</p><div class="sceneGrid">'+sampleScenes.map(sc=>'<button class="sceneOpt '+(cur===sc.id?'on':'')+'" data-a="attachSamplePhoto" data-v="'+esc(date+'|'+sess.id+'|'+sc.id)+'"><img src="'+sampleSceneThumbUrl(sc.id,sess.kind)+'" alt="'+esc(sc.name)+'"><span>'+esc(sc.name)+'</span></button>').join('')+'</div>'+(cur?btn('attachSamplePhoto','还原默认视觉','quiet',date+'|'+sess.id+'|'):'')+btn('close','稍后再说','quiet'),'actionSheet')
 }
 
 function canvasRoundRect(ctx,x,y,w,h,r){
@@ -3159,182 +3162,138 @@ function drawSampleSceneCanvas(ctx,x,y,w,h,sceneId,fullBleed=false,kind=0){
  ctx.restore();
 }
 
-function buildShareCardDataUrl(session,date,style,sceneId){
+function buildShareCardDataUrl(session,date,sceneId){
  const W=900,H=1260,canvas=document.createElement('canvas');
  canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d');
  const sans='"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",Arial,sans-serif';
  const mono='Consolas,"Microsoft YaHei",monospace';
- const t=splitTheme(session.kind),acc=t.darkAccent,accRgb=t.accentRgb,deepRgb=t.deepRgb;
+ const posterKind=[0,1,2].includes(session.kind)?session.kind:3;
+ const t=splitTheme(posterKind),acc=t.darkAccent,accRgb=t.accentRgb,deepRgb=t.deepRgb;
+ const copy=SHARE_POSTER_COPY[posterKind];
  const m=sessionMetrics(session);
  const prev=previousSession(session.kind,date,session.id);
  const pm=prev?sessionMetrics(prev.session):null;
  const volDiff=metricDiff(m.totalVolume,pm?.totalVolume,' kg',{pct:true,fmt:n=>n.toLocaleString('zh-CN')+' kg'});
- const restDiff=metricDiff(m.avgRestSeconds,pm?.avgRestSeconds,' 秒',{rest:true});
+ const M=64;
+ const dObj=dateObj(date);
+ const week='日一二三四五六'[dObj.getDay()];
+ const issue='NO.'+date.slice(5).replace('-','')+' / '+copy.tag;
+ const dateLine=date.replace(/-/g,'.')+' · 周'+week;
 
- if(style==='photo'){
-  // FULL-BLEED EDITORIAL MAGAZINE POSTER — Edge-to-edge artwork + seamless bottom dark gradient
-  drawSampleSceneCanvas(ctx,0,0,W,H,sceneId||'plates_glow',true,session.kind);
-
-  // Top minimal translucent brand mark (left) & split badge + sample watermark (right)
-  ctx.fillStyle='rgba(255,255,255,0.12)';canvasRoundRect(ctx,56,48,34,34,9);ctx.fill();
-  ctx.strokeStyle=acc;ctx.lineWidth=3;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(63,72);ctx.lineTo(70,58);ctx.moveTo(71,75);ctx.lineTo(79,55);ctx.moveTo(78,75);ctx.lineTo(84,62);ctx.stroke();
-  ctx.fillStyle='rgba(245,246,242,0.92)';ctx.font='700 22px '+sans;ctx.textAlign='left';ctx.fillText('健身记录',102,73);
-  // Restrained split corner badge
-  const badgeText=t.code+' · '+t.name;
-  ctx.font='700 17px '+mono;
-  const bw=Math.max(134,Math.ceil(ctx.measureText(badgeText).width)+36);
-  ctx.fillStyle='rgba('+accRgb+',0.18)';canvasRoundRect(ctx,W-56-bw,46,bw,36,18);ctx.fill();
-  ctx.fillStyle=acc;ctx.textAlign='center';ctx.fillText(badgeText,W-56-bw/2,70);
-  ctx.fillStyle='rgba(245,246,242,0.48)';ctx.font='500 14px '+sans;ctx.textAlign='right';ctx.fillText('合成示例图 · 无隐私',W-56,108);
-
-  // Overlaid Editorial Headline directly on the dark gradient
-  ctx.fillStyle=acc;ctx.font='700 20px '+mono;ctx.textAlign='left';
-  ctx.fillText(eng[session.kind]+' DAY  ·  '+date.replace(/-/g,'.'),56,568);
-  ctx.fillStyle='#FFFFFF';ctx.font='800 54px '+sans;
-  ctx.fillText(splitFull[session.kind]+'训练实录',56,634);
-  ctx.fillStyle='rgba(245,246,242,0.68)';ctx.font='500 20px '+sans;ctx.textAlign='right';
-  ctx.fillText(dateText(date),W-56,630);
-
-  // Giant Total Volume Hero Readout overlaid on gradient
-  ctx.fillStyle='rgba(245,246,242,0.52)';ctx.font='600 17px '+sans;ctx.textAlign='left';
-  ctx.fillText('TOTAL VOLUME · 总训练量',56,698);
-  const volNumStr=m.totalVolume.toLocaleString('zh-CN');
-  ctx.fillStyle='#FFFFFF';ctx.font='800 108px '+mono;ctx.fillText(volNumStr,56,804);
-  let vw=ctx.measureText(volNumStr).width;
-  ctx.fillStyle='rgba('+accRgb+',0.92)';ctx.font='700 30px '+mono;ctx.fillText('kg',56+vw+14,800);
-  ctx.fillStyle=volDiff.cls==='up'?acc:'rgba(245,246,242,0.72)';ctx.font='600 21px '+sans;
-  ctx.fillText(volDiff.text+(prev?'  ·  对照 '+prev.date:''),56,846);
-
-  // Translucent Hairline
-  ctx.strokeStyle='rgba(255,255,255,0.14)';ctx.lineWidth=1.2;
-  ctx.beginPath();ctx.moveTo(56,884);ctx.lineTo(W-56,884);ctx.stroke();
-
-  // 3-Column Clean Overlaid Metrics
-  const cols=[
-   ['完成组数',m.setCount+' 组',m.exerciseCount+' 动作 · '+m.totalReps+' 次'],
-   ['训练时长',formatDuration(m.durationSeconds),pm?.durationSeconds?'上次 '+formatDuration(pm.durationSeconds):'专注完成'],
-   ['平均休息',m.avgRestSeconds!=null?m.avgRestSeconds+' 秒':'—',restDiff.text]
-  ];
-  cols.forEach(([lbl,val,sub],idx)=>{
-   let cx=56+idx*268;
-   if(idx>0){ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx-20,908);ctx.lineTo(cx-20,1004);ctx.stroke()}
-   ctx.fillStyle='rgba(245,246,242,0.52)';ctx.font='600 17px '+sans;ctx.textAlign='left';ctx.fillText(lbl,cx,930);
-   ctx.fillStyle=idx===2?acc:'#FFFFFF';ctx.font='700 34px '+mono;ctx.fillText(val,cx,976);
-   ctx.fillStyle='rgba(245,246,242,0.6)';ctx.font='500 15.5px '+sans;ctx.fillText(canvasEllipsis(ctx,sub,238),cx,1004);
-  });
-
-  // Translucent Hairline
-  ctx.strokeStyle='rgba(255,255,255,0.14)';ctx.lineWidth=1.2;
-  ctx.beginPath();ctx.moveTo(56,1032);ctx.lineTo(W-56,1032);ctx.stroke();
-
-  // Key Lifts & PR Highlights overlaid seamlessly
-  let listItems=m.highlights.slice(0,3);
-  listItems.forEach((item,idx)=>{
-   let iy=1078+idx*46;
-   ctx.fillStyle='#F5F6F2';ctx.font='600 22px '+sans;ctx.textAlign='left';
-   ctx.fillText(canvasEllipsis(ctx,item.name,390),56,iy);
-   if(item.pr){
-    let tagText=item.pr==='weight'?'PR 最重':'PR 最多次',tx=468;
-    ctx.fillStyle='rgba('+accRgb+',0.2)';canvasRoundRect(ctx,tx,iy-21,102,28,14);ctx.fill();
-    ctx.fillStyle=acc;ctx.font='700 14.5px '+sans;ctx.textAlign='center';ctx.fillText(tagText,tx+51,iy-2);
-   }
-   ctx.fillStyle='rgba(245,246,242,0.82)';ctx.font='600 21px '+mono;ctx.textAlign='right';
-   ctx.fillText(canvasEllipsis(ctx,compactWeight(item.best),230),W-56,iy);
-  });
-
-  // Minimal Bottom Colophon
-  ctx.fillStyle='rgba(245,246,242,0.42)';ctx.font='500 15.5px '+sans;ctx.textAlign='left';
-  ctx.fillText('自律记录 · 稳步渐进',56,1224);
-  ctx.fillStyle='rgba('+accRgb+',0.78)';ctx.font='600 15.5px '+sans;ctx.textAlign='right';
-  ctx.fillText(t.code+' · 全出血画报版',W-56,1224);
+ // Layer 1 · obsidian base + themed ambient glow, or full-bleed photo
+ if(sceneId){
+  drawSampleSceneCanvas(ctx,0,0,W,H,sceneId,true,posterKind);
+  let themed=ctx.createLinearGradient(0,0,W*0.55,H);
+  themed.addColorStop(0,'rgba('+deepRgb+',0.30)');
+  themed.addColorStop(0.5,'rgba(11,13,16,0.10)');
+  themed.addColorStop(1,'rgba(11,13,16,0.78)');
+  ctx.fillStyle=themed;ctx.fillRect(0,0,W,H);
+  let glow=ctx.createRadialGradient(W*0.86,130,20,W*0.86,130,560);
+  glow.addColorStop(0,'rgba('+accRgb+',0.24)');glow.addColorStop(0.55,'rgba('+deepRgb+',0.10)');glow.addColorStop(1,'rgba('+deepRgb+',0)');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+  let vig=ctx.createRadialGradient(W*0.5,H*0.46,W*0.30,W*0.5,H*0.46,W*0.84);
+  vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(1,'rgba(0,0,0,0.42)');
+  ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);
  }else{
-  // Pure Data Minimalist Magazine Poster (Split-tinted architectural obsidian, ZERO boxes)
-  let bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,t.posterTop);bg.addColorStop(1,t.posterBot);
-  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-  // Subtle top split atmospheric glow (ultra-restrained)
-  let topWash=ctx.createRadialGradient(W*0.82,110,20,W*0.82,110,460);
-  topWash.addColorStop(0,'rgba('+deepRgb+',0.22)');topWash.addColorStop(1,'rgba('+deepRgb+',0)');
-  ctx.fillStyle=topWash;ctx.fillRect(0,0,W,520);
-
-  // Subtle editorial top theme rule
-  ctx.fillStyle=acc;ctx.fillRect(64,60,56,5);
-  ctx.fillStyle='#F5F6F2';ctx.font='700 24px '+sans;ctx.textAlign='left';ctx.fillText('健身记录',64,108);
-  // Split corner badge on top-right
-  const badgeText=t.code+' · '+t.name;
-  ctx.font='700 18px '+mono;
-  const bw=Math.max(142,Math.ceil(ctx.measureText(badgeText).width)+38);
-  ctx.fillStyle='rgba('+accRgb+',0.16)';canvasRoundRect(ctx,W-64-bw,74,bw,40,20);ctx.fill();
-  ctx.fillStyle=acc;ctx.textAlign='center';ctx.fillText(badgeText,W-64-bw/2,100);
-  ctx.fillStyle='#7D8790';ctx.font='600 18px '+mono;ctx.textAlign='right';ctx.fillText(date.replace(/-/g,'.'),W-64,142);
-
-  // Giant Editorial Split Heading + Date
-  ctx.fillStyle=acc;ctx.font='600 22px '+sans;ctx.textAlign='left';ctx.fillText(splitFull[session.kind]+'训练 · '+dateText(date),64,202);
-  ctx.fillStyle='#7D8790';ctx.font='600 20px '+sans;ctx.fillText('TOTAL VOLUME · 总训练量',64,284);
-  const volNumStr=m.totalVolume.toLocaleString('zh-CN');
-  ctx.fillStyle='#F5F6F2';ctx.font='700 124px '+mono;ctx.fillText(volNumStr,64,418);
-  let vw=ctx.measureText(volNumStr).width;
-  ctx.fillStyle=acc;ctx.font='700 38px '+mono;ctx.fillText('kg',64+vw+18,414);
-  ctx.fillStyle=volDiff.cls==='up'?acc:'#9DA7B0';ctx.font='600 24px '+sans;
-  ctx.fillText(volDiff.text+(prev?'   ·   对照 '+prev.date:''),64,474);
-
-  // Razor-thin hairline
-  ctx.strokeStyle='rgba(255,255,255,0.12)';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(64,536);ctx.lineTo(W-64,536);ctx.stroke();
-
-  // 3-column frameless typographic stats row
-  const cols=[
-   ['完成组数',m.setCount+' 组',m.exerciseCount+' 动作 · '+m.totalReps+' 次'],
-   ['训练时长',formatDuration(m.durationSeconds),pm?.durationSeconds?'上次 '+formatDuration(pm.durationSeconds):'专注完成'],
-   ['平均休息',m.avgRestSeconds!=null?m.avgRestSeconds+' 秒':'—',restDiff.text]
-  ];
-  cols.forEach(([lbl,val,sub],idx)=>{
-   let cx=64+idx*266;
-   if(idx>0){ctx.strokeStyle='rgba(255,255,255,0.09)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx-24,572);ctx.lineTo(cx-24,704);ctx.stroke()}
-   ctx.fillStyle='#7D8790';ctx.font='600 19px '+sans;ctx.textAlign='left';ctx.fillText(lbl,cx,602);
-   ctx.fillStyle=idx===2?acc:'#F5F6F2';ctx.font='700 42px '+mono;ctx.fillText(val,cx,662);
-   ctx.fillStyle='#8D97A0';ctx.font='500 17px '+sans;ctx.fillText(canvasEllipsis(ctx,sub,234),cx,700);
-  });
-
-  // Second hairline
-  ctx.strokeStyle='rgba(255,255,255,0.12)';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(64,748);ctx.lineTo(W-64,748);ctx.stroke();
-
-  // Highlights & PR section (expansive editorial typography)
-  ctx.fillStyle=acc;ctx.font='700 20px '+sans;ctx.textAlign='left';
-  ctx.fillText(m.prs.length?'KEY LIFTS · 本次新 PR':'KEY LIFTS · 核心动作',64,804);
-  let listItems=m.highlights.slice(0,3);
-  if(!listItems.length){
-   ctx.fillStyle='#8D97A0';ctx.font='500 24px '+sans;ctx.fillText('已完成本次训练计划',64,876);
-  }else{
-   listItems.forEach((item,idx)=>{
-    let iy=882+idx*90;
-    if(idx>0){ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(64,iy-48);ctx.lineTo(W-64,iy-48);ctx.stroke()}
-    ctx.fillStyle='#F5F6F2';ctx.font='700 28px '+sans;ctx.textAlign='left';ctx.fillText(canvasEllipsis(ctx,item.name,410),64,iy);
-    ctx.fillStyle='#7D8790';ctx.font='500 18px '+sans;ctx.fillText('完成 '+item.sets+' 组',64,iy+30);
-    if(item.pr){
-     let tagText=item.pr==='weight'?'PR 最重':'PR 最多次',tx=492;
-     ctx.fillStyle='rgba('+accRgb+',0.18)';canvasRoundRect(ctx,tx,iy-24,112,36,18);ctx.fill();
-     ctx.fillStyle=acc;ctx.font='700 17px '+sans;ctx.textAlign='center';ctx.fillText(tagText,tx+56,iy);
-    }
-    ctx.fillStyle='#DCE4E8';ctx.font='700 25px '+mono;ctx.textAlign='right';ctx.fillText(canvasEllipsis(ctx,compactWeight(item.best),220),W-64,iy+4);
-   });
-  }
-
-  // Footer colophon
-  ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(64,1176);ctx.lineTo(W-64,1176);ctx.stroke();
-  ctx.fillStyle='#7D8790';ctx.font='500 19px '+sans;ctx.textAlign='left';ctx.fillText('自律记录 · 稳步渐进',64,1216);
-  ctx.fillStyle=acc;ctx.font='600 18px '+sans;ctx.textAlign='right';ctx.fillText(t.code+' · 纯数据极简版',W-64,1216);
+  ctx.fillStyle='#0B0D10';ctx.fillRect(0,0,W,H);
+  let glow=ctx.createRadialGradient(W*0.84,110,20,W*0.84,110,580);
+  glow.addColorStop(0,'rgba('+accRgb+',0.20)');glow.addColorStop(0.55,'rgba('+deepRgb+',0.10)');glow.addColorStop(1,'rgba('+deepRgb+',0)');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+  let floor=ctx.createLinearGradient(0,H*0.55,0,H);
+  floor.addColorStop(0,'rgba(0,0,0,0)');floor.addColorStop(1,'rgba(0,0,0,0.32)');
+  ctx.fillStyle=floor;ctx.fillRect(0,H*0.55,W,H*0.45);
  }
+
+ // Layer 2 · masthead
+ ctx.strokeStyle=acc;ctx.lineWidth=3;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(66,92);ctx.lineTo(74,70);ctx.moveTo(78,92);ctx.lineTo(86,70);ctx.moveTo(90,92);ctx.lineTo(98,70);ctx.stroke();
+ ctx.fillStyle='#F7F8F6';ctx.font='700 25px '+sans;ctx.textAlign='left';ctx.fillText('健身记录',112,88);
+ ctx.fillStyle=acc;ctx.font='700 18px '+mono;ctx.textAlign='right';ctx.fillText(issue,W-M,74);
+ ctx.fillStyle='#8D97A0';ctx.font='600 16px '+sans;ctx.fillText(dateLine,W-M,104);
+ ctx.fillStyle='rgba(255,255,255,0.14)';ctx.fillRect(M,138,W-2*M,1.2);
+
+ // Layer 3 · oversized editorial watermark, slightly bleeding both edges
+ ctx.save();
+ ctx.font='900 350px "Arial Black",Arial,'+sans;
+ const wmW=Math.max(1,ctx.measureText(copy.tag).width);
+ const sx=Math.max(1,(W*1.10)/wmW);
+ ctx.translate(W/2,474);ctx.scale(sx,1);ctx.textAlign='center';ctx.lineJoin='round';
+ ctx.fillStyle='rgba('+accRgb+',0.055)';ctx.fillText(copy.tag,0,0);
+ ctx.strokeStyle='rgba('+accRgb+',0.34)';ctx.lineWidth=2.6;ctx.strokeText(copy.tag,0,0);
+ ctx.restore();
+
+ // Layer 4 · Swiss editorial data grid
+ ctx.textAlign='left';
+ ctx.fillStyle=acc;ctx.font='700 20px '+sans;ctx.fillText(copy.sub,M,586);
+ ctx.fillStyle='#FFFFFF';ctx.font='800 56px '+sans;ctx.fillText(copy.title,M,654);
+ ctx.fillStyle='rgba(255,255,255,0.13)';ctx.fillRect(M,684,W-2*M,1.4);
+ ctx.fillStyle=acc;ctx.fillRect(M,682,64,4);
+
+ ctx.fillStyle='#8A949D';ctx.font='700 16px '+mono;ctx.fillText('TOTAL VOLUME',M,728);
+ const volStr=m.totalVolume.toLocaleString('zh-CN');
+ let numSize=112;ctx.font='800 '+numSize+'px '+sans;
+ while(ctx.measureText(volStr).width>W-2*M-104&&numSize>58){numSize-=2;ctx.font='800 '+numSize+'px '+sans}
+ ctx.fillStyle='#FFFFFF';ctx.fillText(volStr,M,844);
+ let vw=ctx.measureText(volStr).width;
+ ctx.fillStyle=acc;ctx.font='800 34px '+sans;ctx.fillText('KG',M+vw+16,840);
+ ctx.fillStyle=volDiff.cls==='up'?acc:'#9BA5AE';ctx.font='600 20px '+sans;
+ ctx.fillText(volDiff.text+(prev?'  ·  对照 '+prev.date.slice(5):''),M,890);
+
+ ctx.fillStyle='rgba(255,255,255,0.13)';ctx.fillRect(M,926,W-2*M,1.4);
+ const colW=(W-2*M)/3;
+ const cols=[
+  ['01 SETS',m.setCount+' 组'],
+  ['02 TIME',formatDuration(m.durationSeconds)],
+  ['03 AVG REST',m.avgRestSeconds!=null?m.avgRestSeconds+' 秒':'—']
+ ];
+ cols.forEach(([lbl,val],idx)=>{
+  let cx=M+idx*colW;
+  ctx.fillStyle='rgba(245,246,242,0.50)';ctx.font='700 15px '+mono;ctx.textAlign='left';ctx.fillText(lbl,cx,962);
+  let fs=34;ctx.font='700 '+fs+'px '+sans;
+  while(ctx.measureText(val).width>colW-24&&fs>22){fs-=2;ctx.font='700 '+fs+'px '+sans}
+  ctx.fillStyle=idx===2?acc:'#FFFFFF';ctx.fillText(val,cx,1014);
+ });
+
+ ctx.fillStyle='rgba(255,255,255,0.13)';ctx.fillRect(M,1050,W-2*M,1.4);
+ let listItems=m.highlights.slice(0,3);
+ if(!listItems.length){
+  ctx.fillStyle='rgba(245,246,242,0.62)';ctx.font='500 24px '+sans;ctx.textAlign='left';
+  ctx.fillText('本次训练已完成 · 暂无单动作明细',M,1108);
+ }else{
+  listItems.forEach((item,idx)=>{
+   let iy=1096+idx*42;
+   ctx.textAlign='left';ctx.fillStyle='#F7F8F6';ctx.font='700 24px '+sans;
+   let name=canvasEllipsis(ctx,item.name,item.pr?330:420);
+   let nw=ctx.measureText(name).width;
+   ctx.fillText(name,M,iy);
+   if(item.pr){
+    let tagText=item.pr==='weight'?'PR 最重':'PR 最多次';
+    ctx.font='700 14px '+sans;
+    let bw=Math.max(62,Math.ceil(ctx.measureText(tagText).width)+20);
+    let bx=M+nw+14;
+    ctx.fillStyle='rgba('+accRgb+',0.94)';canvasRoundRect(ctx,bx,iy-19,bw,26,6);ctx.fill();
+    ctx.fillStyle='#0B0D10';ctx.textAlign='center';ctx.fillText(tagText,bx+bw/2,iy-1);
+   }
+   ctx.fillStyle='#DDE3E7';ctx.font='600 22px '+mono;ctx.textAlign='right';
+   ctx.fillText(canvasEllipsis(ctx,compactWeight(item.best),280),W-M,iy);
+  });
+ }
+
+ // Layer 5 · colophon
+ ctx.fillStyle='rgba(255,255,255,0.12)';ctx.fillRect(M,1208,W-2*M,1.2);
+ ctx.fillStyle='rgba(245,246,242,0.55)';ctx.font='600 18px '+sans;ctx.textAlign='left';
+ ctx.fillText('健身记录 · 练后分享',M,1240);
+ ctx.fillStyle=acc;ctx.font='700 17px '+mono;ctx.textAlign='right';
+ ctx.fillText(copy.tag+' · EDITORIAL POSTER',W-M,1240);
+
  return canvas.toDataURL('image/png')
 }
 
 function openShareCard(originPage,date,sessionId){
  let sess=findSession(date,sessionId);
  if(!sess){toast('未找到对应训练记录');return}
- let hasScene=!!sess.samplePhotoId;
- shareState={origin:originPage||'history',date,sessionId:sess.id,style:hasScene?'photo':'minimal',sceneId:sess.samplePhotoId||'plates_glow',dataUrl:'',statusNote:''};
+ shareState={origin:originPage||'history',date,sessionId:sess.id,dataUrl:'',statusNote:''};
  go('shareCard')
 }
 function shareCardFilename(sess){
@@ -3345,14 +3304,19 @@ function shareCardView(){
  if(!shareState)return '<div class="shareShell"><p class="note">请从练后收尾页或记录页训练详情进入练后分享卡片。</p>'+btn('nav','返回记录','prime','history')+'</div>';
  let sess=findSession(shareState.date,shareState.sessionId);
  if(!sess)return '<div class="shareShell"><p class="note">该训练记录已不存在。</p>'+btn('backFromShare','返回','prime')+'</div>';
- let sceneRow=shareState.style==='photo'?'<div class="stackSm"><small class="eyebrow">切换示例图（代码合成 · 无隐私）</small><div class="sceneChips">'+sampleScenes.map(sc=>btn('shareScene',sc.name,shareState.sceneId===sc.id?'on':'',sc.id)).join('')+'</div></div>':'';
- return '<div class="shareShell"><div class="spread">'+btn('backFromShare','← 返回'+(shareState.origin==='summary'?'收尾页':'记录'),'quiet')+'<small class="mono muted">'+shareState.date+' · '+splitFull[sess.kind]+'</small></div><div class="shareStyleBar" role="group" aria-label="分享卡片样式">'+btn('shareStyle','纯数据极简版',shareState.style==='minimal'?'on':'','minimal')+btn('shareStyle','全出血带图版',shareState.style==='photo'?'on':'','photo')+'</div>'+sceneRow+'<div class="shareStage"><img id="shareCardImg" class="sharePreviewImg" alt="'+esc(splitFull[sess.kind]+'分享卡片 · '+(shareState.style==='photo'?'全出血带图版':'纯数据极简版'))+'"><div class="shareTip">真实 Canvas 生成 PNG（900×1260）· 手机端也可长按上方图片保存</div>'+(shareState.statusNote?'<div class="shareStatus" id="shareStatusNote">'+esc(shareState.statusNote)+'</div>':'')+'</div><div class="shareActions"><div class="shareActionPair"><button type="button" class="prime" id="saveCardImgBtn" data-a="downloadShareCard">保存图片</button><button type="button" class="pillAccent" id="shareCardNativeBtn" data-a="shareCardNative">分享</button></div>'+btn('backFromShare','完成并返回','quiet shareDoneBtn')+'</div></div>'
+ let hasPhoto=!!sess.samplePhotoId;
+ let scene=sampleScenes.find(x=>x.id===sess.samplePhotoId);
+ let ref=shareState.date+'|'+sess.id;
+ let photoBar=hasPhoto
+  ?'<div class="sharePhotoBar"><div class="sharePhotoMeta"><img src="'+sampleSceneThumbUrl(sess.samplePhotoId,sess.kind)+'" alt="'+esc(scene?scene.name:'练后照片')+'"><div><b>已叠加练后照片'+(scene?' · '+esc(scene.name):'')+'</b><small>全出血居中铺底 · 可随时更换或还原默认海报视觉</small></div></div><div class="sharePhotoOps">'+btn('pickSamplePhoto','更换照片','pillSoft',ref)+btn('clearSharePhoto','还原默认视觉','quiet')+'</div></div>'
+  :'<div class="sharePhotoBar"><div class="sharePhotoMeta"><div><b>选择练后照片</b><small>叠加练后实景照片，或保留默认极简杂志海报</small></div></div>'+btn('pickSamplePhoto','选择练后照片','pillSoft',ref)+'</div>';
+ return '<div class="shareShell"><div class="spread">'+btn('backFromShare','← 返回'+(shareState.origin==='summary'?'收尾页':'记录'),'quiet')+'<small class="mono muted">'+shareState.date+' · '+splitFull[sess.kind]+'</small></div><div class="shareStage"><img id="shareCardImg" class="sharePreviewImg" alt="'+esc(splitFull[sess.kind]+'分享卡片 · 极简运动杂志海报')+'"><div class="shareTip">真实 Canvas 生成 PNG（900×1260）· 手机端也可长按上方图片保存</div>'+(shareState.statusNote?'<div class="shareStatus" id="shareStatusNote">'+esc(shareState.statusNote)+'</div>':'')+'</div>'+photoBar+'<div class="shareActions"><div class="shareActionPair"><button type="button" class="prime" id="saveCardImgBtn" data-a="downloadShareCard">保存图片</button><button type="button" class="pillAccent" id="shareCardNativeBtn" data-a="shareCardNative">分享</button></div>'+btn('backFromShare','完成并返回','quiet shareDoneBtn')+'</div></div>'
 }
 function refreshShareCardPreview(){
  if(page!=='shareCard'||!shareState)return;
  let sess=findSession(shareState.date,shareState.sessionId),img=$('#shareCardImg');
  if(!sess||!img)return;
- shareState.dataUrl=buildShareCardDataUrl(sess,shareState.date,shareState.style,shareState.sceneId);
+ shareState.dataUrl=buildShareCardDataUrl(sess,shareState.date,sess.samplePhotoId||'');
  img.src=shareState.dataUrl
 }
 function dataUrlToBlob(dataUrl){
@@ -3675,18 +3639,16 @@ function step2Action(a,v){
  case 'pickSamplePhoto':{let [d,sid]=String(v||'').split('|');openSamplePhotoPicker(d,sid);return true}
  case 'attachSamplePhoto':{
   let [d,sid,sceneId]=String(v||'').split('|'),sess=findSession(d,sid);
-  if(sess){sess.samplePhotoId=sceneId||'';save();render();toast(sceneId?'已关联练后配图（示例图）':'已取消关联示例图')}
+   if(sess){sess.samplePhotoId=sceneId||'';save();if(shareState)shareState.statusNote='';render();toast(sceneId?'已叠加练后照片':'已还原默认视觉')}
   return true
  }
  case 'openShareCard':{let [ori,d,sid]=String(v||'').split('|');openShareCard(ori,d,sid);return true}
  case 'backFromShare':{let ori=shareState?.origin||'history';go(ori==='summary'&&summaryInfo?'summary':'history');return true}
- case 'shareStyle':if(shareState){shareState.style=v==='photo'?'photo':'minimal';shareState.statusNote='';render()}return true;
- case 'shareScene':
-  if(shareState){
-   shareState.sceneId=v;shareState.statusNote='';
-   let sess=findSession(shareState.date,shareState.sessionId);if(sess){sess.samplePhotoId=v;save()}
-   render()
-  }return true;
+ case 'clearSharePhoto':{
+  let sess=shareState?findSession(shareState.date,shareState.sessionId):null;
+  if(sess){sess.samplePhotoId='';save();if(shareState)shareState.statusNote='';render();toast('已还原默认视觉')}
+  return true
+ }
  case 'saveShareCard':case 'downloadShareCard':downloadShareCardPng();return true;
  case 'shareCardNative':shareShareCardPng();return true;
  case 'exportJson':openExportPreview('json');return true;
@@ -6641,7 +6603,7 @@ function fbRectsOverlap(a,b,pad=0){
 }
 function fbProtectedRects(){
  const vh=window.innerHeight||800,vw=window.innerWidth||390;
- const sels='#bottomNav,.homeStartBtn,.trainPrimaryBtn,.trainRestPreviewBtn,.planAddBtn,.pickerfoot,.summaryActions button,.shareActions button,.shareTip,.stepCircle,.restCtrlBtn,.setRailManageBtn,.setAddChip,.setRail,.microGuide button';
+ const sels='#bottomNav,.homeStartBtn,.trainPrimaryBtn,.trainRestPreviewBtn,.planAddBtn,.pickerfoot,.summaryActions button,.shareActions button,.sharePhotoBar button,.shareTip,.stepCircle,.restCtrlBtn,.setRailManageBtn,.setAddChip,.setRail,.microGuide button';
  const out=[];
  document.querySelectorAll(sels).forEach(el=>{
   const st=getComputedStyle(el);
