@@ -342,7 +342,7 @@ section,.surfaceBlock{
 .homeSplitSub{font-size:13.5px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
 .homeSplitSub b{color:var(--ink);font-weight:700}
 
-/* Frameless Check-in Calendar Strip */
+/* Frameless Training Calendar Strip */
 .calWrap{display:grid;gap:6px;padding:0}
 .calTop{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .calTopNav{display:flex;align-items:center;gap:2px}
@@ -366,12 +366,16 @@ section,.surfaceBlock{
  display:grid;place-items:center;border-radius:999px;
 }
 .calDay span{font-size:10px;color:var(--muted);white-space:nowrap}
-.calDay.done span,.calDay.rest span{color:var(--accent);font-weight:600}
-.calDay.done b{background:var(--accent-soft);color:var(--accent-ink)}
-.calDay.rest b{background:var(--surface-soft);color:var(--accent-ink)}
+.calDay[data-day-split="push"]{--day-accent:#B54B26;--day-soft:#F9ECE6;--day-ink:#8C3618}
+.calDay[data-day-split="pull"]{--day-accent:#1F5689;--day-soft:#E7F0F8;--day-ink:#163F66}
+.calDay[data-day-split="legs"]{--day-accent:#1B6E59;--day-soft:#E4F2ED;--day-ink:#124E3F}
+.calDay[data-day-split="rest"]{--day-accent:#525B65;--day-soft:#E9ECEF;--day-ink:#384048}
+.calDay.done span,.calDay.rest span{color:var(--day-accent,var(--accent));font-weight:600}
+.calDay.done b{background:var(--day-soft,var(--accent-soft));color:var(--day-ink,var(--accent-ink))}
+.calDay.rest b{background:var(--day-soft,var(--surface-soft));color:var(--day-ink,var(--accent-ink))}
 .calDay.future b,.calDay.future span{color:var(--subtle)}
-.calDay.isToday b{background:var(--accent);color:#FFFFFF}
-.calDay.isToday span{color:var(--accent-ink);font-weight:700}
+.calDay.isToday b{background:var(--day-accent,var(--accent));color:#FFFFFF}
+.calDay.isToday span{color:var(--day-ink,var(--accent-ink));font-weight:700}
 .calDay.calFocus:not(.isToday) b{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .calDay.thisWeek{background:rgba(17,19,21,.03)}
 .monthGrid>small{text-align:center;padding:5px 0;font-size:11px;color:var(--subtle)}
@@ -1630,7 +1634,7 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={brand:'M3 15l6-9m0 12L17 5m-2 13 6-9',home:'M3 10l9-7 9 7v10h-6v-6H9v6H3z',history:'M4 8h16v13H4z M7 3v5m10-5v5M4 12h16',calendar:'M4 7h16v13H4z M8 3v4m8-4v4M4 11h16',sliders:'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm5 12 4.5 4.5',trend:'M3 4v16h18M6 15l4-5 4 2 6-7',report:'M5 3h11l3 3v15H5zM8 15v3m4-7v7m4-10v10',play:'M7 4l13 8-13 8z',arrow:'M4 12h16m-6-6 6 6-6 6',check:'M4 12l5 5L20 6',timer:'M9 2h6m-3 0v3m0 4v5l3 2 M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0'};
 const icon=k=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>',btn=(a,t,cls='',v='')=>'<button type="button" class="'+cls+'" data-a="'+a+'" data-v="'+esc(v)+'">'+t+'</button>';
-const labels=['推','拉','腿','休息'],splitFull=['推日','拉日','腿日','休息日'],eng=['PUSH','PULL','LEGS','REST'],navs={home:'开练',history:'记录'},titles={body:'记录',home:'开练',history:'记录',trend:'记录',report:'记录',train:'训练进行中',summary:'练后收尾',shareCard:'分享打卡卡片',planEditor:'编辑计划'};
+const labels=['推','拉','腿','休息'],splitFull=['推日','拉日','腿日','休息日'],eng=['PUSH','PULL','LEGS','REST'],navs={home:'开练',history:'记录'},titles={body:'记录',home:'开练',history:'记录',trend:'记录',report:'记录',train:'训练进行中',summary:'练后收尾',shareCard:'练后分享卡片',planEditor:'编辑计划'};
 const splitKeys=['push','pull','legs','rest'];
 const SPLIT_THEMES=[
  {key:'push',code:'PUSH',name:'推日',lightAccent:'#B54B26',lightInk:'#8C3618',lightSoft:'#F9ECE6',darkAccent:'#F2A365',darkInk:'#1A1008',darkSub:'#F7C69C',accentRgb:'242,163,101',deepRgb:'181,75,38',posterTop:'#14100E',posterBot:'#090808'},
@@ -1689,7 +1693,7 @@ function fresh(demo){
     base[k].forEach(([name,muscle,n,r],j)=>{for(let m=0;m<n-(i%3===0?1:0);m++)sets.push({name,muscle,w:Math.max(5,45-j*10+Math.floor((32-i)/6)*2.5),r:r-(i+m)%3,feel:m===0?'easy':'just',rest:{startedAt:doneAt-2000000+(j*4+m)*110000,plannedSeconds:90,addedSeconds:0,actualSeconds:80+(j+m)*4,skipped:false,reason:'natural',endedAt:doneAt-2000000+(j*4+m)*110000+85000}})});
    }
    let durSec=2580+((32-i)%5)*180;
-   data.days[date]={sessions:[{id:'demo-'+date+'-'+k,kind:k,startedAt:doneAt-durSec*1000,completedAt:doneAt,durationSeconds:durSec,sets,notes,samplePhotoId:''}],checked:true,...(i%5===0?{kg:+(72.5+i*.04).toFixed(1)}:{}),...(i%7===0?{cm:+(81+i*.03).toFixed(1)}:{}),photos:[]};
+   data.days[date]={sessions:[{id:'demo-'+date+'-'+k,kind:k,startedAt:doneAt-durSec*1000,completedAt:doneAt,durationSeconds:durSec,sets,notes,samplePhotoId:''}],...(i%5===0?{kg:+(72.5+i*.04).toFixed(1)}:{}),...(i%7===0?{cm:+(81+i*.03).toFixed(1)}:{}),photos:[]};
   }
   for(let i=0;i<5;i++){
    let k=[0,1,2,3,0][i],date=day(i-5),sets=[],notes={},doneAt=dateObj(date).getTime()+18*3600000;
@@ -1709,7 +1713,7 @@ function fresh(demo){
     if(k===1)sets.slice(0,3).forEach((s,j)=>{s.pin={level:17+j,kg:(17+j)*6.5,lb:[243,257,272][j]};s.w=s.pin.kg});
    }
    let durSec=k===3?0:(2760+i*120);
-   data.days[date]={sessions:[{id:'demo-'+date+'-'+k,kind:k,startedAt:doneAt-durSec*1000,completedAt:doneAt,durationSeconds:durSec,sets,notes,samplePhotoId:''}],checked:true,...(i===3?{kg:72.5}:{}),...(i===1?{cm:81}:{}),photos:[]};
+   data.days[date]={sessions:[{id:'demo-'+date+'-'+k,kind:k,startedAt:doneAt-durSec*1000,completedAt:doneAt,durationSeconds:durSec,sets,notes,samplePhotoId:''}],...(i===3?{kg:72.5}:{}),...(i===1?{cm:81}:{}),photos:[]};
   }
  }
  return data
@@ -1764,7 +1768,7 @@ function modal(title,body,extraCls=''){
 }
 const block=(title,body)=>'<section class="stackSm"><h2>'+title+'</h2>'+body+'</section>', stats=arr=>'<div class="stats">'+arr.map(([n,t])=>'<div><div class="metric mono">'+n+'</div><small>'+t+'</small></div>').join('')+'</div>';
 function weekDates(d){let dow=(dateObj(d).getDay()+6)%7;return Array.from({length:7},(_,i)=>day(i-dow,dateObj(d)))}
-const homeTitles={today:'今日计划',calendar:'近期打卡',previous:'上次同类训练',moves:'今日动作'};
+const homeTitles={today:'今日计划',calendar:'近期训练',previous:'上次同类训练',moves:'今日动作'};
 function homeOrder(){let saved=S().homeOrder||[];if(!saved.includes('previous'))return Object.keys(homeTitles);return [...new Set([...saved,...Object.keys(homeTitles)])].filter(k=>homeTitles[k])}
 function displayName(id,fallback){return S().displayNames?.[id]||spec(id)?.name||fallback||'未命名动作'}
 function displayLabel(id,fallback){
@@ -1831,7 +1835,7 @@ function rowTitle(group,key){
 function openTools(group,key,source){
  let order=orderOf(group),idx=order.indexOf(key);if(idx<0)return;
  if(page==='train'&&!S().trainGuideSeen){S().trainGuideSeen=true;save()}
- let v=group+'|'+key,actions=group==='moves'?btn('targets','目标组次','',key)+btn('renameMove','改名','',key)+btn('replace','替换动作','',key)+btn('remove','移除动作','dangerBtn',key):group==='home'?({moves:btn('newHere','新建动作并加入'),today:btn('swap','切换今日计划'),calendar:btn('calExpand','展开打卡日历'),previous:btn('nav','查看记录','','history')}[key]):btn('manageKind','查看这一步的常用动作','',key);
+ let v=group+'|'+key,actions=group==='moves'?btn('targets','目标组次','',key)+btn('renameMove','改名','',key)+btn('replace','替换动作','',key)+btn('remove','移除动作','dangerBtn',key):group==='home'?({moves:btn('newHere','新建动作并加入'),today:btn('swap','切换今日计划'),calendar:btn('calExpand','展开训练日历'),previous:btn('nav','查看记录','','history')}[key]):btn('manageKind','查看这一步的常用动作','',key);
  modal(esc(rowTitle(group,key)),'<small>'+(group==='home'?'首页布局':group==='rotation'?'轮换草稿':scopeLabel())+' · 第 '+(idx+1)+' / '+order.length+' 项</small><div class="sheetActions">'+actions+'</div>'+(source==='accessible'?'<div class="pair" style="margin-top:6px">'+(idx?btn('orderUp','↑ 上移','',v):'<button disabled>↑ 上移</button>')+(idx+1<order.length?btn('orderDown','↓ 下移','',v):'<button disabled>↓ 下移</button>')+'</div>':''),'actionSheet')
 }
 function mobileAction(a,v){if(routeCommand(a,v))return true;let [group,key]=String(v??'').split('|');
@@ -1972,19 +1976,19 @@ function calendarStatus(date){
  let curK=active?.k??current(),baseIdx=ord.indexOf(curK);
  let offset=Math.max(0,distance-(pending?0:1)),type=ord[((baseIdx>=0?baseIdx:(S().pos||0))+offset)%ord.length];
  if(distance>0)return {text:'拟'+labels[type],state:'future',detail:'预计'+labels[type]+' · 按今天计划完成后逐日轮换'};
- let daySessions=sessions(date).filter(completed),trained=daySessions.filter(s=>s.sets?.some(validSet)),checked=!!S().days[date]?.checked;
- if(trained.length)return {text:'已练'+labels[trained.at(-1).kind],state:'done',detail:trained.map(s=>labels[s.kind]+' · '+s.sets.filter(validSet).length+' 组').join('，')+(checked?' · 已打卡':'')};
- if(daySessions.some(s=>s.kind===3))return {text:'已休息',state:'rest',detail:'已完成休息'+(checked?' · 已打卡':'')};
- if(S().draft?.date===date)return {text:'进行中',state:'pending',detail:'有训练草稿 · 尚未完成'};
- if(checked)return {text:'已打卡',state:'done',detail:'已打卡 · 当天没有已完成训练'};
- return {text:distance===0?(type===3?'待休息':'待训练'):'—',state:'empty',detail:distance===0?'今日计划：'+labels[type]+' · 尚未完成':'当日没有打卡或已完成训练'}
+ let daySessions=sessions(date).filter(completed),trained=daySessions.filter(s=>s.sets?.some(validSet));
+ if(trained.length){let lastKind=trained.at(-1).kind;return {text:'已练'+labels[lastKind],state:'done',kind:lastKind,detail:trained.map(s=>labels[s.kind]+' · '+s.sets.filter(validSet).length+' 组').join('，')}}
+ if(daySessions.some(s=>s.kind===3))return {text:'已休息',state:'rest',kind:3,detail:'已完成休息'};
+ if(S().draft?.date===date)return {text:'进行中',state:'pending',kind:S().draft.k,detail:'有训练草稿 · 尚未完成'};
+ return {text:distance===0?(type===3?'待休息':'待训练'):'—',state:'empty',detail:distance===0?'今日计划：'+labels[type]+' · 尚未完成':'当日没有已完成训练'}
 }
 function calCell(date,month=false){
  let s=calendarStatus(date),d=dateObj(date),sameWeek=month&&weekDates(today()).includes(date);
- return '<button data-a="calDay" data-v="'+date+'" aria-label="'+date+' '+s.detail+'" class="calDay '+s.state+(date===today()?' isToday':'')+(date===cal.focus?' calFocus':'')+(sameWeek?' thisWeek':'')+'">'+(month?'':'<small>'+('日一二三四五六'[d.getDay()])+'</small>')+'<b class="mono">'+d.getDate()+'</b><span>'+s.text+'</span></button>'
+ let splitAttr=Number.isInteger(s.kind)?(' data-day-split="'+splitKeys[s.kind]+'"'):'';
+ return '<button data-a="calDay" data-v="'+date+'"'+splitAttr+' aria-label="'+date+' '+s.detail+'" class="calDay '+s.state+(date===today()?' isToday':'')+(date===cal.focus?' calFocus':'')+(sameWeek?' thisWeek':'')+'">'+(month?'':'<small>'+('日一二三四五六'[d.getDay()])+'</small>')+'<b class="mono">'+d.getDate()+'</b><span>'+s.text+'</span></button>'
 }
 function calendarCard(){
- let f=cal.focus,dt=dateObj(f),title=cal.view==='week'?'近期打卡 · 月历':cal.view==='month'?dt.getFullYear()+' 年 '+(dt.getMonth()+1)+' 月 · 全年':dt.getFullYear()+' 年';
+ let f=cal.focus,dt=dateObj(f),title=cal.view==='week'?'近期训练 · 月历':cal.view==='month'?dt.getFullYear()+' 年 '+(dt.getMonth()+1)+' 月 · 全年':dt.getFullYear()+' 年';
  let body='';
  if(cal.view==='week')body='<div class="calGrid">'+Array.from({length:7},(_,i)=>calCell(day(i-3,dt))).join('')+'</div>';
  else if(cal.view==='month'){let start=new Date(dt.getFullYear(),dt.getMonth(),1),days=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();body='<div class="calGrid monthGrid">'+[...'一二三四五六日'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat((start.getDay()+6)%7)+Array.from({length:days},(_,i)=>calCell(day(i,start),true)).join('')+'</div>'}
@@ -3031,8 +3035,8 @@ function summaryView(){
  let prHtml=curM.prs.length?'<div class="prEditorial"><small class="eyebrow">本次新刷新 PR · '+curM.prs.length+' 项</small>'+curM.prs.map(s=>'<div class="prItemRow"><div class="grow"><b>'+esc(displayLabel(s.exerciseId,s.name))+'</b><small style="display:block;margin-top:2px" class="mono">'+esc(weightText(s))+'</small></div><span class="prBadge">'+(s.pr==='weight'?'PR 最重':'PR 最多次')+'</span></div>').join('')+'</div>':'';
  let scene=sampleScenes.find(x=>x.id===sess.samplePhotoId);
  let photoRow=scene
-  ?'<div class="photoToggleRow"><img src="'+sampleSceneThumbUrl(scene.id,sess.kind)+'" alt="'+esc(scene.name)+'（示例图）"><div class="grow"><b>打卡示例图 · '+esc(scene.name)+'</b><small style="display:block">合成示例图（无隐私）· 已关联卡片</small></div>'+btn('pickSamplePhoto','更换','quiet',date+'|'+sess.id)+'</div>'
-  :'<div class="spread" style="padding:2px 0"><small class="muted">分享卡片配图（无隐私合成）</small>'+btn('pickSamplePhoto','关联打卡照（示例图） ›','quiet',date+'|'+sess.id)+'</div>';
+  ?'<div class="photoToggleRow"><img src="'+sampleSceneThumbUrl(scene.id,sess.kind)+'" alt="'+esc(scene.name)+'（示例图）"><div class="grow"><b>练后配图（示例图）· '+esc(scene.name)+'</b><small style="display:block">合成示例图（无隐私）· 已关联卡片</small></div>'+btn('pickSamplePhoto','更换','quiet',date+'|'+sess.id)+'</div>'
+  :'<div class="spread" style="padding:2px 0"><small class="muted">分享卡片配图（无隐私合成）</small>'+btn('pickSamplePhoto','关联练后配图（示例图） ›','quiet',date+'|'+sess.id)+'</div>';
  let cardRef='summary|'+date+'|'+sess.id;
  return '<div class="summaryFlow" id="postWorkoutReview">'+
   '<div class="summaryMast"><span class="splitBadge" id="summarySplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[sess.kind]+'</span> · '+splitFull[sess.kind]+'</span><h1>'+splitFull[sess.kind]+'训练已完成</h1><div class="summarySub"><span>'+dateText(date)+' · '+curM.exerciseCount+' 个动作</span><span>'+(prevSess?'对照上次 '+prev.date:'首次同类基线')+'</span></div></div>'+
@@ -3044,7 +3048,7 @@ function summaryView(){
   '</div>'+
   '<div class="pacingQuote">'+restPacingNote(curM,prevM)+'</div>'+
   prHtml+photoRow+
-  '<div class="summaryActions">'+btn('openShareCard','生成分享打卡卡片','prime',cardRef)+'<div class="summarySecondaryRow">'+btn('finishReview','完成并返回','pillSoft')+btn('refDay','补记体重/查看明细','quiet',date)+'</div></div>'+
+  '<div class="summaryActions">'+btn('openShareCard','生成分享卡片','prime',cardRef)+'<div class="summarySecondaryRow">'+btn('finishReview','完成并返回','pillSoft')+btn('refDay','补记体重/查看明细','quiet',date)+'</div></div>'+
   '<div class="hairlineTop"><details><summary>本次逐组实录（'+curM.setCount+' 组）</summary>'+curM.rows.map(x=>'<div class="splitrow"><div class="grow"><b>'+esc(displayLabel(x.exerciseId,x.name))+'</b><p class="mono" style="font-size:13.5px">'+weightText(x)+(x.feel&&feelMeta[x.feel]?' · '+feelMeta[x.feel][0]:'')+'</p>'+restDetail(x)+'</div></div>').join('')+'</details></div>'+
  '</div>'
 }
@@ -3052,7 +3056,7 @@ function summaryView(){
 function openSamplePhotoPicker(date,sessionId){
  let sess=findSession(date,sessionId);if(!sess)return;
  let cur=sess.samplePhotoId||'';
- modal('关联打卡照（示例图）','<p class="note">以下均为代码合成的无隐私示例图（不含个人照片或外部图床），关联后将带入「带练后打卡照版」海报。</p><div class="sceneGrid">'+sampleScenes.map(sc=>'<button class="sceneOpt '+(cur===sc.id?'on':'')+'" data-a="attachSamplePhoto" data-v="'+esc(date+'|'+sess.id+'|'+sc.id)+'"><img src="'+sampleSceneThumbUrl(sc.id,sess.kind)+'" alt="'+esc(sc.name)+'"><span>'+esc(sc.name)+'</span></button>').join('')+'</div>'+(cur?btn('attachSamplePhoto','取消关联示例图','quiet',date+'|'+sess.id+'|'):'')+btn('close','稍后再说','quiet'),'actionSheet')
+ modal('关联练后配图（示例图）','<p class="note">以下均为代码合成的无隐私示例图（不含个人照片或外部图床），关联后将带入「全出血带图版」海报。</p><div class="sceneGrid">'+sampleScenes.map(sc=>'<button class="sceneOpt '+(cur===sc.id?'on':'')+'" data-a="attachSamplePhoto" data-v="'+esc(date+'|'+sess.id+'|'+sc.id)+'"><img src="'+sampleSceneThumbUrl(sc.id,sess.kind)+'" alt="'+esc(sc.name)+'"><span>'+esc(sc.name)+'</span></button>').join('')+'</div>'+(cur?btn('attachSamplePhoto','取消关联示例图','quiet',date+'|'+sess.id+'|'):'')+btn('close','稍后再说','quiet'),'actionSheet')
 }
 
 function canvasRoundRect(ctx,x,y,w,h,r){
@@ -3189,7 +3193,7 @@ function buildShareCardDataUrl(session,date,style,sceneId){
   ctx.fillStyle=acc;ctx.font='700 20px '+mono;ctx.textAlign='left';
   ctx.fillText(eng[session.kind]+' DAY  ·  '+date.replace(/-/g,'.'),56,568);
   ctx.fillStyle='#FFFFFF';ctx.font='800 54px '+sans;
-  ctx.fillText(splitFull[session.kind]+'训练打卡',56,634);
+  ctx.fillText(splitFull[session.kind]+'训练实录',56,634);
   ctx.fillStyle='rgba(245,246,242,0.68)';ctx.font='500 20px '+sans;ctx.textAlign='right';
   ctx.fillText(dateText(date),W-56,630);
 
@@ -3335,14 +3339,14 @@ function openShareCard(originPage,date,sessionId){
 }
 function shareCardFilename(sess){
  let splitTag=sess&&splitFull[sess.kind]?splitFull[sess.kind]:'训练';
- return '健身打卡-'+splitTag+'-'+(shareState?.date||today())+'.png';
+ return '健身记录-'+splitTag+'-'+(shareState?.date||today())+'.png';
 }
 function shareCardView(){
- if(!shareState)return '<div class="shareShell"><p class="note">请从练后收尾页或记录页训练详情进入打卡卡片。</p>'+btn('nav','返回记录','prime','history')+'</div>';
+ if(!shareState)return '<div class="shareShell"><p class="note">请从练后收尾页或记录页训练详情进入练后分享卡片。</p>'+btn('nav','返回记录','prime','history')+'</div>';
  let sess=findSession(shareState.date,shareState.sessionId);
  if(!sess)return '<div class="shareShell"><p class="note">该训练记录已不存在。</p>'+btn('backFromShare','返回','prime')+'</div>';
  let sceneRow=shareState.style==='photo'?'<div class="stackSm"><small class="eyebrow">切换示例图（代码合成 · 无隐私）</small><div class="sceneChips">'+sampleScenes.map(sc=>btn('shareScene',sc.name,shareState.sceneId===sc.id?'on':'',sc.id)).join('')+'</div></div>':'';
- return '<div class="shareShell"><div class="spread">'+btn('backFromShare','← 返回'+(shareState.origin==='summary'?'收尾页':'记录'),'quiet')+'<small class="mono muted">'+shareState.date+' · '+splitFull[sess.kind]+'</small></div><div class="shareStyleBar" role="group" aria-label="打卡卡片样式">'+btn('shareStyle','纯数据极简版',shareState.style==='minimal'?'on':'','minimal')+btn('shareStyle','带练后打卡照版',shareState.style==='photo'?'on':'','photo')+'</div>'+sceneRow+'<div class="shareStage"><img id="shareCardImg" class="sharePreviewImg" alt="'+esc(splitFull[sess.kind]+'打卡卡片 · '+(shareState.style==='photo'?'带练后打卡照版':'纯数据极简版'))+'"><div class="shareTip">真实 Canvas 生成 PNG（900×1260）· 手机端也可长按上方图片保存</div>'+(shareState.statusNote?'<div class="shareStatus" id="shareStatusNote">'+esc(shareState.statusNote)+'</div>':'')+'</div><div class="shareActions"><div class="shareActionPair"><button type="button" class="prime" id="saveCardImgBtn" data-a="downloadShareCard">保存图片</button><button type="button" class="pillAccent" id="shareCardNativeBtn" data-a="shareCardNative">分享</button></div>'+btn('backFromShare','完成并返回','quiet shareDoneBtn')+'</div></div>'
+ return '<div class="shareShell"><div class="spread">'+btn('backFromShare','← 返回'+(shareState.origin==='summary'?'收尾页':'记录'),'quiet')+'<small class="mono muted">'+shareState.date+' · '+splitFull[sess.kind]+'</small></div><div class="shareStyleBar" role="group" aria-label="分享卡片样式">'+btn('shareStyle','纯数据极简版',shareState.style==='minimal'?'on':'','minimal')+btn('shareStyle','全出血带图版',shareState.style==='photo'?'on':'','photo')+'</div>'+sceneRow+'<div class="shareStage"><img id="shareCardImg" class="sharePreviewImg" alt="'+esc(splitFull[sess.kind]+'分享卡片 · '+(shareState.style==='photo'?'全出血带图版':'纯数据极简版'))+'"><div class="shareTip">真实 Canvas 生成 PNG（900×1260）· 手机端也可长按上方图片保存</div>'+(shareState.statusNote?'<div class="shareStatus" id="shareStatusNote">'+esc(shareState.statusNote)+'</div>':'')+'</div><div class="shareActions"><div class="shareActionPair"><button type="button" class="prime" id="saveCardImgBtn" data-a="downloadShareCard">保存图片</button><button type="button" class="pillAccent" id="shareCardNativeBtn" data-a="shareCardNative">分享</button></div>'+btn('backFromShare','完成并返回','quiet shareDoneBtn')+'</div></div>'
 }
 function refreshShareCardPreview(){
  if(page!=='shareCard'||!shareState)return;
@@ -3398,7 +3402,7 @@ async function shareShareCardPng(){
    let blob=dataUrlToBlob(dataUrl);
    let file=typeof File==='function'?new File([blob],filename,{type:'image/png'}):null;
    if(file&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})){
-    await navigator.share({files:[file],title:'健身打卡 · '+(sess?splitFull[sess.kind]:'')+' '+shareState.date});
+    await navigator.share({files:[file],title:'健身记录 · '+(sess?splitFull[sess.kind]:'')+' '+shareState.date});
     shareState.statusNote='已唤起系统分享面板；也可随时点击左侧「保存图片」或长按上方图片保存。';
     render();toast('已唤起系统分享');return
    }
@@ -3550,7 +3554,7 @@ function buildSampleBackup(){
    sets:(existingSess?.sets?.length?structuredClone(existingSess.sets):[{id:uid(),exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:52.5,r:8,feel:'just'}]),
    notes:{...(existingSess?.notes||{}),barbell_bench_press:'示例备份包同步更新备注：起杠稳定，节奏清晰'}
   }],
-  checked:true,kg:72.1,photos:[]
+  kg:72.1,photos:[]
  };
  days[newDayA]={
   sessions:[{
@@ -3561,7 +3565,7 @@ function buildSampleBackup(){
    ],
    notes:{barbell_bench_press:'示例备份新增训练 A'}
   }],
-  checked:true,kg:73.2,cm:81.8,photos:[]
+  kg:73.2,cm:81.8,photos:[]
  };
  days[newDayB]={
   sessions:[{
@@ -3571,7 +3575,7 @@ function buildSampleBackup(){
    ],
    notes:{}
   }],
-  checked:true,photos:[]
+  photos:[]
  };
  return {
   schema:'fitness-journal-backup',schemaVersion:SCHEMA_VERSION,version:SCHEMA_VERSION,exportedAt:new Date().toISOString(),space:'sample-pack',
@@ -3645,11 +3649,17 @@ function applyPendingImport(mode){
  sp.preferences={...(incoming.preferences||{}),...(sp.preferences||{})};
  for(let [dt,incDay] of Object.entries(incoming.days||{})){
   if(!incDay||typeof incDay!=='object')continue;
+  let incSessions=Array.isArray(incDay.sessions)?incDay.sessions:[];
+  let hasKg=incDay.kg!=null&&incDay.kg!=='',hasCm=incDay.cm!=null&&incDay.cm!=='';
+  let hasBody=incDay.body&&typeof incDay.body==='object'&&!Array.isArray(incDay.body)&&Object.keys(incDay.body).length>0;
+  let incPhotos=Array.isArray(incDay.photos)?incDay.photos.filter(Boolean):[];
+  if(!incSessions.length&&!hasKg&&!hasCm&&!hasBody&&!incPhotos.length)continue;
   let target=rec(dt);
-  if(incDay.checked)target.checked=true;
-  if(incDay.kg!=null&&incDay.kg!=='')target.kg=incDay.kg;
-  if(incDay.cm!=null&&incDay.cm!=='')target.cm=incDay.cm;
-  (incDay.sessions||[]).forEach((s,idx)=>{
+  if(hasKg)target.kg=incDay.kg;
+  if(hasCm)target.cm=incDay.cm;
+  if(hasBody)target.body={...(target.body||{}),...structuredClone(incDay.body)};
+  if(incPhotos.length)target.photos=mergePhotosList(target.photos,incPhotos);
+  incSessions.forEach((s,idx)=>{
    let copy=structuredClone(s);
    copy.id??='sess-'+dt+'-'+copy.kind+'-'+idx;
    let hitIdx=target.sessions.findIndex(x=>x.id===copy.id);
@@ -3665,7 +3675,7 @@ function step2Action(a,v){
  case 'pickSamplePhoto':{let [d,sid]=String(v||'').split('|');openSamplePhotoPicker(d,sid);return true}
  case 'attachSamplePhoto':{
   let [d,sid,sceneId]=String(v||'').split('|'),sess=findSession(d,sid);
-  if(sess){sess.samplePhotoId=sceneId||'';save();render();toast(sceneId?'已关联合成示例打卡照':'已取消关联示例图')}
+  if(sess){sess.samplePhotoId=sceneId||'';save();render();toast(sceneId?'已关联练后配图（示例图）':'已取消关联示例图')}
   return true
  }
  case 'openShareCard':{let [ori,d,sid]=String(v||'').split('|');openShareCard(ori,d,sid);return true}
@@ -3708,14 +3718,14 @@ function step2Action(a,v){
    ========================================================= */
 function dailyForm(d){
  let q=S().days[d]||{};
- return '<section id="bodyRecord" class="stack"><div class="spread"><h2>每日打卡</h2>'+btn('check',q.checked?'✓ 已打卡':'今日打卡',q.checked?'pillAccent':'pillSoft')+'</div><form id="bodyform" class="stackSm"><div class="pair">'+formInput('kg','体重 · kg',q.kg??'','number','min=".1" max="600" step=".1"')+formInput('cm','腰围 · cm',q.cm??'','number','min=".1" max="400" step=".1"')+'</div><button class="pillSoft">保存身体数据</button></form></section><section id="photoRecord" class="stack"><div class="spread"><h2>当日相册</h2><small class="mono">'+(q.photos?.length||0)+' 张</small></div><div class="photos">'+(q.photos||[]).map((p,i)=>'<img src="'+esc(p)+'" alt="'+(p===samplePhoto?'示例照片':'本地照片')+' '+(i+1)+'">').join('')+'</div><div class="btns"><label class="file pillSoft">选择本地照片<input type="file" id="photo" aria-label="选择本地照片" accept="image/*"></label>'+(isSelfHostOnly()?'':btn('sample','添加示例照片','quiet'))+'</div><p class="note">按日期模拟相册，缩图仅保存在当前浏览器来源。</p></section>'
+ return '<section id="bodyRecord" class="stack"><div class="spread"><h2>当日身体记录</h2></div><form id="bodyform" class="stackSm"><div class="pair">'+formInput('kg','体重 · kg',q.kg??'','number','min=".1" max="600" step=".1"')+formInput('cm','腰围 · cm',q.cm??'','number','min=".1" max="400" step=".1"')+'</div><button class="pillSoft">保存身体数据</button></form></section><section id="photoRecord" class="stack"><div class="spread"><h2>当日相册</h2><small class="mono">'+(q.photos?.length||0)+' 张</small></div><div class="photos">'+(q.photos||[]).map((p,i)=>'<img src="'+esc(p)+'" alt="'+(p===samplePhoto?'示例照片':'本地照片')+' '+(i+1)+'">').join('')+'</div><div class="btns"><label class="file pillSoft">选择本地照片<input type="file" id="photo" aria-label="选择本地照片" accept="image/*"></label>'+(isSelfHostOnly()?'':btn('sample','添加示例照片','quiet'))+'</div><p class="note">按日期模拟相册，缩图仅保存在当前浏览器来源。</p></section>'
 }
 function openDatePickerModal(focusDate=selected){
  let dt=dateObj(focusDate),y=dt.getFullYear(),m=dt.getMonth(),start=new Date(y,m,1),days=new Date(y,m+1,0).getDate();
  let lead=(start.getDay()+6)%7,td=today();
  let cells=['一','二','三','四','五','六','日'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat(lead);
  for(let i=0;i<days;i++){
-  let ds=day(i,start),has=sessions(ds).length>0||!!S().days[ds]?.checked;
+  let ds=day(i,start),has=sessions(ds).length>0;
   let disabled=ds>td?'disabled':'';
   cells+='<button class="datePickerCell num'+(has?' hasData':'')+(ds===selected?' isSel':'')+'" data-a="selectday" data-v="'+ds+'" '+disabled+'>'+(i+1)+'</button>';
  }
@@ -3750,7 +3760,8 @@ function customLibraryCard(){
 }
 function history(){
  let d=selected,td=today();
- let datePool=[...new Set([td,d,...allDates().filter(x=>x<=td).reverse().slice(0,12)])].sort().reverse();
+ let hasDayContent=x=>{let q=S().days[x];return !!(q&&(sessions(x).length>0||(q.kg!=null&&q.kg!=='')||(q.cm!=null&&q.cm!=='')||(q.photos?.length>0)))};
+ let datePool=[...new Set([td,d,...allDates().filter(x=>x<=td&&hasDayContent(x)).reverse().slice(0,12)])].sort().reverse();
  let pills=datePool.map(x=>{
   let label=x===td?'今天 '+x.slice(5):x.slice(5);
   return '<button class="datePill num'+(x===d?' on':'')+'" data-a="selectday" data-v="'+x+'">'+label+'</button>';
@@ -3761,7 +3772,7 @@ function history(){
   let sid=s.id||('sess-'+d+'-'+s.kind+'-'+sIdx);
   if(!s.id)s.id=sid;
   let m=sessionMetrics(s);
-  let headInner='<div class="sessionHead"><div class="grow"><h3>'+splitFull[s.kind]+' · '+m.setCount+' 组</h3><small class="mono muted">'+(s.kind===3?'主动恢复日':'总量 '+formatVol(m.totalVolume)+(m.avgRestSeconds!=null?' · 均休 '+m.avgRestSeconds+'s':''))+'</small></div>'+(s.kind!==3?btn('openShareCard','生成打卡卡片','sessionCardBtn','history|'+d+'|'+sid):'')+'</div>';
+  let headInner='<div class="sessionHead"><div class="grow"><h3>'+splitFull[s.kind]+' · '+m.setCount+' 组</h3><small class="mono muted">'+(s.kind===3?'主动恢复日':'总量 '+formatVol(m.totalVolume)+(m.avgRestSeconds!=null?' · 均休 '+m.avgRestSeconds+'s':''))+'</small></div>'+(s.kind!==3?btn('openShareCard','生成分享卡片','sessionCardBtn','history|'+d+'|'+sid):'')+'</div>';
   let headSwipe=renderSwipeRow({
    key:d+'::'+sid,
    list:'history-sessions',
@@ -3828,20 +3839,30 @@ function routeCommand(a,v){
 }
 function drillLine(label,detail,action,value){return btn(action,'<b>'+esc(label)+'</b><small class="mono">'+esc(detail)+'</small>','drillLine',value)}
 function reportTotals(a,b){
- let totals={sets:0,reps:0,checked:0,days:0,muscles:{},has:false};
- for(let d of allDates().filter(d=>within(d,[a,b]))){let q=S().days[d],rows=recordedRows(d);if(!rows.length&&!q.checked&&!sessions(d).some(s=>completed(s)&&s.kind===3))continue;
- totals.has=true;totals.days+=Number(!!rows.length);totals.checked+=Number(!!q.checked);totals.sets+=rows.length;for(let s of rows){totals.reps+=s.r;let m=s.muscle||'未分类';totals.muscles[m]=(totals.muscles[m]||0)+1}}
+ let totals={sets:0,reps:0,days:0,restDays:0,muscles:{},has:false};
+ for(let d of allDates().filter(d=>within(d,[a,b]))){
+  let rows=recordedRows(d),restOnly=!rows.length&&sessions(d).some(s=>completed(s)&&s.kind===3);
+  if(!rows.length&&!restOnly)continue;
+  totals.has=true;
+  if(rows.length){
+   totals.days+=1;totals.sets+=rows.length;
+   for(let s of rows){totals.reps+=s.r;let m=s.muscle||'未分类';totals.muscles[m]=(totals.muscles[m]||0)+1}
+  }else{
+   totals.restDays+=1;
+  }
+ }
  return totals
 }
 function report(){
  let r=route(),kind=periodKind(page,r),[a,b]=limits(kind,r.date),t=reportTotals(a,b),sub=[];
  if(r.level===3){for(let i=1;i<=12;i++){let d=a.slice(0,4)+'-'+pad(i)+'-01';sub.push([i+' 月',...limits('month',d),2])}}
  else if(r.level>0){for(let d=a;d<=b;d=day(1,dateObj(d)))sub.push([dateText(d),d,d,0])}
- let details=sub.map(([label,x,y,lv])=>{let n=reportTotals(x,y);return drillLine(label,n.has?n.sets+' 组 · '+n.checked+' 天打卡':'无记录','routeDrill',lv+'|'+x)}).join('');
+ let details=sub.map(([label,x,y,lv])=>{let n=reportTotals(x,y);let detailTxt=!n.has?'无记录':r.level===3?(n.days?n.sets+' 组 · '+n.days+' 个训练日':n.restDays+' 天休息'):(n.sets?n.sets+' 组':'休息日');return drillLine(label,detailTxt,'routeDrill',lv+'|'+x)}).join('');
  let weeks='';
- if(r.level===2){for(let x=a;x<=b;){let end=weekDates(x)[6],y=end<b?end:b,n=reportTotals(x,y);weeks+=drillLine(x.slice(5)+' — '+y.slice(5),n.has?n.sets+' 组 ›':'无记录 ›','routeDrill','1|'+x);x=day(1,dateObj(y))}weeks=block('按周查看','<p class="note">各行仅计本月日期，点入可看完整周报。</p>'+weeks)}
+ if(r.level===2){for(let x=a;x<=b;){let end=weekDates(x)[6],y=end<b?end:b,n=reportTotals(x,y);weeks+=drillLine(x.slice(5)+' — '+y.slice(5),n.has?(n.sets?n.sets+' 组 ›':'休息日 ›'):'无记录 ›','routeDrill','1|'+x);x=day(1,dateObj(y))}weeks=block('按周查看','<p class="note">各行仅计本月日期，点入可看完整周报。</p>'+weeks)}
  let bars=Object.entries(t.muscles).sort((a,b)=>b[1]-a[1]).map(([m,c])=>'<div class="spread"><b>'+esc(m)+'</b><small class="mono">'+c+' 组 · '+Math.round(100*c/t.sets)+'%</small></div><div class="bar"><i style="width:'+100*c/t.sets+'%"></i></div>').join('');
- return '<div class="stack">'+routeHeader(page)+block('期间实录',stats([[t.has?t.sets:'—','完成组数'],[t.has?t.reps:'—','总次数'],[t.has?t.checked:'—','打卡天数']])+'<p class="note">'+(t.has?t.days+' 个训练日。':'期间无训练或打卡记录。')+'按日期归属统计实际完成组。</p>')+block('主肌群分布',bars||'<p class="note">暂无实际训练组。</p>')+weeks+block(r.level===3?'按月查看':r.level?'按日查看':'当日明细',details||drillLine(dateText(r.date),'训练、打卡与照片','routeRaw',r.date))+'<section>'+formInput('routeDate','定位日期',r.date,'date')+'</section></div>'
+ let summaryNote=t.has?(t.days?(t.days+' 个训练日'+(t.restDays?'，'+t.restDays+' 个休息日':'')+'。'):(t.restDays+' 个主动恢复日。')):'期间无已完成训练记录。';
+ return '<div class="stack">'+routeHeader(page)+block('期间实录',stats([[t.has?t.sets:'—','完成组数'],[t.has?t.reps:'—','总次数'],[t.has?t.days:'—','训练天数']])+'<p class="note">'+summaryNote+'按日期归属统计实际完成组。</p>')+block('主肌群分布',bars||'<p class="note">暂无实际训练组。</p>')+weeks+block(r.level===3?'按月查看':r.level?'按日查看':'当日明细',details||drillLine(dateText(r.date),'训练、身体记录与照片','routeRaw',r.date))+'<section>'+formInput('routeDate','定位日期',r.date,'date')+'</section></div>'
 }
 function seriesChart(title,unit,rows,focus,a,b,isMonth,action,value){
  let vals=rows.map(x=>x.value),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(1,daysApart(b,a)),x=d=>18+244*daysApart(d,a)/span,y=v=>78-(lo===hi?.5:(v-lo)/(hi-lo))*54;
@@ -3915,7 +3936,7 @@ function bodyView(){
  let r=route(),k=r.metric,[label,unit]=measurements[k],dates=allDates().filter(d=>d<=today()),prior=dates.filter(d=>d<=r.date),list=dates.filter(d=>measure(d,k)!=null),out='';
  let tabs='<div class="btns">'+Object.entries(measurements).map(([id,[n,u]])=>btn('routeMetric',n+' · '+u,id===k?'pillAccent':'pillSoft',id)).join('')+'</div>';
  if(r.level===0){out=block('最近有效测量',Object.entries(measurements).map(([id,[name,u]])=>{let d=prior.findLast(d=>measure(d,id)!=null);return d?drillLine(name+'　'+measure(d,id)+' '+u,d+' ›','measureDay',id+'|'+d):'<p class="note">'+name+' — 尚无测量</p>'}).join(''))}
- else if(r.level===3){out=block('当日测量',Object.entries(measurements).map(([id,[name,u]])=>'<div class="splitrow"><b class="grow">'+name+'</b><span class="mono">'+(measure(r.date,id)??'—')+' '+u+'</span></div>').join('')+btn('routeRaw','查看当日打卡与照片 →','quiet',r.date))}
+ else if(r.level===3){out=block('当日测量',Object.entries(measurements).map(([id,[name,u]])=>'<div class="splitrow"><b class="grow">'+name+'</b><span class="mono">'+(measure(r.date,id)??'—')+' '+u+'</span></div>').join('')+btn('routeRaw','查看当日训练与照片 →','quiet',r.date))}
  else if(r.level===1){out=block('截至 '+r.date+' 的测量',tabs+(list.filter(d=>d<=r.date).reverse().map(d=>drillLine(d,measure(d,k)+' '+unit+' ›','routeDrill','3|'+d)).join('')||'<p class="note">此指标暂无测量。</p>'))}
  else {let [a,b]=limits('year',r.date),ds=list.filter(d=>within(d,[a,b])),focus=ds.includes(r.pick)?r.pick:ds.at(-1);out=tabs+(ds.length?'<small class="mono">测量日期 · '+focus+'</small>'+seriesChart(label,unit,ds.map(date=>({date,value:measure(date,k)})),focus,a,b,false,'routeDrill',d=>'3|'+d)+block('原始测量',ds.slice().reverse().map(d=>drillLine(d,measure(d,k)+' '+unit,'routeDrill','3|'+d)).join('')):block('本年暂无测量','<p class="note">可回看其他年份或切换指标。</p>'))}
  return '<div class="stack">'+routeHeader(page)+out+(r.level===0?btn('routeRaw','按日录入与照片','quiet',r.date):'')+'</div>'
@@ -5128,7 +5149,6 @@ function handle(a,v){
  case 'selectday':startContext(v);render();break;
  case 'backfill':if(d){modal('有进行中的训练','<p class="note">完成当前训练后可补记其他日期。</p>'+btn('nav','继续训练','prime','train'));break}modal('补记 '+selected,'<div class="pair">'+splitFull.slice(0,3).map((n,i)=>btn('backkind',n,'pillSoft',i)).join('')+'</div>','actionSheet');break;
  case 'backkind':newDraft(+v,selected,true);break;
- case 'check':rec(selected).checked=true;save();render();toast('已打卡');break;
  case 'sample':if(isSelfHostOnly())break;rec(selected).photos.push(samplePhoto);save();render();toast('已添加示例照片');break;
  case 'range':range=+v;render();break;
  }
@@ -5560,7 +5580,6 @@ function hasRealSpaceData(sp){
  for(const recDay of Object.values(sp.days||{})){
   if(!recDay||typeof recDay!=='object')continue;
   if(Array.isArray(recDay.sessions)&&recDay.sessions.some(s=>s&&!isDemoSession(s)))return true;
-  if(recDay.checked)return true;
   if(recDay.kg!=null&&recDay.kg!=='')return true;
   if(recDay.cm!=null&&recDay.cm!=='')return true;
   if(recDay.body&&typeof recDay.body==='object'&&Object.keys(recDay.body).length>0)return true;
@@ -5702,7 +5721,6 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
    }
   });
   const mergedSessions=[...sessMap.values()].sort((a,b)=>(Number(a.startedAt||a.completedAt)||0)-(Number(b.startedAt||b.completedAt)||0));
-  const checked=Boolean(lDay?.checked||rDay?.checked||mergedSessions.length>0);
   const mergedPhotos=mergePhotosList(rDay?.photos,lDay?.photos);
   const hasLKg=lDay?.kg!=null&&lDay.kg!=='';
   const hasRKg=rDay?.kg!=null&&rDay.kg!=='';
@@ -5711,11 +5729,10 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
   const hasLBody=lDay?.body&&typeof lDay.body==='object'&&!Array.isArray(lDay.body);
   const hasRBody=rDay?.body&&typeof rDay.body==='object'&&!Array.isArray(rDay.body);
 
-  if(!mergedSessions.length&&!checked&&!hasLKg&&!hasRKg&&!hasLCm&&!hasRCm&&!hasLBody&&!hasRBody&&!mergedPhotos.length){
+  if(!mergedSessions.length&&!hasLKg&&!hasRKg&&!hasLCm&&!hasRCm&&!hasLBody&&!hasRBody&&!mergedPhotos.length){
    continue;
   }
   const dayObj={sessions:mergedSessions,photos:mergedPhotos};
-  if(checked)dayObj.checked=true;
   if(hasLKg&&hasRKg)dayObj.kg=localNewer?lDay.kg:rDay.kg;
   else if(hasLKg)dayObj.kg=lDay.kg;
   else if(hasRKg)dayObj.kg=rDay.kg;
@@ -6728,7 +6745,7 @@ function collectFeedbackContext(){
   const sess=findSession(summaryInfo?.date||selected,summaryInfo?.sessionId);
   pageContext='练后收尾'+(sess?' · '+splitFull[sess.kind]:'');
  }else if(page==='shareCard'){
-  pageContext='分享打卡卡片';
+  pageContext='练后分享卡片';
  }else if(page==='planEditor'){
   pageContext='编辑计划 · '+(splitFull[planEditorKind]||'计划');
  }else if(page==='library'){
