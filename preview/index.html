@@ -2538,6 +2538,30 @@ function convertPlateRowScope(rObj,oldScope,newScope,p){
   rObj.w=stored;rObj.lb=null;
  }
 }
+function historyPlateSourceScope(s){
+ if(!s||typeof s!=='object')return null;
+ if(s.side==='left'||s.side==='right')return null;
+ if(s.side&&s.side!=='both'&&s.side!=='total')return null;
+ if(s.plateScope&&s.plateScope!=='perSide'&&s.plateScope!=='total')return null;
+ if(s.plateScope&&s.side&&((s.plateScope==='perSide'&&s.side==='total')||(s.plateScope==='total'&&s.side==='both')))return null;
+ if(s.plateScope==='total'||s.side==='total')return 'total';
+ if(s.plateScope==='perSide'||s.side==='both')return 'perSide';
+ return null;
+}
+function historyPlateSetInfo(s){
+ let plate=!!(s&&(s.mode==='plateSide'||s.plateScope!=null||s.side==='both'||s.side==='total'||s.side==='left'||s.side==='right'));
+ return {plate,scope:plate?historyPlateSourceScope(s):null,unit:s&&(s.loadUnit==='lb'||s.lb!=null)?'lb':'kg'};
+}
+function historyPlateConvertRow(s,sourceScope,sourceUnit,targetScope,targetUnit){
+ let ph=platePhysical(s,{plateScope:sourceScope,plateUnit:sourceUnit});
+ let val=targetScope==='total'?ph.total:ph.perSide;
+ if(sourceUnit!==targetUnit)val=sourceUnit==='lb'?lbToKg(val):kgToLb(val);
+ if(targetUnit==='lb'){
+  let lb=plateRound(val,2);
+  return {w:lbToKg(lb),lb};
+ }
+ return {w:plateRound(val,2),lb:null};
+}
 function plateSubText(p,rObj){
  let ph=platePhysical(rObj,p),unit=ph.lb?'lb':'kg';
  let st=p.pushStyle&&pushStyleShort[p.pushStyle]?(' · '+pushStyleShort[p.pushStyle]):'';
@@ -2622,11 +2646,11 @@ function ensureSetRows(d,row){
    if(s){
     arr.push({id:uid(),warmup:!!s.warmup,w:s.w,lb:s.lb??null,pinLevel:s.pin?.level??null,r:s.r,feel:s.feel||'',done:true,loggedSetId:s.id,touched:true})
    }else{
-    let seed=prevAll[i]||prevAll[0]||null;
+    let seed=prevAll[i]||prevAll[0]||null,copySeed=!!(seed&&canCopy(row,seed,p));
     let defPin=mode==='pin'?(seed?.pin?.level||p.level||7):null;
-    let defLb=useLb?(seed?.lb??d.inputs[slot]?.lb??(mode==='plateSide'?25:35)):null;
-    let defW=defPin?defPin*6.5:defLb!=null?lbToKg(defLb):(seed&&canCopy(row,seed,p)?seed.w:(Number(d.inputs[slot]?.w)||0));
-    let defR=seed&&canCopy(row,seed,p)?seed.r:(Number(d.inputs[slot]?.r)||row[3]||10);
+    let defLb=useLb?(copySeed&&seed?.lb!=null?seed.lb:(d.inputs[slot]?.lb??(mode==='plateSide'?25:35))):null;
+    let defW=defPin?defPin*6.5:defLb!=null?lbToKg(defLb):(copySeed?seed.w:(Number(d.inputs[slot]?.w)||0));
+    let defR=copySeed?seed.r:(Number(d.inputs[slot]?.r)||row[3]||10);
     arr.push({id:uid(),warmup:false,w:defW,lb:defLb,pinLevel:defPin,r:defR,feel:'',done:false,loggedSetId:null,touched:false})
    }
   }
@@ -2724,15 +2748,27 @@ function historyDraftPlan(k,date){
  let ex=[],setRows={},inputs={},prefs={},prefsBase={};
  for(const id of order){
   let sets=groups.get(id),last=sets[sets.length-1],sp=spec(id);
+  let plateInfos=sets.map(s=>historyPlateSetInfo(s));
+  let plateGroup=sp?.mode==='plateSide'||plateInfos.some(x=>x.plate);
+  let plateTarget=null;
+  if(plateGroup){
+   if(!plateInfos.every(x=>x.plate&&x.scope))return null;
+   let lastInfo=plateInfos[plateInfos.length-1];
+   plateTarget={scope:lastInfo.scope,unit:lastInfo.unit};
+  }
   let name=sp?.name||last.name||'未命名动作',muscle=last.muscle||sp?.muscle||'其他';
   let p=draftPrefFromHistorySets(id,sets),work=sets.filter(s=>!s.warmup),repTarget=(work[0]||last).r||10;
+  if(plateGroup){p.mode='plateSide';p.modeExplicit=true;p.plateScope=plateTarget.scope;p.plateUnit=plateTarget.unit;}
   let slotId=uid(),mode=p.mode,useLb=mode==='lbPlate'||(mode==='plateSide'&&p.plateUnit==='lb');
-  let sRows=sets.map(s=>{
+  let sRows=sets.map((s,idx)=>{
    let w=Number(s.w);if(!Number.isFinite(w))w=0;
    let lb=s.lb!=null&&Number.isFinite(Number(s.lb))?Number(s.lb):null;
    let pinLevel=s.pin&&Number.isInteger(s.pin.level)?s.pin.level:null;
    let r=Number(s.r);if(!Number.isInteger(r)||r<1)r=repTarget;
-   if(mode==='pin'){
+   if(plateGroup){
+    let conv=historyPlateConvertRow(s,plateInfos[idx].scope,plateInfos[idx].unit,plateTarget.scope,plateTarget.unit);
+    w=conv.w;lb=conv.lb;pinLevel=null;
+   }else if(mode==='pin'){
     if(!pinLevel||pinLevel<1||pinLevel>19)pinLevel=Math.max(1,Math.min(19,Math.round(w/6.5)||p.level||7));
     w=pinLevel*6.5;lb=null;
    }else if(useLb){
