@@ -624,6 +624,8 @@ body.training #app{flex:1;display:flex;flex-direction:column}
  font-weight:650;
 }
 .progChip.syncNextChip:hover{color:var(--accent);filter:brightness(1.1)}
+.progChip.skipWarmupChip{color:#F4C274;background:rgba(244,194,116,.12);font-weight:650}
+.progChip.skipWarmupChip:hover:not([disabled]){color:#FFD596;background:rgba(244,194,116,.2)}
 .doneFeelRow{
  display:flex;align-items:center;justify-content:center;gap:8px;
  padding-top:2px;
@@ -799,6 +801,7 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 .setChipTop{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px;white-space:nowrap}
 .setChip.isCurrent .setChipTop{color:var(--lime);font-weight:700}
 .setChipTop .warmDot{color:#F4C274;font-weight:700}
+.setChip.isSkipped{opacity:.62}
 .setChipVal{font-size:13px;font-weight:650;color:var(--ink);white-space:nowrap}
 .setAddChip{
  flex:none;min-height:48px;min-inline-size:52px;padding:6px 12px;
@@ -811,6 +814,9 @@ body.training #app{flex:1;display:flex;flex-direction:column}
  font-size:10.5px;font-weight:750;letter-spacing:.02em;white-space:nowrap;
 }
 body.training .prBadge{background:var(--accent-soft);color:var(--accent)}
+.warmBadge{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;background:rgba(244,194,116,.18);color:#9A620E;font-size:10.5px;font-weight:700;white-space:nowrap;vertical-align:1px}
+body.training .warmBadge{color:#F4C274}
+.warmTag{font-size:10.5px;font-weight:600;color:#A46612}
 .feelTag{
  display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;
  font-size:10.5px;font-weight:600;background:var(--surface-soft);color:var(--muted);
@@ -1859,15 +1865,17 @@ function focusItem(group,key){let el=[...document.querySelectorAll('[data-sort="
 function gestureHint(){return S().gestureLearned?'':'<div class="gestureHint"><p>轻点进入，长按唤出操作，按住拖动排序。<span class="keyHint">键盘 Shift＋F10。</span></p>'+btn('dismissHint','知道了','quiet')+'</div>'}
 
 function validSet(s){return s&&typeof s.exerciseId==='string'&&Number.isFinite(s.w)&&s.w>=0&&s.w<=1000&&Number.isInteger(s.r)&&s.r>0&&s.r<=999}
+function isFormalSet(s){return validSet(s)&&!s.warmup}
+function isWarmupSet(s){return validSet(s)&&!!s.warmup}
 function completed(s){return s&&s.completed!==false&&!s.draft&&(!s.status||['done','completed','finished'].includes(s.status))&&(!s.completedAt||s.completedAt<=Date.now())}
-function previousSession(kind,until=today(),excludeId=null){
+function previousSession(kind,until=today(),excludeId=null,setFilter=isFormalSet){
  if(kind===3)return null;
  for(const date of allDates().reverse()){
   if(date>until||date>today())continue;
   for(const session of [...sessions(date)].reverse().sort((a,b)=>a.completedAt&&b.completedAt?b.completedAt-a.completedAt:0)){
    if(session.kind!==kind||!completed(session))continue;
    if(excludeId&&session.id===excludeId)continue;
-   let rows=(session.sets||[]).filter(validSet);
+   let rows=(session.sets||[]).filter(setFilter);
    if(rows.length)return {date,rows,session}
   }
  }return null
@@ -1885,7 +1893,7 @@ function loadKind(s){
 }
 function actualRows(ref,id){return ref?.rows.filter(s=>s.exerciseId===id)||[]}
 function rowReference(ref,id){let arr=actualRows(ref,id);return arr.length?'<details class="rowRef"><summary>上次 '+arr.length+' 组 · '+weightText(arr[0])+'</summary>'+setList(arr)+'</details>':'<small class="newMove">上次无此动作记录</small>'}
-function setList(rows){return rows.map((s,i)=>'<div class="pastRow"><small>'+(s.warmup?'热身':'第 '+(i+1)+' 组')+'</small><span class="mono">'+weightText(s)+(s.feel&&feelMeta[s.feel]?' · '+feelMeta[s.feel][0]:'')+'</span></div>').join('')}
+function setList(rows){let work=0;return rows.map(s=>{if(!s.warmup)work++;return '<div class="pastRow"><small>'+(s.warmup?'热身':'第 '+work+' 组')+'</small><span class="mono">'+weightText(s)+(s.feel&&feelMeta[s.feel]?' · '+feelMeta[s.feel][0]:'')+'</span></div>'}).join('')}
 function previousStrip(k,ex,ref){
  if(k===3)return '<div class="prevStrip"><span class="prevCompactEmpty">今日为恢复日 · 主动拉伸与休整</span></div>';
  if(!ref)return '<div class="prevStrip"><span class="prevCompactEmpty">尚无上次'+splitFull[k]+'记录，完成后将自动对照</span></div>';
@@ -1905,14 +1913,15 @@ function canCopy(row,s,p=peekPreferences(row[4])){
 }
 function refForRow(d,row,rowIdx){
  let rows=ensureSetRows(d,row),target=rows[rowIdx];if(!target)return {ref:null,src:null};
- let ref=previousSession(d.k,d.date),all=actualRows(ref,row[4]);
- if(!all.length)return {ref,src:null};
+ let ref=previousSession(d.k,d.date);
  if(target.warmup){
+  let wref=previousSession(d.k,d.date,null,isWarmupSet),warm=actualRows(wref,row[4]);
   let wi=rows.slice(0,rowIdx).filter(x=>x.warmup).length;
-  return {ref,src:all.filter(s=>s.warmup)[wi]||null}
+  return {ref:wref||ref,src:warm[wi]||null}
  }
+ let all=actualRows(ref,row[4]);
  let wk=rows.slice(0,rowIdx).filter(x=>!x.warmup).length;
- return {ref,src:all.filter(s=>!s.warmup)[wk]||null}
+ return {ref,src:all[wk]||null}
 }
 function progAnalysis(row,src,p){
  if(!src)return {usable:false,reason:'上次无同序组记录'};
@@ -1969,14 +1978,14 @@ function daysApart(a,b){return Math.round((dateObj(a)-dateObj(b))/86400000)}
 function monthShift(date,delta){let d=dateObj(date),n=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+delta);let end=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(n,end));return day(0,d)}
 function calendarStatus(date){
  let distance=daysApart(date,today()),active=S().draft?.date===today()&&!S().draft.backfill?S().draft:null;
- let doneToday=sessions(today()).some(s=>completed(s)&&!s.backfill&&(s.kind===3||s.sets?.some(validSet)));
+ let doneToday=sessions(today()).some(s=>completed(s)&&!s.backfill&&(s.kind===3||s.sets?.some(isFormalSet)));
  let pending=active||S().override?.date===today()||!doneToday;
  let ord=S().order?.length?S().order:[0];
  let curK=active?.k??current(),baseIdx=ord.indexOf(curK);
  let offset=Math.max(0,distance-(pending?0:1)),type=ord[((baseIdx>=0?baseIdx:(S().pos||0))+offset)%ord.length];
  if(distance>0)return {text:'拟'+labels[type],state:'future',detail:'预计'+labels[type]+' · 按今天计划完成后逐日轮换'};
- let daySessions=sessions(date).filter(completed),trained=daySessions.filter(s=>s.sets?.some(validSet));
- if(trained.length){let lastKind=trained.at(-1).kind;return {text:'已练'+labels[lastKind],state:'done',kind:lastKind,detail:trained.map(s=>labels[s.kind]+' · '+s.sets.filter(validSet).length+' 组').join('，')}}
+ let daySessions=sessions(date).filter(completed),trained=daySessions.filter(s=>s.sets?.some(isFormalSet));
+ if(trained.length){let lastKind=trained.at(-1).kind;return {text:'已练'+labels[lastKind],state:'done',kind:lastKind,detail:trained.map(s=>labels[s.kind]+' · '+s.sets.filter(isFormalSet).length+' 组').join('，')}}
  if(daySessions.some(s=>s.kind===3))return {text:'已休息',state:'rest',kind:3,detail:'已完成休息'};
  if(S().draft?.date===date)return {text:'进行中',state:'pending',kind:S().draft.k,detail:'有训练草稿 · 尚未完成'};
  if(distance<0)return {text:'休息',state:'rest',kind:3,defaultRest:true,detail:'默认休息 · 当日无训练记录，可补录训练'};
@@ -2476,14 +2485,22 @@ function isExerciseDone(d,row){
  let slot=row[5],entries=d.entries?.[slot]||[];
  if(!entries.length)return false;
  let rows=d.setRows?.[slot];
- if(Array.isArray(rows)&&rows.length)return rows.every(x=>x.done);
- return entries.length>=Math.max(1,row[2]||1);
+ if(Array.isArray(rows)&&rows.length){
+  let formal=rows.filter(x=>!x.warmup);
+  if(formal.length)return formal.every(x=>x.done);
+ }
+ return entries.filter(x=>!x.warmup).length>=Math.max(1,row[2]||1);
 }
+function formalEntryCount(entries){return (entries||[]).filter(x=>!x.warmup).length}
+function warmupEntryCount(entries){return (entries||[]).filter(x=>x.warmup).length}
+function formalRowCount(rows){return (rows||[]).filter(x=>!x.warmup).length}
 function completedExercisesInfo(d){
  if(!d||!Array.isArray(d.ex))return {done:[],pending:[],total:0};
  let done=[],pending=[];
  d.ex.forEach((row,idx)=>{
-  let info={row,idx,slot:row[5],id:row[4],title:displayLabel(row[4],row[0]),logged:(d.entries?.[row[5]]||[]).length,totalRows:(d.setRows?.[row[5]]?.length||row[2]||3)};
+  let rows=d.setRows?.[row[5]];
+  let totalRows=Array.isArray(rows)&&rows.length?formalRowCount(rows):(row[2]||3);
+  let info={row,idx,slot:row[5],id:row[4],title:displayLabel(row[4],row[0]),logged:formalEntryCount(d.entries?.[row[5]]),totalRows};
   if(isExerciseDone(d,row))done.push(info);else pending.push(info);
  });
  return {done,pending,total:d.ex.length};
@@ -2531,23 +2548,54 @@ function syncDraftInput(d,row,rObj){
  d.inputs[slot].w=rObj.w;d.inputs[slot].r=rObj.r;
  if(rObj.lb!=null)d.inputs[slot].lb=rObj.lb;
 }
+function setRowFromEntry(s){
+ return {id:uid(),warmup:!!s.warmup,w:s.w,lb:s.lb??null,pinLevel:s.pin?.level??null,r:s.r,feel:s.feel||'',done:true,loggedSetId:s.id,touched:true}
+}
+function seededSetRow(d,row,seed,p,mode,useLb,slot,warmup){
+ let defPin=mode==='pin'?(seed?.pin?.level||p.level||7):null;
+ let defLb=useLb?(seed?.lb??d.inputs[slot]?.lb??(mode==='plateSide'?25:35)):null;
+ let defW=defPin?defPin*6.5:defLb!=null?lbToKg(defLb):(seed&&canCopy(row,seed,p)?seed.w:(Number(d.inputs[slot]?.w)||0));
+ let defR=seed&&canCopy(row,seed,p)?seed.r:(Number(d.inputs[slot]?.r)||row[3]||10);
+ return {id:uid(),warmup:!!warmup,w:defW,lb:defLb,pinLevel:defPin,r:defR,feel:'',done:false,loggedSetId:null,touched:false}
+}
+function seededWarmupRow(d,row,seed,p,mode,useLb,slot){
+ if(seed&&canCopy(row,seed,p))return seededSetRow(d,row,seed,p,mode,useLb,slot,true);
+ let defPin=mode==='pin'?(p.level||7):null;
+ let defLb=useLb?(mode==='plateSide'?25:35):null;
+ let defW=defPin?defPin*6.5:defLb!=null?lbToKg(defLb):0;
+ let defR=Number(row[3])||10;
+ return {id:uid(),warmup:true,w:defW,lb:defLb,pinLevel:defPin,r:defR,feel:'',done:false,loggedSetId:null,touched:false}
+}
 function ensureSetRows(d,row){
  let slot=row[5],id=row[4],p=preferences(id),mode=activeLoadMode(id,p),useLb=mode==='lbPlate'||isPlateLb(id,p);
  d.setRows??={};d.activeRowIdx??={};d.exNotes??={};
  if(!d.setRows[slot]){
-  let entries=d.entries[slot]||[],count=Math.max(row[2]||3,entries.length,1),arr=[];
+  let entries=d.entries[slot]||[];
+  if(d.warmupSlot===slot){
+   // New-version drafts pre-set exactly one warmup row before the working sets of the first exercise.
+   let formalEntries=entries.filter(s=>!s.warmup),warmEntries=entries.filter(s=>s.warmup);
+   let ref=previousSession(d.k,d.date),prevAll=actualRows(ref,id);
+   let warmRef=previousSession(d.k,d.date,null,isWarmupSet),prevWarmAll=actualRows(warmRef,id);
+   let arr=[];
+   if(warmEntries.length)warmEntries.forEach(s=>arr.push(setRowFromEntry(s)));
+   else arr.push(seededWarmupRow(d,row,prevWarmAll[0]||null,p,mode,useLb,slot));
+   let formalCount=Math.max(row[2]||3,formalEntries.length,1);
+   for(let i=0;i<formalCount;i++){
+    let s=formalEntries[i];
+    if(s)arr.push(setRowFromEntry(s));
+    else arr.push(seededSetRow(d,row,prevAll[i]||prevAll[0]||null,p,mode,useLb,slot,false));
+   }
+   d.setRows[slot]=arr;
+   return d.setRows[slot]
+  }
+  let count=Math.max(row[2]||3,entries.length,1),arr=[];
   let ref=previousSession(d.k,d.date),prevAll=actualRows(ref,id).filter(s=>!s.warmup);
   for(let i=0;i<count;i++){
    let s=entries[i];
    if(s){
     arr.push({id:uid(),warmup:!!s.warmup,w:s.w,lb:s.lb??null,pinLevel:s.pin?.level??null,r:s.r,feel:s.feel||'',done:true,loggedSetId:s.id,touched:true})
    }else{
-    let seed=prevAll[i]||prevAll[0]||null;
-    let defPin=mode==='pin'?(seed?.pin?.level||p.level||7):null;
-    let defLb=useLb?(seed?.lb??d.inputs[slot]?.lb??(mode==='plateSide'?25:35)):null;
-    let defW=defPin?defPin*6.5:defLb!=null?lbToKg(defLb):(seed&&canCopy(row,seed,p)?seed.w:(Number(d.inputs[slot]?.w)||0));
-    let defR=seed&&canCopy(row,seed,p)?seed.r:(Number(d.inputs[slot]?.r)||row[3]||10);
-    arr.push({id:uid(),warmup:false,w:defW,lb:defLb,pinLevel:defPin,r:defR,feel:'',done:false,loggedSetId:null,touched:false})
+    arr.push(seededSetRow(d,row,prevAll[i]||prevAll[0]||null,p,mode,useLb,slot,false))
    }
   }
   d.setRows[slot]=arr
@@ -2558,7 +2606,7 @@ function activeRowIndex(d,row){
  let rows=ensureSetRows(d,row),slot=row[5];
  let idx=d.activeRowIdx[slot];
  if(idx==null||idx<0||idx>=rows.length){
-  let firstPending=rows.findIndex(x=>!x.done);
+  let firstPending=rows.findIndex(x=>!x.done&&!x.skipped);
   idx=firstPending>=0?firstPending:rows.length-1;
   d.activeRowIdx[slot]=idx
  }
@@ -2600,15 +2648,17 @@ function openHistoryDrawer(id,fallback){
  const dlg=$('#dlg'),hist=recentExerciseHistory(id,5),title=displayLabel(id,fallback);
  dlg.classList.remove('actionSheet','historySheet','settingsSheet');dlg.style.transform='';
  let body=hist.length?hist.map(h=>{
-  let rowsHtml=h.sets.map((s,idx)=>{
+  let work=0,warmCount=h.sets.filter(s=>s.warmup).length;
+  let rowsHtml=h.sets.map(s=>{
+   if(!s.warmup)work++;
    let meta=[];
    if(s.rest?.actualSeconds!=null)meta.push('休 '+s.rest.actualSeconds+'s');
    if(s.feel&&feelMeta[s.feel])meta.push('<span class="feelTag '+feelMeta[s.feel][1]+'">'+feelMeta[s.feel][0]+'</span>');
-   if(s.pr==='weight')meta.push('<span class="prBadge">PR 最重</span>');
-   if(s.pr==='reps')meta.push('<span class="prBadge">PR 最多次</span>');
-   return '<div class="histSetRow"><span class="mono" style="color:'+(s.warmup?'var(--warn)':'var(--muted)')+'">'+(s.warmup?'热身':'第 '+(idx+1)+' 组')+'</span><b class="mono grow">'+weightText(s)+'</b><span class="row" style="gap:4px">'+meta.join('')+'</span></div>'
+   if(!s.warmup&&s.pr==='weight')meta.push('<span class="prBadge">PR 最重</span>');
+   if(!s.warmup&&s.pr==='reps')meta.push('<span class="prBadge">PR 最多次</span>');
+   return '<div class="histSetRow"><span class="mono" style="color:'+(s.warmup?'var(--warn)':'var(--muted)')+'">'+(s.warmup?'热身':'第 '+work+' 组')+'</span><b class="mono grow">'+weightText(s)+'</b><span class="row" style="gap:4px">'+meta.join('')+'</span></div>'
   }).join('');
-  return '<div class="histSession"><div class="spread"><b>'+h.date+' · '+splitFull[h.kind]+'</b><small class="mono">'+h.sets.length+' 组</small></div>'+(h.note?'<div class="histNote">备注：'+esc(h.note)+'</div>':'')+rowsHtml+'</div>'
+  return '<div class="histSession"><div class="spread"><b>'+h.date+' · '+splitFull[h.kind]+'</b><small class="mono">正式 '+work+' 组'+(warmCount?' · 热身 '+warmCount+' 组':'')+'</small></div>'+(h.note?'<div class="histNote">备注：'+esc(h.note)+'</div>':'')+rowsHtml+'</div>'
  }).join(''):'<p class="note">暂无「'+esc(title)+'」的历史记录。完成训练后，近 5 次逐组实录与备注会展示在这里。</p>';
  dlg.innerHTML='<div class="sheetHandle" aria-hidden="true"></div><div class="spread" style="margin-bottom:4px"><div><small class="eyebrow">近 5 次历史</small><h2>'+esc(title)+'</h2></div>'+btn('close','关闭','quiet')+'</div><div class="sheetBody">'+body+'</div>';
  dlg.classList.add('actionSheet','historySheet');
@@ -2675,10 +2725,19 @@ function newDraft(k,date,backfill,startSlot){
  if(S().draft){go('train');return}
  let seeded=historyDraftPlan(k,date);
  let ex=seeded?seeded.ex:structuredClone(backfill?S().plans[k]:todayRows(k));
- let d={k,date,backfill,startedAt:Date.now(),ex,currentSlot:startSlot||ex[0]?.[5]||null,entries:{},inputs:seeded?seeded.inputs:{},setRows:seeded?seeded.setRows:{},activeRowIdx:{},exNotes:{},archived:[],deadline:0,activeSet:null,restCollapsed:false,undo:null};
+ let d={k,date,backfill,startedAt:Date.now(),ex,currentSlot:startSlot||ex[0]?.[5]||null,entries:{},inputs:seeded?seeded.inputs:{},setRows:seeded?seeded.setRows:{},activeRowIdx:{},exNotes:{},archived:[],deadline:0,activeSet:null,restCollapsed:false,undo:null,warmupSlot:ex[0]?.[5]??null};
  if(seeded){d.prefs=seeded.prefs;d.prefsBase=seeded.prefsBase;d.seededFrom=seeded.fromSession}
  for(let row of ex){d.entries[row[5]]=[];if(!d.inputs[row[5]])d.inputs[row[5]]=inputFor(row,date)}
- S().draft=d;save();go('train');
+ S().draft=d;
+ if(d.ex[0]){
+  let first=d.ex[0],firstRows=ensureSetRows(d,first);
+  if(!firstRows.some(x=>x.warmup)){
+   let p=preferences(first[4]),mode=activeLoadMode(first[4],p),useLb=mode==='lbPlate'||isPlateLb(first[4],p);
+   let warmRef=previousSession(d.k,d.date,null,isWarmupSet),warmSeed=actualRows(warmRef,first[4])[0]||null;
+   firstRows.unshift(seededWarmupRow(d,first,warmSeed,p,mode,useLb,first[5]));
+  }
+ }
+ save();go('train')
 }
 
 /* =========================================================
@@ -2706,7 +2765,7 @@ function openCompletedMovesSheet(){
  let {done,pending,total}=completedExercisesInfo(d);
  let doneHtml=done.length?done.map(x=>{
   let isCur=d.currentSlot===x.slot;
-  let setsArr=d.entries[x.slot]||[];
+  let setsArr=(d.entries[x.slot]||[]).filter(s=>!s.warmup);
   let best=setsArr.reduce((a,b)=>(effectiveKg(b)>effectiveKg(a)||(effectiveKg(b)===effectiveKg(a)&&b.r>a.r))?b:a,setsArr[0]);
   return '<button type="button" class="completedExRow isDone" data-a="jump" data-v="'+esc(x.slot)+'"><span class="grow"><b>'+esc(x.title)+'</b><small class="mono">已完成 '+x.logged+' 组'+(best?' · 最佳 '+compactWeight(best,peekPreferences(x.id).unit):'')+'</small></span><span class="doneBadge">'+(isCur?'已完成 · 当前':'已完成')+'</span></button>';
  }).join(''):'<p class="note">今日还没有全部练完的动作；练完当前动作全部组后会自动归入这里。</p>';
@@ -2747,7 +2806,7 @@ function train(){
  let floatRest='';
  if(hasRest&&!isBreathingRest){
   let originName=displayLabel(activeSetObj.exerciseId,activeSetObj.name);
-  let originTag=activeSetObj.warmup?'热身组':'第 '+activeSetObj.groupNumber+' 组';
+  let originTag=activeSetObj.warmup?'热身组':'第 '+formalSetOrdinal(d,activeSetObj)+' 组';
   floatRest='<div class="floatRestBar" id="restbox"><button class="floatRestMain" data-a="expandRest"><span class="floatRestLabel">休息中 · '+esc(originName)+' '+originTag+'</span><strong class="floatRestTime mono" id="clock">--:--</strong></button>'+btn('skip','跳过','floatRestSkip')+'</div>';
  }
 
@@ -2760,7 +2819,7 @@ function train(){
  let curLabel=curRow.warmup?'热身组':'第 '+curWorkNum+' 组';
 
  if(isBreathingRest){
-  let doneTag=activeSetObj.warmup?'热身组':'第 '+activeSetObj.groupNumber+' 组';
+  let doneTag=activeSetObj.warmup?'热身组':'第 '+formalSetOrdinal(d,activeSetObj)+' 组';
   let prTag=activeSetObj.pr==='weight'?'<span class="prBadge">PR 最重</span>':activeSetObj.pr==='reps'?'<span class="prBadge">PR 最多次</span>':'';
   let feelHtml=['easy','just','fail'].map(fk=>btn('setLastFeel',feelMeta[fk][0],'feelPill feelOpt-'+fk+(activeSetObj.feel===fk?' on':''),fk)).join('');
   let feelGuideTxt=activeSetObj.feel&&feelMeta[activeSetObj.feel]
@@ -2776,8 +2835,10 @@ function train(){
   }else{
    refLineHtml='<span class="heroRefEmpty mono">上次同序：—</span>';
   }
-  let subsequentPendingCnt=rows.filter((x,idx)=>idx>actIdx&&!x.done).length;
+  let subsequentPendingCnt=rows.filter((x,idx)=>idx>actIdx&&!x.done&&!x.warmup).length;
+  let skipWarmupBtn=curRow.warmup&&!curRow.done?btn('skipWarmup','跳过热身 · 直达第1组','progChip skipWarmupChip'):'';
   let progStrip='<div class="progStrip">'+
+   skipWarmupBtn+
    '<button class="progChip" data-a="applyRef" data-v="copy" '+(prog.usable?'':'disabled')+'>沿用上次</button>'+
    '<button class="progChip" data-a="applyRef" data-v="load" '+(prog.usable&&!prog.atMax?'':'disabled')+'>'+esc(prog.usable?prog.loadLabel:'加一档')+'</button>'+
    (subsequentPendingCnt>0?'<button type="button" class="progChip syncNextChip" id="syncSubsequentBtn" data-a="openSyncSubsequent">同步后续组</button>':'')+
@@ -2834,7 +2895,7 @@ function train(){
   let badge=rObj.warmup?'<span class="warmDot">热</span>':pad(workN);
   let logged=rObj.loggedSetId?a.find(x=>x.id===rObj.loggedSetId):null;
   let isCurrent=idx===actIdx;
-  let cls='setChip '+(rObj.done?'isDone':'isPending')+(isCurrent?' isCurrent':'');
+  let cls='setChip '+(rObj.done?'isDone':'isPending')+(rObj.skipped?' isSkipped':'')+(isCurrent?' isCurrent':'');
   let wBrief='';
   if(isPin){let lv=rObj.pinLevel||p.level;wBrief=lv?(p.unit==='lb'?platePounds[lv-1]+'lb':lv*6.5+'kg'):'选档'}
   else if(isLb||plateLb){wBrief=(rObj.lb??kgToLb(rObj.w))+'lb'}
@@ -2844,10 +2905,13 @@ function train(){
   return '<button class="'+cls+'" data-a="selectRow" data-v="'+idx+'" aria-label="第 '+(idx+1)+' 组"><span class="setChipTop mono">'+badge+(doneMark?' '+doneMark:'')+prDot+'</span><span class="setChipVal mono">'+esc(wBrief)+'×'+esc(rObj.r)+'</span></button>'
  }).join('');
 
- let allDone=rows.every(x=>x.done);
+ let formalRows=rows.filter(x=>!x.warmup),warmupRows=rows.filter(x=>x.warmup);
+ let allDone=(formalRows.length?formalRows:rows).every(x=>x.done);
  let nextExPrompt=allDone&&i<d.ex.length-1?'<div class="nextExHint">'+btn('next','下一动作：'+esc(displayLabel(d.ex[i+1][4],d.ex[i+1][0]))+' →','pillAccent')+'</div>':'';
  let microGuide=S().trainGuideSeen?'':'<div class="microGuide" id="trainGuide"><span>点动作名看历史 · 点副标题调插销/挂片与休息</span>'+btn('dismissTrainGuide','×','quiet')+'</div>';
- let setRailHead='<div class="setRailHead"><small class="mono">共 '+rows.length+' 组 · 已完成 '+a.length+' 组</small><button type="button" class="setRailManageBtn" id="openSetListBtn" data-a="openSetListSheet">管理组 ⌄</button></div>';
+ let formalDone=a.filter(x=>!x.warmup).length,warmDone=a.filter(x=>x.warmup).length;
+ let warmStatus=warmupRows.length?(warmDone?' · 热身 已完成':(warmupRows.some(x=>x.skipped)?' · 热身 已跳过':' · 热身 0/'+warmupRows.length)):'';
+ let setRailHead='<div class="setRailHead"><small class="mono">共 '+formalRows.length+' 组 · 已完成 '+formalDone+' 组'+warmStatus+'</small><button type="button" class="setRailManageBtn" id="openSetListBtn" data-a="openSetListSheet">管理组 ⌄</button></div>';
  let setRailSection='<div class="setRailWrap">'+nextExPrompt+setRailHead+'<div class="setRail" role="tablist" aria-label="动作组序">'+setChips+btn('addSetRow','＋ 组','setAddChip')+'</div>'+microGuide+'</div>';
 
  // Bottom Single High-Contrast Primary CTA Bar
@@ -2919,9 +2983,10 @@ function renderEquipmentConfigHTML(opts){
 function openSettingsSheet(){
  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
  let id=row[4],slot=row[5],p=preferences(id),mode=activeLoadMode(id,p),rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx],a=d.entries[slot]||[];
+ let curWorkNum=rows.slice(0,actIdx+1).filter(x=>!x.warmup).length;
  let body='';
  // 1. Warmup / Working set
- body+='<div class="settingsGroup"><small class="eyebrow">当前组类型（第 '+(actIdx+1)+' 组）</small><div class="segRow">'+
+ body+='<div class="settingsGroup"><small class="eyebrow">当前组类型（'+(curRow.warmup?'热身组':'第 '+curWorkNum+' 组')+'）</small><div class="segRow">'+
   btn('sheetWarmup','正式组',!curRow.warmup?'on':'','0')+
   btn('sheetWarmup','热身组',curRow.warmup?'on':'','1')+
  '</div>'+(curRow.done?btn('sheetUncheck','撤销该组完成状态','quiet',actIdx):'')+'</div>';
@@ -2942,9 +3007,10 @@ function openSettingsSheet(){
  // 5. Undo / Clear / Discard Mistaken Exercise Progress (Lightweight Two-Step Confirm)
  let clearKey='clearEx:'+slot,discardKey='discardEx:'+slot;
  let clearArmed=armedSheetConfirm===clearKey,discardArmed=armedSheetConfirm===discardKey;
+ let formalLogged=formalEntryCount(a),warmLogged=warmupEntryCount(a),loggedDesc='已记 '+formalLogged+' 组正式'+(warmLogged?' + '+warmLogged+' 组热身':'');
  body+='<div class="settingsGroup" id="exerciseProgressRecovery"><small class="eyebrow">误选纠错与进度回退</small>'+
   (a.length
-   ?(btn('clearExProgress',clearArmed?'确认清空本动作 '+a.length+' 组进度':'清空本动作本次进度（已记 '+a.length+' 组）','dangerBtn'+(clearArmed?' isArmed':''),slot)+
+   ?(btn('clearExProgress',clearArmed?'确认清空本动作 '+a.length+' 组进度':'清空本动作本次进度（'+loggedDesc+'）','dangerBtn'+(clearArmed?' isArmed':''),slot)+
      btn('discardExFromDraft',discardArmed?'确认移除并丢弃 '+a.length+' 组进度':'移除误选动作及本次进度','pillSoft'+(discardArmed?' dangerBtn isArmed':''),slot)+
      '<p class="note">仅回退本次训练中该动作的记录，不影响过往历史与常用计划。</p>')
    :(btn('discardExFromDraft',discardArmed?'确认从本次训练移除此动作':'从本次训练移除此动作','pillSoft'+(discardArmed?' dangerBtn isArmed':''),slot)))+
@@ -2962,18 +3028,19 @@ function openSetListSheet(){
  let id=row[4],slot=row[5],p=preferences(id),mode=activeLoadMode(id,p);
  let rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),a=d.entries[slot]||[];
  let isPin=mode==='pin',useLb=mode==='lbPlate'||isPlateLb(id,p);
- let canRemove=rows.length>1;
+ let formalCount=formalRowCount(rows),warmupCount=rows.length-formalCount;
  let workN=0;
  let items=rows.map((rObj,idx)=>{
   if(!rObj.warmup)workN++;
+  let canRemoveRow=rObj.warmup?rows.length>1:formalCount>1;
   let tagLabel=rObj.warmup?'热身组':'第 '+workN+' 组';
   let wTxt=isPin?((rObj.pinLevel||p.level)?(p.unit==='lb'?platePounds[(rObj.pinLevel||p.level)-1]+' lb':(rObj.pinLevel||p.level)*6.5+' kg'):'选档'):useLb?(rObj.lb??kgToLb(rObj.w))+' lb':rObj.w+' kg';
   let isCurrent=idx===actIdx;
   let logged=rObj.loggedSetId?a.find(x=>x.id===rObj.loggedSetId):null;
-  let sub=(rObj.done?'已完成':'待记录')+(logged?.feel&&feelMeta[logged.feel]?' · '+feelMeta[logged.feel][0]:'')+(logged?.pr?' · PR':'');
+  let sub=(rObj.done?'已完成':(rObj.skipped?'已跳过':'待记录'))+(logged?.feel&&feelMeta[logged.feel]?' · '+feelMeta[logged.feel][0]:'')+(!rObj.warmup&&logged?.pr?' · PR':'');
   let inner='<div class="setManageWrap"><button type="button" class="setManageRow'+(isCurrent?' isCurrent':'')+'" data-a="selectRowClose" data-v="'+idx+'">'+
    '<span class="grow"><b>'+esc(tagLabel)+' · <span class="mono">'+esc(wTxt)+' × '+esc(rObj.r)+'</span></b><small>'+esc(sub)+'</small></span>'+
-   (isCurrent?'<span class="prBadge">当前</span>':(!canRemove&&!rObj.done?'<span class="protectedTag">保底 1 组</span>':''))+
+   (isCurrent?'<span class="prBadge">当前</span>':(!canRemoveRow&&!rObj.done?'<span class="protectedTag">保底 1 组</span>':''))+
   '</button>'+(rObj.done?btn('uncheckSetInSheet','撤销完成','miniInlineBtn',idx):'')+'</div>';
   return renderSwipeRow({
    key:rObj.id,
@@ -2981,13 +3048,13 @@ function openSetListSheet(){
    action:'trainSet',
    label:'移除',
    confirmLabel:rObj.done?'含已记组，确认移除':'确认移除',
-   disabled:!canRemove,
+   disabled:!canRemoveRow,
    body:inner
   });
  }).join('');
- let hint='<div class="listGestureHint">'+(canRemove?'点「撤销完成」可回退误记组 · 左滑移除多余组（至少保留 1 组）':'点「撤销完成」可回退误记组（当前仅剩 1 组，保底不可移除）')+'</div>';
+ let hint='<div class="listGestureHint">'+(formalCount>1||warmupCount>1?'点「撤销完成」可回退误记组 · 左滑移除多余组（至少保留 1 组正式组）':'点「撤销完成」可回退误记组（当前仅剩 1 组正式组，保底不可移除）')+'</div>';
  let body=hint+'<div class="editlist" id="trainSetList">'+items+'</div><div class="pair" style="margin-top:8px">'+btn('addSetRowInSheet','＋ 增加一组','pillSoft')+btn('close','完成','prime')+'</div>';
- modal(esc(displayLabel(id,row[0]))+' · 组列表（'+rows.length+' 组）',body,'actionSheet settingsSheet')
+ modal(esc(displayLabel(id,row[0]))+' · 组列表（正式 '+formalCount+' 组'+(warmupCount?' · 热身 '+warmupCount+' 组':'')+'）',body,'actionSheet settingsSheet')
 }
 
 /* Clean In-Workout Checklist Sheet (Unified Long-Press Drag Reorder + Left-Swipe Remove + Clear Progress) */
@@ -2996,16 +3063,17 @@ function openTrainChecklist(){
  listScope();
  let items=d.ex.map((row,i)=>{
   let [name,m,g,r,id,slot]=row;
-  let n=d.entries[slot]?.length||0,active=d.currentSlot===slot,done=isExerciseDone(d,row),title=displayLabel(id,name);
+  let entries=d.entries[slot]||[],n=formalEntryCount(entries),logged=entries.length,active=d.currentSlot===slot,done=isExerciseDone(d,row),title=displayLabel(id,name);
+  let totalRows=d.setRows?.[slot]?.length?formalRowCount(d.setRows[slot]):g;
   let armKey='chkClear:'+slot,isArmed=armedSheetConfirm===armKey;
   let badgeHtml=done?'<span class="doneBadge">已完成</span>':active?'<span class="prBadge">正在练</span>':'';
-  let inner='<div class="setManageWrap"><button type="button" class="checkExRow'+(active?' isCurrent':'')+'" data-a="jump" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">已完成 '+n+' / '+(d.setRows?.[slot]?.length||g)+' 组 · 目标 '+r+' 次</small></span>'+badgeHtml+'</button>'+(n>0?btn('checklistClearEx',isArmed?'确认清空 '+n+' 组':'清空进度','miniInlineBtn danger'+(isArmed?' isArmed':''),slot):'')+'</div>';
+  let inner='<div class="setManageWrap"><button type="button" class="checkExRow'+(active?' isCurrent':'')+'" data-a="jump" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">已完成 '+n+' / '+totalRows+' 组 · 目标 '+r+' 次</small></span>'+badgeHtml+'</button>'+(logged>0?btn('checklistClearEx',isArmed?'确认清空 '+logged+' 组':'清空进度','miniInlineBtn danger'+(isArmed?' isArmed':''),slot):'')+'</div>';
   return renderSwipeRow({
    key:slot,
    list:'train-checklist',
    action:'trainMove',
    label:'移除',
-   confirmLabel:n>0?'含已记组，确认移除':'确认移除',
+   confirmLabel:logged>0?'含已记组，确认移除':'确认移除',
    body:inner
   });
  }).join('');
@@ -3058,9 +3126,10 @@ function formatVol(v){
  return (Math.round(v*10)/10).toLocaleString('zh-CN')+' kg'
 }
 function sessionMetrics(session){
- let rows=(session?.sets||[]).filter(validSet);
+ let allRows=(session?.sets||[]).filter(validSet);
+ let rows=allRows.filter(s=>!s.warmup),warmupRows=allRows.filter(s=>s.warmup);
  let totalVolume=Math.round(sum(rows,s=>effectiveKg(s)*s.r)*10)/10;
- let setCount=rows.length,warmupSets=rows.filter(s=>s.warmup).length,workingSets=setCount-warmupSets,totalReps=sum(rows,s=>s.r);
+ let setCount=rows.length,workingSets=rows.length,warmupSets=warmupRows.length,totalReps=sum(rows,s=>s.r);
  let exIds=[...new Set(rows.map(s=>s.exerciseId))];
  let durationSeconds=Number.isFinite(session?.durationSeconds)&&session.durationSeconds>0?session.durationSeconds:(session?.startedAt&&session?.completedAt&&session.completedAt>session.startedAt?Math.round((session.completedAt-session.startedAt)/1000):0);
  let nonFinishRests=rows.map(s=>s.rest).filter(r=>r&&r.reason&&r.reason!=='finish'&&Number.isFinite(r.actualSeconds));
@@ -3080,7 +3149,7 @@ function sessionMetrics(session){
   let best=exRows.reduce((a,b)=>(effectiveKg(b)>effectiveKg(a)||(effectiveKg(b)===effectiveKg(a)&&b.r>a.r))?b:a,exRows[0]);
   return {id,name:displayLabel(id,best?.name),sets:exRows.length,best,pr:exRows.find(x=>x.pr)?.pr||null}
  });
- return {rows,totalVolume,setCount,workingSets,warmupSets,totalReps,exerciseCount:exIds.length,durationSeconds,avgRestSeconds,restSampleCount:restPool.length,prs,highlights}
+ return {rows:allRows,formalRows:rows,warmupRows,totalVolume,setCount,workingSets,warmupSets,totalReps,exerciseCount:exIds.length,durationSeconds,avgRestSeconds,restSampleCount:restPool.length,prs,highlights}
 }
 function metricDiff(cur,prev,unit,opts={}){
  if(prev==null||!Number.isFinite(prev))return {text:'首次记录基线',cls:''};
@@ -3132,7 +3201,7 @@ function summaryView(){
   '<div class="pacingQuote">'+restPacingNote(curM,prevM)+'</div>'+
   prHtml+photoRow+
   '<div class="summaryActions">'+btn('openShareCard','生成分享卡片','prime',cardRef)+'<div class="summarySecondaryRow">'+btn('finishReview','完成并返回','pillSoft')+btn('refDay','补记体重/查看明细','quiet',date)+'</div></div>'+
-  '<div class="hairlineTop"><details><summary>本次逐组实录（'+curM.setCount+' 组）</summary>'+curM.rows.map(x=>'<div class="splitrow"><div class="grow"><b>'+esc(displayLabel(x.exerciseId,x.name))+'</b><p class="mono" style="font-size:13.5px">'+weightText(x)+(x.feel&&feelMeta[x.feel]?' · '+feelMeta[x.feel][0]:'')+'</p>'+restDetail(x)+'</div></div>').join('')+'</details></div>'+
+  '<div class="hairlineTop"><details><summary>本次逐组实录（正式 '+curM.setCount+' 组'+(curM.warmupSets?' · 热身 '+curM.warmupSets+' 组':'')+'）</summary>'+curM.rows.map(x=>'<div class="splitrow"><div class="grow"><b>'+(x.warmup?'<span class="warmBadge">热身</span> ':'')+esc(displayLabel(x.exerciseId,x.name))+'</b><p class="mono" style="font-size:13.5px">'+weightText(x)+(x.feel&&feelMeta[x.feel]?' · '+feelMeta[x.feel][0]:'')+'</p>'+restDetail(x)+'</div></div>').join('')+'</details></div>'+
  '</div>'
 }
 
@@ -3819,7 +3888,7 @@ function history(){
   let sid=s.id||('sess-'+d+'-'+s.kind+'-'+sIdx);
   if(!s.id)s.id=sid;
   let m=sessionMetrics(s);
-  let headInner='<div class="sessionHead"><div class="grow"><h3>'+splitFull[s.kind]+' · '+m.setCount+' 组</h3><small class="mono muted">'+(s.kind===3?'主动恢复日':'总量 '+formatVol(m.totalVolume)+(m.avgRestSeconds!=null?' · 均休 '+m.avgRestSeconds+'s':''))+'</small></div>'+(s.kind!==3?btn('openShareCard','生成分享卡片','sessionCardBtn','history|'+d+'|'+sid):'')+'</div>';
+  let headInner='<div class="sessionHead"><div class="grow"><h3>'+splitFull[s.kind]+' · '+m.setCount+' 组'+(m.warmupSets?' <small class="warmTag">含热身 '+m.warmupSets+' 组</small>':'')+'</h3><small class="mono muted">'+(s.kind===3?'主动恢复日':'总量 '+formatVol(m.totalVolume)+(m.avgRestSeconds!=null?' · 均休 '+m.avgRestSeconds+'s':''))+'</small></div>'+(s.kind!==3?btn('openShareCard','生成分享卡片','sessionCardBtn','history|'+d+'|'+sid):'')+'</div>';
   let headSwipe=renderSwipeRow({
    key:d+'::'+sid,
    list:'history-sessions',
@@ -3830,7 +3899,7 @@ function history(){
    body:headInner
   });
   let setRows=(s.sets||[]).map((x,setIdx)=>{
-   let setInner='<div class="splitrow"><div class="grow"><b>'+esc(displayLabel(x.exerciseId,x.name))+'</b><p class="mono" style="font-size:13.5px">'+weightText(x)+(x.feel&&feelMeta[x.feel]?' · '+feelMeta[x.feel][0]:'')+'</p>'+restDetail(x)+'</div></div>';
+   let setInner='<div class="splitrow"><div class="grow"><b>'+(x.warmup?'<span class="warmBadge">热身</span> ':'')+esc(displayLabel(x.exerciseId,x.name))+'</b><p class="mono" style="font-size:13.5px">'+weightText(x)+(x.feel&&feelMeta[x.feel]?' · '+feelMeta[x.feel][0]:'')+'</p>'+restDetail(x)+'</div></div>';
    return renderSwipeRow({
     key:d+'::'+sid+'::'+setIdx,
     list:'history-sets-'+sid,
@@ -3861,7 +3930,7 @@ function limits(kind,d){
  if(kind==='year')return [d.slice(0,4)+'-01-01',d.slice(0,4)+'-12-31'];
  return [d,d]
 }
-function recordedRows(d){return d>today()?[]:sessions(d).filter(completed).flatMap(s=>(s.sets||[]).filter(validSet))}
+function recordedRows(d){return d>today()?[]:sessions(d).filter(completed).flatMap(s=>(s.sets||[]).filter(isFormalSet))}
 function within(d,[a,b]){return d>=a&&d<=b&&d<=today()}
 function routeHeader(k){
  let r=route(k),kind=periodKind(k,r),[a,b]=limits(kind,r.date),names=routeLevels[k],next=r.level<(k==='report'?3:2),caption=names[r.level],period=kind==='year'?a.slice(0,4)+' 年':kind==='month'?a.slice(0,7):a===b?a:a+' — '+b;
@@ -4128,14 +4197,14 @@ function sharedList(){
  let heading='<div class="moveSectionHead"><div><h2>今日动作</h2></div>'+btn('manageCommon','管理计划','quiet')+'</div>';
  let rowRef=page==='home'?previousSession(editKind):null;
  let items=rows.map(([name,m,g,r,id,slot],i)=>{
-  let n=draft?.entries[slot]?.length||0,active=draft?.currentSlot===slot,title=displayLabel(id,name);
+  let entries=draft?.entries[slot]||[],n=formalEntryCount(entries),totalLogged=entries.length,active=draft?.currentSlot===slot,title=displayLabel(id,name);
   let inner='<button type="button" class="itemName" aria-keyshortcuts="Shift+F10" aria-description="轻点开始训练，长按编辑或拖动排序，左滑移除。" data-a="selectMove" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">'+(active?'当前 · ':'')+(draft?'已记 '+n+' / ':'')+g+' 组 × '+r+' 次 · '+esc(loadModeShortLabel(id))+'</small></span></button>'+screenTools('moves',slot,title)+(page==='home'?rowReference(rowRef,id):'');
   return renderSwipeRow({
    key:slot,
    list:'home-moves',
    action:draft?'trainMove':'homeMove',
    label:'移除',
-   confirmLabel:draft&&n>0?'含已记组，确认移除':'确认移除',
+   confirmLabel:draft&&totalLogged>0?'含已记组，确认移除':'确认移除',
    cls:'planRow'+(active?' current':''),
    body:inner
   });
@@ -4208,6 +4277,8 @@ function executeUnifiedSwipeRemove(action,key){
   let slot=row[5],rows=ensureSetRows(d,row);
   if(rows.length<=1){toast('至少保留 1 组');return}
   let idx=rows.findIndex(x=>x.id===key);if(idx<0)return;
+  let targetRow=rows[idx],formalCount=formalRowCount(rows);
+  if(targetRow.warmup?rows.length<=1:formalCount<=1){toast('至少保留 1 组正式组');return}
   let removed=rows.splice(idx,1)[0];
   if(removed.done&&removed.loggedSetId){
    if(d.activeSet===removed.loggedSetId)endRest(d,'skip');
@@ -4221,7 +4292,7 @@ function executeUnifiedSwipeRemove(action,key){
   syncDraftInput(d,row,rows[nextAct]);
   save();render();
   if($('#dlg').open)openSetListSheet();
-  toast('已移除该组（剩余 '+rows.length+' 组）');
+  toast('已移除该组（剩余正式 '+formalRowCount(rows)+' 组'+(rows.length-formalRowCount(rows)?' · 热身 '+(rows.length-formalRowCount(rows))+' 组':'')+'）');
   return;
  }
  if(action==='historySession'){
@@ -4394,7 +4465,7 @@ function targetForm(slot,opts={}){
  let id=r[4],x=spec(id),p=preferences(id),mode=activeLoadMode(id,p);
  let curName=displayName(id,r[0]);
  let canRestoreOrig=!!(x&&!isCustomExercise(id)&&S().displayNames?.[id]&&S().displayNames[id]!==x.name);
- let min=editScope==='train'?Math.max(1,S().draft.entries[slot]?.length||0):1;
+ let min=editScope==='train'?Math.max(1,formalEntryCount(S().draft.entries[slot])):1;
  let sheetTitle=opts.fromHome?'编辑动作':'动作设置与目标组次';
  let noteTxt=min>1
   ?('已记录 '+min+' 组，目标至少保留这些组；保存后同步更新今日清单与常用计划。')
@@ -4560,8 +4631,15 @@ document.addEventListener('submit',e=>{
    if(d.inputs?.[slot])d.inputs[slot].r=nextReps;
    if(d.setRows?.[slot]){
     let cur=d.setRows[slot];
-    while(cur.length<nextGroups)cur.push({id:uid(),warmup:false,w:cur.at(-1)?.w??0,lb:cur.at(-1)?.lb??null,pinLevel:cur.at(-1)?.pinLevel??null,r:nextReps,feel:'',done:false,loggedSetId:null,touched:false});
-    while(cur.length>nextGroups&&!cur.at(-1).done)cur.pop();
+    let formalCur=cur.filter(x=>!x.warmup);
+    let seed=formalCur.at(-1)||cur.at(-1);
+    while(formalCur.length<nextGroups){
+     let nextRow={id:uid(),warmup:false,w:seed?.w??0,lb:seed?.lb??null,pinLevel:seed?.pinLevel??null,r:nextReps,feel:'',done:false,loggedSetId:null,touched:false};
+     cur.push(nextRow);formalCur.push(nextRow);seed=nextRow;
+    }
+    while(formalCur.length>nextGroups&&!formalCur.at(-1).done){
+     let last=formalCur.pop();let lastIdx=cur.lastIndexOf(last);if(lastIdx>=0)cur.splice(lastIdx,1);
+    }
    }
    applyModeToSetRows(d,r,preferences(id),activeLoadMode(id));
   }
@@ -4616,6 +4694,12 @@ function preferences(id){
  if(p.pushStyle===undefined)p.pushStyle='simultaneous';
  if(!p.plateUnit)p.plateUnit='kg';
  return p
+}
+function formalSetOrdinal(d,set){
+ if(!set||set.warmup)return 0;
+ let list=d?.entries?.[set.slotId]||[],n=0;
+ for(const s of list){if(!s.warmup){n++;if(s.id===set.id)return n}}
+ return set.groupNumber||n||1
 }
 function activeRest(d){if(!d?.activeSet)return null;return recorded(d).find(s=>s.id===d.activeSet)||null}
 function endRest(d,reason,now=Date.now()){
@@ -4782,7 +4866,7 @@ function clearExerciseProgressInDraft(d,slot){
  if(activeRest(d)?.slotId===slot)endRest(d,'skip');
  d.entries[slot]=[];
  if(d.setRows?.[slot]){
-  d.setRows[slot].forEach(rObj=>{rObj.done=false;rObj.loggedSetId=null;rObj.feel=''});
+  d.setRows[slot].forEach(rObj=>{rObj.done=false;rObj.loggedSetId=null;rObj.feel='';rObj.skipped=false});
  }
  d.activeRowIdx[slot]=0;
  if(d.undo?.slot===slot)d.undo=null;
@@ -4806,8 +4890,8 @@ function discardExerciseFromDraft(d,slot){
 function openSyncSubsequentSheet(){
  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
  let id=row[4],p=preferences(id),mode=activeLoadMode(id,p),rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx];
- let targets=rows.filter((x,idx)=>idx>actIdx&&!x.done);
- if(!targets.length){toast('后续已无未完成组');return}
+ let targets=rows.filter((x,idx)=>idx>actIdx&&!x.done&&!x.warmup);
+ if(!targets.length){toast('后续已无未完成正式组');return}
  let isPin=mode==='pin',isLb=mode==='lbPlate',isPlate=mode==='plateSide',plateLb=isPlateLb(id,p);
  let curWorkNum=rows.slice(0,actIdx+1).filter(x=>!x.warmup).length;
  let curLabel=curRow.warmup?'热身组':'第 '+curWorkNum+' 组';
@@ -4836,8 +4920,8 @@ function openSyncSubsequentSheet(){
 function applySyncSubsequent(syncMode){
  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
  let id=row[4],p=preferences(id),mode=activeLoadMode(id,p),rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx];
- let targets=rows.filter((x,idx)=>idx>actIdx&&!x.done);
- if(!targets.length){toast('后续已无未完成组');return}
+ let targets=rows.filter((x,idx)=>idx>actIdx&&!x.done&&!x.warmup);
+ if(!targets.length){toast('后续已无未完成正式组');return}
  let isPin=mode==='pin',isLb=mode==='lbPlate',plateLb=isPlateLb(id,p);
  if(isPin){
   let lv=curRow.pinLevel||p.level;
@@ -4896,6 +4980,18 @@ function trainingAction(a,value){
  case 'exerciseHistory':openHistoryDrawer(id,row[0]);return true;
  case 'openExerciseSettings':armedSheetConfirm='';openSettingsSheet();return true;
  case 'openSetListSheet':openSetListSheet();return true;
+ case 'skipWarmup':{
+  if(!curRow.warmup)return true;
+  let nextIdx=rows.findIndex((x,i)=>i>actIdx&&!x.warmup);
+  if(nextIdx<0)nextIdx=rows.findIndex(x=>!x.warmup);
+  if(nextIdx<0){toast('没有可跳转的正式组');return true}
+  curRow.skipped=true;
+  d.activeRowIdx[row[5]]=nextIdx;
+  if(d.deadline&&activeRest(d)?.slotId===d.currentSlot)d.restCollapsed=true;
+  syncDraftInput(d,row,rows[nextIdx]);
+  S().trainGuideSeen=true;save();render();
+  toast('已跳过热身，直达第1组');return true
+ }
  case 'uncheckCurrentSet':uncheckRow(d,row,actIdx);return true;
  case 'uncheckSetInSheet':{
   let idx=Number(value);
@@ -4922,6 +5018,7 @@ function trainingAction(a,value){
  }
  case 'selectRowClose':{
   let idx=Number(value);if(idx>=0&&idx<rows.length){
+   if(rows[idx].warmup)rows[idx].skipped=false;
    d.activeRowIdx[row[5]]=idx;
    if(d.deadline&&activeRest(d)?.slotId===d.currentSlot)d.restCollapsed=true;
    syncDraftInput(d,row,rows[idx]);save();render()
@@ -4933,7 +5030,8 @@ function trainingAction(a,value){
   let isRestingHere=!!(d.deadline&&activeRest(d)?.slotId===d.currentSlot&&!d.restCollapsed);
   if(!isRestingHere||curRow.done)d.activeRowIdx[row[5]]=rows.length-1;
   save();render();openSetListSheet();
-  toast(d.deadline?'已增加第 '+rows.length+' 组（休息倒计时继续）':'已增加第 '+rows.length+' 组');
+  let newNo=formalRowCount(rows);
+  toast(d.deadline?'已增加第 '+newNo+' 组（休息倒计时继续）':'已增加第 '+newNo+' 组');
   return true
  }
  case 'collapseRest':d.restCollapsed=true;save();render();return true;
@@ -4962,6 +5060,7 @@ function trainingAction(a,value){
  case 'applySyncSubsequent':applySyncSubsequent(value==='both'?'both':'weight');return true;
  case 'selectRow':{
   let idx=Number(value);if(idx>=0&&idx<rows.length){
+   if(rows[idx].warmup)rows[idx].skipped=false;
    d.activeRowIdx[row[5]]=idx;
    if(d.deadline&&activeRest(d)?.slotId===d.currentSlot)d.restCollapsed=true;
    syncDraftInput(d,row,rows[idx]);save();render()
@@ -4973,7 +5072,8 @@ function trainingAction(a,value){
   let isRestingHere=!!(d.deadline&&activeRest(d)?.slotId===d.currentSlot&&!d.restCollapsed);
   if(!isRestingHere||curRow.done)d.activeRowIdx[row[5]]=rows.length-1;
   save();render();
-  toast(d.deadline?'已增加第 '+rows.length+' 组（休息倒计时继续）':'已增加第 '+rows.length+' 组');
+  let newNo=formalRowCount(rows);
+  toast(d.deadline?'已增加第 '+newNo+' 组（休息倒计时继续）':'已增加第 '+newNo+' 组');
   return true
  }
  // In-sheet settings actions (refresh sheet smoothly without closing!)
@@ -5070,8 +5170,8 @@ function uncheckRow(d,row,idx){
  let id=rObj.loggedSetId;
  if(d.activeSet===id)endRest(d,'skip');
  d.entries[slot]=d.entries[slot].filter(s=>s.id!==id);
- d.entries[slot].forEach((s,k)=>s.groupNumber=k+1);
- rObj.done=false;rObj.loggedSetId=null;d.activeRowIdx[slot]=idx;d.undo=null;
+ let work=0;d.entries[slot].forEach(s=>{if(s.warmup)s.groupNumber=0;else s.groupNumber=++work});
+ rObj.done=false;rObj.loggedSetId=null;if(rObj.warmup)rObj.skipped=false;d.activeRowIdx[slot]=idx;d.undo=null;
  save();render();toast('已取消该组完成状态')
 }
 function logRow(d,row,idx){
@@ -5102,13 +5202,14 @@ function logRow(d,row,idx){
  let planRest=rObj.warmup?(p.warmupSeconds||45):(p.seconds||90);
  let loadMode=activeLoadMode(row[4],p);
  let setMode=loadMode==='plateSide'?'plateSide':loadMode==='body'?'body':'raw';
- let set={id:uid(),slotId:slot,exerciseId:row[4],name:row[0],muscle:row[1],mode:setMode,loggedAt:now,groupNumber:d.entries[slot].length+1,warmup:!!rObj.warmup,feel:rObj.feel||'',...next.values,rest:{startedAt:now,plannedSeconds:planRest,addedSeconds:0,actualSeconds:null,skipped:false,reason:null,endedAt:null}};
+ let groupNumber=rObj.warmup?0:formalEntryCount(d.entries[slot])+1;
+ let set={id:uid(),slotId:slot,exerciseId:row[4],name:row[0],muscle:row[1],mode:setMode,loggedAt:now,groupNumber,warmup:!!rObj.warmup,feel:rObj.feel||'',...next.values,rest:{startedAt:now,plannedSeconds:planRest,addedSeconds:0,actualSeconds:null,skipped:false,reason:null,endedAt:null}};
  set.pr=computePR(row[4],set,set.id);
  d.entries[slot].push(set);
- rObj.done=true;rObj.loggedSetId=set.id;rObj.touched=true;
+ rObj.done=true;rObj.loggedSetId=set.id;rObj.touched=true;rObj.skipped=false;
  d.activeSet=set.id;d.deadline=now+planRest*1000;d.restCollapsed=false;lock=now+350;
- let nextPending=rows.findIndex((x,k)=>k>idx&&!x.done);
- if(nextPending<0)nextPending=rows.findIndex(x=>!x.done);
+ let nextPending=rows.findIndex((x,k)=>k>idx&&!x.done&&!x.skipped);
+ if(nextPending<0)nextPending=rows.findIndex(x=>!x.done&&!x.skipped);
  if(nextPending>=0){
   d.activeRowIdx[slot]=nextPending;
   if(!rows[nextPending].touched&&!rows[nextPending].prefilled&&!rObj.warmup){
@@ -5214,9 +5315,11 @@ function handle(a,v){
   d.currentSlot=d.ex[Math.max(0,i)][5];
   save();go('train');break
  }
- case 'finish':
-  if(!recorded(d).length){modal('还没有完成组','<p class="note">可继续记录，或放弃本次空草稿（轮换进度保留）。</p>'+btn('close','继续训练','prime')+btn('discard','放弃空草稿','quiet'),'actionSheet');break}
-  modal('结束本次训练？','<p>已记录 <b class="mono">'+recorded(d).length+'</b> 组。'+(d.backfill?'本次补记将保存至 '+d.date+'。':'保存后进入练后收尾页。')+'</p>'+btn('done','确认结束','prime')+btn('close','继续训练','quiet'),'actionSheet');break;
+ case 'finish':{
+  let logged=recorded(d),formalLogged=logged.filter(x=>!x.warmup).length,warmLogged=logged.filter(x=>x.warmup).length;
+  if(!logged.length){modal('还没有完成组','<p class="note">可继续记录，或放弃本次空草稿（轮换进度保留）。</p>'+btn('close','继续训练','prime')+btn('discard','放弃空草稿','quiet'),'actionSheet');break}
+  modal('结束本次训练？','<p>已记录 <b class="mono">'+formalLogged+'</b> 组正式'+(warmLogged?'（另有 '+warmLogged+' 组热身）':'')+'。'+(d.backfill?'本次补记将保存至 '+d.date+'。':'保存后进入练后收尾页。')+'</p>'+btn('done','确认结束','prime')+btn('close','继续训练','quiet'),'actionSheet');break;
+ }
  case 'discard':if(!recorded(d).length){S().draft=null;save();go('home')}break;
  case 'done':endRest(d,'finish');complete(d.k,recorded(d),d.date,d.backfill);break;
  case 'selectday':startContext(v);render();break;
@@ -5836,6 +5939,48 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
     arch.push(structuredClone(row));seenArch.add(row[5]);
    }
    primary.archived=arch;
+  }
+  primary.setRows=primary.setRows&&typeof primary.setRows==='object'?primary.setRows:{};
+  const secSetRows=secondary.setRows&&typeof secondary.setRows==='object'?secondary.setRows:{};
+  for(const [slotId,rows] of Object.entries(secSetRows)){
+   if(!Array.isArray(rows))continue;
+   if(!Array.isArray(primary.setRows[slotId])){primary.setRows[slotId]=structuredClone(rows);continue}
+   const cur=primary.setRows[slotId],ids=new Set(cur.map(r=>r?.id).filter(Boolean));
+   for(const r of rows){if(!r||!r.id||ids.has(r.id))continue;cur.push(structuredClone(r));ids.add(r.id)}
+  }
+  primary.activeRowIdx=primary.activeRowIdx&&typeof primary.activeRowIdx==='object'?primary.activeRowIdx:{};
+  const secActive=secondary.activeRowIdx&&typeof secondary.activeRowIdx==='object'?secondary.activeRowIdx:{};
+  for(const [slotId,idx] of Object.entries(secActive)){
+   if(primary.activeRowIdx[slotId]==null&&Number.isInteger(idx))primary.activeRowIdx[slotId]=idx;
+  }
+  if(primary.warmupSlot==null&&secondary.warmupSlot)primary.warmupSlot=secondary.warmupSlot;
+  const mergedEntries=primary.entries||{};
+  for(const [slotId,rows] of Object.entries(primary.setRows)){
+   if(!Array.isArray(rows))continue;
+   const slotEntries=Array.isArray(mergedEntries[slotId])?mergedEntries[slotId]:[];
+   const entryById=new Map(slotEntries.filter(s=>s&&s.id).map(s=>[s.id,s]));
+   const linked=new Set();
+   for(const r of rows){
+    if(!r)continue;
+    const e=r.loggedSetId?entryById.get(r.loggedSetId):null;
+    if(e){
+     r.done=true;r.warmup=!!e.warmup;r.w=e.w??r.w;r.r=e.r??r.r;r.lb=e.lb??r.lb??null;r.pinLevel=e.pin?.level??r.pinLevel??null;r.feel=e.feel||r.feel||'';r.skipped=false;
+     linked.add(e.id);
+    }else if(r.done&&r.loggedSetId){
+     r.done=false;r.loggedSetId=null;r.skipped=false;
+    }
+   }
+   for(const e of slotEntries){
+    if(!e||!e.id||linked.has(e.id))continue;
+    let target=rows.find(r=>r&&!r.done&&!r.loggedSetId&&!!r.warmup===!!e.warmup);
+    if(target){
+     target.done=true;target.loggedSetId=e.id;target.warmup=!!e.warmup;target.w=e.w??target.w;target.r=e.r??target.r;target.lb=e.lb??target.lb??null;target.pinLevel=e.pin?.level??target.pinLevel??null;target.feel=e.feel||target.feel||'';target.skipped=false;
+    }else{
+     target={id:uid(),warmup:!!e.warmup,w:e.w??0,lb:e.lb??null,pinLevel:e.pin?.level??null,r:e.r??1,feel:e.feel||'',done:true,loggedSetId:e.id,touched:true};
+     if(e.warmup)rows.unshift(target);else rows.push(target);
+    }
+    linked.add(e.id);
+   }
   }
   return primary;
  }
@@ -7091,7 +7236,7 @@ function collectFeedbackContext(){
    const isCrossRest=hasRest&&activeSetObj.slotId!==d.currentSlot;
    const isBreathingRest=hasRest&&!isCrossRest&&!d.restCollapsed;
    if(isBreathingRest){
-    const doneTag=activeSetObj.warmup?'热身组':'第 '+activeSetObj.groupNumber+' 组';
+    const doneTag=activeSetObj.warmup?'热身组':'第 '+formalSetOrdinal(d,activeSetObj)+' 组';
     pageContext='练中休息 · '+exName+' '+doneTag;
    }else{
     const rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx];

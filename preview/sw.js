@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitness-log-v11';
+const CACHE_NAME = 'fitness-log-v12';
 const NETWORK_TIMEOUT_MS = 4000;
 const PRECACHE_URLS = [
   './',
