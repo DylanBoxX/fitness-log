@@ -2457,7 +2457,44 @@ const currentIndex=d=>d.ex.findIndex(row=>row[5]===d.currentSlot);
 const recorded=d=>Object.values(d.entries).flat().sort((a,b)=>(a.loggedAt||0)-(b.loggedAt||0));
 const sideLabels={both:'单侧挂片',total:'挂片总重',left:'左侧',right:'右侧'};
 let armedSheetConfirm='';
-const DEFAULT_PREF=Object.freeze({mode:'raw',unit:'kg',level:null,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg'});
+const DEFAULT_PREF=Object.freeze({mode:'raw',unit:'kg',level:null,stepKg:2.5,stepLb:5,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg'});
+const DEFAULT_REST_SECONDS=90,DEFAULT_WARMUP_REST_SECONDS=45;
+function parseRestSeconds(raw){
+ if(raw==null)return {ok:true,value:null};
+ let s=String(raw).trim();
+ if(!s)return {ok:true,value:null};
+ let n=Number(s);
+ if(!Number.isFinite(n)||!Number.isInteger(n)||n<5||n>3600)return {ok:false,value:null};
+ return {ok:true,value:n}
+}
+function effectiveRestSeconds(p,warmup=false){
+ let fallback=warmup?DEFAULT_WARMUP_REST_SECONDS:DEFAULT_REST_SECONDS;
+ let raw=warmup?p?.warmupSeconds:p?.seconds;
+ let n=Number(raw);
+ return raw!=null&&raw!==''&&Number.isFinite(n)&&Number.isInteger(n)&&n>=5&&n<=3600?n:fallback
+}
+function restStoredValue(p,key){
+ let raw=p?.[key];
+ if(raw==null||raw==='')return '';
+ let n=Number(raw);
+ return Number.isInteger(n)&&n>=5&&n<=3600?n:''
+}
+function restSecondsFor(id,warmup=false){return effectiveRestSeconds(peekPreferences(id),warmup)}
+function applyRestPrefs(p,formalRaw,warmupRaw){
+ let f=parseRestSeconds(formalRaw),w=parseRestSeconds(warmupRaw);
+ if(!f.ok||!w.ok)return false;
+ if(f.value==null){if(Object.prototype.hasOwnProperty.call(p,'seconds'))p.seconds=null;else delete p.seconds}
+ else p.seconds=f.value;
+ if(w.value==null){if(Object.prototype.hasOwnProperty.call(p,'warmupSeconds'))p.warmupSeconds=null;else delete p.warmupSeconds}
+ else p.warmupSeconds=w.value;
+ return true
+}
+function restSettingFields(prefix,p){
+ return '<div class="settingsGroup"><small class="eyebrow">组间休息（可选，仅按此动作保存）</small><div class="pair">'+
+  formInput(prefix+'RestSeconds','正式组间休息 · 秒',restStoredValue(p,'seconds'),'number','placeholder="默认 '+DEFAULT_REST_SECONDS+'" min="5" max="3600" step="5"')+
+  formInput(prefix+'WarmupRestSeconds','热身后休息 · 秒',restStoredValue(p,'warmupSeconds'),'number','placeholder="默认 '+DEFAULT_WARMUP_REST_SECONDS+'" min="5" max="3600" step="5"')+
+ '</div><p class="note">留空沿用默认（正式 '+DEFAULT_REST_SECONDS+' 秒 / 热身 '+DEFAULT_WARMUP_REST_SECONDS+' 秒）。</p></div>'
+}
 function draftScopedPref(id){
  let d=S().draft;
  if(!d||!d.prefs||!d.prefs[id])return null;
@@ -2552,10 +2589,11 @@ function setRowFromEntry(s){
  return {id:uid(),warmup:!!s.warmup,w:s.w,lb:s.lb??null,pinLevel:s.pin?.level??null,r:s.r,feel:s.feel||'',done:true,loggedSetId:s.id,touched:true}
 }
 function seededSetRow(d,row,seed,p,mode,useLb,slot,warmup){
+ let copySeed=!!(seed&&canCopy(row,seed,p));
  let defPin=mode==='pin'?(seed?.pin?.level||p.level||7):null;
- let defLb=useLb?(seed?.lb??d.inputs[slot]?.lb??(mode==='plateSide'?25:35)):null;
- let defW=defPin?defPin*6.5:defLb!=null?lbToKg(defLb):(seed&&canCopy(row,seed,p)?seed.w:(Number(d.inputs[slot]?.w)||0));
- let defR=seed&&canCopy(row,seed,p)?seed.r:(Number(d.inputs[slot]?.r)||row[3]||10);
+ let defLb=useLb?(copySeed&&seed?.lb!=null?seed.lb:(d.inputs[slot]?.lb??(mode==='plateSide'?25:35))):null;
+ let defW=defPin?defPin*6.5:defLb!=null?lbToKg(defLb):(copySeed?seed.w:(Number(d.inputs[slot]?.w)||0));
+ let defR=copySeed?seed.r:(Number(d.inputs[slot]?.r)||row[3]||10);
  return {id:uid(),warmup:!!warmup,w:defW,lb:defLb,pinLevel:defPin,r:defR,feel:'',done:false,loggedSetId:null,touched:false}
 }
 function seededWarmupRow(d,row,seed,p,mode,useLb,slot){
@@ -2746,7 +2784,7 @@ function newDraft(k,date,backfill,startSlot){
 function exerciseSubtitle(row,curRow){
  let id=row[4],p=preferences(id),mode=activeLoadMode(id,p);
  let isPin=mode==='pin',isLb=mode==='lbPlate',isPlate=mode==='plateSide',plateLb=isPlateLb(id,p);
- let restSec=curRow.warmup?(p.warmupSeconds||45):(p.seconds||90);
+ let restSec=effectiveRestSeconds(p,!!curRow.warmup);
  let setKind=curRow.warmup?'热身组':'正式组';
  if(isPlate){
   let scopeTxt=p.plateScope==='total'?'挂片总重':'单侧挂片';
@@ -2997,8 +3035,8 @@ function openSettingsSheet(){
  '</div>';
 
  // 3. Default Rest Duration
- body+='<div class="settingsGroup"><small class="eyebrow">默认组间休息（正式 '+(p.seconds||90)+'s · 热身 '+(p.warmupSeconds||45)+'s）</small><div class="restQuickGrid">'+
-  [45,60,90,120,180].map(s=>btn('sheetRestQuick',s+'s',p.seconds===s?'on':'',s)).join('')+
+ body+='<div class="settingsGroup"><small class="eyebrow">默认组间休息（正式 '+effectiveRestSeconds(p,false)+'s · 热身 '+effectiveRestSeconds(p,true)+'s）</small><div class="restQuickGrid">'+
+  [45,60,90,120,180].map(s=>btn('sheetRestQuick',s+'s',effectiveRestSeconds(p,false)===s?'on':'',s)).join('')+
  '</div>'+btn('restConfig','自定义正式 / 热身休息秒数','quiet')+'</div>';
 
  // 4. Optional Exercise Note
@@ -4456,7 +4494,7 @@ function customForm(direct=false){
  let inferredMode=initG==='插销'?'pin':initG==='挂片'?'plateSide':initG==='自重'?'body':'raw';
  customDraftCfg={mode:inferredMode,unit:'kg',level:7,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg',stepKg:2.5,stepLb:5};
  let btnText=isDirect?'创建并加入':isRecords?'创建自定义动作':'创建并选中';
- modal('创建自定义动作','<form id="customForm" data-direct="'+esc(String(direct))+'" class="stackSm">'+formInput('customName','动作名称',initQ,'text','required maxlength="48"')+formInput('aliases','别名（空格分隔）','','text','maxlength="100"')+'<div class="pair">'+options('customMuscle','主肌群',values('muscle'),initM)+options('customGear','器械',[...values('gear'),['其他','其他']],initG)+'</div><div class="settingsGroup" style="padding-bottom:2px"><small class="eyebrow">配重类型（支持插销 / 挂片）</small><div id="customEquipBox">'+renderEquipmentConfigHTML({mode:customDraftCfg.mode,p:customDraftCfg,prefix:'custom',showPinPick:false})+'</div></div><button class="prime">'+btnText+'</button></form>','actionSheet settingsSheet')
+ modal('创建自定义动作','<form id="customForm" data-direct="'+esc(String(direct))+'" class="stackSm">'+formInput('customName','动作名称',initQ,'text','required maxlength="48"')+formInput('aliases','别名（空格分隔）','','text','maxlength="100"')+'<div class="pair">'+options('customMuscle','主肌群',values('muscle'),initM)+options('customGear','器械',[...values('gear'),['其他','其他']],initG)+'</div><div class="settingsGroup" style="padding-bottom:2px"><small class="eyebrow">配重类型（支持插销 / 挂片）</small><div id="customEquipBox">'+renderEquipmentConfigHTML({mode:customDraftCfg.mode,p:customDraftCfg,prefix:'custom',showPinPick:false})+'</div></div>'+restSettingFields('custom',null)+'<button class="prime">'+btnText+'</button></form>','actionSheet settingsSheet')
 }
 function targetForm(slot,opts={}){
  listScope();
@@ -4475,6 +4513,7 @@ function targetForm(slot,opts={}){
   (canRestoreOrig?('<div class="spread" style="margin-top:-2px"><small class="muted">预设原名：'+esc(x.name)+'</small>'+btn('restoreTargetName','恢复原名','quiet',id)+'</div>'):'')+
   '<div class="pair">'+formInput('groups','默认目标组数',r[2],'number','required min="'+min+'" max="9999"')+formInput('reps','默认目标次数',r[3],'number','required min="1" max="999"')+'</div>'+
   '<div class="settingsGroup"><small class="eyebrow">器械与配重类型（步长 / 档位按动作记住）</small><div id="planEquipBox">'+renderEquipmentConfigHTML({mode,p,prefix:'plan',showPinPick:false,showPinStepper:true})+'</div></div>'+
+  restSettingFields('plan',p)+
   '<p class="note">'+noteTxt+'</p><button class="prime" id="saveTargetBtn">保存</button></form>','actionSheet settingsSheet')
 }
 function changeRows(removed,ids=[],syncCommon=false){
@@ -4577,10 +4616,18 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',e=>{
  if(e.target.id==='renameForm'){let el=$('#renameValue'),name=el.value.trim();if(!name){el.setCustomValidity('请输入有效名称');el.reportValidity();return}(S().displayNames??={})[e.target.dataset.id]=name;$('#dlg').close();save();render();toast('显示名称已更新');return}
- if(e.target.id==='restForm'){let d=S().draft,p=preferences(d.ex[currentIndex(d)][4]);p.seconds=+$('#restSeconds').value;p.warmupSeconds=+$('#warmupRestSeconds').value;$('#dlg').close();save();render();toast('默认休息时长已保存');return}
+ if(e.target.id==='restForm'){
+  let d=S().draft,p=preferences(d.ex[currentIndex(d)][4]);
+  let formalEl=$('#restSeconds'),warmupEl=$('#warmupRestSeconds');
+  if(!applyRestPrefs(p,formalEl?formalEl.value:'',warmupEl?warmupEl.value:'')){toast('请输入 5–3600 之间的整数秒数，留空沿用默认');return}
+  $('#dlg').close();save();render();toast('休息时长已保存');return
+ }
  if(e.target.id==='customForm'){
   let name=$('#customName').value.trim();
   if(!name){$('#customName').setCustomValidity('请输入动作名称');$('#customName').reportValidity();return}
+  let formalRestEl=$('#customRestSeconds'),warmupRestEl=$('#customWarmupRestSeconds');
+  let formalRestRaw=formalRestEl?formalRestEl.value:'',warmupRestRaw=warmupRestEl?warmupRestEl.value:'';
+  if(!parseRestSeconds(formalRestRaw).ok||!parseRestSeconds(warmupRestRaw).ok){toast('请输入 5–3600 之间的整数秒数，留空沿用默认');return}
   let cfg=customDraftCfg||{mode:'raw',unit:'kg',level:7,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg',stepKg:2.5,stepLb:5};
   let gear=$('#customGear').value;
   let itemMode=cfg.mode==='plateSide'?'plateSide':cfg.mode==='body'?'body':'raw';
@@ -4594,6 +4641,7 @@ document.addEventListener('submit',e=>{
   p.pushStyle=cfg.pushStyle===undefined?'simultaneous':cfg.pushStyle;
   p.plateUnit=cfg.plateUnit==='lb'?'lb':'kg';
   p.stepKg=cfg.stepKg||2.5;p.stepLb=cfg.stepLb||5;
+  applyRestPrefs(p,formalRestRaw,warmupRestRaw);
   customDraftCfg=null;
   if(e.target.dataset.direct==='true'){$('#dlg').close();changeRows('',[x.id]);return}
   if(e.target.dataset.direct==='records'){$('#dlg').close();save();render();toast('已新建自定义动作「'+name+'」');return}
@@ -4608,6 +4656,12 @@ document.addEventListener('submit',e=>{
   if(nameEl&&!nextName){nameEl.setCustomValidity('请输入有效的动作名称');nameEl.reportValidity();return}
   let nextGroups=+$('#groups').value,nextReps=+$('#reps').value;
   if(!Number.isInteger(nextGroups)||nextGroups<1||!Number.isInteger(nextReps)||nextReps<1){toast('请输入有效的目标组数和次数');return}
+  let restPref=preferences(id);
+  let restFormalEl=$('#planRestSeconds'),restWarmupEl=$('#planWarmupRestSeconds');
+  let restFormalRaw=restFormalEl?restFormalEl.value:restStoredValue(restPref,'seconds');
+  let restWarmupRaw=restWarmupEl?restWarmupEl.value:restStoredValue(restPref,'warmupSeconds');
+  if(!parseRestSeconds(restFormalRaw).ok||!parseRestSeconds(restWarmupRaw).ok){toast('请输入 5–3600 之间的整数秒数，留空沿用默认');return}
+  applyRestPrefs(restPref,restFormalRaw,restWarmupRaw);
   // Persist name edit (built-in via displayNames; custom directly on catalog + rows)
   if(nameEl){
    if(isCustomExercise(id)&&x){
@@ -4686,8 +4740,7 @@ function preferences(id){
  let dp=draftScopedPref(id);
  if(dp)return dp;
  let all=S().preferences??={};
- let p=all[id]??={mode:'raw',unit:'kg',level:null,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg'};
- if(p.warmupSeconds==null)p.warmupSeconds=45;
+ let p=all[id]??={mode:'raw',unit:'kg',level:null,stepKg:2.5,stepLb:5,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg'};
  if(p.stepKg==null)p.stepKg=2.5;
  if(p.stepLb==null)p.stepLb=5;
  if(!p.plateScope)p.plateScope='perSide';
@@ -5116,7 +5169,7 @@ function trainingAction(a,value){
   if(n>=1&&n<=19){p.level=n;curRow.pinLevel=n;curRow.w=n*6.5;curRow.touched=true;syncDraftInput(d,row,curRow)}
   S().trainGuideSeen=true;save();render();return true
  }
- case 'restConfig':modal('自定义默认组间休息','<form id="restForm" class="stackSm"><h3>'+esc(displayLabel(row[4],row[0]))+'</h3><div class="pair">'+formInput('restSeconds','正式组 · 秒',p.seconds,'number','min="5" max="3600" required step="5"')+formInput('warmupRestSeconds','热身组 · 秒',p.warmupSeconds,'number','min="5" max="3600" required step="5"')+'</div><button class="prime">保存时长</button></form>','actionSheet');return true;
+ case 'restConfig':modal('自定义默认组间休息','<form id="restForm" class="stackSm"><h3>'+esc(displayLabel(row[4],row[0]))+'</h3><div class="pair">'+formInput('restSeconds','正式组 · 秒',restStoredValue(p,'seconds'),'number','placeholder="默认 '+DEFAULT_REST_SECONDS+'" min="5" max="3600" step="5"')+formInput('warmupRestSeconds','热身组 · 秒',restStoredValue(p,'warmupSeconds'),'number','placeholder="默认 '+DEFAULT_WARMUP_REST_SECONDS+'" min="5" max="3600" step="5"')+'</div><p class="note">留空沿用默认（正式 '+DEFAULT_REST_SECONDS+' 秒 / 热身 '+DEFAULT_WARMUP_REST_SECONDS+' 秒），仅按此动作保存。</p><button class="prime">保存时长</button></form>','actionSheet');return true;
  default:return false
 }}
 
@@ -5199,7 +5252,7 @@ function logRow(d,row,idx){
  settle(d);let old=activeRest(d);
  d.undo={slot,rowIdx:idx,deadline:d.deadline,activeSet:d.activeSet,previous:old?structuredClone(old.rest):null,weightPreference:{mode:p.mode,level:p.level,unit:p.unit},v:{...d.inputs[slot]}};
  endRest(d,'next',now);
- let planRest=rObj.warmup?(p.warmupSeconds||45):(p.seconds||90);
+ let planRest=effectiveRestSeconds(p,!!rObj.warmup);
  let loadMode=activeLoadMode(row[4],p);
  let setMode=loadMode==='plateSide'?'plateSide':loadMode==='body'?'body':'raw';
  let groupNumber=rObj.warmup?0:formalEntryCount(d.entries[slot])+1;
