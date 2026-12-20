@@ -1,0 +1,450 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const htmlPath = fileURLToPath(new URL('../../preview/index.html', import.meta.url));
+const html = fs.readFileSync(htmlPath, 'utf8');
+const scriptMatch = html.match(/<script>([\s\S]*)<\/script>/);
+assert.ok(scriptMatch, 'preview/index.html should contain an inline script');
+const bootstrapMarker = 'render();initFeedbackFab();initSelfHostSync();';
+const markerIndex = scriptMatch[1].indexOf(bootstrapMarker);
+assert.ok(markerIndex > 0, 'preview script bootstrap marker not found');
+const coreScript = scriptMatch[1].slice(0, markerIndex);
+
+class MemoryStorage {
+  constructor(initial = {}) {
+    this.map = new Map(Object.entries(initial));
+  }
+  getItem(key) { return this.map.has(key) ? this.map.get(key) : null; }
+  setItem(key, value) { this.map.set(String(key), String(value)); }
+  removeItem(key) { this.map.delete(key); }
+}
+
+function makeElement(id) {
+  return {
+    id,
+    innerHTML: '',
+    textContent: '',
+    className: '',
+    value: '',
+    open: false,
+    hidden: false,
+    style: {},
+    dataset: {},
+    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    addEventListener() {},
+    removeEventListener() {},
+    close() { this.open = false; },
+    showModal() { this.open = true; },
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    closest() { return null; },
+    focus() {},
+    select() {},
+    setAttribute() {},
+    append() {},
+    remove() {},
+    click() {}
+  };
+}
+
+function createFakeCanvas() {
+  const texts = [];
+  const ctx = {
+    font: '', fillStyle: '', strokeStyle: '', lineWidth: 1, lineCap: '', textAlign: 'left', lineJoin: '',
+    measureText(text) {
+      const match = String(this.font).match(/(\d+(?:\.\d+)?)px/);
+      const size = match ? Number(match[1]) : 16;
+      let width = 0;
+      for (const ch of String(text)) width += ch.charCodeAt(0) > 255 ? size : size * 0.58;
+      return { width };
+    },
+    fillText(text, x, y) {
+      texts.push({ text: String(text), x, y, font: this.font, fillStyle: this.fillStyle, textAlign: this.textAlign });
+    },
+    strokeText() {},
+    fillRect() {}, strokeRect() {},
+    beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {}, arcTo() {},
+    fill() {}, stroke() {}, save() {}, restore() {}, translate() {}, scale() {}, clip() {},
+    createLinearGradient() { return { addColorStop() {} }; },
+    createRadialGradient() { return { addColorStop() {} }; },
+    setLineDash() {}
+  };
+  return {
+    texts,
+    canvas: {
+      width: 0,
+      height: 0,
+      getContext(kind) { assert.equal(kind, '2d'); return ctx; },
+      toDataURL(mime) {
+        assert.equal(mime, 'image/png');
+        return 'data:image/png;base64,FAKE';
+      }
+    }
+  };
+}
+
+function createApp(storage) {
+  const elements = new Map();
+  const getElement = (selector) => {
+    if (!elements.has(selector)) elements.set(selector, makeElement(selector));
+    return elements.get(selector);
+  };
+  const document = {
+    visibilityState: 'visible',
+    body: Object.assign(makeElement('body'), {
+      classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+      dataset: {}
+    }),
+    querySelector: getElement,
+    querySelectorAll: () => [],
+    getElementById: (id) => getElement('#' + id),
+    createElement(tag) {
+      if (tag === 'canvas') {
+        const fake = createFakeCanvas();
+        contextObject.__lastCanvas = fake;
+        return fake.canvas;
+      }
+      return makeElement(tag);
+    },
+    addEventListener() {},
+    removeEventListener() {},
+    execCommand() { return true; }
+  };
+  const location = {
+    search: '?preview=private',
+    pathname: '/preview/index.html',
+    href: 'http://localhost/preview/index.html?preview=private',
+    protocol: 'http:',
+    hostname: 'localhost',
+    origin: 'http://localhost'
+  };
+  const window = {
+    __FITNESS_SELFHOST_ONLY__: false,
+    innerWidth: 390,
+    innerHeight: 844,
+    scrollY: 0,
+    scrollTo() {},
+    addEventListener() {},
+    removeEventListener() {},
+    isSecureContext: false
+  };
+  window.window = window;
+  window.self = window;
+  window.top = window;
+  const contextObject = {
+    console,
+    document,
+    window,
+    location,
+    localStorage: storage,
+    navigator: { onLine: true, userAgent: 'node-test' },
+    crypto: crypto.webcrypto || crypto,
+    structuredClone: globalThis.structuredClone,
+    URL,
+    URLSearchParams,
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval,
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame() {},
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', getPropertyValue: () => '' }),
+    fetch: async () => { throw new Error('network disabled'); },
+    AbortController,
+    Blob,
+    File: undefined,
+    Image: class {}
+  };
+  contextObject.globalThis = contextObject;
+  const context = vm.createContext(contextObject);
+  vm.runInContext(coreScript, context, { filename: 'preview/index.html' });
+  vm.runInContext('render=()=>{};refreshLogButton=()=>{};', context);
+  return context;
+}
+
+function useBlankSpace(ctx) {
+  vm.runInContext(`
+    db.mode='blank';
+    db.blank=normalizeSpace(null,false);
+    db.demo=null;
+    db.guided=true;
+    db.realStarted=true;
+    saveLocalOnly();
+  `, ctx);
+}
+
+function run(ctx, code) {
+  return vm.runInContext('{' + code + '\n}', ctx);
+}
+
+function json(ctx, expr) {
+  return JSON.parse(JSON.stringify(vm.runInContext(expr, ctx)));
+}
+
+const tests = [];
+function test(name, fn) {
+  tests.push([name, fn]);
+}
+
+function newCtx() {
+  const storage = new MemoryStorage();
+  const ctx = createApp(storage);
+  useBlankSpace(ctx);
+  return ctx;
+}
+
+test('列表按当次训练顺序列出全部动作，仅重量和次数都相同的组合并', () => {
+  const ctx = newCtx();
+  const result = json(ctx, `(()=>{
+    const sets=[
+      {id:'a1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:8},
+      {id:'a2',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:8},
+      {id:'a3',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:6},
+      {id:'a4',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:62.5,r:8},
+      {id:'b1',exerciseId:'cable_pushdown',name:'绳索下压',muscle:'肱三头肌',mode:'raw',w:15.9,lb:35,loadUnit:'lb',r:12},
+      {id:'b2',exerciseId:'cable_pushdown',name:'绳索下压',muscle:'肱三头肌',mode:'raw',w:15.9,lb:35,loadUnit:'lb',r:12},
+      {id:'c1',exerciseId:'crunch',name:'卷腹',muscle:'核心',mode:'body',w:0,r:12}
+    ];
+    const sess={id:'s1',kind:0,startedAt:1,completedAt:2,durationSeconds:600,sets,notes:{},samplePhotoId:''};
+    return {list:shareCardExerciseList(sess),plan:shareCardPlan(sess),metrics:shareCardMetrics(sess)};
+  })()`);
+  assert.deepEqual(result.list.map(x => x.id), ['barbell_bench_press', 'cable_pushdown', 'crunch']);
+  const bench = result.list[0];
+  assert.deepEqual(bench.lines.map(l => ({ weight: l.weight, unit: l.unit, reps: l.reps, count: l.count, warmup: l.warmup })), [
+    { weight: 60, unit: 'kg', reps: 8, count: 2, warmup: false },
+    { weight: 60, unit: 'kg', reps: 6, count: 1, warmup: false },
+    { weight: 62.5, unit: 'kg', reps: 8, count: 1, warmup: false }
+  ]);
+  assert.equal(bench.formalCount, 4);
+  assert.deepEqual(result.list[1].lines.map(l => [l.weight, l.unit, l.reps, l.count]), [[35, 'lb', 12, 2]]);
+  assert.deepEqual(result.list[2].lines.map(l => [l.weight, l.unit, l.reps, l.count]), [[0, 'kg', 12, 1]]);
+  assert.equal(result.plan.exercises.length, 3);
+  assert.equal(result.metrics.exerciseCount, 3);
+});
+
+test('真实负重：旧记录按单侧计重乘二，已是总重不乘，左右不同求和，单边/不明不臆算', () => {
+  const ctx = newCtx();
+  const result = json(ctx, `(()=>{
+    const load=s=>shareCardSetLoad(s);
+    return {
+      legacyKg:load({w:15,side:'both',plateScope:'perSide',r:10}),
+      legacySideOnlyKg:load({w:12.5,side:'both',r:8}),
+      legacyLb:load({w:11.3,lb:25,loadUnit:'lb',side:'both',plateScope:'perSide',r:10}),
+      totalKg:load({w:30,side:'total',plateScope:'total',r:10}),
+      totalScopeOnly:load({w:30,plateScope:'total',r:10}),
+      totalLb:load({w:22.7,lb:50,loadUnit:'lb',side:'total',plateScope:'total',r:10}),
+      explicitKg:load({w:22.5,side:'both',plateScope:'perSide',leftKg:10,rightKg:12.5,r:8}),
+      explicitLb:load({w:20.4,lb:45,loadUnit:'lb',side:'both',leftLb:20,rightLb:25,r:8}),
+      nestedKg:load({w:22.5,leftKg:10,rightKg:12.5,sides:{unit:'kg',left:10,right:12.5},r:8}),
+      equalSides:load({w:15,sides:{unit:'kg',left:15,right:15},r:10}),
+      singleLeft:load({w:15,side:'left',plateScope:'perSide',r:10}),
+      singleRight:load({w:15,side:'right',r:10}),
+      singleField:load({w:15,side:'left',left:15,r:10}),
+      unknownMode:load({w:15,mode:'plateSide',r:10}),
+      conflict1:load({w:15,side:'both',plateScope:'total',r:10}),
+      conflict2:load({w:15,side:'total',plateScope:'perSide',r:10}),
+      pin:load({w:45.5,pin:{level:7,kg:45.5,lb:100},r:10})
+    };
+  })()`);
+  assert.deepEqual([result.legacyKg.value, result.legacyKg.unit], [30, 'kg']);
+  assert.deepEqual([result.legacySideOnlyKg.value, result.legacySideOnlyKg.unit], [25, 'kg']);
+  assert.deepEqual([result.legacyLb.value, result.legacyLb.unit], [50, 'lb']);
+  assert.deepEqual([result.totalKg.value, result.totalKg.unit], [30, 'kg']);
+  assert.deepEqual([result.totalScopeOnly.value, result.totalScopeOnly.unit], [30, 'kg']);
+  assert.deepEqual([result.totalLb.value, result.totalLb.unit], [50, 'lb']);
+  assert.deepEqual([result.explicitKg.value, result.explicitKg.unit], [22.5, 'kg']);
+  assert.deepEqual([result.explicitLb.value, result.explicitLb.unit], [45, 'lb']);
+  assert.deepEqual([result.nestedKg.value, result.nestedKg.unit], [22.5, 'kg']);
+  assert.deepEqual([result.equalSides.value, result.equalSides.unit], [30, 'kg']);
+  assert.deepEqual([result.singleLeft.value, result.singleLeft.unit], [15, 'kg']);
+  assert.deepEqual([result.singleRight.value, result.singleRight.unit], [15, 'kg']);
+  assert.deepEqual([result.singleField.value, result.singleField.unit], [15, 'kg']);
+  assert.deepEqual([result.unknownMode.value, result.unknownMode.unit], [15, 'kg']);
+  assert.deepEqual([result.conflict1.value, result.conflict1.unit], [15, 'kg']);
+  assert.deepEqual([result.conflict2.value, result.conflict2.unit], [15, 'kg']);
+  assert.deepEqual([result.pin.value, result.pin.unit], [45.5, 'kg']);
+
+  const grouped = json(ctx, `(()=>{
+    const sets=[
+      {id:'p1',exerciseId:'plate_iso_shoulder_press',name:'左右独立挂片坐姿推肩机',muscle:'肩',mode:'plateSide',w:15,r:10,side:'both',plateScope:'perSide'},
+      {id:'p2',exerciseId:'plate_iso_shoulder_press',name:'左右独立挂片坐姿推肩机',muscle:'肩',mode:'plateSide',w:30,r:10,side:'total',plateScope:'total'},
+      {id:'p3',exerciseId:'plate_iso_shoulder_press',name:'左右独立挂片坐姿推肩机',muscle:'肩',mode:'plateSide',w:30,r:8,side:'total',plateScope:'total'},
+      {id:'p4',exerciseId:'plate_iso_shoulder_press',name:'左右独立挂片坐姿推肩机',muscle:'肩',mode:'plateSide',w:12.5,r:10,side:'both',plateScope:'perSide'},
+      {id:'p5',exerciseId:'plate_iso_shoulder_press',name:'左右独立挂片坐姿推肩机',muscle:'肩',mode:'plateSide',w:15,r:10,side:'left'}
+    ];
+    return shareCardExerciseList({id:'plate',kind:0,sets,notes:{},samplePhotoId:''});
+  })()`);
+  assert.deepEqual(grouped[0].lines.map(l => [l.weight, l.unit, l.reps, l.count]), [
+    [30, 'kg', 10, 2],
+    [30, 'kg', 8, 1],
+    [25, 'kg', 10, 1],
+    [15, 'kg', 10, 1]
+  ]);
+});
+
+test('明确区分热身与正式组，热身不计入正式组汇总和训练量', () => {
+  const ctx = newCtx();
+  const result = json(ctx, `(()=>{
+    const sets=[
+      {id:'w1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:40,r:10,warmup:true},
+      {id:'w2',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:40,r:10,warmup:true},
+      {id:'f1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:8},
+      {id:'f2',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:8},
+      {id:'f3',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:65,r:6},
+      {id:'w3',exerciseId:'plate_iso_shoulder_press',name:'左右独立挂片坐姿推肩机',muscle:'肩',mode:'plateSide',w:10,r:12,warmup:true,side:'both',plateScope:'perSide'}
+    ];
+    const sess={id:'warm',kind:0,startedAt:1,completedAt:2,durationSeconds:900,sets,notes:{},samplePhotoId:''};
+    return {
+      list:shareCardExerciseList(sess),
+      metrics:shareCardMetrics(sess),
+      url:buildShareCardDataUrl(sess,'2026-12-20',''),
+      canvas:{width:__lastCanvas.canvas.width,height:__lastCanvas.canvas.height},
+      texts:__lastCanvas.texts.map(t=>t.text)
+    };
+  })()`);
+  const bench = result.list[0];
+  assert.equal(bench.warmupCount, 2);
+  assert.equal(bench.formalCount, 3);
+  assert.deepEqual(bench.lines.map(l => [l.category, l.weight, l.unit, l.reps, l.count]), [
+    ['warmup', 40, 'kg', 10, 2],
+    ['formal', 60, 'kg', 8, 2],
+    ['formal', 65, 'kg', 6, 1]
+  ]);
+  const plate = result.list[1];
+  assert.equal(plate.warmupCount, 1);
+  assert.equal(plate.formalCount, 0);
+  assert.deepEqual(plate.lines.map(l => [l.category, l.weight, l.r || l.reps, l.count]), [['warmup', 20, 12, 1]]);
+  assert.equal(result.metrics.setCount, 3);
+  assert.equal(result.metrics.warmupSets, 3);
+  assert.equal(result.metrics.totalVolume, 1350);
+  assert.equal(result.url, 'data:image/png;base64,FAKE');
+  assert.equal(result.canvas.width, 900);
+  assert.ok(result.texts.some(t => t === '正式 3 组'), 'poster stats should show formal set count only');
+  assert.ok(result.texts.includes('热身'));
+  assert.ok(result.texts.includes('正式'));
+  assert.ok(result.texts.some(t => t.includes('40 kg × 10 次')));
+  assert.ok(result.texts.some(t => t.includes('60 kg × 8 次')));
+  assert.ok(result.texts.some(t => t.includes('20 kg × 12 次')));
+  assert.ok(!result.texts.join('|').includes('单侧'), 'exported poster must not contain per-side labels');
+});
+
+test('画布高度随全部动作明细延展：少动作保持最小高度，多动作完整可读', () => {
+  const ctx = newCtx();
+  const result = json(ctx, `(()=>{
+    const one={id:'one',kind:1,startedAt:1,completedAt:2,durationSeconds:300,sets:[
+      {id:'1',exerciseId:'selector_lat_pulldown',name:'插销高位下拉',muscle:'背',mode:'raw',w:45.5,pin:{level:7,kg:45.5,lb:100},r:10}
+    ],notes:{},samplePhotoId:''};
+    const p1=shareCardPlan(one);
+    const u1=buildShareCardDataUrl(one,'2026-12-20','');
+    const c1={width:__lastCanvas.canvas.width,height:__lastCanvas.canvas.height};
+    const names=['杠铃卧推','上斜哑铃卧推','插销坐姿推胸','左右独立挂片坐姿推肩机','绳索下压','杠铃深蹲','哑铃罗马尼亚硬拉','插销腿屈伸','插销高位下拉','绳索坐姿划船','哑铃锤式弯举','卷腹'];
+    const sets=[];
+    names.forEach((name,i)=>{
+      const id=['barbell_bench_press','incline_dumbbell_press','selector_chest_press','plate_iso_shoulder_press','cable_pushdown','barbell_back_squat','dumbbell_rdl','selector_leg_extension','selector_lat_pulldown','cable_row','dumbbell_hammer_curl','crunch'][i];
+      sets.push({id:id+'-w',exerciseId:id,name,muscle:'其他',mode:'raw',w:20+i,r:10,warmup:true});
+      sets.push({id:id+'-1',exerciseId:id,name,muscle:'其他',mode:'raw',w:40+i,r:8});
+      sets.push({id:id+'-2',exerciseId:id,name,muscle:'其他',mode:'raw',w:42.5+i,r:8});
+      sets.push({id:id+'-3',exerciseId:id,name,muscle:'其他',mode:'raw',w:45+i,r:6});
+    });
+    const many={id:'many',kind:2,startedAt:1,completedAt:2,durationSeconds:3000,sets,notes:{},samplePhotoId:''};
+    const pm=shareCardPlan(many);
+    const um=buildShareCardDataUrl(many,'2026-12-20','plates_glow');
+    const cm={width:__lastCanvas.canvas.width,height:__lastCanvas.canvas.height};
+    return {
+      p1: {height:p1.height,empty:p1.empty,count:p1.exercises.length},
+      c1,u1,
+      pm:{height:pm.height,empty:pm.empty,count:pm.exercises.length,contentBottom:pm.contentBottom,lastLineY:pm.exercises.at(-1).lineYs.at(-1)},
+      cm,umValid:um.startsWith('data:image/png;base64,'),
+      texts:__lastCanvas.texts.map(t=>t.text)
+    };
+  })()`);
+  assert.equal(result.p1.empty, false);
+  assert.equal(result.p1.count, 1);
+  assert.equal(result.p1.height, 1260);
+  assert.equal(result.c1.width, 900);
+  assert.equal(result.c1.height, 1260);
+  assert.equal(result.pm.empty, false);
+  assert.equal(result.pm.count, 12);
+  assert.ok(result.pm.height > 3000, 'many exercise poster should extend canvas height');
+  assert.ok(result.pm.height >= result.pm.contentBottom + 78);
+  assert.ok(result.pm.lastLineY < result.pm.height - 52, 'last list row must stay above footer divider');
+  assert.equal(result.cm.width, 900);
+  assert.equal(result.cm.height, result.pm.height);
+  assert.equal(result.umValid, true);
+  const joined = result.texts.join('|');
+  for (const name of ['杠铃卧推','上斜哑铃卧推','插销坐姿推胸','左右独立挂片坐姿推肩机','绳索下压','杠铃深蹲','哑铃罗马尼亚硬拉','插销腿屈伸','插销高位下拉','绳索坐姿划船','哑铃锤式弯举','卷腹']) {
+    assert.ok(joined.includes(name), 'poster should include exercise ' + name);
+  }
+  assert.ok(joined.includes('45 kg × 6 次'), 'last grouped row should be drawn in full');
+  assert.ok(!joined.includes('单侧'));
+
+  const empty = json(ctx, `(()=>{
+    const sess={id:'empty',kind:0,startedAt:1,completedAt:2,durationSeconds:60,sets:[],notes:{},samplePhotoId:''};
+    const plan=shareCardPlan(sess);
+    buildShareCardDataUrl(sess,'2026-12-20','');
+    return {height:plan.height,empty:plan.empty,texts:__lastCanvas.texts.map(t=>t.text)};
+  })()`);
+  assert.equal(empty.height, 1260);
+  assert.equal(empty.empty, true);
+  assert.ok(empty.texts.some(t => t.includes('暂无已完成训练组明细')));
+});
+
+test('保留方向 C 推拉腿固定视觉、默认底图、自选照片、保存图片与分享入口', () => {
+  const ctx = newCtx();
+  const result = json(ctx, `(()=>{
+    const base={id:'ui',kind:0,startedAt:1,completedAt:2,durationSeconds:600,sets:[
+      {id:'1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:8}
+    ],notes:{},samplePhotoId:''};
+    const sessionsByKind={};
+    for(const kind of [0,1,2]){
+      const sess={...base,kind};
+      buildShareCardDataUrl(sess,'2026-12-20','');
+      const texts=__lastCanvas.texts.map(t=>t.text);
+      const copy=SHARE_POSTER_COPY[kind];
+      sessionsByKind[kind]={theme:splitTheme(kind).darkAccent,hasTitle:texts.includes(copy.title),hasTag:texts.includes(copy.tag),height:__lastCanvas.canvas.height};
+    }
+    const photo={...base,samplePhotoId:'plates_glow'};
+    buildShareCardDataUrl(photo,'2026-12-20',photo.samplePhotoId);
+    const photoHeight=__lastCanvas.canvas.height;
+    rec('2026-12-20').sessions.push(base);
+    shareState={origin:'history',date:'2026-12-20',sessionId:'ui',dataUrl:'',statusNote:''};
+    const defaultHtml=shareCardView();
+    rec('2026-12-20').sessions[0].samplePhotoId='plates_glow';
+    const photoHtml=shareCardView();
+    const bgCalls=__lastCanvas.texts.length;
+    return {sessionsByKind,photoHeight,defaultHtml,photoHtml,bgCalls};
+  })()`);
+  for (const kind of [0, 1, 2]) {
+    assert.ok(result.sessionsByKind[kind].theme);
+    assert.equal(result.sessionsByKind[kind].hasTitle, true);
+    assert.equal(result.sessionsByKind[kind].hasTag, true);
+    assert.equal(result.sessionsByKind[kind].height, 1260);
+  }
+  assert.equal(result.photoHeight, 1260);
+  assert.ok(result.defaultHtml.includes('id="shareCardImg"'));
+  assert.ok(result.defaultHtml.includes('id="saveCardImgBtn"'));
+  assert.ok(result.defaultHtml.includes('id="shareCardNativeBtn"'));
+  assert.ok(result.defaultHtml.includes('保存图片'));
+  assert.ok(result.defaultHtml.includes('分享'));
+  assert.ok(result.defaultHtml.includes('选择练后照片'));
+  assert.ok(result.defaultHtml.includes('900 宽'));
+  assert.ok(result.photoHtml.includes('更换照片'));
+  assert.ok(result.photoHtml.includes('还原默认视觉'));
+  assert.ok(result.bgCalls > 0);
+});
+
+let passed = 0;
+for (const [name, fn] of tests) {
+  try {
+    fn();
+    passed++;
+    console.log('ok - ' + name);
+  } catch (err) {
+    console.error('not ok - ' + name);
+    throw err;
+  }
+}
+console.log(`\n${passed}/${tests.length} share card tests passed`);
