@@ -2697,6 +2697,14 @@ function seededSetRow(d,row,seed,p,mode,useLb,slot,warmup){
 }
 function seededWarmupRow(d,row,seed,p,mode,useLb,slot){
  if(seed&&canCopy(row,seed,p))return seededSetRow(d,row,seed,p,mode,useLb,slot,true);
+ if(seed&&mode==='plateSide'){
+  let info=historyPlateSetInfo(seed);
+  if(info.plate&&info.scope){
+   let conv=historyPlateConvertRow(seed,info.scope,info.unit,plateStoredScope(p),plateUnit(p));
+   let r=Number(seed.r);if(!Number.isInteger(r)||r<1)r=Number(row[3])||10;
+   return {id:uid(),warmup:true,w:conv.w,lb:conv.lb??null,pinLevel:null,r,feel:'',done:false,loggedSetId:null,touched:false}
+  }
+ }
  let defPin=mode==='pin'?(p.level||7):null;
  let defLb=useLb?(mode==='plateSide'?25:35):null;
  let defW=defPin?defPin*6.5:defLb!=null?lbToKg(defLb):0;
