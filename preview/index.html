@@ -462,6 +462,7 @@ section,.surfaceBlock{
  box-shadow:0 10px 26px rgba(17,19,21,.16);
 }
 .homeStartBtn:hover{background:#1D2125}
+.homeStartBtn.isResume{box-shadow:0 10px 26px rgba(17,19,21,.2),0 0 0 2px var(--accent-ring)}
 .homeStartBtn .icon{color:var(--split-cta-icon);width:18px;height:18px}
 .homeStartBtn .ctaSplitTag{color:var(--split-cta-icon);font-weight:800}
 
@@ -522,18 +523,20 @@ body.training #app{flex:1;display:flex;flex-direction:column}
  min-height:calc(100dvh - 124px);
 }
 .trainTopBar{
- display:flex;align-items:center;justify-content:space-between;gap:8px;
+ display:flex;align-items:center;justify-content:space-between;gap:6px;
  min-height:44px;
 }
 .trainTopBar .quiet{
  color:var(--muted);font-size:14px;font-weight:500;
- padding:6px 4px;min-height:44px;min-inline-size:48px;
+ padding:6px 5px;min-height:44px;min-inline-size:44px;
+ white-space:nowrap;flex:none;
 }
 .trainTopBar .quiet:hover{color:var(--ink);background:transparent}
-.trainProgressTag{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.trainTopActions{display:flex;align-items:center;gap:2px;flex:none}
+.trainProgressTag{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.04em;min-width:0;text-align:center;flex:1}
 .trainProgressBtn{
  display:inline-flex;align-items:center;justify-content:center;gap:5px;
- max-width:min(220px,56vw);min-height:36px;min-inline-size:0;padding:6px 12px;
+ flex:1;min-width:0;max-width:240px;min-height:36px;min-inline-size:0;padding:6px 9px;
  border-radius:999px;background:rgba(255,255,255,.08);color:#DCE4E8;
  font-size:12.5px;font-weight:650;letter-spacing:.01em;
 }
@@ -2026,12 +2029,15 @@ function home(){
  let guide=isSelfHostOnly()
   ?(typeof renderSelfHostUnlockCard==='function'?renderSelfHostUnlockCard():'')
   :(db.guided?'':'<div class="onboardStrip"><div class="spread"><h3>开启你的训练日志</h3>'+btn('mode','跳过','quiet','blank')+'</div><div class="btns">'+btn('mode','体验示例数据','prime','demo')+btn('mode','从空白开始','pillSoft','blank')+'</div></div>');
- const subInfo=k===3?'<span>主动恢复 · 完成后推进轮换</span>':'<span><b>'+ex.length+'</b> 个动作 · <b>'+total+'</b> 组</span>';
+ const draftDone=S().draft?recorded(S().draft).length:0;
+ const draftTotal=S().draft?sum(S().draft.ex,row=>S().draft.setRows?.[row[5]]?.length||row[2]||0):0;
+ const subInfo=k===3?'<span>主动恢复 · 完成后推进轮换</span>':S().draft?('<span><b>训练进行中</b> · 已记录 '+draftDone+' / '+draftTotal+' 组</span>'):'<span><b>'+ex.length+'</b> 个动作 · <b>'+total+'</b> 组</span>';
  let ord=S().order?.length?S().order:[0],rotIdx=ord.indexOf(k);
  const rotLabel=rotIdx>=0?('轮换 '+pad(rotIdx+1)+' / '+pad(ord.length)):'临时计划';
  const mast='<div class="homeHero"><div class="homeMeta"><div class="row" style="gap:8px;min-width:0;flex-wrap:wrap"><span class="splitBadge" id="homeSplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[k]+'</span> · '+splitFull[k]+'</span><small class="eyebrow">'+dateText(today())+' · '+rotLabel+'</small></div>'+(S().draft?'':btn('swap','换计划','quiet'))+'</div><div class="homeTitleRow"><div class="homeTitleLeft"><h1 class="homeSplitTitle">'+splitFull[k]+'</h1><div class="homeSplitSub">'+subInfo+'</div></div><span class="eyebrow mono" style="color:var(--accent);opacity:.82">'+eng[k]+'</span></div></div>';
- let ctaLabel=S().draft?('继续今日<span class="ctaSplitTag">'+splitFull[k]+'</span>训练'):k===3?'完成今日休息':('开始今日<span class="ctaSplitTag">'+splitFull[k]+'</span>训练');
- let cta='<div class="homeCtaWrap"><div class="homeCtaInner"><button class="homeStartBtn" data-a="start">'+icon(S().draft?'arrow':k===3?'check':'play')+'<span>'+ctaLabel+'</span></button></div></div>';
+ let ctaLabel=S().draft?('继续训练<span class="ctaSplitTag"> · '+splitFull[k]+'</span>'):k===3?'完成今日休息':('开始今日<span class="ctaSplitTag">'+splitFull[k]+'</span>训练');
+ let ctaAria=S().draft?('继续训练 '+splitFull[k]):k===3?'完成今日休息':('开始今日'+splitFull[k]+'训练');
+ let cta='<div class="homeCtaWrap"><div class="homeCtaInner"><button class="homeStartBtn'+(S().draft?' isResume':'')+'" data-a="start" aria-label="'+esc(ctaAria)+'">'+icon(S().draft?'arrow':k===3?'check':'play')+'<span>'+ctaLabel+'</span></button></div></div>';
  return '<div class="homeFlow">'+guide+mast+calendarCard()+previousStrip(k,ex,ref)+sharedList()+'</div>'+cta
 }
 
@@ -2717,10 +2723,13 @@ function openCompletedMovesSheet(){
  modal('今日已完成动作（'+done.length+'/'+total+'）','<div class="stackSm">'+doneHtml+'</div>'+pendingHtml+btn('openTrainChecklist','管理训练清单','pillSoft')+btn('close','关闭','quiet'),'actionSheet settingsSheet');
 }
 
+function trainTopBar(progressHtml){
+ return '<div class="trainTopBar"><button type="button" class="quiet trainHomeBtn" data-a="trainHome" aria-label="回首页查看上次训练" title="回首页查看上次训练">回首页</button>'+progressHtml+'<div class="trainTopActions">'+btn('openTrainChecklist','清单','quiet')+btn('finish','结束训练','quiet')+'</div></div>';
+}
 function train(){
  let d=S().draft;if(!d)return home();
  if(!d.ex.length){
-  return '<div class="trainStage"><div class="trainTopBar">'+btn('finish','结束训练','quiet')+'<span class="trainProgressTag mono">已完成 0/0</span>'+btn('openTrainChecklist','清单','quiet')+'</div><div class="heroStage"><p class="note">本次训练已无剩余动作</p>'+archivedHTML(d)+'</div><div class="trainCtaBar"><div class="trainCtaInner">'+btn('finish','结束训练','trainPrimaryBtn')+'</div></div></div>';
+  return '<div class="trainStage">'+trainTopBar('<span class="trainProgressTag mono">已完成 0/0</span>')+'<div class="heroStage"><p class="note">本次训练已无剩余动作</p>'+archivedHTML(d)+'</div><div class="trainCtaBar"><div class="trainCtaInner">'+btn('finish','结束训练','trainPrimaryBtn')+'</div></div></div>';
  }
  let i=currentIndex(d);if(i<0){i=0;d.currentSlot=d.ex[0][5]}
  let row=d.ex[i],[name,muscle,g,,id,slot]=row,a=d.entries[slot],p=preferences(id);
@@ -2741,7 +2750,7 @@ function train(){
   :doneCnt===1
    ?('已完成 1/'+compInfo.total+' · '+compInfo.done[0].title)
    :('已完成 '+doneCnt+'/'+compInfo.total+' · '+compInfo.done[0].title+'等');
- let topBar='<div class="trainTopBar">'+btn('finish','结束训练','quiet')+'<button type="button" class="trainProgressBtn mono'+(doneCnt?' hasDone':'')+'" id="completedMovesBtn" data-a="openCompletedMoves" aria-label="查看今日已完成动作列表"><span class="trainProgressBtnText">'+esc(topProgLabel)+'</span><span class="trainProgressChevron" aria-hidden="true">⌄</span></button>'+btn('openTrainChecklist','清单','quiet')+'</div>';
+ let topBar=trainTopBar('<button type="button" class="trainProgressBtn mono'+(doneCnt?' hasDone':'')+'" id="completedMovesBtn" data-a="openCompletedMoves" aria-label="查看今日已完成动作列表"><span class="trainProgressBtnText">'+esc(topProgLabel)+'</span><span class="trainProgressChevron" aria-hidden="true">⌄</span></button>');
 
  // Floating Rest Pill (only when resting from another exercise or collapsed)
  let floatRest='';
@@ -4868,6 +4877,7 @@ function applySyncSubsequent(syncMode){
 
 function trainingAction(a,value){
  let d=S().draft;if(!d)return false;
+ if(a==='trainHome'){go('home');return true}
  if(a==='openCompletedMoves'){openCompletedMovesSheet();return true}
  if(a==='openTrainChecklist'){armedSheetConfirm='';openTrainChecklist();return true}
  if(a==='checklistClearEx'){
@@ -6295,6 +6305,7 @@ async function probeSelfHostHealth(force=false){
 function applyRealSpaceSafely(realSpace,serverUpdatedAt,serverRev,opts={}){
  syncApplyingRemote=true;
  try{
+  const hadDraft=!!S().draft,priorPage=page;
   const cleanSpace=stripDemoFromSpace(normalizeSpace(realSpace,false));
   if(isSelfHostOnly()){
    db={
@@ -6335,9 +6346,11 @@ function applyRealSpaceSafely(realSpace,serverUpdatedAt,serverRev,opts={}){
   syncInitialPullDone=true;
   persistSyncState();
   summaryInfo=null;shareState=null;
-  startContext(today());
-  if(S().draft)page='train';
-  else if(page==='train')page='home';
+  if(!hadDraft||priorPage==='train')startContext(today());
+  if(S().draft){
+   if(!hadDraft||priorPage==='train'||priorPage==='summary'||priorPage==='shareCard')page='train';
+   else page=priorPage;
+  }else if(page==='train')page='home';
   render();
  }finally{
   syncApplyingRemote=false;
