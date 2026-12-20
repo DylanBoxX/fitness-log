@@ -2782,20 +2782,7 @@ function newDraft(k,date,backfill,startSlot){
    PHASE 2 RENDERER: IMMERSIVE DARK HERO STAGE
    ========================================================= */
 function exerciseSubtitle(row,curRow){
- let id=row[4],p=preferences(id),mode=activeLoadMode(id,p);
- let isPin=mode==='pin',isLb=mode==='lbPlate',isPlate=mode==='plateSide',plateLb=isPlateLb(id,p);
- let restSec=effectiveRestSeconds(p,!!curRow.warmup);
- let setKind=curRow.warmup?'热身组':'正式组';
- if(isPlate){
-  let scopeTxt=p.plateScope==='total'?'挂片总重':'单侧挂片';
-  let styleTxt=p.pushStyle&&pushStyleLabels[p.pushStyle]?(' · '+pushStyleLabels[p.pushStyle]):'';
-  let stepTxt=plateLb?('±'+(p.stepLb||5)+'lb'):('±'+(p.stepKg||2.5)+'kg');
-  return (curRow.warmup?'热身组 · ':'')+scopeTxt+styleTxt+' · '+stepTxt+' · 休 '+restSec+'s · 设置 ›';
- }
- if(isPin)return '插销 6.5kg/档 · '+setKind+' · 休 '+restSec+'s · 设置 ›';
- if(isLb)return '按磅 ±'+(p.stepLb||5)+'lb · '+setKind+' · 休 '+restSec+'s · 设置 ›';
- if(mode==='body')return '自重外加 · '+setKind+' · 休 '+restSec+'s · 设置 ›';
- return '自由公斤 ±'+(p.stepKg||2.5)+'kg · '+setKind+' · 休 '+restSec+'s · 设置 ›';
+ return '设置 ›'
 }
 
 function openCompletedMovesSheet(){
@@ -2849,7 +2836,7 @@ function train(){
  }
 
  // Exercise Title + Single Gray Collapsed Subtitle
- let exHead='<div class="trainExHead"><button class="trainExTitleBtn" data-a="exerciseHistory" data-v="'+esc(id)+'"><span class="trainExTitle">'+esc(displayLabel(id,name))+'</span><span class="trainHistHint">近 5 次 ›</span></button><button class="trainExSubBtn" id="exerciseSettingsTrigger" data-a="openExerciseSettings"><span class="trainExSubText">'+esc(exerciseSubtitle(row,curRow))+'</span></button></div>';
+ let exHead='<div class="trainExHead"><button class="trainExTitleBtn" data-a="exerciseHistory" data-v="'+esc(id)+'"><span class="trainExTitle">'+esc(displayLabel(id,name))+'</span><span class="trainHistHint">近 5 次 ›</span></button><button class="trainExSubBtn" id="exerciseSettingsTrigger" data-a="openExerciseSettings" aria-label="打开动作设置"><span class="trainExSubText">'+esc(exerciseSubtitle(row,curRow))+'</span></button></div>';
 
  // Hero Stage Content (either Breathing Rest OR Active Core Readouts)
  let heroContent='';
@@ -2930,7 +2917,7 @@ function train(){
  let workN=0;
  let setChips=rows.map((rObj,idx)=>{
   if(!rObj.warmup)workN++;
-  let badge=rObj.warmup?'<span class="warmDot">热</span>':pad(workN);
+  let formalNo=rObj.warmup?0:workN;
   let logged=rObj.loggedSetId?a.find(x=>x.id===rObj.loggedSetId):null;
   let isCurrent=idx===actIdx;
   let cls='setChip '+(rObj.done?'isDone':'isPending')+(rObj.skipped?' isSkipped':'')+(isCurrent?' isCurrent':'');
@@ -2938,15 +2925,18 @@ function train(){
   if(isPin){let lv=rObj.pinLevel||p.level;wBrief=lv?(p.unit==='lb'?platePounds[lv-1]+'lb':lv*6.5+'kg'):'选档'}
   else if(isLb||plateLb){wBrief=(rObj.lb??kgToLb(rObj.w))+'lb'}
   else{wBrief=(rObj.w===''?'—':rObj.w)+'kg'}
-  let prDot=logged?.pr?'<span class="prBadge">PR</span>':'';
-  let doneMark=rObj.done?'✓':'';
-  return '<button class="'+cls+'" data-a="selectRow" data-v="'+idx+'" aria-label="第 '+(idx+1)+' 组"><span class="setChipTop mono">'+badge+(doneMark?' '+doneMark:'')+prDot+'</span><span class="setChipVal mono">'+esc(wBrief)+'×'+esc(rObj.r)+'</span></button>'
+  let topParts=[];
+  if(rObj.warmup)topParts.push('<span class="warmDot">热身</span>');
+  if(logged?.pr)topParts.push('<span class="prBadge">PR</span>');
+  let topHtml=topParts.length?'<span class="setChipTop mono">'+topParts.join('')+'</span>':'';
+  let ariaLabel=rObj.warmup?'热身组':'第 '+formalNo+' 组';
+  return '<button class="'+cls+'" data-a="selectRow" data-v="'+idx+'" aria-label="'+ariaLabel+'">'+topHtml+'<span class="setChipVal mono">'+esc(wBrief)+'×'+esc(rObj.r)+'</span></button>'
  }).join('');
 
  let formalRows=rows.filter(x=>!x.warmup),warmupRows=rows.filter(x=>x.warmup);
  let allDone=(formalRows.length?formalRows:rows).every(x=>x.done);
  let nextExPrompt=allDone&&i<d.ex.length-1?'<div class="nextExHint">'+btn('next','下一动作：'+esc(displayLabel(d.ex[i+1][4],d.ex[i+1][0]))+' →','pillAccent')+'</div>':'';
- let microGuide=S().trainGuideSeen?'':'<div class="microGuide" id="trainGuide"><span>点动作名看历史 · 点副标题调插销/挂片与休息</span>'+btn('dismissTrainGuide','×','quiet')+'</div>';
+ let microGuide=S().trainGuideSeen?'':'<div class="microGuide" id="trainGuide"><span>点动作名看历史 · 点设置调器械与休息</span>'+btn('dismissTrainGuide','×','quiet')+'</div>';
  let formalDone=a.filter(x=>!x.warmup).length,warmDone=a.filter(x=>x.warmup).length;
  let warmStatus=warmupRows.length?(warmDone?' · 热身 已完成':(warmupRows.some(x=>x.skipped)?' · 热身 已跳过':' · 热身 0/'+warmupRows.length)):'';
  let setRailHead='<div class="setRailHead"><small class="mono">共 '+formalRows.length+' 组 · 已完成 '+formalDone+' 组'+warmStatus+'</small><button type="button" class="setRailManageBtn" id="openSetListBtn" data-a="openSetListSheet">管理组 ⌄</button></div>';

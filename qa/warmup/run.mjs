@@ -585,6 +585,42 @@ test('与最新 main 预填整合：沿用上次正式组计划，但只在首�
   assert.equal(seeded.activeIdx, 0);
 });
 
+test('练中精简提示：副标题仅留设置入口，普通正式组无徽标，仅热身保留热身标签', () => {
+  const storage = new MemoryStorage();
+  const ctx = createApp(storage);
+  useBlankSpace(ctx);
+  run(ctx, `
+    newDraft(0,today(),false);
+    S().preferences.barbell_bench_press={mode:'pin',unit:'kg',level:7,seconds:120,stepKg:2.5,stepLb:5,plateScope:'perSide',plateUnit:'kg'};
+  `);
+  const warm = json(ctx, `(()=>{
+    let d=S().draft,row=d.ex[0],rows=ensureSetRows(d,row),html=train(),sub=exerciseSubtitle(row,rows[0]);
+    return {sub,warmLabel:html.includes('<span class="warmDot">热身</span>'),
+      topCount:(html.match(/class="setChipTop mono"/g)||[]).length,
+      oldSubtitle:html.includes('6.5kg/档 · 正式组')||html.includes('· 休 120s · 设置')||html.includes('自由公斤 ±2.5kg · 热身组'),
+      emptySep:sub.includes('·'),
+      weightSub:html.includes('插销第 7 档'),settings:html.includes('data-a="openExerciseSettings"')};
+  })()`);
+  assert.equal(warm.sub, '设置 ›');
+  assert.equal(warm.warmLabel, true);
+  assert.equal(warm.topCount, 1, 'only warmup chip renders a top label without PR');
+  assert.equal(warm.oldSubtitle, false);
+  assert.equal(warm.emptySep, false);
+  assert.equal(warm.weightSub, true, 'actual pin level remains visible for weight adjustment');
+  assert.equal(warm.settings, true, 'settings entry remains available');
+  run(ctx, `handle('skipWarmup');`);
+  const formal = json(ctx, `(()=>{
+    let html=train();
+    return {topCount:(html.match(/class="setChipTop mono"/g)||[]).length,
+      cta:html.includes('完成第 1 组'),oldSubtitle:html.includes('正式组 · 休'),
+      weightSub:html.includes('插销第 7 档')};
+  })()`);
+  assert.equal(formal.topCount, 1, 'ordinary working-set chips have no badge');
+  assert.equal(formal.cta, true);
+  assert.equal(formal.oldSubtitle, false);
+  assert.equal(formal.weightSub, true);
+});
+
 let passed = 0;
 for (const [name, fn] of tests) {
   try {
