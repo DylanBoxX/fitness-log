@@ -1996,7 +1996,8 @@ function calendarStatus(date){
  if(trained.length){let lastKind=trained.at(-1).kind;return {text:'已练'+labels[lastKind],state:'done',kind:lastKind,detail:trained.map(s=>labels[s.kind]+' · '+s.sets.filter(validSet).length+' 组').join('，')}}
  if(daySessions.some(s=>s.kind===3))return {text:'已休息',state:'rest',kind:3,detail:'已完成休息'};
  if(S().draft?.date===date)return {text:'进行中',state:'pending',kind:S().draft.k,detail:'有训练草稿 · 尚未完成'};
- return {text:distance===0?(type===3?'待休息':'待训练'):'—',state:'empty',detail:distance===0?'今日计划：'+labels[type]+' · 尚未完成':'当日没有已完成训练'}
+ if(distance<0)return {text:'休息',state:'rest',kind:3,defaultRest:true,detail:'默认休息 · 当日无训练记录，可补录训练'};
+ return {text:type===3?'待休息':'待训练',state:'empty',detail:'今日计划：'+labels[type]+' · 尚未完成'}
 }
 function calCell(date,month=false){
  let s=calendarStatus(date),d=dateObj(date),sameWeek=month&&weekDates(today()).includes(date);
@@ -2008,14 +2009,22 @@ function calendarCard(){
  let body='';
  if(cal.view==='week')body='<div class="calGrid">'+Array.from({length:7},(_,i)=>calCell(day(i-3,dt))).join('')+'</div>';
  else if(cal.view==='month'){let start=new Date(dt.getFullYear(),dt.getMonth(),1),days=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();body='<div class="calGrid monthGrid">'+[...'一二三四五六日'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat((start.getDay()+6)%7)+Array.from({length:days},(_,i)=>calCell(day(i,start),true)).join('')+'</div>'}
- else body='<div class="yearGrid">'+Array.from({length:12},(_,i)=>{let m=f.slice(0,4)+'-'+pad(i+1),count=allDates().filter(date=>date<=today()&&date.startsWith(m)&&['done','rest'].includes(calendarStatus(date).state)).length;return btn('calMonth','<b>'+(i+1)+' 月</b><small class="mono">'+count+' 天</small>',m===today().slice(0,7)?'isToday':'',i)}).join('')+'</div>';
+ else body='<div class="yearGrid">'+Array.from({length:12},(_,i)=>{let m=f.slice(0,4)+'-'+pad(i+1),count=allDates().filter(date=>{if(date>today()||!date.startsWith(m))return false;let st=calendarStatus(date);return !st.defaultRest&&['done','rest'].includes(st.state)}).length;return btn('calMonth','<b>'+(i+1)+' 月</b><small class="mono">'+count+' 天</small>',m===today().slice(0,7)?'isToday':'',i)}).join('')+'</div>';
  let topNav=cal.view==='week'?'<div class="calTopNav">'+btn('calPrev','‹','quiet')+btn('calToday','今天','quiet')+btn('calNext','›','quiet')+'</div>':btn('calToday','今天','quiet');
  let foot=cal.view==='week'?'':'<div class="calFoot">'+btn('calPrev','‹ 上一'+({month:'月',year:'年'}[cal.view]),'quiet')+(cal.stack.length?btn('calBack','返回上层','quiet'):'<small class="mono">'+f+'</small>')+btn('calNext','下一'+({month:'月',year:'年'}[cal.view])+' ›','quiet')+'</div>';
  return '<div class="calWrap calendar"><div class="calTop"><button class="calTitle" data-a="calExpand">'+title+(cal.view==='year'?'':' ›')+'</button>'+topNav+'</div><div class="calSurface" data-a="calExpand">'+body+'</div>'+foot+'</div>'
 }
 function showCal(){render();document.querySelector('.calendar')?.scrollIntoView({block:'nearest'})}
 function calendarAction(a,v){if(!a.startsWith('cal'))return false;
- if(a==='calDay'){let status=calendarStatus(v);modal(dateText(v),'<p>'+status.detail+'</p>'+(v<=today()?btn('refDay','查看当日记录','prime',v):'<p class="note">未来日期为预计安排。</p>'));return true}
+ if(a==='calDay'){
+  let status=calendarStatus(v);
+  let actions=v<=today()
+   ?(status.defaultRest
+    ?btn('backfillDay','＋ 补录训练','prime',v)+btn('restDayPrompt','标为休息','pillSoft',v)+btn('refDay','查看当日记录','pillSoft',v)
+    :btn('refDay','查看当日记录','prime',v))
+   :'<p class="note">未来日期为预计安排。</p>';
+  modal(dateText(v),'<p>'+status.detail+'</p>'+actions);return true
+ }
  if(a==='calToday'){cal.focus=today();cal.stack=cal.stack.map(([v])=>[v,today()])}
  if(a==='calExpand'&&cal.view!=='year'){cal.stack.push([cal.view,cal.focus]);cal.view=cal.view==='week'?'month':'year'}
  if(a==='calMonth'){cal.stack.push([cal.view,cal.focus]);cal.view='month';cal.focus=monthShift(cal.focus,+v-dateObj(cal.focus).getMonth())}
@@ -2457,8 +2466,14 @@ const recorded=d=>Object.values(d.entries).flat().sort((a,b)=>(a.loggedAt||0)-(b
 const sideLabels={both:'单侧挂片',total:'挂片总重',left:'左侧',right:'右侧'};
 let armedSheetConfirm='';
 const DEFAULT_PREF=Object.freeze({mode:'raw',unit:'kg',level:null,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg'});
+function draftScopedPref(id){
+ let d=S().draft;
+ if(!d||!d.prefs||!d.prefs[id])return null;
+ if(page==='planEditor'||page==='library')return null;
+ return d.prefs[id]
+}
 function peekPreferences(id){
- let p=S().preferences?.[id];
+ let p=draftScopedPref(id)||S().preferences?.[id];
  return p?{...DEFAULT_PREF,...p}:DEFAULT_PREF;
 }
 function activeLoadMode(id,p=peekPreferences(id)){
@@ -2679,11 +2694,71 @@ function openHistoryDrawer(id,fallback){
  dlg.classList.add('actionSheet','historySheet');
  if(!dlg.open)dlg.showModal()
 }
+function draftPrefFromHistorySets(id,sets){
+ let base={...DEFAULT_PREF,...(S().preferences?.[id]||{})};
+ let last=[...sets].reverse().find(s=>s&&validSet(s))||sets[sets.length-1]||{};
+ let hasPin=!!(last.pin&&Number.isInteger(last.pin.level));
+ let isPlate=last.mode==='plateSide'||last.plateScope!=null||last.side==='both'||last.side==='total';
+ let isLb=!isPlate&&(last.loadUnit==='lb'||last.lb!=null);
+ let isBody=!hasPin&&!isPlate&&!isLb&&last.mode==='body';
+ let mode=hasPin?'pin':isPlate?'plateSide':isLb?'lbPlate':isBody?'body':'raw';
+ let p={...base,mode,modeExplicit:true};
+ if(mode==='pin')p.level=last.pin.level;
+ else if(mode==='plateSide'){
+  p.plateScope=last.plateScope||(last.side==='total'?'total':'perSide');
+  p.plateUnit=(last.loadUnit==='lb'||last.lb!=null)?'lb':'kg';
+  p.pushStyle=Object.prototype.hasOwnProperty.call(last,'pushStyle')?(last.pushStyle||''):'';
+ }
+ return p
+}
+function historyDraftPlan(k,date){
+ let ref=previousSession(k,date);
+ if(!ref||!ref.rows?.length)return null;
+ let order=[],groups=new Map();
+ for(const s of ref.rows){
+  let id=s.exerciseId;if(!id)continue;
+  if(!groups.has(id)){order.push(id);groups.set(id,[])}
+  groups.get(id).push(s)
+ }
+ if(!order.length)return null;
+ let ex=[],setRows={},inputs={},prefs={},prefsBase={};
+ for(const id of order){
+  let sets=groups.get(id),last=sets[sets.length-1],sp=spec(id);
+  let name=sp?.name||last.name||'未命名动作',muscle=last.muscle||sp?.muscle||'其他';
+  let p=draftPrefFromHistorySets(id,sets),work=sets.filter(s=>!s.warmup),repTarget=(work[0]||last).r||10;
+  let slotId=uid(),mode=p.mode,useLb=mode==='lbPlate'||(mode==='plateSide'&&p.plateUnit==='lb');
+  let sRows=sets.map(s=>{
+   let w=Number(s.w);if(!Number.isFinite(w))w=0;
+   let lb=s.lb!=null&&Number.isFinite(Number(s.lb))?Number(s.lb):null;
+   let pinLevel=s.pin&&Number.isInteger(s.pin.level)?s.pin.level:null;
+   let r=Number(s.r);if(!Number.isInteger(r)||r<1)r=repTarget;
+   if(mode==='pin'){
+    if(!pinLevel||pinLevel<1||pinLevel>19)pinLevel=Math.max(1,Math.min(19,Math.round(w/6.5)||p.level||7));
+    w=pinLevel*6.5;lb=null;
+   }else if(useLb){
+    if(lb==null)lb=kgToLb(w);
+    w=lbToKg(lb);pinLevel=null;
+   }else{
+    lb=null;pinLevel=null;
+   }
+   return {id:uid(),warmup:!!s.warmup,w,lb,pinLevel,r,feel:'',done:false,loggedSetId:null,touched:false,prefilled:true}
+  });
+  let row=[name,muscle,sRows.length,repTarget,id,slotId];
+  ex.push(row);setRows[slotId]=sRows;
+  let first=sRows[0];
+  inputs[slotId]={w:first.w,r:first.r,...(first.lb!=null?{lb:first.lb}:{}),...(mode==='plateSide'?{side:p.plateScope==='total'?'total':'both'}:{})};
+  prefs[id]=p;prefsBase[id]=JSON.stringify(p)
+ }
+ return {ex,setRows,inputs,prefs,prefsBase,fromSession:{date:ref.date,id:ref.session?.id||null}}
+}
 function newDraft(k,date,backfill,startSlot){
- let ex=structuredClone(backfill?S().plans[k]:todayRows(k));
- let d={k,date,backfill,startedAt:Date.now(),ex,currentSlot:startSlot||ex[0]?.[5]||null,entries:{},inputs:{},setRows:{},activeRowIdx:{},exNotes:{},archived:[],deadline:0,activeSet:null,restCollapsed:false,undo:null};
- for(let row of ex){d.entries[row[5]]=[];d.inputs[row[5]]=inputFor(row,date)}
- S().draft=d;save();go('train')
+ if(S().draft){go('train');return}
+ let seeded=historyDraftPlan(k,date);
+ let ex=seeded?seeded.ex:structuredClone(backfill?S().plans[k]:todayRows(k));
+ let d={k,date,backfill,startedAt:Date.now(),ex,currentSlot:startSlot||ex[0]?.[5]||null,entries:{},inputs:seeded?seeded.inputs:{},setRows:seeded?seeded.setRows:{},activeRowIdx:{},exNotes:{},archived:[],deadline:0,activeSet:null,restCollapsed:false,undo:null};
+ if(seeded){d.prefs=seeded.prefs;d.prefsBase=seeded.prefsBase;d.seededFrom=seeded.fromSession}
+ for(let row of ex){d.entries[row[5]]=[];if(!d.inputs[row[5]])d.inputs[row[5]]=inputFor(row,date)}
+ S().draft=d;save();go('train');
 }
 
 /* =========================================================
@@ -3828,6 +3903,10 @@ function history(){
  }).join('');
  let dateStrip='<div class="dateBarRow"><div class="dateRail" id="historyDateRail" aria-label="历史日期条">'+pills+'</div><button class="calPickBtn" id="historyCalBtn" data-a="openDatePicker" aria-label="展开日历选择日期">'+icon('calendar')+'</button></div>';
  let daySessions=sessions(d);
+ let emptyDefaultRest=d<td&&calendarStatus(d).defaultRest;
+ let emptyDayHtml=emptyDefaultRest
+  ?'<p class="note">这一天默认为休息日，暂无训练记录；可点右上角「＋ 补记」补录训练，也可明确标为休息日。</p><div class="btns">'+btn('restDayPrompt','标为休息','pillSoft',d)+'</div>'
+  :'<p class="note">这一天还没有训练记录。</p>';
  let sessionsHtml=daySessions.length?('<div class="listGestureHint">左滑删除整次训练或单条记录</div>'+daySessions.map((s,sIdx)=>{
   let sid=s.id||('sess-'+d+'-'+s.kind+'-'+sIdx);
   if(!s.id)s.id=sid;
@@ -3855,7 +3934,7 @@ function history(){
    });
   }).join('');
   return '<div class="sessionBlock" data-session-id="'+esc(sid)+'">'+headSwipe+setRows+'</div>';
- }).join('')):'<p class="note">这一天还没有训练记录。</p>';
+ }).join('')):emptyDayHtml;
  return '<div class="cols"><div class="stack">'+dateStrip+'<section class="stack" id="historyDaySection"><div class="spread"><div><small class="eyebrow mono">'+dateText(d)+'</small><h2>当日训练</h2></div>'+btn('backfill','＋ 补记','quiet')+'</div>'+sessionsHtml+'</section></div><div class="stack">'+dailyForm(d)+customLibraryCard()+'</div></div>'
 }
 const routeLevels={report:['日报','周报','月报','年报'],trend:['近期','月趋势','年趋势'],body:['最近测量','测量历史','长期趋势','原始测量']};
@@ -4618,6 +4697,8 @@ function storeInfo(){
    ========================================================= */
 const reasons={natural:'自然到点',skip:'手动跳过',next:'提前记下一组',finish:'结束训练'};
 function preferences(id){
+ let dp=draftScopedPref(id);
+ if(dp)return dp;
  let all=S().preferences??={};
  let p=all[id]??={mode:'raw',unit:'kg',level:null,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg'};
  if(p.warmupSeconds==null)p.warmupSeconds=45;
@@ -5148,7 +5229,7 @@ function logRow(d,row,idx){
  if(nextPending<0)nextPending=rows.findIndex(x=>!x.done);
  if(nextPending>=0){
   d.activeRowIdx[slot]=nextPending;
-  if(!rows[nextPending].touched&&!rObj.warmup){
+  if(!rows[nextPending].touched&&!rows[nextPending].prefilled&&!rObj.warmup){
    rows[nextPending].w=rObj.w;rows[nextPending].lb=rObj.lb;rows[nextPending].pinLevel=rObj.pinLevel;rows[nextPending].r=rObj.r
   }
   syncDraftInput(d,row,rows[nextPending])
@@ -5174,12 +5255,36 @@ function undoSet(d){
  let restored=activeRest(d);if(restored&&u.previous)restored.rest=u.previous;
  d.undo=null;settle(d);lock=0;save();render();toast('已撤销本组')
 }
+function openBackfillSheet(date){
+ let d=S().draft;
+ if(d){modal('有进行中的训练','<p class="note">完成当前训练后可补记其他日期。</p>'+btn('nav','继续训练','prime','train'));return}
+ startContext(date);
+ modal('补记 '+date,'<div class="pair">'+splitFull.slice(0,3).map((n,i)=>btn('backkind',n,'pillSoft',i)).join('')+'</div>','actionSheet');
+}
+function openMarkRestSheet(date){
+ if(!date||date>=today()||sessions(date).some(s=>completed(s))){toast('该日期已有记录或不可标记');return}
+ if(S().draft){modal('有进行中的训练','<p class="note">完成当前训练后可标记其他日期休息。</p>'+btn('nav','继续训练','prime','train'));return}
+ modal('标为休息日？','<p class="note">将 '+dateText(date)+' 明确记录为休息日，不会改变今日计划或轮换进度。</p>'+btn('restDayConfirm','确认标为休息','prime',date)+btn('close','取消','quiet'),'actionSheet');
+}
+function markRestDay(date){
+ if(!date||date>=today()||S().draft||sessions(date).some(s=>completed(s)))return;
+ complete(3,[],date,true);
+}
 function complete(k,list,d,backfill){
  let now=Date.now(),startedAt=S().draft?.startedAt||list[0]?.loggedAt||now;
  let durationSeconds=k===3?0:Math.max(1,Math.round((now-startedAt)/1000));
  let sid='sess-'+uid(),prev=previousSession(k,d,sid);
  let session={id:sid,kind:k,backfill:!!backfill,startedAt,completedAt:now,durationSeconds,sets:list,notes:structuredClone(S().draft?.exNotes||{}),samplePhotoId:''};
  rec(d).sessions.push(session);
+ let draftPrefs=S().draft?.prefs,draftBase=S().draft?.prefsBase;
+ if(draftPrefs){
+  let all=S().preferences??={};
+  for(const [id,p] of Object.entries(draftPrefs)){
+   let unchanged=!!draftBase&&draftBase[id]===JSON.stringify(p);
+   if(backfill&&unchanged)continue;
+   all[id]=all[id]?{...all[id],...structuredClone(p)}:structuredClone(p)
+  }
+ }
  if(!backfill){if(S().todayPlans.date===d)delete S().todayPlans[k];let ord=S().order?.length?S().order:[0],oi=ord.indexOf(k);S().pos=((oi>=0?oi:(S().pos||0))+1)%ord.length;S().override=null}
  S().draft=null;
  summaryInfo={sessionId:sid,date:d,k,prevDate:prev?.date||null,prevSessionId:prev?.session?.id||null};
@@ -5246,8 +5351,11 @@ function handle(a,v){
  case 'discard':if(!recorded(d).length){S().draft=null;save();go('home')}break;
  case 'done':endRest(d,'finish');complete(d.k,recorded(d),d.date,d.backfill);break;
  case 'selectday':startContext(v);render();break;
- case 'backfill':if(d){modal('有进行中的训练','<p class="note">完成当前训练后可补记其他日期。</p>'+btn('nav','继续训练','prime','train'));break}modal('补记 '+selected,'<div class="pair">'+splitFull.slice(0,3).map((n,i)=>btn('backkind',n,'pillSoft',i)).join('')+'</div>','actionSheet');break;
+ case 'backfill':openBackfillSheet(selected);break;
+ case 'backfillDay':openBackfillSheet(v);break;
  case 'backkind':newDraft(+v,selected,true);break;
+ case 'restDayPrompt':openMarkRestSheet(v);break;
+ case 'restDayConfirm':markRestDay(v);break;
  case 'sample':if(isSelfHostOnly())break;rec(selected).photos.push(samplePhoto);save();render();toast('已添加示例照片');break;
  case 'range':range=+v;render();break;
  }
