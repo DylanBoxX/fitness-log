@@ -1,4 +1,5 @@
-const CACHE_NAME = 'fitness-log-v16';
+const CACHE_NAME = 'fitness-log-v17';
+const PREVIOUS_CACHE_PREFIX = 'fitness-log-';
 const NETWORK_TIMEOUT_MS = 4000;
 const PRECACHE_URLS = [
   './',
@@ -10,18 +11,29 @@ const PRECACHE_URLS = [
 ];
 
 self.addEventListener('install', event => {
+  // Precache the complete new version in a fresh cache while the old active
+  // worker/cache stays available. Do NOT skipWaiting here: the page decides
+  // when it is safe to switch so an in-progress workout is never interrupted.
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => cache.addAll(PRECACHE_URLS.map(u => new Request(u, { cache: 'no-cache' }))))
-      .then(() => self.skipWaiting())
   );
+});
+
+self.addEventListener('message', event => {
+  const data = event.data || {};
+  if (data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
+        keys
+          .filter(key => key !== CACHE_NAME && key.startsWith(PREVIOUS_CACHE_PREFIX))
+          .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );
@@ -41,6 +53,9 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (/\/api(?:\/|$)/.test(url.pathname)) return;
+  // Desktop test entry is always fetched fresh from the server (never cached
+  // as the mobile app shell) so local/online builds and sandbox flags stay clear.
+  if (url.searchParams.has('desktop')) return;
 
   const isNavigation = req.mode === 'navigate';
 

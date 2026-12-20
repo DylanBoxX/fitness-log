@@ -19,3 +19,8 @@ preview/*.png
 !preview/icon-*.png
 __pycache__/
 *.pyc
+# Private desktop sandbox runtime data (must never enter Git/public previews/artifacts)
+**/desktop-sandbox/real-snapshot.json
+**/desktop-sandbox/state.json
+**/desktop-sandbox/feedback.jsonl
+**/desktop-sandbox/desktop-token.json

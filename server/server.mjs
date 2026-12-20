@@ -17,6 +17,7 @@ const MAX_STATE_BODY_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_FEEDBACK_BODY_BYTES = 1 * 1024 * 1024; // 1 MB
 const WEBHOOK_TIMEOUT_MS = 8000;
 const FEEDBACK_LIST_LIMIT = 20;
+const SERVER_APP_VERSION = 'pwa-2026-12-20-desktop-sandbox.1';
 
 const MIME_TYPES = Object.freeze({
   '.html': 'text/html; charset=utf-8',
@@ -251,6 +252,16 @@ async function loadRuntimeConfig() {
 
   const accessKeyDigest = crypto.createHash('sha256').update(accessKey, 'utf8').digest();
 
+  // Desktop sandbox uses a separate storage directory, token and endpoints.
+  // The production state file is only ever opened read-only as snapshot source.
+  const sandboxDir = process.env.DESKTOP_SANDBOX_DIR
+    ? path.resolve(process.env.DESKTOP_SANDBOX_DIR)
+    : path.join(dataDir, 'desktop-sandbox');
+  const snapshotSourceFile = process.env.SNAPSHOT_SOURCE_FILE
+    ? path.resolve(process.env.SNAPSHOT_SOURCE_FILE)
+    : path.join(dataDir, 'sync-state.json');
+  const desktopDevMode = process.env.DESKTOP_DEV_MODE === '1';
+
   return {
     dataDir,
     envFile,
@@ -264,7 +275,219 @@ async function loadRuntimeConfig() {
     stateFile: path.join(dataDir, 'sync-state.json'),
     backupsDir: path.join(dataDir, 'sync-backups'),
     feedbackFile: path.join(dataDir, 'feedback.jsonl'),
+    sandboxDir,
+    snapshotSourceFile,
+    snapshotFile: path.join(sandboxDir, 'real-snapshot.json'),
+    sandboxStateFile: path.join(sandboxDir, 'state.json'),
+    sandboxBackupsDir: path.join(sandboxDir, 'state-backups'),
+    sandboxFeedbackFile: path.join(sandboxDir, 'feedback.jsonl'),
+    desktopTokenFile: path.join(sandboxDir, 'desktop-token.json'),
+    desktopDevMode,
   };
+}
+
+async function ensurePrivateDir(dirPath) {
+  await fsp.mkdir(dirPath, { recursive: true, mode: 0o700 });
+  try {
+    await fsp.chmod(dirPath, 0o700);
+  } catch {
+    // Best effort on platforms without POSIX permission bits.
+  }
+}
+
+async function writePrivateFile(targetPath, content, mode = 0o600) {
+  await fsp.mkdir(path.dirname(targetPath), { recursive: true, mode: 0o700 });
+  const tmpPath = `${targetPath}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  await fsp.writeFile(tmpPath, content, { encoding: 'utf8', mode });
+  try {
+    for (let attempt = 1; attempt <= 8; attempt++) {
+      try {
+        await fsp.rename(tmpPath, targetPath);
+        break;
+      } catch (err) {
+        const retryable = err && (err.code === 'EPERM' || err.code === 'EACCES' || err.code === 'EBUSY');
+        if (!retryable || attempt === 8) throw err;
+        await sleep(20 * attempt);
+      }
+    }
+  } catch (err) {
+    await fsp.unlink(tmpPath).catch(() => {});
+    throw err;
+  }
+  try {
+    await fsp.chmod(targetPath, mode);
+  } catch {
+    // Best effort.
+  }
+}
+
+async function writeReadOnlySnapshot(targetPath, content) {
+  await fsp.mkdir(path.dirname(targetPath), { recursive: true, mode: 0o700 });
+  try {
+    await fsp.chmod(targetPath, 0o600);
+  } catch {
+    // Missing file or unsupported chmod.
+  }
+  const tmpPath = `${targetPath}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  await fsp.writeFile(tmpPath, content, { encoding: 'utf8', mode: 0o400 });
+  try {
+    try {
+      await fsp.rename(tmpPath, targetPath);
+    } catch (err) {
+      if (err && (err.code === 'EPERM' || err.code === 'EACCES' || err.code === 'EEXIST')) {
+        await fsp.unlink(targetPath).catch(() => {});
+        await fsp.rename(tmpPath, targetPath);
+      } else {
+        throw err;
+      }
+    }
+  } catch (err) {
+    await fsp.unlink(tmpPath).catch(() => {});
+    throw err;
+  }
+  try {
+    await fsp.chmod(targetPath, 0o444); // read-only boundary for the real snapshot
+  } catch {
+    // Best effort on Windows/other filesystems.
+  }
+}
+
+async function readJsonFileSafe(targetPath) {
+  try {
+    const raw = await fsp.readFile(targetPath, 'utf8');
+    const parsed = JSON.parse(raw);
+    return isPlainObject(parsed) ? parsed : null;
+  } catch (err) {
+    if (err && err.code === 'ENOENT') return null;
+    if (err instanceof SyntaxError) return null;
+    throw err;
+  }
+}
+
+async function loadOrCreateDesktopToken(config) {
+  await ensurePrivateDir(config.sandboxDir);
+  const existing = await readJsonFileSafe(config.desktopTokenFile);
+  if (existing && typeof existing.token === 'string' && existing.token.length >= 32) {
+    return existing.token;
+  }
+  const token = crypto.randomBytes(32).toString('base64url');
+  await writePrivateFile(
+    config.desktopTokenFile,
+    `${JSON.stringify({ token, createdAt: new Date().toISOString() }, null, 2)}\n`,
+    0o600
+  );
+  return token;
+}
+
+function extractDesktopToken(req) {
+  const raw = req.headers['x-desktop-token'];
+  if (typeof raw === 'string' && raw.trim()) return raw.trim();
+  if (Array.isArray(raw) && raw.length > 0 && typeof raw[0] === 'string' && raw[0].trim()) {
+    return raw[0].trim();
+  }
+  return null;
+}
+
+function isDesktopAuthorized(req, expectedDigest) {
+  const provided = extractDesktopToken(req);
+  if (!provided) return false;
+  const digest = crypto.createHash('sha256').update(provided, 'utf8').digest();
+  return crypto.timingSafeEqual(expectedDigest, digest);
+}
+
+function snapshotStateHash(state) {
+  return crypto.createHash('sha256').update(JSON.stringify(state ?? null), 'utf8').digest('hex');
+}
+
+function snapshotResponseFromRecord(snapshot) {
+  return {
+    ok: true,
+    sandboxSnapshot: true,
+    readOnly: true,
+    exists: snapshot.exists === true && snapshot.state != null,
+    capturedAt: snapshot.capturedAt ?? null,
+    sourceUpdatedAt: snapshot.sourceUpdatedAt ?? null,
+    sourceRevision: Number.isInteger(snapshot.sourceRevision) ? snapshot.sourceRevision : 0,
+    sourceHash: snapshot.sourceHash ?? null,
+    state: snapshot.state ?? null,
+  };
+}
+
+async function captureRealSnapshot(config) {
+  // Read-only boundary: the production state file is only read, never written here.
+  const record = await readStateRecord(config.snapshotSourceFile);
+  const capturedAt = new Date().toISOString();
+  let snapshot;
+  if (!record || !isPlainObject(record.state)) {
+    snapshot = {
+      schemaVersion: 1,
+      sandboxSnapshot: true,
+      readOnly: true,
+      exists: false,
+      capturedAt,
+      sourceUpdatedAt: null,
+      sourceRevision: 0,
+      sourceHash: null,
+      state: null,
+    };
+  } else {
+    snapshot = {
+      schemaVersion: 1,
+      sandboxSnapshot: true,
+      readOnly: true,
+      exists: true,
+      capturedAt,
+      sourceUpdatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : null,
+      sourceRevision: Number.isInteger(record.revision) && record.revision >= 0 ? record.revision : 0,
+      sourceHash: snapshotStateHash(record.state),
+      state: record.state,
+    };
+  }
+  await ensurePrivateDir(config.sandboxDir);
+  await writeReadOnlySnapshot(config.snapshotFile, `${JSON.stringify(snapshot, null, 2)}\n`);
+  return snapshot;
+}
+
+async function readOrCaptureSnapshot(config) {
+  const existing = await readJsonFileSafe(config.snapshotFile);
+  if (existing && existing.sandboxSnapshot === true) return existing;
+  return captureRealSnapshot(config);
+}
+
+async function readSandboxState(config) {
+  const record = await readJsonFileSafe(config.sandboxStateFile);
+  if (!record || !isPlainObject(record.state)) {
+    return { exists: false, state: null, updatedAt: null, revision: 0 };
+  }
+  return {
+    exists: true,
+    state: record.state,
+    updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : null,
+    revision: Number.isInteger(record.revision) && record.revision >= 0 ? record.revision : 0,
+  };
+}
+
+async function readSandboxFeedback(config) {
+  let raw = '';
+  try {
+    raw = await fsp.readFile(config.sandboxFeedbackFile, 'utf8');
+  } catch (err) {
+    if (!err || err.code !== 'ENOENT') throw err;
+  }
+  const records = [];
+  if (raw) {
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (isPlainObject(parsed)) records.push(parsed);
+      } catch {
+        // ignore malformed line
+      }
+    }
+  }
+  return records;
 }
 
 function baseSecurityHeaders() {
@@ -629,21 +852,37 @@ function sendStaticNotFound(req, res) {
 }
 
 const SELFHOST_FLAG_SCRIPT = '<script>window.__FITNESS_SELFHOST_ONLY__=true;</script>';
+const DESKTOP_SANDBOX_FLAG_SCRIPT = '<script>window.__FITNESS_DESKTOP_SANDBOX__=true;</script>';
 
-function injectSelfHostOnlyFlag(html) {
-  if (html.includes(SELFHOST_FLAG_SCRIPT)) {
-    return html;
-  }
-  if (/<meta\s+charset=["']?utf-8["']?\s*\/?>/i.test(html)) {
-    return html.replace(/<meta\s+charset=["']?utf-8["']?\s*\/?>/i, `$&\n${SELFHOST_FLAG_SCRIPT}`);
-  }
-  if (/<head[^>]*>/i.test(html)) {
-    return html.replace(/<head[^>]*>/i, `$&\n${SELFHOST_FLAG_SCRIPT}`);
-  }
-  return `${SELFHOST_FLAG_SCRIPT}\n${html}`;
+function isDesktopQuery(rawQuery) {
+  return /(?:^|[?&])desktop=(?:1|sandbox|desktop|true)(?:&|$)/i.test(String(rawQuery || ''));
 }
 
-async function serveStaticFile(req, res, filePath, size, realPreviewRoot) {
+function injectPreviewFlags(html, { desktopSandbox = false, devMode = false } = {}) {
+  const scripts = [SELFHOST_FLAG_SCRIPT];
+  if (desktopSandbox) {
+    scripts.push(DESKTOP_SANDBOX_FLAG_SCRIPT);
+    if (devMode) {
+      scripts.push('<script>window.__FITNESS_DESKTOP_DEV_MODE__=true;</script>');
+    }
+  }
+  const needed = scripts.filter((snippet) => !html.includes(snippet));
+  if (needed.length === 0) return html;
+  const block = needed.join('\n');
+  if (/<meta\s+charset=["']?utf-8["']?\s*\/?>/i.test(html)) {
+    return html.replace(/<meta\s+charset=["']?utf-8["']?\s*\/?>/i, `$&\n${block}`);
+  }
+  if (/<head[^>]*>/i.test(html)) {
+    return html.replace(/<head[^>]*>/i, `$&\n${block}`);
+  }
+  return `${block}\n${html}`;
+}
+
+function injectSelfHostOnlyFlag(html) {
+  return injectPreviewFlags(html);
+}
+
+async function serveStaticFile(req, res, filePath, size, realPreviewRoot, options = {}) {
   const ext = path.extname(filePath).toLowerCase();
   const baseName = path.basename(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
@@ -658,7 +897,7 @@ async function serveStaticFile(req, res, filePath, size, realPreviewRoot) {
 
   if (isPreviewIndex) {
     const rawHtml = await fsp.readFile(filePath, 'utf8');
-    const injectedHtml = injectSelfHostOnlyFlag(rawHtml);
+    const injectedHtml = injectPreviewFlags(rawHtml, options);
     const bodyBuf = Buffer.from(injectedHtml, 'utf8');
     const headers = {
       ...baseSecurityHeaders(),
@@ -700,9 +939,13 @@ async function serveStaticFile(req, res, filePath, size, realPreviewRoot) {
 async function startServer() {
   const config = await loadRuntimeConfig();
   const realPreviewRoot = await fsp.realpath(PREVIEW_ROOT);
+  const desktopToken = await loadOrCreateDesktopToken(config);
+  const desktopTokenDigest = crypto.createHash('sha256').update(desktopToken, 'utf8').digest();
 
   let stateWriteQueue = Promise.resolve();
   let feedbackWriteQueue = Promise.resolve();
+  let sandboxWriteQueue = Promise.resolve();
+  let sandboxFeedbackWriteQueue = Promise.resolve();
 
   function runStateWrite(taskFn) {
     const run = stateWriteQueue.then(taskFn, taskFn);
@@ -713,6 +956,18 @@ async function startServer() {
   function runFeedbackWrite(taskFn) {
     const run = feedbackWriteQueue.then(taskFn, taskFn);
     feedbackWriteQueue = run.catch(() => {});
+    return run;
+  }
+
+  function runSandboxWrite(taskFn) {
+    const run = sandboxWriteQueue.then(taskFn, taskFn);
+    sandboxWriteQueue = run.catch(() => {});
+    return run;
+  }
+
+  function runSandboxFeedbackWrite(taskFn) {
+    const run = sandboxFeedbackWriteQueue.then(taskFn, taskFn);
+    sandboxFeedbackWriteQueue = run.catch(() => {});
     return run;
   }
 
@@ -743,6 +998,328 @@ async function startServer() {
           } else {
             sendJson(req, res, 403, { ok: false, error: 'CORS origin not allowed' }, config.corsOrigins);
           }
+          return;
+        }
+
+        // ------------------------------------------------------------------
+        // DESKTOP SANDBOX API
+        // Separate token, storage and read-only snapshot boundary. None of
+        // these handlers can write the production state/feedback files.
+        // ------------------------------------------------------------------
+        if (apiPath === '/api/desktop/pair') {
+          if (method !== 'POST') {
+            req.resume();
+            sendJson(
+              req,
+              res,
+              405,
+              { ok: false, error: 'Method Not Allowed' },
+              config.corsOrigins,
+              { Allow: 'POST' }
+            );
+            return;
+          }
+          if (!isAuthorized(req, config.accessKeyDigest)) {
+            req.resume();
+            sendJson(req, res, 401, { ok: false, error: 'Unauthorized' }, config.corsOrigins);
+            return;
+          }
+          req.resume();
+          sendJson(
+            req,
+            res,
+            200,
+            { ok: true, sandbox: true, token: desktopToken, devMode: config.desktopDevMode },
+            config.corsOrigins
+          );
+          return;
+        }
+
+        if (apiPath === '/api/desktop' || apiPath.startsWith('/api/desktop/')) {
+          if (!isDesktopAuthorized(req, desktopTokenDigest)) {
+            req.resume();
+            sendJson(req, res, 401, { ok: false, error: 'Unauthorized' }, config.corsOrigins);
+            return;
+          }
+
+          if (apiPath === '/api/desktop/snapshot') {
+            if (method !== 'GET' && method !== 'HEAD') {
+              req.resume();
+              sendJson(
+                req,
+                res,
+                405,
+                { ok: false, error: 'Method Not Allowed' },
+                config.corsOrigins,
+                { Allow: 'GET, HEAD' }
+              );
+              return;
+            }
+            const snapshot = await readOrCaptureSnapshot(config);
+            sendJson(req, res, 200, snapshotResponseFromRecord(snapshot), config.corsOrigins);
+            return;
+          }
+
+          if (apiPath === '/api/desktop/snapshot/refresh') {
+            if (method !== 'POST') {
+              req.resume();
+              sendJson(
+                req,
+                res,
+                405,
+                { ok: false, error: 'Method Not Allowed' },
+                config.corsOrigins,
+                { Allow: 'POST' }
+              );
+              return;
+            }
+            req.resume();
+            const snapshot = await captureRealSnapshot(config);
+            sendJson(req, res, 200, snapshotResponseFromRecord(snapshot), config.corsOrigins);
+            return;
+          }
+
+          if (apiPath === '/api/desktop/state') {
+            if (method === 'GET' || method === 'HEAD') {
+              const current = await readSandboxState(config);
+              sendJson(
+                req,
+                res,
+                200,
+                {
+                  ok: true,
+                  sandbox: true,
+                  exists: current.exists,
+                  state: current.state,
+                  updatedAt: current.updatedAt,
+                  revision: current.revision,
+                },
+                config.corsOrigins
+              );
+              return;
+            }
+            if (method !== 'POST') {
+              req.resume();
+              sendJson(
+                req,
+                res,
+                405,
+                { ok: false, error: 'Method Not Allowed' },
+                config.corsOrigins,
+                { Allow: 'GET, HEAD, POST' }
+              );
+              return;
+            }
+            let rawBody;
+            try {
+              rawBody = await readRequestBodyUtf8(req, MAX_STATE_BODY_BYTES);
+            } catch (err) {
+              const code = err && err.statusCode ? err.statusCode : 400;
+              sendJson(
+                req,
+                res,
+                code,
+                { ok: false, error: err && err.message ? err.message : 'Bad Request' },
+                config.corsOrigins
+              );
+              return;
+            }
+            let parsed;
+            try {
+              parsed = JSON.parse(rawBody);
+            } catch {
+              sendJson(req, res, 400, { ok: false, error: 'Invalid JSON' }, config.corsOrigins);
+              return;
+            }
+            if (!isPlainObject(parsed) || !isPlainObject(parsed.state)) {
+              sendJson(
+                req,
+                res,
+                400,
+                { ok: false, error: 'Field "state" must be a JSON object' },
+                config.corsOrigins
+              );
+              return;
+            }
+            const saved = await runSandboxWrite(async () => {
+              const prev = await readSandboxState(config);
+              const revision = prev.revision + 1;
+              const updatedAt = new Date().toISOString();
+              const record = {
+                schemaVersion: 1,
+                sandbox: true,
+                revision,
+                updatedAt,
+                clientId: typeof parsed.clientId === 'string' ? parsed.clientId : null,
+                mutationId: typeof parsed.mutationId === 'string' ? parsed.mutationId : null,
+                state: parsed.state,
+              };
+              await ensurePrivateDir(config.sandboxDir);
+              await writePrivateFile(
+                config.sandboxStateFile,
+                `${JSON.stringify(record, null, 2)}\n`,
+                0o600
+              );
+              return record;
+            });
+            sendJson(
+              req,
+              res,
+              200,
+              {
+                ok: true,
+                sandbox: true,
+                exists: true,
+                updatedAt: saved.updatedAt,
+                revision: saved.revision,
+              },
+              config.corsOrigins
+            );
+            return;
+          }
+
+          if (apiPath === '/api/desktop/feedback') {
+            if (method === 'GET' || method === 'HEAD') {
+              const records = await readSandboxFeedback(config);
+              const latest = records
+                .slice(-FEEDBACK_LIST_LIMIT)
+                .reverse()
+                .map((entry) => ({
+                  id: entry.id ?? null,
+                  receivedAt: entry.receivedAt ?? null,
+                  sandbox: true,
+                  summary: summarizeFeedbackPayload(isPlainObject(entry.payload) ? entry.payload : {}),
+                }));
+              sendJson(
+                req,
+                res,
+                200,
+                { ok: true, sandbox: true, total: records.length, items: latest },
+                config.corsOrigins
+              );
+              return;
+            }
+            if (method !== 'POST') {
+              req.resume();
+              sendJson(
+                req,
+                res,
+                405,
+                { ok: false, error: 'Method Not Allowed' },
+                config.corsOrigins,
+                { Allow: 'GET, HEAD, POST' }
+              );
+              return;
+            }
+            let rawBody;
+            try {
+              rawBody = await readRequestBodyUtf8(req, MAX_FEEDBACK_BODY_BYTES);
+            } catch (err) {
+              const code = err && err.statusCode ? err.statusCode : 400;
+              sendJson(
+                req,
+                res,
+                code,
+                { ok: false, error: err && err.message ? err.message : 'Bad Request' },
+                config.corsOrigins
+              );
+              return;
+            }
+            let payload;
+            try {
+              payload = JSON.parse(rawBody);
+            } catch {
+              sendJson(req, res, 400, { ok: false, error: 'Invalid JSON' }, config.corsOrigins);
+              return;
+            }
+            if (!isPlainObject(payload)) {
+              sendJson(
+                req,
+                res,
+                400,
+                { ok: false, error: 'Feedback payload must be a JSON object' },
+                config.corsOrigins
+              );
+              return;
+            }
+            const rawIdempotencyHeader = req.headers['idempotency-key'] ?? req.headers['x-idempotency-key'];
+            const idempotencyHeader = Array.isArray(rawIdempotencyHeader)
+              ? rawIdempotencyHeader[0]
+              : rawIdempotencyHeader;
+            const idempotencyKey =
+              typeof idempotencyHeader === 'string' && idempotencyHeader.trim()
+                ? idempotencyHeader.trim().slice(0, 200)
+                : null;
+            const writeResult = await runSandboxFeedbackWrite(async () => {
+              if (idempotencyKey) {
+                const existing = await readSandboxFeedback(config);
+                const hit = existing.find(
+                  (entry) => entry.mutationId === idempotencyKey || entry.idempotencyKey === idempotencyKey
+                );
+                if (hit) return { record: hit, duplicate: true };
+              }
+              const record = {
+                id: `sandbox_fb_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`,
+                receivedAt: new Date().toISOString(),
+                sandbox: true,
+                ...(idempotencyKey ? { mutationId: idempotencyKey } : {}),
+                payload: { ...payload, testSpace: true },
+              };
+              await ensurePrivateDir(config.sandboxDir);
+              await fsp.appendFile(config.sandboxFeedbackFile, `${JSON.stringify(record)}\n`, {
+                encoding: 'utf8',
+                mode: 0o600,
+              });
+              return { record, duplicate: false };
+            });
+            sendJson(
+              req,
+              res,
+              200,
+              {
+                ok: true,
+                sandbox: true,
+                id: writeResult.record.id,
+                receivedAt: writeResult.record.receivedAt,
+                duplicate: writeResult.duplicate,
+                forwarded: false,
+                webhook: { forwarded: false, reason: 'desktop-sandbox' },
+              },
+              config.corsOrigins
+            );
+            return;
+          }
+
+          if (apiPath === '/api/desktop/info') {
+            if (method !== 'GET' && method !== 'HEAD') {
+              req.resume();
+              sendJson(
+                req,
+                res,
+                405,
+                { ok: false, error: 'Method Not Allowed' },
+                config.corsOrigins,
+                { Allow: 'GET, HEAD' }
+              );
+              return;
+            }
+            sendJson(
+              req,
+              res,
+              200,
+              {
+                ok: true,
+                sandbox: true,
+                devMode: config.desktopDevMode,
+                version: SERVER_APP_VERSION,
+              },
+              config.corsOrigins
+            );
+            return;
+          }
+
+          req.resume();
+          sendJson(req, res, 404, { ok: false, error: 'Not Found' }, config.corsOrigins);
           return;
         }
 
@@ -1153,6 +1730,22 @@ async function startServer() {
         return;
       }
 
+      // Stable desktop-sandbox entry. Redirects to the shared PWA HTML with
+      // the sandbox flag injected by the server; it never exposes production credentials.
+      if (rawPath === '/desktop' || rawPath === '/desktop/') {
+        if (method !== 'GET' && method !== 'HEAD') {
+          res.writeHead(405, {
+            ...baseSecurityHeaders(),
+            Allow: 'GET, HEAD',
+            'Content-Length': 0,
+          });
+          res.end();
+          return;
+        }
+        sendRedirect(req, res, '/preview/index.html?desktop=1');
+        return;
+      }
+
       // Static routes (read-only preview/)
       if (rawPath === '/') {
         if (method !== 'GET' && method !== 'HEAD') {
@@ -1206,7 +1799,10 @@ async function startServer() {
           sendStaticNotFound(req, res);
           return;
         }
-        await serveStaticFile(req, res, resolved.filePath, resolved.size, realPreviewRoot);
+        await serveStaticFile(req, res, resolved.filePath, resolved.size, realPreviewRoot, {
+          desktopSandbox: isDesktopQuery(rawQuery),
+          devMode: config.desktopDevMode,
+        });
         return;
       }
 
@@ -1241,6 +1837,8 @@ async function startServer() {
 
   console.log(`[sync-server] Listening: http://${config.host}:${actualPort}`);
   console.log(`[sync-server] Preview UI: http://${displayHost}:${actualPort}/preview/index.html`);
+  console.log(`[sync-server] Desktop test entry: http://${displayHost}:${actualPort}/desktop (isolated storage)`);
+  console.log(`[sync-server] Desktop sandbox dir: ${formatDisplayPath(config.sandboxDir)} | Snapshot source: ${formatDisplayPath(config.snapshotSourceFile)} (read-only)`);
   console.log(
     `[sync-server] Auth: enabled (authRequired=true) | Webhook: ${config.webhookUrl ? 'enabled (hasWebhook=true)' : 'disabled (hasWebhook=false)'}`
   );

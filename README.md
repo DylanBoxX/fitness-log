@@ -2,6 +2,46 @@
 
 中文离线力量训练记录，使用 Kotlin、Jetpack Compose 和 Room。安装包支持 Android 7.0（API 24）及以上，包名为 `local.training.log`。训练数据保存在应用私有数据库，卸载应用会删除记录。
 
+## 桌面测试空间与手机 PWA（v2026-12-20-desktop-sandbox.1）
+
+手机 PWA 仍使用原安装入口 `/preview/index.html`（`manifest.webmanifest` 的 `start_url` 未改）、原访问口令、原待同步队列和原反馈接口 `/api/feedback`。手机离线记录、待提交反馈和恢复补传保持原工作流。
+
+电脑端默认进入**独立桌面测试空间**，用于以最新版 HTML 和最新真实数据快照做试练验收：试练记组、设置、删除、导入、图片、导出与测试反馈只写入测试空间，不会写入真实状态。当前构建标识：`pwa-2026-12-20-desktop-sandbox.1`；Service Worker 缓存：`fitness-log-v17`。
+
+### 入口
+
+| 用途 | 入口 | 说明 |
+| --- | --- | --- |
+| 线上/私有桌面测试入口（稳定） | `/desktop`（例如 `http://127.0.0.1:8787/desktop` 或私有 HTTPS 主机的 `/desktop`） | 跳转到 `/preview/index.html?desktop=1`；页面顶部始终显示“桌面测试空间 · 不写真实记录”标识、代码来源（线上最新构建）和快照时间。 |
+| 桌面旧书签 | 原 `/preview/index.html`、`/`、公开 GitHub Pages 预览或 Windows 本地 `index.html` 旧入口 | 桌面浏览器会自动进入桌面测试空间（私有服务跳到 `/desktop`，静态预览/本地文件加 `?desktop=1`）；手机 UA 或手机独立窗口仍留在原手机 PWA。移动设备如被误判，可用 `?mobile=1` 保持手机入口。 |
+| 实际开发中的本地 HTML 代码入口 | `server\start-desktop.ps1`（可双击 `server\start-desktop.cmd`）默认打开 `http://127.0.0.1:8788/desktop` | 加载当前工作区未发布的 `preview/index.html`；横幅明确显示“本地 HTML 代码（未发布改动）”。默认只读读取 `.tools/private/sync-state.json` 作为快照来源，测试数据写入 `.tools/desktop-sandbox-dev`，不写生产数据目录。 |
+| 直接打开本地 HTML 文件 | `file:///.../index.html` 或 `file:///.../preview/index.html` | 自动进入本机桌面测试空间（独立 `localStorage` 键，无服务器写入）。`file://` 无法直连私有快照服务；如需真实快照基线，请用上一行本地代码入口。 |
+
+第一次连接桌面测试入口时输入现有访问口令：口令只用于向 `/api/desktop/pair` 换取**独立桌面测试令牌**，不会保存为手机同步口令，也不会被用于生产写入；之后浏览器只保存桌面测试令牌。页面上的“重新取最新真实快照”会主动读取只读快照；启动时若已有测试空间或未完成测试草稿，绝不会自动刷新覆盖。若当前有未完成测试草稿或测试内容与快照不同，会先询问“保留当前测试空间，仅更新快照记录”或“用最新快照重置测试空间”。
+
+### 隔离与权限边界
+
+- **真实数据只读边界**：生产状态文件 `.tools/private/sync-state.json` 仅被只读打开用于生成 `.tools/private/desktop-sandbox/real-snapshot.json`（权限 `0444` 只读）。真实快照接口只接受桌面测试令牌，响应 `Cache-Control: no-store`，不进入 Git、公开预览、日志或测试产物。
+- **独立测试存储**：桌面测试状态、测试反馈和测试令牌分别存放在 `.tools/private/desktop-sandbox/`（目录 `0700`；`state.json`、`feedback.jsonl`、`desktop-token.json` 为 `0600`）与浏览器独立键 `training.desktopSandbox.v1.*`。测试反馈只进入沙箱反馈文件，不进入生产反馈、不触发真实 Webhook。
+- **服务端强制隔离**：桌面测试模式只调用 `/api/desktop/snapshot`、`/api/desktop/snapshot/refresh`、`/api/desktop/state`、`/api/desktop/feedback`；生产接口 `/api/state`、`/api/feedback` 只接受原生产口令并拒绝桌面测试令牌，沙箱接口也拒绝生产口令。限制不依赖隐藏按钮或仅靠设备检测。
+- **旧桌面数据不动**：旧桌面 `training.journal.v1`、`training.selfhost.key.v1`、`training.selfhost.meta.v1`、`training.feedback.queue.v1` 等键不被桌面测试模式读取、修改或上传；待提交旧反馈不会误发。
+- **本地未发布改动 vs 线上最新构建**：`server/start-desktop.ps1` 与 `file://` 显示“本地未发布改动”；线上 `/desktop` 显示当前 `APP_BUILD`。两者使用同一份只读快照协议，可分别验证本地代码和线上构建。
+- **手机 PWA 更新**：在线打开时检查并预缓存新版本（`fitness-log-v17` 不再自动 `skipWaiting`）；旧缓存保留到新版本完整安装后由页面安全切换。若手机正在训练或有未完成草稿，会保留新版本并提示“新版本已下载，不会打断当前训练”，结束或保存当前训练后再自动切换并保留记录；离线继续使用上次缓存。
+
+### 桌面/手机隔离验收
+
+以下脚本均使用临时目录与合成隔离数据，不读写真实生产状态、不包含真实口令或私有数据：
+
+```powershell
+node qa/desktop/run.mjs          # 服务端隔离 / 只读快照 / 独立反馈 / 手机最新记录进入桌面快照
+node qa/desktop/browser.mjs      # 桌面旧书签、旧凭据与旧 pending 不误传、各类电脑操作与测试反馈隔离、启动不覆盖草稿、手机记组/反馈/断网补传
+node qa/desktop/local-entry.mjs  # file:// 本地 HTML 与 start-desktop.ps1 本地代码入口、只读快照来源
+node qa/desktop/sw-update.mjs    # 候选 Service Worker v17→v18 缓存切换、离线缓存保留、训练中不打断更新
+node qa/rest/run.mjs
+node qa/share/run.mjs
+node qa/warmup/run.mjs
+```
+
 ## 1.4 版
 
 轻点动作即可进入训练。长按后拖动可排序，长按松手可替换、改名、调整目标和移除。今日与训练清单可以直接创建自定义动作，同名动作分别保存。改名沿用原动作的训练记录、曲线、插销和休息设置。休息时可在页底核对重量和次数并直接记组。

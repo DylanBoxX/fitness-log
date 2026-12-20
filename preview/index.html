@@ -1617,6 +1617,23 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
 .unlockSyncForm button{flex:none;min-height:44px;padding:8px 16px;font-size:13.5px;white-space:nowrap}
 .selfhostUnlockCard .quiet{min-height:32px;min-inline-size:auto;padding:4px 8px;font-size:12.5px;flex:none}
 @media(min-width:640px){.backupGrid.selfhost .file{grid-column:1/-1}}
+.desktopTestBar{position:sticky;top:0;z-index:60;background:#23150f;color:#fff4e8;border-bottom:2px solid #f2a365;box-shadow:0 4px 16px rgba(35,21,15,.16)}
+.desktopTestBar[hidden]{display:none}
+.desktopTestBarInner{max-width:1180px;margin:0 auto;padding:9px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.desktopTestBarMain{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0;flex:1 1 420px}
+.desktopTestBarMain b{font-size:13px;font-weight:700;color:#ffd9b8}
+.desktopTestBarMain small{font-size:11.5px;line-height:1.45;color:#f7e6d6;opacity:.92}
+.desktopTestBarMain small.deskMeta{color:#ffc28d;opacity:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.desktopTestBadge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;background:#f2a365;color:#1a1008;font-size:11px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.desktopTestBarActions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.desktopTestBarActions button{min-height:34px;padding:6px 12px;font-size:12px;border-radius:999px}
+.desktopTestBarActions .pillAccent{background:#f2a365;color:#251208}
+.desktopTestBarActions .quiet{color:#ffe8d2;background:rgba(255,255,255,.08)}
+.desktopPairCard{border-color:#f2a365;background:linear-gradient(180deg,#fff8f1,#fff)}
+.desktopPairCard .unlockBadge{background:#23150f;color:#ffd9b8}
+.pwaUpdateBar{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:120;width:min(440px,calc(100vw - 24px));background:#23150f;color:#fff4e8;border-radius:14px;padding:10px 12px;box-shadow:0 10px 28px rgba(0,0,0,.28);display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:12.5px;line-height:1.45}
+.pwaUpdateBar[hidden]{display:none}
+.pwaUpdateBar button{flex:none;min-height:34px;border:0;border-radius:999px;padding:6px 12px;background:#f2a365;color:#1a1008;font-weight:700;font-size:12px}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -1631,6 +1648,7 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
   <div class="brand" id="mobileBrand"></div>
   <button class="quiet" data-a="storage" id="space"></button>
  </div>
+ <div id="desktopTestBar" class="desktopTestBar" hidden></div>
  <div id="notice" role="alert"></div>
  <header class="spread pageHead"><h1 class="title"></h1><div class="pageHeadRight"><small id="context"></small><span id="pageHeadAction"></span></div></header>
  <div id="app"></div>
@@ -1641,8 +1659,37 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  <span id="feedbackFabBadge" class="fbBadge mono" hidden></span>
 </button>
 <dialog id="feedbackDlg" class="feedbackSheet" aria-label="意见反馈面板"></dialog>
+<div id="pwaUpdateBar" class="pwaUpdateBar" role="status" aria-live="polite" hidden></div>
 <div id="live" role="status" aria-live="polite"></div>
 <script>
+/* Desktop-safe routing for old bookmarks. The server-side sandbox token is the
+   real write boundary; this only routes old desktop bookmarks to the test entry. */
+(function(){
+ try{
+  if(window.__FITNESS_DESKTOP_SANDBOX__===true)return;
+  var q=new URLSearchParams(location.search);
+  if(q.get('preview')==='private'||q.get('desktop')||q.get('mobile')==='1')return;
+  if(location.protocol==='file:')return;
+  var ua=navigator.userAgent||'';
+  if(/node-test/i.test(ua))return;
+  var mobile=/Android|iPhone|iPad|iPod|Mobile|HarmonyOS|OpenHarmony/i.test(ua);
+  var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  if(standalone&&mobile)return;
+  var fine=window.matchMedia&&window.matchMedia('(pointer:fine)').matches;
+  var isDesktop=!mobile&&(fine||window.innerWidth>=900);
+  if(!isDesktop)return;
+  if(window.__FITNESS_SELFHOST_ONLY__===true){
+   location.replace('/desktop'+location.hash);
+  }else{
+   var u=new URL(location.href);
+   u.searchParams.set('desktop','1');
+   location.replace(u.href);
+  }
+  window.__fitnessDesktopRoutePending=true;
+ }catch(e){}
+})();
+if(window.__fitnessDesktopRoutePending)throw new Error('Redirecting old desktop bookmark to desktop test space');
+const APP_BUILD={id:'pwa-2026-12-20-desktop-sandbox.1',date:'2026-12-20'};
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={brand:'M3 15l6-9m0 12L17 5m-2 13 6-9',home:'M3 10l9-7 9 7v10h-6v-6H9v6H3z',history:'M4 8h16v13H4z M7 3v5m10-5v5M4 12h16',calendar:'M4 7h16v13H4z M8 3v4m8-4v4M4 11h16',sliders:'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm5 12 4.5 4.5',trend:'M3 4v16h18M6 15l4-5 4 2 6-7',report:'M5 3h11l3 3v15H5zM8 15v3m4-7v7m4-10v10',play:'M7 4l13 8-13 8z',arrow:'M4 12h16m-6-6 6 6-6 6',check:'M4 12l5 5L20 6',timer:'M9 2h6m-3 0v3m0 4v5l3 2 M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0'};
 const icon=k=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>',btn=(a,t,cls='',v='')=>'<button type="button" class="'+cls+'" data-a="'+a+'" data-v="'+esc(v)+'">'+t+'</button>';
@@ -1735,11 +1782,21 @@ const SCHEMA_VERSION=2;
 const isolatedPreview=new URLSearchParams(location.search).get('preview')==='private';
 let selfHostOnlyMode=window.__FITNESS_SELFHOST_ONLY__===true&&!isolatedPreview;
 function isSelfHostOnly(){return selfHostOnlyMode===true}
-const storageKey=isolatedPreview?'training.journal.private-preview':'training.journal.v1';
-const legacyStorageKeys=isolatedPreview?[]:['training.journal.v0'];
-let warning='',rawDb=null,db=null,loadedFromLegacyKey=false;
+const desktopQueryValue=new URLSearchParams(location.search).get('desktop');
+const desktopSandboxMode=!isolatedPreview&&(
+ window.__FITNESS_DESKTOP_SANDBOX__===true||
+ location.protocol==='file:'||
+ ['1','true','desktop','sandbox'].includes(String(desktopQueryValue||'').toLowerCase())
+);
+function isDesktopSandbox(){return desktopSandboxMode===true}
+const desktopLocalFile=location.protocol==='file:';
+const desktopDevMode=window.__FITNESS_DESKTOP_DEV_MODE__===true;
+const storageKey=isolatedPreview?'training.journal.private-preview':desktopSandboxMode?'training.desktopSandbox.v1.journal':'training.journal.v1';
+const legacyStorageKeys=isolatedPreview||desktopSandboxMode?[]:['training.journal.v0'];
+let warning='',rawDb=null,db=null,loadedFromLegacyKey=false,desktopJournalPresent=false;
 try{
  let rawStr=localStorage.getItem(storageKey);
+ if(rawStr&&desktopSandboxMode)desktopJournalPresent=true;
  if(!rawStr){
   for(const oldKey of legacyStorageKeys){
    const found=localStorage.getItem(oldKey);
@@ -1748,11 +1805,11 @@ try{
  }
  rawDb=JSON.parse(rawStr||'null');
 }catch{warning='当前为沙盒预览环境，本地存储不可用，记录暂存在本页。'}
-let S=()=>db[isSelfHostOnly()?'blank':db.mode],page='home',selected=today(),trendName='',range=30,editing=0,summaryInfo=null,shareState=null,pendingExport=null,pendingImport=null,lock=0,toastTimer,pendingReplace=null,datePickerFocus=today();
+let S=()=>db[(isSelfHostOnly()||isDesktopSandbox())?'blank':db.mode],page='home',selected=today(),trendName='',range=30,editing=0,summaryInfo=null,shareState=null,pendingExport=null,pendingImport=null,lock=0,toastTimer,pendingReplace=null,datePickerFocus=today();
 let syncInitialized=false;
 function saveLocalOnly(){
  db.schemaVersion=SCHEMA_VERSION;
- if(isSelfHostOnly()){
+ if(isSelfHostOnly()||isDesktopSandbox()){
   db.mode='blank';
   db.guided=true;
   db.realStarted=true;
@@ -1760,19 +1817,20 @@ function saveLocalOnly(){
   delete db.legacyDemo;
  }
  let saved=false;
- try{localStorage.setItem(storageKey,JSON.stringify(db));warning='';saved=true}
+ try{localStorage.setItem(storageKey,JSON.stringify(db));warning='';saved=true;if(desktopSandboxMode)desktopJournalPresent=true}
  catch{warning='本机存储写入失败。请保持此页打开，新更改暂时只存在此页。'}
  notice();
  return saved;
 }
 function save(){
+ if(isDesktopSandbox()){const ok=saveLocalOnly();scheduleDesktopSandboxStateSave();if(ok){try{window.__fitnessPwaMaybeUpdate?.()}catch{}}return}
  if(syncInitialized)onLocalStateSaved();
  else saveLocalOnly();
 }
 function notice(){$('#notice').className=warning?'error':'';$('#notice').textContent=warning}
 function toast(s){$('#live').innerHTML='<div class="toast">'+esc(s)+'</div>';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#live').innerHTML='',1800)}
 function rec(d){return S().days[d]??={sessions:[],photos:[]}}
-const sessions=d=>S().days[d]?.sessions||[], sets=d=>sessions(d).flatMap(s=>s.sets),allDates=()=>Object.keys(S().days).sort(),current=()=>{let ord=S().order?.length?S().order:[0];return S().override?.date===today()?S().override.kind:ord[(S().pos||0)%ord.length]??ord[0]??0},tag=()=>isSelfHostOnly()?'我的记录':db.mode!=='blank'?'示例空间':isolatedPreview?'私有预览':'我的记录';
+const sessions=d=>S().days[d]?.sessions||[], sets=d=>sessions(d).flatMap(s=>s.sets),allDates=()=>Object.keys(S().days).sort(),current=()=>{let ord=S().order?.length?S().order:[0];return S().override?.date===today()?S().override.kind:ord[(S().pos||0)%ord.length]??ord[0]??0},tag=()=>isDesktopSandbox()?'桌面测试空间':isSelfHostOnly()?'我的记录':db.mode!=='blank'?'示例空间':isolatedPreview?'私有预览':'我的记录';
 function go(p){if(p!=='library'&&p!=='planEditor'){managed=null;listEdit=false;listOpen=false}closeAllSwipes();swipeDrag=null;clearTimeout(toastTimer);$('#live').innerHTML='';page=p;render();window.scrollTo(0,0)}
 function modal(title,body,extraCls=''){
  const dlg=$('#dlg');dlg.classList.remove('actionSheet','historySheet','settingsSheet');dlg.style.transform='';
@@ -2041,7 +2099,7 @@ document.addEventListener('touchcancel',()=>calTouch=null);
 
 function home(){
  let k=S().draft?.k??current(),ex=S().draft?.ex??todayRows(k),total=sum(ex,x=>x[2]),ref=previousSession(k);
- let guide=isSelfHostOnly()
+ let guide=(isSelfHostOnly()||isDesktopSandbox())
   ?(typeof renderSelfHostUnlockCard==='function'?renderSelfHostUnlockCard():'')
   :(db.guided?'':'<div class="onboardStrip"><div class="spread"><h3>开启你的训练日志</h3>'+btn('mode','跳过','quiet','blank')+'</div><div class="btns">'+btn('mode','体验示例数据','prime','demo')+btn('mode','从空白开始','pillSoft','blank')+'</div></div>');
  const draftDone=S().draft?recorded(S().draft).length:0;
@@ -2429,7 +2487,7 @@ function normalizeSpace(rawSpace,isDemo=false){
 }
 function migrateState(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)){
-  if(isSelfHostOnly()){
+  if(isSelfHostOnly()||isDesktopSandbox()){
    return {schemaVersion:SCHEMA_VERSION,mode:'blank',guided:true,realStarted:true,blank:normalizeSpace(null,false),demo:null};
   }
   const init={schemaVersion:SCHEMA_VERSION,mode:'demo',guided:true,realStarted:false,blank:normalizeSpace(null,false),demo:normalizeSpace(null,true)};
@@ -2438,10 +2496,10 @@ function migrateState(raw){
  // Handle standalone space payload (e.g., backup data object)
  if(raw.days&&!raw.blank&&!raw.demo){
   const sp=normalizeSpace(raw,false);
-  return {schemaVersion:SCHEMA_VERSION,mode:'blank',guided:true,realStarted:true,blank:stripDemoFromSpace(sp),demo:isSelfHostOnly()?null:normalizeSpace(null,true)};
+  return {schemaVersion:SCHEMA_VERSION,mode:'blank',guided:true,realStarted:true,blank:stripDemoFromSpace(sp),demo:isSelfHostOnly()||isDesktopSandbox()?null:normalizeSpace(null,true)};
  }
  const out=structuredClone(raw);
- if(isSelfHostOnly()){
+ if(isSelfHostOnly()||isDesktopSandbox()){
   out.mode='blank';
   out.guided=true;
   out.realStarted=true;
@@ -2461,7 +2519,7 @@ function migrateState(raw){
  out.schemaVersion=SCHEMA_VERSION;
  return out
 }
-const needsStartupSave=!!rawDb&&(rawDb.schemaVersion!==SCHEMA_VERSION||loadedFromLegacyKey||rawDb.blank?.version!==4||(!isSelfHostOnly()&&rawDb.demo?.version!==4)||(isSelfHostOnly()&&(rawDb.mode!=='blank'||rawDb.demo!=null||rawDb.legacyDemo!=null)));
+const needsStartupSave=!!rawDb&&(rawDb.schemaVersion!==SCHEMA_VERSION||loadedFromLegacyKey||rawDb.blank?.version!==4||(!isSelfHostOnly()&&!isDesktopSandbox()&&rawDb.demo?.version!==4)||((isSelfHostOnly()||isDesktopSandbox())&&(rawDb.mode!=='blank'||rawDb.demo!=null||rawDb.legacyDemo!=null)));
 db=migrateState(rawDb);
 if(needsStartupSave)saveLocalOnly();
 page=S().draft?'train':'home';
@@ -3915,7 +3973,7 @@ function spaceBackupSummary(space=S()){
 function openDataManager(){
  let st=spaceBackupSummary();
  let isDemo=db.mode!=='blank';
- let selfOnly=isSelfHostOnly();
+ let selfOnly=isSelfHostOnly()||isDesktopSandbox();
  let modeSection=selfOnly?'':'<div class="settingsGroup"><small class="eyebrow">真实记录与示例空间</small>'+
   btn('promptStartReal','清空示例数据，开启我的真实记录',isDemo?'prime':'pillSoft')+
   btn('restoreDemo','恢复示例数据（用于演示与测试）','quiet')+
@@ -3971,9 +4029,9 @@ function restoreDemoMode(){
 }
 function buildBackupPayload(){
  let sp=structuredClone(S());
- if(isSelfHostOnly())stripDemoFromSpace(sp);
+ if(isSelfHostOnly()||isDesktopSandbox())stripDemoFromSpace(sp);
  return {
-  schema:'fitness-journal-backup',schemaVersion:SCHEMA_VERSION,version:SCHEMA_VERSION,exportedAt:new Date().toISOString(),space:isSelfHostOnly()?'real':db.mode,
+  schema:'fitness-journal-backup',schemaVersion:SCHEMA_VERSION,version:SCHEMA_VERSION,exportedAt:new Date().toISOString(),space:isDesktopSandbox()?'desktop-test':isSelfHostOnly()?'real':db.mode,
   data:{
    schemaVersion:SCHEMA_VERSION,version:sp.version||4,plans:structuredClone(sp.plans),order:structuredClone(sp.order),pos:sp.pos,
    days:structuredClone(sp.days),custom:structuredClone(sp.custom||[]),displayNames:structuredClone(sp.displayNames||{}),
@@ -4119,7 +4177,7 @@ function openImportPreview(parsed){
 function applyPendingImport(mode){
  if(!pendingImport?.data)return;
  let incoming=structuredClone(pendingImport.data),st=pendingImport.stats,sp=S();
- if(isSelfHostOnly())stripDemoFromSpace(incoming);
+ if(isSelfHostOnly()||isDesktopSandbox())stripDemoFromSpace(incoming);
  if(mode==='overwrite'){
   sp.plans=Array.isArray(incoming.plans)&&incoming.plans.length===4?incoming.plans:structuredClone(base);
   sp.order=Array.isArray(incoming.order)&&incoming.order.length&&incoming.order.every(x=>Number.isInteger(x)&&x>=0&&x<=3)?incoming.order:[0,1,2,3];
@@ -4187,16 +4245,19 @@ function step2Action(a,v){
    toast(ok?'已尝试下载 '+pendingExport.filename:'当前环境下载受限，请点「一键复制」')
   }return true;
  case 'copyExport':copyPendingExport();return true;
- case 'loadSampleBackup':if(!isSelfHostOnly())openImportPreview(buildSampleBackup());return true;
+ case 'loadSampleBackup':if(!isSelfHostOnly()&&!isDesktopSandbox())openImportPreview(buildSampleBackup());return true;
  case 'confirmImport':applyPendingImport(v==='overwrite'?'overwrite':'merge');return true;
  case 'openDataManager':openDataManager();return true;
  case 'openSyncSettings':openSyncSettings();return true;
+ case 'desktopRefreshSnapshot':handleDesktopRefreshSnapshot();return true;
+ case 'desktopApplySnapshot':handleDesktopApplyPendingSnapshot();return true;
+ case 'desktopKeepSnapshotOnly':desktopSandbox.pendingSnapshot=null;toast('已保留当前测试空间');render();return true;
  case 'syncSaveKey':handleSyncSaveKey();return true;
  case 'syncNow':handleSyncNow();return true;
  case 'syncClearKey':handleSyncClearKey();return true;
- case 'promptStartReal':if(!isSelfHostOnly())promptStartRealMode();return true;
- case 'confirmStartReal':if(!isSelfHostOnly())activateRealRecordMode();return true;
- case 'restoreDemo':if(!isSelfHostOnly())restoreDemoMode();return true;
+ case 'promptStartReal':if(!isSelfHostOnly()&&!isDesktopSandbox())promptStartRealMode();return true;
+ case 'confirmStartReal':if(!isSelfHostOnly()&&!isDesktopSandbox())activateRealRecordMode();return true;
+ case 'restoreDemo':if(!isSelfHostOnly()&&!isDesktopSandbox())restoreDemoMode();return true;
  case 'openDatePicker':datePickerFocus=selected;openDatePickerModal(datePickerFocus);return true;
  case 'datePickerMonth':datePickerFocus=monthShift(datePickerFocus,Number(v)||0);openDatePickerModal(datePickerFocus);return true;
  default:return false
@@ -4469,7 +4530,9 @@ function render(){
  if(page==='shareCard')refreshShareCardPreview();
  if(page==='trend')renderTrendExerciseList();
  showResults();tick();notice();
- if(typeof updateFeedbackFabUI==='function')updateFeedbackFabUI()
+ if(typeof renderDesktopBanner==='function')renderDesktopBanner();
+ if(typeof updateFeedbackFabUI==='function')updateFeedbackFabUI();
+ try{window.__fitnessPwaMaybeUpdate?.()}catch{}
 }
 
 /* =========================================================
@@ -5056,7 +5119,7 @@ document.addEventListener('submit',e=>{
 });
 
 function storeInfo(){
- if(isSelfHostOnly()){openSyncSettings();return}
+ if(isSelfHostOnly()||isDesktopSandbox()){openSyncSettings();return}
  let isDemo=db.mode!=='blank';
  let blankStats=spaceBackupSummary(db.blank);
  let hasRealData=blankStats.sessionCount>0||blankStats.bodyCount>0;
@@ -5713,9 +5776,9 @@ function handle(a,v){
   toast('默认重量单位已设为 '+unit);
   break;
  }
- case 'storage':if(isSelfHostOnly())openSyncSettings();else storeInfo();break;
+ case 'storage':if(isSelfHostOnly()||isDesktopSandbox())openSyncSettings();else storeInfo();break;
  case 'nav':go(v==='history'?recordTab:v==='home'&&d?'train':v);break;
- case 'mode':if(isSelfHostOnly())break;{let keepSettings=structuredClone(S().settings||{});if(v==='demo'&&db.demo.sequenceVersion!==3){db.legacyDemo??=db.demo;db.demo=fresh(true);migrate(db.demo)}db.mode=v;if(keepSettings&&Object.keys(keepSettings).length){let target=S();target.settings={...(target.settings||{}),...keepSettings}}db.guided=true;startContext(today());save();go(S().draft?'train':'home');}break;
+ case 'mode':if(isSelfHostOnly()||isDesktopSandbox())break;{let keepSettings=structuredClone(S().settings||{});if(v==='demo'&&db.demo.sequenceVersion!==3){db.legacyDemo??=db.demo;db.demo=fresh(true);migrate(db.demo)}db.mode=v;if(keepSettings&&Object.keys(keepSettings).length){let target=S();target.settings={...(target.settings||{}),...keepSettings}}db.guided=true;startContext(today());save();go(S().draft?'train':'home');}break;
  case 'swap':modal('切换今日计划','<p class="note">完成所选训练后进入该类型的下一步，常用轮换保持原样。</p><div class="pair">'+splitFull.map((n,i)=>btn('pick',n,i===k?'prime':'pillSoft',i)).join('')+'</div>','actionSheet');break;
  case 'pick':S().override={kind:+v,date:today()};save();render();break;
  case 'start':if(d){go('train');break}if(k===3){modal('完成今日休息？','<p class="note">保存主动恢复记录，并进入轮换下一步。</p>'+btn('restDone','确认完成','prime'),'actionSheet');break}newDraft(k,today(),false);break;
@@ -5772,7 +5835,7 @@ function handle(a,v){
  case 'backkind':newDraft(+v,selected,true);break;
  case 'restDayPrompt':openMarkRestSheet(v);break;
  case 'restDayConfirm':markRestDay(v);break;
- case 'sample':if(isSelfHostOnly())break;rec(selected).photos.push(samplePhoto);save();render();toast('已添加示例照片');break;
+ case 'sample':if(isSelfHostOnly()||isDesktopSandbox())break;rec(selected).photos.push(samplePhoto);save();render();toast('已添加示例照片');break;
  case 'range':range=+v;render();break;
  }
 }
@@ -6072,8 +6135,9 @@ window.addEventListener('blur',()=>{cancelHold();cancelSwipe()});
 /* =========================================================
    SELF-HOSTED BIDIRECTIONAL SYNC (LOCAL-ONLY KEY & META)
    ========================================================= */
-const SYNC_KEY_STORAGE='training.selfhost.key.v1';
-const SYNC_META_STORAGE='training.selfhost.meta.v1';
+const SYNC_KEY_STORAGE=desktopSandboxMode?'training.desktopSandbox.v1.token':'training.selfhost.key.v1';
+const SYNC_META_STORAGE=desktopSandboxMode?'training.desktopSandbox.v1.meta':'training.selfhost.meta.v1';
+const DESKTOP_SNAPSHOT_META_KEY='training.desktopSandbox.v1.snapshotMeta';
 const SYNC_DEBOUNCE_MS=500;
 const SYNC_RETRY_BASE_MS=2000;
 const SYNC_RETRY_MAX_MS=60000;
@@ -6085,6 +6149,333 @@ let syncMetaFromLegacy=false;
 let syncInitialPullDone=false;
 let syncApplyingRemote=false;
 let syncLifecycleBound=false;
+let desktopLifecycleBound=false;
+
+/* =========================================================
+   DESKTOP TEST SPACE (ISOLATED READ-ONLY SNAPSHOT + SANDBOX TOKEN)
+   Uses only training.desktopSandbox.v1.* keys and /api/desktop/*;
+   never reads old production credentials/queues or calls production writes.
+   ========================================================= */
+const desktopSandbox={
+ initialized:false,
+ token:'',
+ tokenInvalid:false,
+ pairBusy:false,
+ busy:false,
+ online:false,
+ lastStateSavedAt:null,
+ lastStateSaveError:'',
+ stateSaveTimer:null,
+ stateSaveRetryTimer:null,
+ stateSaveInFlight:false,
+ stateSavePending:false,
+ snapshotMeta:null,
+ pendingSnapshot:null
+};
+function desktopStoreGet(k){try{return localStorage.getItem(k)}catch{return null}}
+function desktopStoreSet(k,v){try{localStorage.setItem(k,String(v));return true}catch{return false}}
+function desktopStoreRemove(k){try{localStorage.removeItem(k)}catch{}}
+function getDesktopToken(){return String(desktopSandbox.token||desktopStoreGet(SYNC_KEY_STORAGE)||'').trim()}
+function setDesktopToken(k){
+ const clean=String(k||'').trim();
+ desktopSandbox.token=clean;
+ if(clean)desktopStoreSet(SYNC_KEY_STORAGE,clean);
+ else desktopStoreRemove(SYNC_KEY_STORAGE);
+}
+function loadDesktopSnapshotMeta(){
+ try{
+  const raw=desktopStoreGet(DESKTOP_SNAPSHOT_META_KEY);
+  if(raw){const parsed=JSON.parse(raw);if(parsed&&typeof parsed==='object')desktopSandbox.snapshotMeta=parsed;}
+ }catch{}
+}
+function storeDesktopSnapshotMeta(data){
+ if(!data||typeof data!=='object')return;
+ const meta={
+  exists:data.exists===true,
+  capturedAt:data.capturedAt||null,
+  sourceUpdatedAt:data.sourceUpdatedAt||null,
+  sourceRevision:Number.isInteger(data.sourceRevision)?data.sourceRevision:0,
+  sourceHash:data.sourceHash||null,
+  readOnly:true
+ };
+ desktopSandbox.snapshotMeta=meta;
+ desktopStoreSet(DESKTOP_SNAPSHOT_META_KEY,JSON.stringify(meta));
+}
+function formatDesktopSnapshotMeta(data){
+ const d=data||desktopSandbox.snapshotMeta||{};
+ const captured=formatSyncTime(d.capturedAt)||'未知时间';
+ const source=formatSyncTime(d.sourceUpdatedAt);
+ const rev=Number.isInteger(d.sourceRevision)?d.sourceRevision:0;
+ const hash=d.sourceHash?String(d.sourceHash).slice(0,8):'';
+ return '快照 '+captured+' · 源 rev '+rev+(source?' · 源更新 '+source:'')+(hash?' · '+hash:'');
+}
+function desktopSourceLabel(){
+ if(desktopLocalFile)return '本地 HTML 文件（未发布改动）';
+ if(desktopDevMode)return '本地 HTML 代码（未发布改动）';
+ return '线上最新构建 '+APP_BUILD.id;
+}
+function desktopStatusText(){
+ const has=!!getDesktopToken();
+ if(desktopSandbox.tokenInvalid)return '测试令牌已失效，请重新输入访问口令连接私有快照';
+ if(!has)return desktopLocalFile
+  ?'未连接私有快照服务；当前仅在本机独立测试空间保存，不会写入真实记录'
+  :'未连接私有快照；当前仍只写入独立测试空间，不会写入真实记录';
+ if(desktopSandbox.busy)return '正在连接私有快照/读取只读真实快照…';
+ if(desktopSandbox.lastStateSaveError)return desktopSandbox.lastStateSaveError;
+ if(desktopSandbox.online)return '测试空间已连接独立沙箱存储；真实数据只读，不会被修改';
+ return '测试空间保存在本机，等待连接独立沙箱存储';
+}
+function desktopSnapshotSummaryText(){
+ const m=desktopSandbox.snapshotMeta;
+ if(!m||!m.exists)return '尚未取得真实快照';
+ return formatDesktopSnapshotMeta(m);
+}
+function desktopStorageNote(){
+ if(desktopLocalFile)return '当前为本地 HTML 文件入口：使用独立本机测试存储，不读取旧的真实记录口令或待提交反馈。';
+ if(desktopDevMode)return '当前为本地 HTML 代码入口（未发布改动）：测试数据只写入本地独立测试空间；线上构建为 '+APP_BUILD.id+'。';
+ return '独立测试存储键与私有服务端 desktop-sandbox 目录；不会读取/复用旧桌面同步口令或待提交反馈。';
+}
+function desktopSandboxStatePayload(){
+ return {
+  schemaVersion:SCHEMA_VERSION,
+  sandbox:true,
+  mode:'desktop-test',
+  guided:true,
+  realStarted:true,
+  blank:stripDemoFromSpace(structuredClone(S())),
+  demo:null
+ };
+}
+function scheduleDesktopStateRetry(){
+ if(desktopSandbox.stateSaveRetryTimer)return;
+ desktopSandbox.stateSaveRetryTimer=setTimeout(()=>{
+  desktopSandbox.stateSaveRetryTimer=null;
+  if(isDesktopSandbox()&&getDesktopToken()&&desktopSandbox.stateSavePending)flushDesktopSandboxStateSave();
+ },6000);
+}
+function scheduleDesktopSandboxStateSave(){
+ if(!isDesktopSandbox()||!desktopSandbox.initialized||!getDesktopToken())return;
+ clearTimeout(desktopSandbox.stateSaveTimer);
+ desktopSandbox.stateSaveTimer=setTimeout(()=>{desktopSandbox.stateSaveTimer=null;flushDesktopSandboxStateSave()},450);
+}
+async function desktopApiRequest(path,opts={}){
+ const token=getDesktopToken();
+ const headers={...(opts.headers||{})};
+ if(token)headers['X-Desktop-Token']=token;
+ if(opts.body!==undefined&&!headers['Content-Type'])headers['Content-Type']='application/json';
+ let res;
+ try{
+  res=await fetchWithTimeout(path,{method:opts.method||'GET',cache:'no-store',headers,body:opts.body},opts.timeout||10000);
+ }catch{return {ok:false,status:0,data:null,network:true}}
+ if(res.status===401){
+  desktopSandbox.token='';
+  desktopSandbox.tokenInvalid=true;
+  desktopSandbox.online=false;
+  desktopStoreRemove(SYNC_KEY_STORAGE);
+  return {ok:false,status:401,unauthorized:true,data:null};
+ }
+ let data=null;
+ try{data=await res.json()}catch{}
+ return {ok:!!(res.ok&&data&&data.ok===true),status:res.status,data};
+}
+async function flushDesktopSandboxStateSave(){
+ if(!isDesktopSandbox()||!getDesktopToken())return;
+ if(typeof navigator!=='undefined'&&navigator.onLine===false){desktopSandbox.stateSavePending=true;return}
+ if(desktopSandbox.stateSaveInFlight){desktopSandbox.stateSavePending=true;return}
+ desktopSandbox.stateSaveInFlight=true;
+ try{
+  const r=await desktopApiRequest('/api/desktop/state',{method:'POST',body:JSON.stringify({state:desktopSandboxStatePayload(),clientId:'desktop-test',mutationId:makeMutationId()})});
+  if(r.ok){
+   desktopSandbox.online=true;
+   desktopSandbox.lastStateSavedAt=r.data?.updatedAt||new Date().toISOString();
+   desktopSandbox.lastStateSaveError='';
+   desktopSandbox.stateSavePending=false;
+   clearTimeout(desktopSandbox.stateSaveRetryTimer);desktopSandbox.stateSaveRetryTimer=null;
+  }else if(r.unauthorized){
+   desktopSandbox.stateSavePending=false;
+  }else{
+   desktopSandbox.lastStateSaveError='测试空间已保存在本机；独立沙箱存储暂不可达，稍后自动重试';
+   desktopSandbox.stateSavePending=true;
+   scheduleDesktopStateRetry();
+  }
+ }finally{
+  desktopSandbox.stateSaveInFlight=false;
+  refreshSyncUi();
+ }
+}
+function applyDesktopSpaceFromRaw(rawSpace){
+ if(!rawSpace||typeof rawSpace!=='object')return false;
+ const space=stripDemoFromSpace(normalizeSpace(rawSpace,false));
+ db={schemaVersion:SCHEMA_VERSION,mode:'blank',guided:true,realStarted:true,blank:space,demo:null};
+ summaryInfo=null;shareState=null;
+ startContext(today());
+ page=S().draft?'train':'home';
+ saveLocalOnly();
+ return true;
+}
+function applyDesktopSnapshotState(snapshotData){
+ const raw=extractRealSpace(snapshotData&&snapshotData.state);
+ if(!raw)return false;
+ const ok=applyDesktopSpaceFromRaw(raw);
+ if(ok){desktopSandbox.pendingSnapshot=null;scheduleDesktopSandboxStateSave();}
+ return ok;
+}
+async function fetchDesktopSnapshot(refresh=false){
+ const r=await desktopApiRequest(refresh?'/api/desktop/snapshot/refresh':'/api/desktop/snapshot',{method:refresh?'POST':'GET'});
+ if(r.ok&&r.data){storeDesktopSnapshotMeta(r.data);desktopSandbox.online=true;}
+ return r;
+}
+async function bootstrapDesktopSandbox(){
+ if(!isDesktopSandbox())return;
+ desktopSandbox.initialized=true;
+ if(desktopSandbox.busy)return;
+ loadDesktopSnapshotMeta();
+ if(desktopLocalFile){desktopSandbox.online=false;refreshSyncUi();render();return}
+ const token=getDesktopToken();
+ if(!token){desktopSandbox.online=false;desktopSandbox.tokenInvalid=false;refreshSyncUi();render();return}
+ desktopSandbox.token=token;
+ desktopSandbox.busy=true;
+ refreshSyncUi();render();
+ try{
+  const stateRes=await desktopApiRequest('/api/desktop/state',{method:'GET'});
+  if(stateRes.unauthorized){refreshSyncUi();render();return}
+  desktopSandbox.online=!!stateRes.ok;
+  // Startup must never refresh/overwrite a local test space that already exists.
+  if(desktopJournalPresent||localJournalPresent()){return}
+  if(stateRes.ok&&stateRes.data?.exists&&stateRes.data.state){
+   const raw=extractRealSpace(stateRes.data.state);
+   if(raw&&applyDesktopSpaceFromRaw(raw))return;
+  }
+  if(!desktopJournalPresent){
+   const snap=await fetchDesktopSnapshot(false);
+   if(snap.ok&&snap.data?.exists){
+    if(applyDesktopSnapshotState(snap.data))return;
+   }
+  }
+ }finally{
+  desktopSandbox.busy=false;
+  refreshSyncUi();render();
+ }
+}
+function localJournalPresent(){try{return !!(desktopStoreGet(storageKey)||'')}catch{return false}}
+async function pairDesktopSandboxWithKey(val,inputEl){
+ if(desktopLocalFile){toast('file:// 本地 HTML 仅使用本机测试空间；如需读取最新私有快照，请用 server/start-desktop.ps1 打开本地代码入口');return}
+ const accessKey=String(val||'').trim();
+ if(!accessKey){toast('请先输入访问口令');inputEl?.focus();return}
+ if(desktopSandbox.pairBusy)return;
+ desktopSandbox.pairBusy=true;refreshSyncUi();
+ try{
+  const res=await fetchWithTimeout('/api/desktop/pair',{
+   method:'POST',cache:'no-store',
+   headers:{'Content-Type':'application/json','X-Access-Key':accessKey},
+   body:'{}'
+  },10000);
+  if(res.status===401){toast('口令无效（401）；未保存口令，也未写入真实记录');return}
+  const data=await res.json().catch(()=>null);
+  if(!res.ok||!data||data.ok!==true||typeof data.token!=='string'){
+   toast('暂时无法连接私有快照服务；未保存口令，本地测试内容不受影响');return;
+  }
+  setDesktopToken(data.token);
+  desktopSandbox.tokenInvalid=false;
+  desktopSandbox.online=true;
+  if(inputEl)inputEl.value='';
+  // Only the isolated sandbox token is stored; accessKey is never persisted.
+  await bootstrapDesktopSandbox();
+  toast('已连接桌面测试空间：已换取独立测试令牌，访问口令未保存');
+ }catch{
+  toast('暂时无法连接私有快照服务；未保存口令，本地测试内容不受影响');
+ }finally{
+  desktopSandbox.pairBusy=false;refreshSyncUi();render();
+ }
+}
+async function handleDesktopRefreshSnapshot(){
+ if(!isDesktopSandbox()||desktopSandbox.busy)return;
+ if(desktopLocalFile){
+  toast('file:// 本地 HTML 无法直连私有快照；请用 server/start-desktop.ps1 打开本地代码入口');
+  return;
+ }
+ if(!getDesktopToken()){
+  desktopSandbox.tokenInvalid=false;
+  toast('请先输入访问口令连接私有快照，再取最新真实快照');
+  openSyncSettings();
+  return;
+ }
+ desktopSandbox.busy=true;refreshSyncUi();render();
+ try{
+  const res=await fetchDesktopSnapshot(true);
+  if(!res.ok){
+   if(!res.unauthorized)toast('取最新真实快照失败，当前测试空间保持不变');
+   return;
+  }
+  const data=res.data;
+  if(!data||!data.exists){
+   toast('真实记录暂无数据，测试空间保持不变');
+   return;
+  }
+  const raw=extractRealSpace(data.state);
+  if(!raw){toast('快照结构不可用，测试空间保持不变');return}
+  const incoming=stripDemoFromSpace(normalizeSpace(raw,false));
+  const curSp=stripDemoFromSpace(normalizeSpace(S(),false));
+  const same=canonicalRealSpaceSig(incoming)===canonicalRealSpaceSig(curSp);
+  const hasDraft=!!S().draft;
+  if(!hasDraft&&same){toast('已取得最新真实快照，当前测试空间已是最新基线');return}
+  desktopSandbox.pendingSnapshot=data;
+  const meta=formatDesktopSnapshotMeta(data);
+  modal('取用最新真实快照？',
+   '<p class="note">已从真实数据的只读副本取得最新快照：<b>'+esc(meta)+'</b>。</p>'+
+   (hasDraft?'<p class="note" style="color:var(--danger)"><b>当前有未完成的测试训练草稿。</b>为避免打断，默认不会覆盖；可先继续测试，稍后再取最新快照。</p>':'<p class="note">当前测试空间与最新真实快照不同，请选择如何更新桌面测试基线。</p>')+
+   '<div class="stackSm">'+btn('desktopApplySnapshot','用最新快照重置测试空间','prime')+btn('desktopKeepSnapshotOnly','保留当前测试空间，仅更新快照记录','pillSoft')+'</div>'+
+   '<p class="note">重置只影响桌面测试空间与独立沙箱存储，不会改动手机、真实记录或旧桌面保存的数据。</p>');
+ }catch{
+  toast('取最新真实快照失败，当前测试空间保持不变');
+ }finally{
+  desktopSandbox.busy=false;refreshSyncUi();render();
+ }
+}
+function handleDesktopApplyPendingSnapshot(){
+ if(!desktopSandbox.pendingSnapshot)return;
+ const ok=applyDesktopSnapshotState(desktopSandbox.pendingSnapshot);
+ desktopSandbox.pendingSnapshot=null;
+ if(ok){toast('已用最新真实快照重置桌面测试空间');render();}
+ else toast('快照不可用，测试空间保持不变');
+}
+function renderDesktopBanner(){
+ const bar=$('#desktopTestBar');
+ if(!bar)return;
+ if(!isDesktopSandbox()){bar.hidden=true;bar.innerHTML='';document.body.classList.remove('desktopTestMode');return}
+ document.body.classList.add('desktopTestMode');
+ const busy=desktopSandbox.busy;
+ bar.hidden=false;
+ bar.innerHTML='<div class="desktopTestBarInner">'+
+  '<div class="desktopTestBarMain">'+
+   '<span class="desktopTestBadge">桌面测试空间 · 不写真实记录</span>'+
+   '<b>'+esc(desktopSourceLabel())+'</b>'+
+   '<small>'+esc(desktopStatusText())+'</small>'+
+   '<small class="deskMeta">'+esc(desktopSnapshotSummaryText())+(APP_BUILD.id?' · 页面 '+esc(APP_BUILD.id):'')+'</small>'+
+  '</div>'+
+  '<div class="desktopTestBarActions">'+
+   (typeof btn==='function'?btn('desktopRefreshSnapshot',busy?'正在读取…':'重新取最新真实快照','pillAccent'):'')+
+   (typeof btn==='function'?btn('openSyncSettings','测试设置','quiet'):'')+
+  '</div>'+
+ '</div>';
+}
+function bindDesktopSandboxLifecycle(){
+ if(desktopLifecycleBound)return;
+ desktopLifecycleBound=true;
+ window.addEventListener('online',()=>{
+  if(!isDesktopSandbox())return;
+  desktopSandbox.online=true;
+  if(getDesktopToken()){flushDesktopSandboxStateSave();refreshSyncUi();}
+ });
+ window.addEventListener('offline',()=>{
+  if(!isDesktopSandbox())return;
+  desktopSandbox.online=false;refreshSyncUi();
+ });
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||!isDesktopSandbox())return;
+  if(getDesktopToken()&&desktopSandbox.stateSavePending)flushDesktopSandboxStateSave();
+ });
+}
 
 function syncStoreGet(k){
  try{return localStorage.getItem(k)}catch{return null}
@@ -6171,6 +6562,7 @@ let syncLastPullAt=0;
 let syncConflictCount=0;
 
 function canUseSelfHostApi(){
+ if(isDesktopSandbox())return false;
  try{
   const proto=location.protocol;
   if(proto!=='http:'&&proto!=='https:')return false;
@@ -6658,6 +7050,13 @@ function parseIsoMs(iso){
  return Number.isFinite(t)?t:0;
 }
 function getSyncPillView(){
+ if(isDesktopSandbox()){
+  const hasToken=!!getDesktopToken();
+  if(desktopSandbox.tokenInvalid||!hasToken)return {label:'测试待连接',tone:'warn',title:'点击连接私有真实快照；桌面测试内容只进入独立测试空间'};
+  if(desktopSandbox.busy)return {label:'测试取快照',tone:'syncing',title:'正在读取只读真实快照'};
+  if(desktopSandbox.lastStateSaveError)return {label:'测试仅本机',tone:'warn',title:desktopSandbox.lastStateSaveError};
+  return {label:'桌面测试',tone:'ok',title:'桌面测试空间，不写入真实记录'};
+ }
  const hasKey=!!getSelfHostKey();
  if(syncStatus==='auth_error'||syncAuthFailed){
   return {label:'口令无效',tone:'err',title:'同步口令无效，点击重新设置'};
@@ -6688,7 +7087,7 @@ function getSyncPillView(){
 function updateTopbarSyncControl(){
  const mobBtn=$('#space');
  const deskBtn=$('.local');
- if(isSelfHostOnly()){
+ if(isDesktopSandbox()||isSelfHostOnly()){
   const pv=getSyncPillView();
   const html='<i class="syncPillDot" aria-hidden="true"></i><span>'+esc(pv.label)+'</span>';
   if(mobBtn){
@@ -6721,6 +7120,29 @@ function updateTopbarSyncControl(){
  }
 }
 function renderSelfHostUnlockCard(){
+ if(isDesktopSandbox()){
+  if(desktopLocalFile){
+   return '<section class="selfhostUnlockCard desktopPairCard" id="desktopPairCard" aria-label="桌面本地测试空间">'+
+    '<div class="spread" style="gap:8px"><div class="unlockHead"><span class="unlockBadge">桌面测试空间 · 本地 HTML</span><h3>本地未发布 HTML 代码</h3></div>'+btn('openSyncSettings','测试设置','quiet')+'</div>'+
+    '<p class="note">当前通过 file:// 打开本地 HTML：使用独立本机测试存储，所有试练、设置、删除、导入、图片与测试反馈都只进入测试空间。file:// 无法直连私有快照；如需以最新真实快照为基线，请运行 <b class="mono">server/start-desktop.ps1</b> 打开本地代码入口（仍为本地未发布改动）。</p>'+
+   '</section>';
+  }
+  const hasToken=!!getDesktopToken();
+  if(hasToken&&!desktopSandbox.tokenInvalid)return '';
+  const isErr=desktopSandbox.tokenInvalid;
+  const busy=desktopSandbox.busy||desktopSandbox.pairBusy;
+  return '<section class="selfhostUnlockCard desktopPairCard'+(isErr?' isErr':'')+'" id="desktopPairCard" aria-label="连接桌面测试空间私有快照">'+
+   '<div class="spread" style="gap:8px">'+
+    '<div class="unlockHead"><span class="unlockBadge'+(isErr?' err':'')+'">'+(isErr?'测试令牌失效':'桌面测试空间')+'</span><h3>'+(isErr?'请重新输入访问口令以连接只读真实快照':'输入访问口令以取得最新真实快照')+'</h3></div>'+
+    btn('openSyncSettings','测试设置','quiet')+
+   '</div>'+
+   '<p class="note">口令仅用于换取独立桌面测试令牌，不会保存为同步口令；旧桌面保存的口令与待提交反馈不会被读取或上传。即使不连接，当前所有操作也只写入独立测试空间。</p>'+
+   '<form id="unlockSyncForm" class="unlockSyncForm" autocomplete="off">'+
+    '<input id="unlockSyncKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="输入访问口令（仅本次换取令牌）" aria-label="输入访问口令">'+
+    '<button type="submit" id="unlockSyncSubmitBtn" class="prime"'+(busy?' disabled':'')+'>'+(busy?'连接中…':'连接并取只读快照')+'</button>'+
+   '</form>'+
+  '</section>';
+ }
  if(!isSelfHostOnly())return '';
  const hasKey=!!getSelfHostKey();
  if(hasKey&&!syncAuthFailed)return '';
@@ -6739,6 +7161,11 @@ function renderSelfHostUnlockCard(){
  '</section>';
 }
 function getSyncStatusView(){
+ if(isDesktopSandbox()){
+  const hasToken=!!getDesktopToken();
+  const meta=desktopSandbox.tokenInvalid?'令牌失效':desktopSandbox.busy?'读取中':!hasToken?'测试本机':desktopSandbox.lastStateSaveError?'测试仅本机':'测试隔离中';
+  return {meta,text:desktopStatusText()+' · '+desktopSnapshotSummaryText(),tone:desktopSandbox.tokenInvalid||!hasToken?'warn':desktopSandbox.lastStateSaveError?'warn':'ok'};
+ }
  const hasKey=!!getSelfHostKey();
  if(!canUseSelfHostApi()||isolatedPreview){
   return {meta:'静态模式',text:'非自托管环境静态模式（仅本机浏览器保存，不发起同步请求）',tone:''};
@@ -6783,7 +7210,19 @@ function getSyncStatusView(){
  }
  return {meta:'待连接',text:'已配置口令，等待同步检测…',tone:''};
 }
+function renderDesktopSandboxSection(defaultOpen=false){
+ const view=getSyncStatusView();
+ const isOpen=defaultOpen||syncFoldOpen;
+ return '<details id="desktopSandboxSection" class="fbFold"'+(isOpen?' open':'')+'><summary><span>桌面测试空间与真实快照</span><span class="fbFoldMeta">'+esc(view.meta)+'</span></summary>'+
+  '<div class="fbFoldBody">'+
+   '<div id="syncStatusLine" class="syncStatusLine'+(view.tone?' '+view.tone:'')+'">'+esc(view.text)+'</div>'+
+   '<p class="note">页面来源：<b>'+esc(desktopSourceLabel())+'</b>。测试基线：'+esc(desktopSnapshotSummaryText())+'。</p>'+
+   '<p class="note">桌面测试空间只写入独立测试存储与独立测试反馈；启动不会自动刷新或覆盖未完成测试，请主动点击获取最新真实快照。</p>'+
+   '<div class="syncBtns"><button type="button" class="pillAccent" data-a="desktopRefreshSnapshot"'+(desktopSandbox.busy?' disabled':'')+'>'+(desktopSandbox.busy?'读取中…':'重新取最新真实快照')+'</button><button type="button" class="pillSoft" data-a="openSyncSettings">连接 / 更换访问口令</button></div>'+
+  '</div></details>';
+}
 function renderSelfHostSyncSection(defaultOpen=false){
+ if(isDesktopSandbox())return renderDesktopSandboxSection(defaultOpen);
  const view=getSyncStatusView();
  const hasKey=!!getSelfHostKey();
  const busy=syncStatus==='syncing'||syncStatus==='checking';
@@ -6805,6 +7244,26 @@ function renderSelfHostSyncSection(defaultOpen=false){
  '</details>';
 }
 function openSyncSettings(){
+ if(isDesktopSandbox()){
+  const view=getSyncStatusView();
+  const hasToken=!!getDesktopToken();
+  const busy=desktopSandbox.busy||desktopSandbox.pairBusy;
+  const body='<div data-sync-modal="desktopSettings" class="stackSm">'+
+   '<div class="spread"><small class="mono accent">桌面测试空间</small><small class="mono muted">'+esc(APP_BUILD.id)+'</small></div>'+
+   renderGlobalSettingsSection()+
+   '<div id="syncStatusLine" class="syncStatusLine'+(view.tone?' '+view.tone:'')+'">'+esc(view.text)+'</div>'+
+   '<p class="note">页面来源：<b>'+esc(desktopSourceLabel())+'</b>。测试基线：'+esc(desktopSnapshotSummaryText())+'。</p>'+
+   '<label class="field">访问口令（仅用于换取独立测试令牌，不保存）<input id="syncKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="'+esc(hasToken?'已连接，输入新口令可重新配对':'输入访问口令（仅本次换取测试令牌）')+'" value=""></label>'+
+   '<div class="syncBtns">'+
+    '<button type="button" id="syncSaveKeyBtn" class="prime" data-a="syncSaveKey"'+(busy?' disabled':'')+'>'+(busy?'连接中…':'连接并取只读快照')+'</button>'+
+    '<button type="button" id="syncNowBtn" class="pillSoft" data-a="desktopRefreshSnapshot"'+(busy?' disabled':'')+'>'+(busy?'读取中…':'重新取最新真实快照')+'</button>'+
+   '</div>'+
+   '<p class="note">桌面测试模式不会读取旧同步口令或旧待提交反馈，也不会调用真实写入接口；旧数据保持原样。真实快照只能通过私有鉴权读取只读副本。</p>'+
+   '<p class="note">'+esc(desktopStorageNote())+'</p>'+
+   '</div>';
+  modal('桌面测试设置',body,'actionSheet settingsSheet');
+  return;
+ }
  const view=getSyncStatusView();
  const hasKey=!!getSelfHostKey();
  const busy=syncStatus==='syncing'||syncStatus==='checking';
@@ -6829,20 +7288,21 @@ function refreshSyncUi(fullRedraw=false){
  updateTopbarSyncControl();
  const unlockBtn=$('#unlockSyncSubmitBtn');
  if(unlockBtn){
-  const busy=syncStatus==='syncing'||syncStatus==='checking';
+  const busy=isDesktopSandbox()?(desktopSandbox.busy||desktopSandbox.pairBusy):(syncStatus==='syncing'||syncStatus==='checking');
   unlockBtn.disabled=busy;
-  unlockBtn.textContent=busy?'连接中…':'连接并拉取';
+  unlockBtn.textContent=isDesktopSandbox()?(busy?'连接中…':'连接并取只读快照'):(busy?'连接中…':'连接并拉取');
  }
  refreshSyncUiInModal(fullRedraw);
+ if(isDesktopSandbox())renderDesktopBanner();
 }
 function refreshSyncUiInModal(fullRedraw=false){
  const dlg=$('#dlg');
  if(!dlg?.open)return;
  const host=dlg.querySelector('[data-sync-modal]');
- if(!host&&!$('#syncFoldDetails'))return;
+ if(!host&&!$('#syncFoldDetails')&&!$('#desktopSandboxSection'))return;
  const modalKind=host?.dataset?.syncModal||'dataManager';
  if(fullRedraw){
-  if(modalKind==='settings')openSyncSettings();
+  if(modalKind==='settings'||modalKind==='desktopSettings')openSyncSettings();
   else openDataManager();
   return;
  }
@@ -6858,11 +7318,19 @@ function refreshSyncUiInModal(fullRedraw=false){
  if(btnNow){
   const busy=syncStatus==='syncing'||syncStatus==='checking';
   btnNow.disabled=busy;
-  btnNow.textContent=busy?'同步中…':'立即同步 / 测试连接';
+  btnNow.textContent=busy?'同步中…':modalKind==='desktopSettings'?(desktopSandbox.busy?'读取中…':'重新取最新真实快照'):'立即同步 / 测试连接';
+ }
+ const btnSave=$('#syncSaveKeyBtn');
+ if(btnSave&&modalKind==='desktopSettings'){
+  const busy=desktopSandbox.busy||desktopSandbox.pairBusy;
+  btnSave.disabled=busy;
+  btnSave.textContent=busy?'连接中…':'连接并取只读快照';
  }
  const inp=$('#syncKeyInput');
  if(inp&&!inp.value){
-  inp.placeholder=syncCandidateKey?'口令待验证（仅本次页面有效，验证成功后记住）':getSelfHostKey()?'已保存本机口令（留空保持不变，重新输入可替换）':'输入自托管服务 SYNC_ACCESS_KEY';
+  inp.placeholder=modalKind==='desktopSettings'
+   ?(getDesktopToken()?'已连接，输入新口令可重新配对':'输入访问口令（仅本次换取测试令牌）')
+   :syncCandidateKey?'口令待验证（仅本次页面有效，验证成功后记住）':getSelfHostKey()?'已保存本机口令（留空保持不变，重新输入可替换）':'输入自托管服务 SYNC_ACCESS_KEY';
  }
 }
 async function probeSelfHostHealth(force=false){
@@ -6990,6 +7458,7 @@ function scheduleSelfHostPush(){
  },SYNC_DEBOUNCE_MS);
 }
 function onLocalStateSaved(){
+ if(isDesktopSandbox()){saveLocalOnly();scheduleDesktopSandboxStateSave();return}
  if(!syncInitialized){saveLocalOnly();return}
  if(!canUseSelfHostApi()||isolatedPreview){saveLocalOnly();return}
  if(syncApplyingRemote){saveLocalOnly();return}
@@ -7322,6 +7791,7 @@ async function syncWithServer(opts={}){
  }
 }
 async function handleUnlockSyncSubmit(){
+ if(isDesktopSandbox()){const inp=$('#unlockSyncKeyInput');return pairDesktopSandboxWithKey(String(inp?.value||'').trim(),inp);}
  const inp=$('#unlockSyncKeyInput');
  const val=String(inp?.value||'').trim();
  if(!val){
@@ -7349,6 +7819,12 @@ async function handleUnlockSyncSubmit(){
  if(isSelfHostOnly())render();
 }
 async function handleSyncSaveKey(){
+ if(isDesktopSandbox()){
+  const inp=$('#syncKeyInput');
+  const val=String(inp?.value||'').trim();
+  if(!val){if(getDesktopToken()){toast('已保持当前测试空间连接');return}toast('请先输入访问口令');inp?.focus();return}
+  return pairDesktopSandboxWithKey(val,inp);
+ }
  const inp=$('#syncKeyInput');
  const val=String(inp?.value||'').trim();
  if(!val){
@@ -7381,6 +7857,12 @@ async function handleSyncSaveKey(){
  if(isSelfHostOnly())render();
 }
 async function handleSyncNow(){
+ if(isDesktopSandbox()){
+  const inp=$('#syncKeyInput');
+  const typed=String(inp?.value||'').trim();
+  if(typed)return pairDesktopSandboxWithKey(typed,inp);
+  return handleDesktopRefreshSnapshot();
+ }
  const inp=$('#syncKeyInput');
  const typed=String(inp?.value||'').trim();
  if(typed){
@@ -7415,6 +7897,18 @@ async function handleSyncNow(){
  if(isSelfHostOnly())render();
 }
 function handleSyncClearKey(){
+ if(isDesktopSandbox()){
+  clearTimeout(desktopSandbox.stateSaveTimer);desktopSandbox.stateSaveTimer=null;
+  clearTimeout(desktopSandbox.stateSaveRetryTimer);desktopSandbox.stateSaveRetryTimer=null;
+  setDesktopToken('');
+  desktopSandbox.tokenInvalid=false;
+  desktopSandbox.online=false;
+  desktopSandbox.lastStateSaveError='';
+  desktopSandbox.stateSavePending=false;
+  refreshSyncUi();render();
+  toast('已断开桌面测试令牌；测试内容仍保留在独立空间，真实记录与口令未改动');
+  return;
+ }
  clearTimeout(syncPushTimer);syncPushTimer=null;
  clearTimeout(syncRetryTimer);syncRetryTimer=null;
  setSelfHostKey('');
@@ -7447,6 +7941,15 @@ function resumeSelfHostSync(trigger,force=false){
 }
 function initSelfHostSync(){
  syncInitialized=true;
+ if(isDesktopSandbox()){
+  syncStatus='desktop_sandbox';
+  syncStatusDetail='';
+  bindDesktopSandboxLifecycle();
+  loadDesktopSnapshotMeta();
+  refreshSyncUi();
+  bootstrapDesktopSandbox();
+  return;
+ }
  if(!syncLifecycleBound){
   syncLifecycleBound=true;
   window.addEventListener('online',()=>{
@@ -7508,9 +8011,9 @@ function initSelfHostSync(){
    FLOATING FEEDBACK BALL & MINIMAL FEEDBACK PANEL
    (Independent Storage Keys · Zero Hardcoded Endpoints)
    ========================================================= */
-const FB_POS_KEY='training.feedback.pos.v1';
-const FB_WEBHOOK_KEY='training.feedback.webhook.v1';
-const FB_QUEUE_KEY='training.feedback.queue.v1';
+const FB_POS_KEY=desktopSandboxMode?'training.desktopSandbox.v1.feedbackPos':'training.feedback.pos.v1';
+const FB_WEBHOOK_KEY=desktopSandboxMode?'training.desktopSandbox.v1.feedbackWebhook':'training.feedback.webhook.v1';
+const FB_QUEUE_KEY=desktopSandboxMode?'training.desktopSandbox.v1.feedbackQueue':'training.feedback.queue.v1';
 const FB_DEFAULT_CATEGORY='未分类';
 const FB_SIZE=44,FB_EDGE_GAP=12,FB_DRAG_THRESHOLD=6;
 const fbMemStore=Object.create(null);
@@ -7547,6 +8050,7 @@ function saveFbPos(pos){
  fbStoreSet(FB_POS_KEY,JSON.stringify(fbPos));
 }
 function getFeedbackWebhook(){
+ if(isDesktopSandbox())return '';
  const raw=fbStoreGet(FB_WEBHOOK_KEY);
  return raw?String(raw).trim():'';
 }
@@ -7769,7 +8273,20 @@ function feedbackRequestHeaders(recordId,sameOriginApi){
  return headers;
 }
 async function uploadFeedbackPayload(payload,recordId){
- const bodyStr=JSON.stringify(ensureFeedbackCategory(payload));
+ const bodyStr=JSON.stringify(ensureFeedbackCategory(isDesktopSandbox()?{...payload,sandbox:true,testSpace:true,dataMode:'桌面测试空间'}:payload));
+ if(isDesktopSandbox()){
+  if(!getDesktopToken())return {ok:false,method:'queued',reason:'desktop-unpaired'};
+  try{
+   const headers=feedbackRequestHeaders(recordId,true);
+   headers['X-Desktop-Token']=getDesktopToken();
+   const res=await fetchWithTimeout('/api/desktop/feedback',{method:'POST',cache:'no-store',headers,body:bodyStr},10000);
+   if(res.ok)return {ok:true,method:'desktop-sandbox'};
+   if(res.status===401){handleDesktopTokenInvalid?.();}
+   return {ok:false,method:'queued',reason:'HTTP '+res.status};
+  }catch(err){
+   return {ok:false,method:'queued',reason:err?.message||'network'};
+  }
+ }
  const webhook=getFeedbackWebhook();
  // Tier 1: User-configured custom Webhook URL (never send X-Access-Key cross-origin)
  if(webhook&&isValidWebhookUrl(webhook)){
@@ -7925,7 +8442,7 @@ function renderFeedbackDialog(){
  dlg.innerHTML=
   '<div class="fbTopToast" id="fbDialogToast" role="status" aria-live="polite" '+(fbToastMsg?'':'hidden')+'>'+esc(fbToastMsg)+'</div>'+
   '<div class="sheetHandle" aria-hidden="true"></div>'+
-  '<div class="spread" style="margin-bottom:8px"><h2>意见反馈</h2><button type="button" class="quiet" data-fb="close">关闭</button></div>'+
+  '<div class="spread" style="margin-bottom:8px"><h2>意见反馈'+(isDesktopSandbox()?' · 测试反馈':'')+'</h2><button type="button" class="quiet" data-fb="close">关闭</button></div>'+
   '<div class="stackSm">'+
    '<div class="fbContextBar" id="fbContextMeta" aria-label="自动采集上下文">'+
     '<span data-fb-ctx><b>'+esc(ctx.pageContext)+'</b></span><span class="fbCtxDot">·</span>'+
@@ -7942,14 +8459,16 @@ function renderFeedbackDialog(){
     '<summary><span>最近反馈记录（'+fbRecords.length+' 条）</span><span class="fbFoldMeta">'+(pendingCnt>0?(pendingCnt+' 条待提交'):(fbRecords.length?'全部已提交':'暂无'))+'</span></summary>'+
     '<div class="fbFoldBody">'+submitAllInFold+recordsHtml+'</div>'+
    '</details>'+
-   '<details id="fbWebhookDetails" class="fbFold"'+(fbWebhookOpen?' open':'')+'>'+
+   (isDesktopSandbox()
+    ?'<details id="fbWebhookDetails" class="fbFold"'+(fbWebhookOpen?' open':'')+'><summary><span>反馈去向</span><span class="fbFoldMeta">仅桌面测试空间</span></summary><div class="fbFoldBody"><p class="note">桌面测试反馈只写入独立测试反馈存储，不进入真实反馈队列，也不发送到真实 Webhook 或旧桌面接收地址'+esc(storageHint)+'。离线或未连接时保留在本机测试待提交列表，可稍后重试。</p></div></details>'
+    :'<details id="fbWebhookDetails" class="fbFold"'+(fbWebhookOpen?' open':'')+'>'+
     '<summary><span>接收地址设置</span><span class="fbFoldMeta">'+(webhook?'已配置本机地址':'未配置')+'</span></summary>'+
     '<div class="fbFoldBody">'+
      '<label class="field">自定义 Webhook 接收地址（可选）<input id="fbWebhookInput" type="url" autocomplete="off" spellcheck="false" placeholder="输入 https:// 开头的自定义接收地址" value="'+esc(webhook)+'"></label>'+
      '<div class="fbWebhookBtns"><button type="button" id="fbSaveWebhookBtn" class="pillAccent" data-fb="saveWebhook">保存地址</button><button type="button" id="fbClearWebhookBtn" class="quiet" data-fb="clearWebhook">清除地址</button></div>'+
      '<p class="note">仅存本机，不随训练备份导出'+esc(storageHint)+'。反馈先保存到本机待提交列表，点「全部提交」时优先发往自定义地址；未配置时在自托管 HTTP(S) 环境请求同源 ./api/feedback，离线或失败会保留待提交可重试。</p>'+
     '</div>'+
-   '</details>'+
+   '</details>')+
   '</div>';
 }
 
@@ -7975,8 +8494,9 @@ function saveFeedback(){
   content,
   pageContext:ctx.pageContext,
   viewport:ctx.viewportPayload,
-  dataMode:ctx.dataMode,
-  createdAt:new Date().toISOString()
+  dataMode:isDesktopSandbox()?'桌面测试空间':ctx.dataMode,
+  createdAt:new Date().toISOString(),
+  ...(isDesktopSandbox()?{sandbox:true,testSpace:true}:{})
  };
  const record={
   id:uid(),
@@ -8166,15 +8686,114 @@ function initFeedbackFab(){
 }
 
 render();initFeedbackFab();initSelfHostSync();setInterval(tick,300);document.addEventListener('visibilitychange',tick);document.addEventListener('resume',tick);window.addEventListener('pageshow',tick);window.addEventListener('focus',tick);
-(function registerOfflineSW(){
+(function initPwaUpdates(){
  try{
+  if(isDesktopSandbox())return; // desktop test entry stays fresh/network and never caches as mobile shell
   if(!('serviceWorker' in navigator)||!window.isSecureContext)return;
   const p=location.protocol,h=location.hostname,o=location.origin;
   if(!o||o==='null')return;
   const okProto=p==='https:'||(p==='http:'&&(h==='localhost'||h==='127.0.0.1'));
   if(!okProto||h==='share.orca.dev'||h.endsWith('.share.orca.dev'))return;
   if(window.self!==window.top)return;
-  const reg=()=>{try{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})}catch{}};
+  const state={registration:null,waiting:false,applying:false,reloading:false,lastCheck:0};
+  window.__fitnessPwaUpdateState=state;
+  function updateBar(html){
+   const bar=$('#pwaUpdateBar');if(!bar)return;
+   if(!html){bar.hidden=true;bar.innerHTML='';return}
+   bar.hidden=false;bar.innerHTML=html;
+  }
+  function isSafeToApplyUpdate(){
+   try{
+    if(typeof S==='function'&&S().draft)return false;
+    if(typeof page==='string'&&(page==='train'||page==='summary'))return false;
+    const dlg=$('#dlg');if(dlg&&dlg.open)return false;
+    const fdlg=$('#feedbackDlg');if(fdlg&&fdlg.open)return false;
+    return true;
+   }catch{return false}
+  }
+  function showUpdateWaiting(){
+   const hasDraft=(()=>{try{return typeof S==='function'&&!!S().draft}catch{return false}})();
+   updateBar('<span>'+(hasDraft?'新版本已下载，不会打断当前训练；结束或保存当前训练后自动更新。':'新版本已下载，准备安全切换并保留当前记录。')+'</span><button type="button" id="pwaUpdateBtn">'+(hasDraft?'稍后自动更新':'立即更新')+'</button>');
+  }
+  function applyUpdate(){
+   if(state.applying||state.reloading)return;
+   const reg=state.registration;
+   const waiting=reg&&reg.waiting;
+   if(!waiting){state.waiting=false;updateBar('');return}
+   state.applying=true;
+   navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(state.reloading)return;
+    state.reloading=true;
+    try{location.reload()}catch{}
+   },{once:true});
+   try{waiting.postMessage({type:'SKIP_WAITING'})}catch{}
+   setTimeout(()=>{
+    if(state.reloading)return;
+    // If controllerchange was missed, reload once the waiting worker is gone.
+    if(!state.registration||!state.registration.waiting){
+     state.reloading=true;try{location.reload()}catch{}
+    }else state.applying=false;
+   },2500);
+  }
+  function maybeApplyPwaUpdate(manual=false){
+   if(!state.waiting||state.applying||state.reloading)return;
+   if(!isSafeToApplyUpdate()){
+    if(manual)toast('当前训练或弹窗进行中；新版本已保留，结束或保存后会自动更新');
+    showUpdateWaiting();
+    return;
+   }
+   applyUpdate();
+  }
+  window.__fitnessPwaMaybeUpdate=maybeApplyPwaUpdate;
+  function markWaiting(reg){
+   state.registration=reg;
+   state.waiting=true;
+   if(isSafeToApplyUpdate())applyUpdate();
+   else showUpdateWaiting();
+  }
+  function trackWorker(reg,worker){
+   if(!worker)return;
+   const onState=()=>{
+    if(worker.state==='installed'&&navigator.serviceWorker.controller){
+     markWaiting(reg);
+    }else if(worker.state==='redundant'&&reg.waiting){
+     markWaiting(reg);
+    }
+   };
+   worker.addEventListener('statechange',onState);
+   onState();
+  }
+  let registered=null;
+  async function setup(reg){
+   registered=reg;
+   state.registration=reg;
+   if(reg.waiting){markWaiting(reg);}
+   reg.addEventListener('updatefound',()=>trackWorker(reg,reg.installing));
+   if(reg.installing)trackWorker(reg,reg.installing);
+   reg.update().catch(()=>{});
+  }
+  async function checkForUpdate(force=false){
+   if(!registered)return;
+   const now=Date.now();
+   if(!force&&now-state.lastCheck<60000)return;
+   state.lastCheck=now;
+   try{
+    await registered.update();
+    if(registered.waiting&&!state.waiting)markWaiting(registered);
+    if(registered.installing)trackWorker(registered,registered.installing);
+   }catch{}
+  }
+  const reg=async()=>{
+   try{
+    const r=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
+    await setup(r);
+   }catch{}
+  };
+  window.addEventListener('online',()=>{checkForUpdate(true)});
+  window.addEventListener('pageshow',()=>{if(navigator.onLine!==false)checkForUpdate(true)});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.onLine!==false)checkForUpdate(false)});
+  const dlg=$('#dlg');if(dlg)dlg.addEventListener('close',()=>setTimeout(()=>maybeApplyPwaUpdate(false),120));
+  document.addEventListener('click',e=>{const b=e.target.closest('#pwaUpdateBtn');if(b){e.preventDefault();maybeApplyPwaUpdate(true)}},true);
   if(document.readyState==='complete')reg();
   else window.addEventListener('load',reg,{once:true});
  }catch{}
