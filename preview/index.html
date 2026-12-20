@@ -2465,7 +2465,7 @@ const currentIndex=d=>d.ex.findIndex(row=>row[5]===d.currentSlot);
 const recorded=d=>Object.values(d.entries).flat().sort((a,b)=>(a.loggedAt||0)-(b.loggedAt||0));
 const sideLabels={both:'单侧挂片',total:'挂片总重',left:'左侧',right:'右侧'};
 let armedSheetConfirm='';
-const DEFAULT_PREF=Object.freeze({mode:'raw',unit:'kg',level:null,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg'});
+const DEFAULT_PREF=Object.freeze({mode:'raw',unit:'kg',level:null,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5,plateScope:'perSide',plateUnit:'kg'});
 function draftScopedPref(id){
  let d=S().draft;
  if(!d||!d.prefs||!d.prefs[id])return null;
@@ -2731,7 +2731,7 @@ function draftPrefFromHistorySets(id,sets){
  else if(mode==='plateSide'){
   p.plateScope=last.plateScope||(last.side==='total'?'total':'perSide');
   p.plateUnit=(last.loadUnit==='lb'||last.lb!=null)?'lb':'kg';
-  p.pushStyle=Object.prototype.hasOwnProperty.call(last,'pushStyle')?(last.pushStyle||''):'';
+  if(Object.prototype.hasOwnProperty.call(last,'pushStyle'))p.pushStyle=last.pushStyle||'';
  }
  return p
 }
@@ -3017,11 +3017,6 @@ function renderEquipmentConfigHTML(opts){
    '<small class="eyebrow">挂片负重口径</small><div class="segRow">'+
     btn(prefix+'PlateScope','单侧挂片',p.plateScope!=='total'?'on':'','perSide')+
     btn(prefix+'PlateScope','总重',p.plateScope==='total'?'on':'','total')+
-   '</div>'+
-   '<small class="eyebrow">推举/发力方式（可选）</small><div class="segRow">'+
-    btn(prefix+'PushStyle','双手同时推',p.pushStyle==='simultaneous'?'on':'','simultaneous')+
-    btn(prefix+'PushStyle','左右交替推',p.pushStyle==='alternating'?'on':'','alternating')+
-    btn(prefix+'PushStyle','不区分',!p.pushStyle?'on':'','none')+
    '</div>'+
    '<small class="eyebrow">挂片单位与增减档位</small><div class="segRow">'+
     btn(prefix+'PlateUnit','公斤片 (kg)',!plateLb?'on':'','kg')+
@@ -4511,7 +4506,7 @@ function customForm(direct=false){
  let initM=isDirect||isRecords?'':(picker?.muscle||'');
  let initG=isDirect||isRecords?'':(picker?.gear||'');
  let inferredMode=initG==='插销'?'pin':initG==='挂片'?'plateSide':initG==='自重'?'body':'raw';
- customDraftCfg={mode:inferredMode,unit:'kg',level:7,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg',stepKg:2.5,stepLb:5};
+ customDraftCfg={mode:inferredMode,unit:'kg',level:7,plateScope:'perSide',plateUnit:'kg',stepKg:2.5,stepLb:5};
  let btnText=isDirect?'创建并加入':isRecords?'创建自定义动作':'创建并选中';
  modal('创建自定义动作','<form id="customForm" data-direct="'+esc(String(direct))+'" class="stackSm">'+formInput('customName','动作名称',initQ,'text','required maxlength="48"')+formInput('aliases','别名（空格分隔）','','text','maxlength="100"')+'<div class="pair">'+options('customMuscle','主肌群',values('muscle'),initM)+options('customGear','器械',[...values('gear'),['其他','其他']],initG)+'</div><div class="settingsGroup" style="padding-bottom:2px"><small class="eyebrow">配重类型（支持插销 / 挂片）</small><div id="customEquipBox">'+renderEquipmentConfigHTML({mode:customDraftCfg.mode,p:customDraftCfg,prefix:'custom',showPinPick:false})+'</div></div><button class="prime">'+btnText+'</button></form>','actionSheet settingsSheet')
 }
@@ -4638,7 +4633,7 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='customForm'){
   let name=$('#customName').value.trim();
   if(!name){$('#customName').setCustomValidity('请输入动作名称');$('#customName').reportValidity();return}
-  let cfg=customDraftCfg||{mode:'raw',unit:'kg',level:7,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg',stepKg:2.5,stepLb:5};
+  let cfg=customDraftCfg||{mode:'raw',unit:'kg',level:7,plateScope:'perSide',plateUnit:'kg',stepKg:2.5,stepLb:5};
   let gear=$('#customGear').value;
   let itemMode=cfg.mode==='plateSide'?'plateSide':cfg.mode==='body'?'body':'raw';
   let x={id:'custom-'+uid(),name,muscle:$('#customMuscle').value,gear,aliases:$('#aliases').value.trim(),mode:itemMode};
@@ -4648,7 +4643,6 @@ document.addEventListener('submit',e=>{
   p.unit=cfg.mode==='lbPlate'?'lb':cfg.unit||'kg';
   p.level=cfg.mode==='pin'?(cfg.level||7):null;
   p.plateScope=cfg.plateScope||'perSide';
-  p.pushStyle=cfg.pushStyle===undefined?'simultaneous':cfg.pushStyle;
   p.plateUnit=cfg.plateUnit==='lb'?'lb':'kg';
   p.stepKg=cfg.stepKg||2.5;p.stepLb=cfg.stepLb||5;
   customDraftCfg=null;
@@ -4736,12 +4730,11 @@ function preferences(id){
  let dp=draftScopedPref(id);
  if(dp)return dp;
  let all=S().preferences??={};
- let p=all[id]??={mode:'raw',unit:'kg',level:null,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5,plateScope:'perSide',pushStyle:'simultaneous',plateUnit:'kg'};
+ let p=all[id]??={mode:'raw',unit:'kg',level:null,seconds:90,warmupSeconds:45,stepKg:2.5,stepLb:5,plateScope:'perSide',plateUnit:'kg'};
  if(p.warmupSeconds==null)p.warmupSeconds=45;
  if(p.stepKg==null)p.stepKg=2.5;
  if(p.stepLb==null)p.stepLb=5;
  if(!p.plateScope)p.plateScope='perSide';
- if(p.pushStyle===undefined)p.pushStyle='simultaneous';
  if(!p.plateUnit)p.plateUnit='kg';
  return p
 }
@@ -4869,7 +4862,7 @@ function applyModeToSetRows(d,row,p,newMode){
  syncDraftInput(d,row,rows[actIdx]);
 }
 function equipmentConfigAction(a,value){
- if(a.startsWith('custom')&&customDraftCfg&&['customMode','customUnits','customPlateScope','customPushStyle','customPlateUnit','customStepKg','customStepLb'].includes(a)){
+ if(a.startsWith('custom')&&customDraftCfg&&['customMode','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb'].includes(a)){
   let cfg=customDraftCfg;
   if(a==='customMode'){
    cfg.mode=value;
@@ -4882,7 +4875,6 @@ function equipmentConfigAction(a,value){
    }
   }else if(a==='customUnits'){cfg.unit=cfg.unit==='lb'?'kg':'lb'}
   else if(a==='customPlateScope'){cfg.plateScope=value==='total'?'total':'perSide'}
-  else if(a==='customPushStyle'){cfg.pushStyle=value==='none'?'':(value==='alternating'?'alternating':'simultaneous')}
   else if(a==='customPlateUnit'){cfg.plateUnit=value==='lb'?'lb':'kg'}
   else if(a==='customStepKg'){cfg.stepKg=Number(value)}
   else if(a==='customStepLb'){cfg.stepLb=Number(value)}
@@ -4897,14 +4889,13 @@ function equipmentConfigAction(a,value){
   toast('已填入预设原名，点「保存」生效');
   return true;
  }
- if(a.startsWith('plan')&&targetSlotEditing&&['planMode','planUnits','planPlateScope','planPushStyle','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown'].includes(a)){
+ if(a.startsWith('plan')&&targetSlotEditing&&['planMode','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown'].includes(a)){
   listScope();
   let r=planRows().find(x=>x[5]===targetSlotEditing);if(!r)return true;
   let id=r[4],p=preferences(id);
   if(a==='planMode'){p.mode=value;p.modeExplicit=true;if(value==='pin'&&!p.level)p.level=7}
   else if(a==='planUnits'){p.unit=p.unit==='lb'?'kg':'lb'}
   else if(a==='planPlateScope'){p.plateScope=value==='total'?'total':'perSide'}
-  else if(a==='planPushStyle'){p.pushStyle=value==='none'?'':(value==='alternating'?'alternating':'simultaneous')}
   else if(a==='planPlateUnit'){p.plateUnit=value==='lb'?'lb':'kg'}
   else if(a==='planStepKg'){p.stepKg=Number(value)}
   else if(a==='planStepLb'){p.stepLb=Number(value)}
@@ -5140,11 +5131,6 @@ function trainingAction(a,value){
   }
   save();render();openSettingsSheet();return true
  }
- case 'sheetPushStyle':{
-  p.pushStyle=value==='none'?'':(value==='alternating'?'alternating':'simultaneous');
-  if(curRow.done&&curRow.loggedSetId){let lg=d.entries[row[5]].find(x=>x.id===curRow.loggedSetId);if(lg)lg.pushStyle=p.pushStyle}
-  save();render();openSettingsSheet();return true
- }
  case 'sheetPlateUnit':{
   p.plateUnit=value==='lb'?'lb':'kg';
   applyModeToSetRows(d,row,p,activeLoadMode(id,p));
@@ -5327,7 +5313,7 @@ function complete(k,list,d,backfill){
  startContext(d);save();go('summary')
 }
 
-const keepSheetActions=['close','downloadExport','copyExport','sheetWarmup','sheetPlateScope','sheetPushStyle','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','customMode','customUnits','customPlateScope','customPushStyle','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPushStyle','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
+const keepSheetActions=['close','downloadExport','copyExport','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','customMode','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
 function handle(a,v){
  let d=S().draft,k=current(),dlg=$('#dlg');
  if(!keepSheetActions.includes(a)&&dlg.open){armedSheetConfirm='';dlg.close()}
