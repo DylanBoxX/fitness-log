@@ -1734,7 +1734,7 @@ try{
  rawDb=JSON.parse(rawStr||'null');
 }catch{warning='当前为沙盒预览环境，本地存储不可用，记录暂存在本页。'}
 let S=()=>db[isSelfHostOnly()?'blank':db.mode],page='home',selected=today(),trendName='',range=30,editing=0,summaryInfo=null,shareState=null,pendingExport=null,pendingImport=null,lock=0,toastTimer,pendingReplace=null,datePickerFocus=today();
-let syncInitialized=false,syncApplyingRemote=false,syncInitialPullDone=false;
+let syncInitialized=false;
 function saveLocalOnly(){
  db.schemaVersion=SCHEMA_VERSION;
  if(isSelfHostOnly()){
@@ -1744,13 +1744,15 @@ function saveLocalOnly(){
   db.demo=null;
   delete db.legacyDemo;
  }
- try{localStorage.setItem(storageKey,JSON.stringify(db));warning=''}
- catch{warning='当前为沙盒预览环境，本地存储不可用，新更改仅在当前页面有效。'}
+ let saved=false;
+ try{localStorage.setItem(storageKey,JSON.stringify(db));warning='';saved=true}
+ catch{warning='本机存储写入失败。请保持此页打开，新更改暂时只存在此页。'}
  notice();
+ return saved;
 }
 function save(){
- saveLocalOnly();
- if(syncInitialized&&!syncApplyingRemote&&typeof onLocalStateSaved==='function')onLocalStateSaved();
+ if(syncInitialized)onLocalStateSaved();
+ else saveLocalOnly();
 }
 function notice(){$('#notice').className=warning?'error':'';$('#notice').textContent=warning}
 function toast(s){$('#live').innerHTML='<div class="toast">'+esc(s)+'</div>';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#live').innerHTML='',1800)}
@@ -2333,8 +2335,11 @@ function resolveOld(space,name,muscle,oldId){
 function migrate(space){
  space.custom??=[];space.todayPlans??={};
  function slot(row){let item=resolveOld(space,row[0],row[1],row[4]);return [item.name,item.muscle,row[2],row[3],item.id,row[5]||uid()]}
- function snap(set){let x=resolveOld(space,set.name,set.muscle,set.exerciseId);set.exerciseId=x.id;set.id??=uid();set.mode??=x.mode;return set}
- for(const [date,record] of Object.entries(space.days))(record.sessions||[]).forEach((session,idx)=>{session.id??='sess-'+date+'-'+session.kind+'-'+idx;(session.sets||[]).forEach(snap)});
+ function snap(set,id){let x=resolveOld(space,set.name,set.muscle,set.exerciseId);set.exerciseId=x.id;set.id??=id;set.mode??=x.mode;return set}
+ for(const [date,record] of Object.entries(space.days))(record.sessions||[]).forEach((session,idx)=>{
+  session.id??='sess-'+date+'-'+session.kind+'-'+idx;
+  (session.sets||[]).forEach((set,i)=>snap(set,session.id+'-set-'+i));
+ });
  space.plans=space.plans.map(rows=>rows.map(slot));
  for(const [k,rows] of Object.entries(space.todayPlans))if(Array.isArray(rows))space.todayPlans[k]=rows.map(slot);
  let d=space.draft;
@@ -2344,7 +2349,7 @@ function migrate(space){
     d.ex.forEach((row,i)=>{d.entries[row[5]]=oldEntries[i]||[];d.inputs[row[5]]=oldInputs[i]||{w:0,r:row[3]}});
     d.currentSlot=d.ex[d.idx]?.[5]||null;if(d.undo)d.undo.slot=d.ex[d.undo.i]?.[5];delete d.idx
    }
-   Object.values(d.entries).flat().forEach(snap);
+   for(const [slotId,sets] of Object.entries(d.entries))sets.forEach((set,i)=>snap(set,'draft-'+d.startedAt+'-'+slotId+'-set-'+i));
    for(const row of d.ex)if(spec(row[4],space).mode==='plateSide')d.inputs[row[5]].side='both';
  }
  space.version=4;
@@ -2402,7 +2407,7 @@ function migrateState(raw){
  // Handle standalone space payload (e.g., backup data object)
  if(raw.days&&!raw.blank&&!raw.demo){
   const sp=normalizeSpace(raw,false);
-  return isSelfHostOnly()?stripDemoFromSpace(sp):sp;
+  return {schemaVersion:SCHEMA_VERSION,mode:'blank',guided:true,realStarted:true,blank:stripDemoFromSpace(sp),demo:isSelfHostOnly()?null:normalizeSpace(null,true)};
  }
  const out=structuredClone(raw);
  if(isSelfHostOnly()){
@@ -3553,7 +3558,8 @@ function buildSampleBackup(){
 function analyzeImportPayload(raw){
  let rawData=raw?.schema==='fitness-journal-backup'&&raw?.data?raw.data:raw?.days?raw:null;
  if(!rawData||typeof rawData.days!=='object'||Array.isArray(rawData.days))return {error:'备份文件结构无效，请选择本应用导出的 JSON 备份文件。'};
- let data=migrateState(rawData);
+ let migrated=migrateState(rawData);
+ let data=migrated?.blank&&typeof migrated.blank==='object'?migrated.blank:migrated;
  let cur=S(),curSessIds=new Set();
  for(let [dt,recDay] of Object.entries(cur.days||{})){
   (recDay.sessions||[]).forEach((s,idx)=>curSessIds.add(s.id||('sess-'+dt+'-'+s.kind+'-'+idx)));
@@ -5413,29 +5419,48 @@ window.addEventListener('blur',()=>{cancelHold();cancelSwipe()});
    ========================================================= */
 const SYNC_KEY_STORAGE='training.selfhost.key.v1';
 const SYNC_META_STORAGE='training.selfhost.meta.v1';
-const SYNC_DEBOUNCE_MS=950;
-const syncMemStore=Object.create(null);
+const SYNC_DEBOUNCE_MS=500;
+const SYNC_RETRY_BASE_MS=2000;
+const SYNC_RETRY_MAX_MS=60000;
+const SYNC_RESUME_STALE_MS=30000;
+let syncCandidateKey='';
+let syncCredentialVersion=0;
+let syncKeyStorageFailed=false;
+let syncMetaFromLegacy=false;
+let syncInitialPullDone=false;
+let syncApplyingRemote=false;
+let syncLifecycleBound=false;
 
 function syncStoreGet(k){
- try{return localStorage.getItem(k)}
- catch{return Object.prototype.hasOwnProperty.call(syncMemStore,k)?syncMemStore[k]:null}
+ try{return localStorage.getItem(k)}catch{return null}
 }
-function syncStoreSet(k,v){
- syncMemStore[k]=String(v);
- try{localStorage.setItem(k,String(v))}catch{}
-}
-function syncStoreRemove(k){
- delete syncMemStore[k];
- try{localStorage.removeItem(k)}catch{}
-}
-function getSelfHostKey(){
- const raw=syncStoreGet(SYNC_KEY_STORAGE);
- return raw?String(raw).trim():'';
-}
+function getStoredSelfHostKey(){return (syncStoreGet(SYNC_KEY_STORAGE)||'').trim()}
+function getSelfHostKey(){return syncCandidateKey||getStoredSelfHostKey()}
 function setSelfHostKey(k){
  const clean=String(k||'').trim();
- if(!clean)syncStoreRemove(SYNC_KEY_STORAGE);
- else syncStoreSet(SYNC_KEY_STORAGE,clean);
+ syncCredentialVersion++;
+ if(!clean){
+  syncCandidateKey='';
+  try{localStorage.removeItem(SYNC_KEY_STORAGE);syncKeyStorageFailed=false}catch{syncKeyStorageFailed=true}
+ }else{
+  syncCandidateKey=clean;
+ }
+ if(syncInFlight)syncRequested=true;
+}
+function rememberCandidateKey(usedKey,credVersion){
+ if(credVersion!==syncCredentialVersion)return;
+ if(!syncCandidateKey||syncCandidateKey!==usedKey)return;
+ try{
+  localStorage.setItem(SYNC_KEY_STORAGE,usedKey);
+  syncCandidateKey='';
+  syncKeyStorageFailed=false;
+ }catch{
+  syncKeyStorageFailed=true;
+ }
+}
+function makeMutationId(){
+ try{if(typeof crypto!=='undefined'&&crypto.randomUUID)return 'mut_'+crypto.randomUUID()}catch{}
+ return 'mut_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10);
 }
 function makeClientId(){
  try{
@@ -5445,31 +5470,50 @@ function makeClientId(){
 }
 function loadSyncMeta(){
  let parsed=null;
- try{parsed=JSON.parse(syncStoreGet(SYNC_META_STORAGE)||'null')}catch{}
+ const hasDbMeta=!!(db&&db.selfHostSync&&typeof db.selfHostSync==='object');
+ if(hasDbMeta){
+  parsed=db.selfHostSync;
+ }else{
+  try{parsed=JSON.parse(syncStoreGet(SYNC_META_STORAGE)||'null')}catch{}
+  if(parsed&&typeof parsed==='object')syncMetaFromLegacy=true;
+ }
  const meta={
   localUpdatedAt:typeof parsed?.localUpdatedAt==='string'?parsed.localUpdatedAt:null,
   lastSyncedAt:typeof parsed?.lastSyncedAt==='string'?parsed.lastSyncedAt:null,
   lastSyncedRev:Number.isInteger(parsed?.lastSyncedRev)&&parsed.lastSyncedRev>=0?parsed.lastSyncedRev:0,
+  baseRevision:hasDbMeta&&Number.isSafeInteger(parsed?.baseRevision)&&parsed.baseRevision>=0?parsed.baseRevision:null,
+  mutationId:typeof parsed?.mutationId==='string'&&parsed.mutationId?parsed.mutationId:null,
   pendingPush:!!parsed?.pendingPush,
   clientId:typeof parsed?.clientId==='string'&&parsed.clientId?parsed.clientId:makeClientId()
  };
- if(!parsed||!parsed.clientId)syncStoreSet(SYNC_META_STORAGE,JSON.stringify(meta));
+ if(meta.pendingPush&&!meta.mutationId)meta.mutationId=makeMutationId();
  return meta;
 }
-function saveSyncMeta(){
- syncStoreSet(SYNC_META_STORAGE,JSON.stringify(syncMeta));
+function persistSyncState(){
+ db.selfHostSync=syncMeta;
+ const ok=saveLocalOnly();
+ syncStorageFailed=!ok;
+ syncNeedsSave=!ok;
+ savedRealSpace=JSON.stringify(db.blank);
+ return ok;
 }
 
 let syncMeta=loadSyncMeta();
+let savedRealSpace=JSON.stringify(db.blank);
 let syncHealth={checked:false,available:false,hasWebhook:false,selfHostOnly:false,serverUpdatedAt:null};
 let syncStatus='idle'; // static | no_key | checking | syncing | connected | offline | auth_error
 let syncStatusDetail='';
 let syncAuthFailed=false;
 let syncInFlight=false;
-let syncReschedulePush=false;
+let syncRequested=false;
 let syncPushTimer=null;
+let syncRetryTimer=null;
+let syncRetryMs=SYNC_RETRY_BASE_MS;
+let syncStorageFailed=false;
+let syncNeedsSave=false;
 let syncFoldOpen=false;
 let syncLastPullAt=0;
+let syncConflictCount=0;
 
 function canUseSelfHostApi(){
  try{
@@ -5520,7 +5564,7 @@ function enableSelfHostOnlyMode(){
   db.blank=stripDemoFromSpace(normalizeSpace(db.blank,false));
   db.demo=null;
   delete db.legacyDemo;
-  saveLocalOnly();
+  persistSyncState();
   if(S().draft)page='train';
   else if(page==='train')page='home';
   render();
@@ -5547,10 +5591,7 @@ function hasRealSpaceData(sp){
   if(recDay.body&&typeof recDay.body==='object'&&Object.keys(recDay.body).length>0)return true;
   if(Array.isArray(recDay.photos)&&recDay.photos.length>0)return true;
  }
- if(sp.draft&&typeof sp.draft==='object'){
-  if(sp.draft.entries&&Object.values(sp.draft.entries).some(arr=>Array.isArray(arr)&&arr.length>0))return true;
-  if(sp.draft.exNotes&&Object.values(sp.draft.exNotes).some(v=>typeof v==='string'&&v.trim().length>0))return true;
- }
+ if(sp.draft||sp.todayPlans?.date||sp.homeOrder||sp.commonWork||sp.orderUndo||sp.trainGuideSeen||sp.gestureLearned)return true;
  if(Array.isArray(sp.custom)&&sp.custom.some(c=>c&&!(typeof c.id==='string'&&c.id.startsWith('custom-sample-'))))return true;
  if(sp.displayNames&&Object.keys(sp.displayNames).length>0)return true;
  if(sp.preferences&&Object.keys(sp.preferences).length>0)return true;
@@ -5622,6 +5663,10 @@ function pickBetterSession(localSess,remoteSess,localNewer){
   }
  }
  const merged=structuredClone(winner);
+ const winningSets=Array.isArray(merged.sets)?merged.sets:[];
+ const setIds=new Set(winningSets.map(set=>set&&set.id).filter(Boolean));
+ merged.sets=[...winningSets,...((Array.isArray(loser.sets)?loser.sets:[]).filter(set=>set&&(!set.id||!setIds.has(set.id))).map(set=>structuredClone(set)))]
+  .sort((a,b)=>(a?.loggedAt||0)-(b?.loggedAt||0));
  if(loser.notes&&typeof loser.notes==='object'){
   merged.notes={...structuredClone(loser.notes),...(merged.notes&&typeof merged.notes==='object'?merged.notes:{})};
  }
@@ -5643,6 +5688,50 @@ function mergePhotosList(remotePhotos,localPhotos){
  add(remotePhotos);
  add(localPhotos);
  return out;
+}
+function mergeDraftState(localDraft,remoteDraft,localNewer){
+ if(!localDraft&&!remoteDraft)return null;
+ if(!localDraft)return structuredClone(remoteDraft);
+ if(!remoteDraft)return structuredClone(localDraft);
+ if(localDraft.startedAt!=null&&remoteDraft.startedAt!=null&&localDraft.startedAt===remoteDraft.startedAt){
+  const primary=structuredClone(localNewer?localDraft:remoteDraft);
+  const secondary=localNewer?remoteDraft:localDraft;
+  const ex=Array.isArray(primary.ex)?primary.ex.slice():[];
+  const seenEx=new Set(ex.map(row=>row?.[5]));
+  for(const row of (Array.isArray(secondary.ex)?secondary.ex:[])){
+   if(!row||seenEx.has(row[5]))continue;
+   ex.push(structuredClone(row));seenEx.add(row[5]);
+  }
+  primary.ex=ex;
+  primary.entries=primary.entries&&typeof primary.entries==='object'?primary.entries:{};
+  const secEntries=secondary.entries&&typeof secondary.entries==='object'?secondary.entries:{};
+  for(const [slotId,sets] of Object.entries(secEntries)){
+   if(!Array.isArray(sets))continue;
+   const cur=Array.isArray(primary.entries[slotId])?primary.entries[slotId]:[];
+   const ids=new Set(cur.map(s=>s?.id).filter(Boolean));
+   primary.entries[slotId]=[...cur,...sets.filter(s=>s&&(!s.id||!ids.has(s.id))).map(s=>structuredClone(s))]
+    .sort((a,b)=>(a?.loggedAt||0)-(b?.loggedAt||0));
+  }
+  primary.inputs=primary.inputs&&typeof primary.inputs==='object'?primary.inputs:{};
+  const secInputs=secondary.inputs&&typeof secondary.inputs==='object'?secondary.inputs:{};
+  for(const [slotId,inp] of Object.entries(secInputs)){
+   if(primary.inputs[slotId]===undefined&&inp!==undefined)primary.inputs[slotId]=structuredClone(inp);
+  }
+  if(secondary.exNotes||primary.exNotes){
+   primary.exNotes={...structuredClone(secondary.exNotes||{}),...structuredClone(primary.exNotes||{})};
+  }
+  if(Array.isArray(secondary.archived)){
+   const arch=Array.isArray(primary.archived)?primary.archived.slice():[];
+   const seenArch=new Set(arch.map(row=>row?.[5]));
+   for(const row of secondary.archived){
+    if(!row||seenArch.has(row[5]))continue;
+    arch.push(structuredClone(row));seenArch.add(row[5]);
+   }
+   primary.archived=arch;
+  }
+  return primary;
+ }
+ return structuredClone(localNewer?localDraft:remoteDraft);
 }
 function mergeRealSpaces(localRaw,remoteRaw,opts={}){
  const localNorm=stripDemoFromSpace(normalizeSpace(localRaw,false));
@@ -5771,18 +5860,27 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
  const rOv=remoteNorm.override?.date===td?remoteNorm.override:null;
  const mergedOverride=(lOv&&rOv)?structuredClone(localNewer?lOv:rOv):structuredClone(lOv||rOv||null);
 
- const mergedTodayPlans={};
- if(remoteNorm.todayPlans?.date===td)Object.assign(mergedTodayPlans,structuredClone(remoteNorm.todayPlans));
- if(localNorm.todayPlans?.date===td){
-  if(localNewer||!mergedTodayPlans.date)Object.assign(mergedTodayPlans,structuredClone(localNorm.todayPlans));
+ const lTp=localNorm.todayPlans?.date===td?localNorm.todayPlans:null;
+ const rTp=remoteNorm.todayPlans?.date===td?remoteNorm.todayPlans:null;
+ let mergedTodayPlans={};
+ if(lTp&&rTp){
+  const older=localNewer?rTp:lTp,newer=localNewer?lTp:rTp;
+  Object.assign(mergedTodayPlans,structuredClone(older));
+  Object.assign(mergedTodayPlans,structuredClone(newer));
+ }else if(lTp){
+  mergedTodayPlans=structuredClone(lTp);
+ }else if(rTp){
+  mergedTodayPlans=structuredClone(rTp);
  }
 
- let mergedDraft=null;
- if(localNorm.draft&&remoteNorm.draft)mergedDraft=structuredClone(localNewer?localNorm.draft:remoteNorm.draft);
- else if(localNorm.draft)mergedDraft=structuredClone(localNorm.draft);
- else if(remoteNorm.draft)mergedDraft=structuredClone(remoteNorm.draft);
+ let mergedDraft=mergeDraftState(localNorm.draft,remoteNorm.draft,localNewer);
+ if(mergedDraft&&mergedDraft.startedAt!=null){
+  const draftStart=mergedDraft.startedAt;
+  if(Object.values(mergedDays).some(day=>day.sessions.some(s=>s&&s.startedAt===draftStart)))mergedDraft=null;
+ }
 
  const out={
+  ...structuredClone(localNewer?localNorm:remoteNorm),
   plans:mergedPlans,
   order:mergedOrder,
   pos:mergedPos,
@@ -5797,6 +5895,7 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
   schemaVersion:SCHEMA_VERSION
  };
  if(mergedHomeOrder)out.homeOrder=mergedHomeOrder;
+ if(!out.commonWork&&(localNorm.commonWork||remoteNorm.commonWork))out.commonWork=structuredClone(localNorm.commonWork||remoteNorm.commonWork);
  if(localNorm.gestureLearned||remoteNorm.gestureLearned)out.gestureLearned=true;
  if(localNorm.trainGuideSeen||remoteNorm.trainGuideSeen)out.trainGuideSeen=true;
  return stripDemoFromSpace(normalizeSpace(out,false));
@@ -5807,20 +5906,15 @@ function canonicalJson(val){
  const keys=Object.keys(val).filter(k=>val[k]!==undefined).sort();
  return '{'+keys.map(k=>JSON.stringify(k)+':'+canonicalJson(val[k])).join(',')+'}';
 }
-function canonicalRealSpaceSig(sp){
- const norm=stripDemoFromSpace(normalizeSpace(sp,false));
- const semanticPlans=(norm.plans||[]).map(rows=>Array.isArray(rows)?rows.map(r=>Array.isArray(r)?r.slice(0,5):r):[]);
+function canonicalRealSpaceSig(norm){
+ const plans=(Array.isArray(norm?.plans)?norm.plans:[]).map(rows=>Array.isArray(rows)?rows.map(r=>Array.isArray(r)?r.slice(0,5):r):[]);
+ const todayPlans=Object.fromEntries(Object.entries(norm?.todayPlans||{}).map(([k,v])=>[k,Array.isArray(v)?v.map(r=>Array.isArray(r)?r.slice(0,5):r):v]));
+ const custom=(Array.isArray(norm?.custom)?norm.custom:[]).slice().sort((a,b)=>String(a?.id||'').localeCompare(String(b?.id||'')));
  return canonicalJson({
-  plans:semanticPlans,
-  order:norm.order||[0,1,2,3],
-  pos:norm.pos||0,
-  override:norm.override||null,
-  days:norm.days||{},
-  draft:norm.draft||null,
-  custom:(norm.custom||[]).slice().sort((a,b)=>String(a?.id||'').localeCompare(String(b?.id||''))),
-  displayNames:norm.displayNames||{},
-  preferences:norm.preferences||{},
-  homeOrder:Array.isArray(norm.homeOrder)?norm.homeOrder:null
+  ...norm,
+  plans,
+  todayPlans,
+  custom
  });
 }
 function buildSyncStatePayload(){
@@ -5856,14 +5950,23 @@ function getSyncPillView(){
  if(syncStatus==='auth_error'||syncAuthFailed){
   return {label:'口令无效',tone:'err',title:'同步口令无效，点击重新设置'};
  }
+ if(syncStorageFailed||syncNeedsSave){
+  return {label:'存储失败',tone:'err',title:'本机存储写入失败，请保持页面打开并检查浏览器存储空间'};
+ }
  if(syncStatus==='syncing'||syncStatus==='checking'){
   return {label:'同步中',tone:'syncing',title:'正在与云端同步'};
  }
  if(!hasKey){
   return {label:'待连接',tone:'idle',title:'尚未配置同步口令，点击连接'};
  }
- if(syncStatus==='offline'||syncMeta.pendingPush){
-  return {label:'待同步',tone:'warn',title:'有未上传的本地更改，联网后自动同步'};
+ if(syncStatus==='offline'){
+  return {label:syncMeta.pendingPush?'待同步':'离线',tone:'warn',title:'当前离线或服务不可达，联网后自动重试'};
+ }
+ if(syncMeta.pendingPush){
+  return {label:'待同步',tone:'warn',title:'有未上传的本地更改，将自动同步'};
+ }
+ if(syncKeyStorageFailed||syncCandidateKey){
+  return {label:'口令未存',tone:'warn',title:'口令已验证但未能写入本机存储，重启后需重新输入'};
  }
  if(syncStatus==='connected'){
   return {label:'已同步',tone:'ok',title:'已与自托管服务同步，点击管理口令'};
@@ -5916,7 +6019,7 @@ function renderSelfHostUnlockCard(){
    '<div class="unlockHead"><span class="unlockBadge'+(isErr?' err':'')+'">'+(isErr?'口令无效':'云端同步')+'</span><h3>'+(isErr?'同步口令无效，请重新输入':'输入口令以拉取你的线上训练记录')+'</h3></div>'+
    btn('openSyncSettings','口令设置','quiet')+
   '</div>'+
-  '<p class="note">'+(isErr?'服务端拒绝了当前口令（401），已暂停自动同步且不会覆盖线上数据。':'本机尚未保存同步口令。输入后自动拉取你的真实训练记录与动作偏好，口令仅存当前浏览器。')+'</p>'+
+  '<p class="note">'+(isErr?'服务端拒绝了当前口令（401），已暂停自动同步且不会覆盖线上数据。':'本机尚未保存有效同步口令。输入后先验证，验证成功才会记住口令；口令仅存当前浏览器，不写入训练数据。')+'</p>'+
   '<form id="unlockSyncForm" class="unlockSyncForm" autocomplete="off">'+
    '<input id="unlockSyncKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="输入同步口令" aria-label="输入同步口令">'+
    '<button type="submit" id="unlockSyncSubmitBtn" class="prime"'+(busy?' disabled':'')+'>'+(busy?'连接中…':'连接并拉取')+'</button>'+
@@ -5928,34 +6031,52 @@ function getSyncStatusView(){
  if(!canUseSelfHostApi()||isolatedPreview){
   return {meta:'静态模式',text:'非自托管环境静态模式（仅本机浏览器保存，不发起同步请求）',tone:''};
  }
- if(syncHealth.checked&&!syncHealth.available){
-  return {meta:'未检测到服务',text:'当前未检测到同源自托管同步服务（仅本机保存）',tone:''};
- }
  if(syncStatus==='auth_error'||syncAuthFailed){
-  return {meta:'口令无效',text:'口令无效（401），已暂停自动同步，请核对后重新保存',tone:'err'};
+  return {meta:'口令无效',text:'口令无效（401），已暂停自动同步且不会覆盖线上数据，请核对后重新保存',tone:'err'};
  }
  if(!hasKey){
-  return {meta:'待连接',text:'未配置同步口令（仅本机保存；输入口令后自动拉取并双向同步）',tone:''};
+  if(syncHealth.checked&&!syncHealth.available){
+   return {meta:'待连接',text:'未配置同步口令，且当前未检测到同源自托管同步服务（仅本机保存）',tone:''};
+  }
+  return {meta:'待连接',text:'未配置同步口令（仅本机保存；输入口令并验证成功后才会记住）',tone:''};
+ }
+ if(syncStorageFailed||syncNeedsSave){
+  return {meta:'存储失败',text:'本机存储写入失败，新更改仅暂存在当前页面；请保持页面打开并检查浏览器存储空间，将自动重试',tone:'err'};
  }
  if(syncStatus==='syncing'||syncStatus==='checking'){
   return {meta:'同步中…',text:'正在与自托管服务同步…',tone:''};
  }
- if(syncStatus==='offline'||syncMeta.pendingPush){
+ if(syncStatus==='offline'){
   const t=formatSyncTime(syncMeta.lastSyncedAt);
-  return {meta:'待同步',text:'待同步（有未上传的本地更改，联网后自动双向合并补传'+(t?' · 上次 '+t:'')+'）',tone:'warn'};
+  const pend=syncMeta.pendingPush?'，本地更改已保留并将自动补传':'';
+  const detail=syncStatusDetail?(' · '+syncStatusDetail):'';
+  return {meta:syncMeta.pendingPush?'待同步':'离线',text:'当前离线或服务不可达'+pend+detail+(t?' · 上次同步 '+t:''),tone:'warn'};
+ }
+ if(syncMeta.pendingPush){
+  const t=formatSyncTime(syncMeta.lastSyncedAt);
+  const detail=syncStatusDetail?(' · '+syncStatusDetail):'';
+  return {meta:'待同步',text:'有未上传的本地更改，将自动重试同步'+detail+(t?' · 上次同步 '+t:''),tone:'warn'};
+ }
+ if(syncKeyStorageFailed||syncCandidateKey){
+  const t=formatSyncTime(syncMeta.lastSyncedAt);
+  return {meta:'口令未存',text:'同步正常，但口令未能写入本机存储，重启后需重新输入'+(t?' · 最近同步 '+t:''),tone:'warn'};
  }
  if(syncStatus==='connected'){
   const t=formatSyncTime(syncMeta.lastSyncedAt);
   const tail=syncStatusDetail?(' · '+syncStatusDetail):(t?(' · 最近同步 '+t):' · 就绪');
   return {meta:'已同步',text:'已连接自托管同步'+tail,tone:'ok'};
  }
- return {meta:hasKey?'待连接':'待连接',text:hasKey?'已配置口令，等待同步检测…':'未配置同步口令（仅本机保存）',tone:''};
+ if(syncHealth.checked&&!syncHealth.available){
+  return {meta:'离线',text:'当前未检测到同源自托管同步服务（仅本机保存，将自动重试）',tone:'warn'};
+ }
+ return {meta:'待连接',text:'已配置口令，等待同步检测…',tone:''};
 }
 function renderSelfHostSyncSection(defaultOpen=false){
  const view=getSyncStatusView();
  const hasKey=!!getSelfHostKey();
  const busy=syncStatus==='syncing'||syncStatus==='checking';
- const ph=hasKey?'已保存本机口令（留空保持不变，重新输入可替换）':'输入自托管服务 SYNC_ACCESS_KEY';
+ const ph=syncCandidateKey?'口令待验证（仅本次页面有效，验证成功后记住）':hasKey?'已保存本机口令（留空保持不变，重新输入可替换）':'输入自托管服务 SYNC_ACCESS_KEY';
+ const storageNote=syncKeyStorageFailed?'口令未能写入本机存储，重启后需重新输入。':'';
  const isOpen=defaultOpen||syncFoldOpen;
  return '<details id="syncFoldDetails" class="fbFold"'+(isOpen?' open':'')+'>'+
   '<summary><span>自托管同步</span><span class="fbFoldMeta" id="syncFoldMeta">'+esc(view.meta)+'</span></summary>'+
@@ -5967,7 +6088,7 @@ function renderSelfHostSyncSection(defaultOpen=false){
     '<button type="button" id="syncNowBtn" class="pillSoft" data-a="syncNow"'+(busy?' disabled':'')+'>'+(busy?'同步中…':'立即同步 / 测试连接')+'</button>'+
     '<button type="button" id="syncClearKeyBtn" class="quiet" data-a="syncClearKey">清除口令</button>'+
    '</div>'+
-   '<p class="note">口令仅保存在本机浏览器独立键，不写入训练数据，也不随 JSON/CSV 备份导出。</p>'+
+   '<p class="note">'+storageNote+'口令仅在本机验证成功后保存于独立键，不写入训练数据，也不随 JSON/CSV 备份导出。</p>'+
   '</div>'+
  '</details>';
 }
@@ -5975,8 +6096,9 @@ function openSyncSettings(){
  const view=getSyncStatusView();
  const hasKey=!!getSelfHostKey();
  const busy=syncStatus==='syncing'||syncStatus==='checking';
- const ph=hasKey?'已保存本机口令（留空保持不变，重新输入可替换）':'输入自托管服务 SYNC_ACCESS_KEY';
+ const ph=syncCandidateKey?'口令待验证（仅本次页面有效，验证成功后记住）':hasKey?'已保存本机口令（留空保持不变，重新输入可替换）':'输入自托管服务 SYNC_ACCESS_KEY';
  const revInfo=syncMeta.lastSyncedRev>0?(' · rev '+syncMeta.lastSyncedRev):'';
+ const storageNote=syncKeyStorageFailed?'口令未能写入本机存储，重启后需重新输入。':'';
  const body='<div data-sync-modal="settings" class="stackSm">'+
   '<div class="spread"><small class="mono accent">我的记录 · 自托管同步</small><small class="mono muted">Schema v'+SCHEMA_VERSION+revInfo+'</small></div>'+
   '<div id="syncStatusLine" class="syncStatusLine'+(view.tone?' '+view.tone:'')+'">'+esc(view.text)+'</div>'+
@@ -5986,7 +6108,7 @@ function openSyncSettings(){
    '<button type="button" id="syncNowBtn" class="pillSoft" data-a="syncNow"'+(busy?' disabled':'')+'>'+(busy?'同步中…':'立即同步 / 测试连接')+'</button>'+
    '<button type="button" id="syncClearKeyBtn" class="quiet" data-a="syncClearKey">清除口令</button>'+
   '</div>'+
-  '<p class="note">口令仅保存在本机浏览器独立键，不写入训练数据，也不随 JSON/CSV 备份导出。同步采用防空覆盖与按记录 ID 双向无损合并。</p>'+
+  '<p class="note">'+storageNote+'口令仅在本机验证成功后保存于独立键，不写入训练数据，也不随 JSON/CSV 备份导出。同步采用防空覆盖与按记录 ID 双向无损合并。</p>'+
  '</div>';
  modal('自托管同步与口令设置',body,'actionSheet settingsSheet');
 }
@@ -6027,7 +6149,7 @@ function refreshSyncUiInModal(fullRedraw=false){
  }
  const inp=$('#syncKeyInput');
  if(inp&&!inp.value){
-  inp.placeholder=getSelfHostKey()?'已保存本机口令（留空保持不变，重新输入可替换）':'输入自托管服务 SYNC_ACCESS_KEY';
+  inp.placeholder=syncCandidateKey?'口令待验证（仅本次页面有效，验证成功后记住）':getSelfHostKey()?'已保存本机口令（留空保持不变，重新输入可替换）':'输入自托管服务 SYNC_ACCESS_KEY';
  }
 }
 async function probeSelfHostHealth(force=false){
@@ -6084,15 +6206,26 @@ function applyRealSpaceSafely(realSpace,serverUpdatedAt,serverRev,opts={}){
    }
    db=restored;
   }
-  saveLocalOnly();
-  syncInitialPullDone=true;
+  const nowIso=new Date().toISOString();
   if(typeof serverUpdatedAt==='string'&&serverUpdatedAt)syncMeta.lastSyncedAt=serverUpdatedAt;
-  if(!opts.keepLocalUpdatedAt){
-   syncMeta.localUpdatedAt=serverUpdatedAt||syncMeta.lastSyncedAt||new Date().toISOString();
+  if(Number.isInteger(serverRev)&&serverRev>=0){
+   syncMeta.lastSyncedRev=serverRev;
+   syncMeta.baseRevision=serverRev;
   }
-  if(Number.isInteger(serverRev)&&serverRev>=0)syncMeta.lastSyncedRev=serverRev;
+  if(opts.keepLocalUpdatedAt){
+   if(!syncMeta.localUpdatedAt)syncMeta.localUpdatedAt=nowIso;
+  }else{
+   syncMeta.localUpdatedAt=serverUpdatedAt||syncMeta.lastSyncedAt||nowIso;
+  }
   syncMeta.pendingPush=!!opts.pendingPush;
-  saveSyncMeta();
+  if(opts.pendingPush){
+   if(opts.mutationId)syncMeta.mutationId=opts.mutationId;
+   else if(!syncMeta.mutationId)syncMeta.mutationId=makeMutationId();
+  }else{
+   syncMeta.mutationId=null;
+  }
+  syncInitialPullDone=true;
+  persistSyncState();
   summaryInfo=null;shareState=null;
   startContext(today());
   if(S().draft)page='train';
@@ -6102,118 +6235,84 @@ function applyRealSpaceSafely(realSpace,serverUpdatedAt,serverRev,opts={}){
   syncApplyingRemote=false;
  }
 }
-async function pushSelfHostState(reason='auto'){
- if(syncApplyingRemote||isolatedPreview)return {ok:false,reason:'blocked'};
- if(!canUseSelfHostApi())return {ok:false,reason:'static'};
- if(syncAuthFailed&&reason!=='manual'&&reason!=='merged')return {ok:false,reason:'unauthorized'};
- const key=getSelfHostKey();
- if(!key)return {ok:false,reason:'no_key'};
- if(db.mode!=='blank'||!hasRealDbData(db))return {ok:false,reason:'no_real_data'};
- // Strict anti-overwrite guard: never push blindly before completing an initial pull/merge
- if(!syncInitialPullDone&&reason!=='merged'){
-  return await syncWithServer({trigger:reason==='manual'?'manual':'prePush'});
- }
- if(typeof navigator!=='undefined'&&navigator.onLine===false){
-  syncStatus='offline';
-  syncStatusDetail='';
-  refreshSyncUi();
-  return {ok:false,reason:'offline'};
- }
- if(!syncHealth.available&&!isSelfHostOnly()){
-  const okHealth=await probeSelfHostHealth(reason==='manual');
-  if(!okHealth){
-   syncStatus='offline';
-   syncStatusDetail='';
+function resetSyncRetry(){
+ clearTimeout(syncRetryTimer);
+ syncRetryTimer=null;
+ syncRetryMs=SYNC_RETRY_BASE_MS;
+ syncConflictCount=0;
+}
+function scheduleSyncRetry(){
+ if(!syncInitialized||!canUseSelfHostApi()||isolatedPreview||!getSelfHostKey()||syncAuthFailed)return;
+ if(syncRetryTimer)return;
+ const delay=syncRetryMs;
+ syncRetryMs=Math.min(SYNC_RETRY_MAX_MS,Math.max(SYNC_RETRY_BASE_MS,syncRetryMs*2));
+ syncRetryTimer=setTimeout(()=>{
+  syncRetryTimer=null;
+  if(!syncInitialized||!canUseSelfHostApi()||isolatedPreview||!getSelfHostKey()||syncAuthFailed)return;
+  if(syncNeedsSave){
+   const ok=persistSyncState();
    refreshSyncUi();
-   return {ok:false,reason:'unreachable'};
+   if(!ok){scheduleSyncRetry();return}
   }
- }
- if(syncInFlight){
-  syncReschedulePush=true;
-  return {ok:false,reason:'in_flight'};
- }
- syncInFlight=true;
- syncReschedulePush=false;
- syncStatus='syncing';
- refreshSyncUi();
- const pushStamp=syncMeta.localUpdatedAt||new Date().toISOString();
- const baseApi=resolveSelfHostApiBase();
- try{
-  const res=await fetchWithTimeout(baseApi+'/state',{
-   method:'POST',
-   cache:'no-store',
-   headers:{
-    'Content-Type':'application/json',
-    'X-Access-Key':key
-   },
-   body:JSON.stringify({
-    state:buildSyncStatePayload(),
-    clientId:syncMeta.clientId,
-    schemaVersion:SCHEMA_VERSION,
-    updatedAt:pushStamp
-   })
-  },8000);
-  if(res.status===401){
-   clearTimeout(syncPushTimer);
-   syncAuthFailed=true;
-   syncStatus='auth_error';
-   syncStatusDetail='';
-   refreshSyncUi();
-   if(isSelfHostOnly())render();
-   return {ok:false,reason:'unauthorized',status:401};
-  }
-  if(!res.ok){
-   syncStatus='offline';
-   syncStatusDetail='';
-   refreshSyncUi();
-   return {ok:false,reason:'http_'+res.status,status:res.status};
-  }
-  const data=await res.json().catch(()=>({}));
-  syncAuthFailed=false;
-  syncInitialPullDone=true;
-  syncMeta.lastSyncedAt=typeof data?.updatedAt==='string'?data.updatedAt:new Date().toISOString();
-  if(Number.isInteger(data?.revision))syncMeta.lastSyncedRev=data.revision;
-  if(!syncMeta.localUpdatedAt||syncMeta.localUpdatedAt===pushStamp){
-   syncMeta.pendingPush=false;
-   syncMeta.localUpdatedAt=syncMeta.lastSyncedAt;
-  }
-  saveSyncMeta();
-  syncStatus='connected';
-  syncStatusDetail=reason==='merged'?'已完成双向合并同步':'';
-  refreshSyncUi();
-  return {ok:true,revision:syncMeta.lastSyncedRev,updatedAt:syncMeta.lastSyncedAt};
- }catch{
-  syncStatus='offline';
-  syncStatusDetail='';
-  refreshSyncUi();
-  return {ok:false,reason:'network'};
- }finally{
-  syncInFlight=false;
-  if(syncReschedulePush&&syncMeta.pendingPush&&!syncAuthFailed){
-   syncReschedulePush=false;
-   scheduleSelfHostPush();
-  }
- }
+  syncWithServer({trigger:'retry'});
+ },delay);
 }
 function scheduleSelfHostPush(){
  clearTimeout(syncPushTimer);
- if(syncApplyingRemote||isolatedPreview||!canUseSelfHostApi()||(!syncHealth.available&&!isSelfHostOnly())||syncAuthFailed||!getSelfHostKey())return;
- if(db.mode!=='blank'||!hasRealDbData(db))return;
+ syncPushTimer=null;
+ if(!syncInitialized||syncApplyingRemote||isolatedPreview||!canUseSelfHostApi())return;
+ if(!getSelfHostKey()||syncAuthFailed)return;
  syncPushTimer=setTimeout(()=>{
-  if(!syncInitialPullDone)syncWithServer({trigger:'prePush'});
-  else pushSelfHostState('auto');
+  syncPushTimer=null;
+  if(!syncInitialized||isolatedPreview||!canUseSelfHostApi()||!getSelfHostKey()||syncAuthFailed)return;
+  if(syncNeedsSave){
+   const ok=persistSyncState();
+   refreshSyncUi();
+   if(!ok){scheduleSyncRetry();return}
+  }
+  syncWithServer({trigger:'localChange'});
  },SYNC_DEBOUNCE_MS);
 }
 function onLocalStateSaved(){
- if(syncApplyingRemote||isolatedPreview||!syncInitialized)return;
- if(db.mode!=='blank'||!hasRealDbData(db))return;
- syncMeta.localUpdatedAt=new Date().toISOString();
- syncMeta.pendingPush=true;
- saveSyncMeta();
- refreshSyncUi();
- if(canUseSelfHostApi()&&(syncHealth.available||isSelfHostOnly())&&getSelfHostKey()&&!syncAuthFailed){
-  scheduleSelfHostPush();
+ if(!syncInitialized){saveLocalOnly();return}
+ if(!canUseSelfHostApi()||isolatedPreview){saveLocalOnly();return}
+ if(syncApplyingRemote){saveLocalOnly();return}
+ if(!isSelfHostOnly()&&db.mode!=='blank'){saveLocalOnly();return}
+ const current=JSON.stringify(db.blank);
+ const changed=current!==savedRealSpace;
+ if(changed){
+  syncMeta.localUpdatedAt=new Date().toISOString();
+  syncMeta.pendingPush=true;
+  syncMeta.mutationId=makeMutationId();
  }
+ const ok=persistSyncState();
+ if(!changed){
+  if(!ok)refreshSyncUi();
+  return;
+ }
+ refreshSyncUi();
+ if(!ok){scheduleSyncRetry();return}
+ if(!getSelfHostKey()||syncAuthFailed)return;
+ if(syncInFlight){syncRequested=true;return}
+ scheduleSelfHostPush();
+}
+function handleSyncAuthFailure(credVersion,usedKey){
+ if(credVersion!==syncCredentialVersion)return;
+ if(syncCandidateKey&&syncCandidateKey===usedKey){
+  syncCandidateKey='';
+ }else if(!syncCandidateKey&&getStoredSelfHostKey()===usedKey){
+  try{localStorage.removeItem(SYNC_KEY_STORAGE)}catch{}
+ }
+ syncAuthFailed=true;
+ clearTimeout(syncPushTimer);syncPushTimer=null;
+ clearTimeout(syncRetryTimer);syncRetryTimer=null;
+ syncStatus='auth_error';
+ syncStatusDetail='';
+ refreshSyncUi();
+ if(isSelfHostOnly())render();
+}
+async function pushSelfHostState(reason='auto'){
+ return syncWithServer({trigger:reason});
 }
 async function syncWithServer(opts={}){
  const trigger=opts.trigger||'startup';
@@ -6224,58 +6323,83 @@ async function syncWithServer(opts={}){
   refreshSyncUi();
   return {ok:false,reason:'static'};
  }
- const key=getSelfHostKey();
- if(!key){
+ const usedKey=getSelfHostKey();
+ if(!usedKey){
   syncStatus='no_key';
   syncStatusDetail='';
   refreshSyncUi();
   return {ok:false,reason:'no_key'};
  }
  if(syncAuthFailed&&!isManual)return {ok:false,reason:'unauthorized'};
- if(syncInFlight)return {ok:false,reason:'in_flight'};
+ if(syncInFlight){
+  syncRequested=true;
+  return {ok:false,reason:'in_flight'};
+ }
  syncInFlight=true;
+ syncRequested=false;
+ const credVersion=syncCredentialVersion;
  syncStatus='syncing';
  syncStatusDetail='';
  refreshSyncUi();
+ let needsAnotherPass=false;
  try{
-  if(!syncHealth.available&&!isSelfHostOnly()){
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){
+   syncStatus='offline';
+   syncStatusDetail='当前网络已断开，将自动重试';
+   refreshSyncUi();
+   scheduleSyncRetry();
+   return {ok:false,reason:'offline'};
+  }
+  if(!syncHealth.available){
    const okHealth=await probeSelfHostHealth(isManual);
+   if(credVersion!==syncCredentialVersion)return {ok:false,reason:'credentials_changed'};
    if(!okHealth){
-    syncStatus=syncMeta.pendingPush?'offline':'idle';
+    syncStatus='offline';
+    syncStatusDetail='未检测到同源自托管服务，将自动重试';
     refreshSyncUi();
+    scheduleSyncRetry();
     return {ok:false,reason:'unreachable'};
    }
   }
   const baseApi=resolveSelfHostApiBase();
+  if(!baseApi){
+   syncStatus='offline';
+   syncStatusDetail='同步服务地址无效';
+   refreshSyncUi();
+   scheduleSyncRetry();
+   return {ok:false,reason:'unreachable'};
+  }
   const res=await fetchWithTimeout(baseApi+'/state',{
    method:'GET',
    cache:'no-store',
-   headers:{'X-Access-Key':key}
+   headers:{'X-Access-Key':usedKey}
   },10000);
+  if(credVersion!==syncCredentialVersion)return {ok:false,reason:'credentials_changed'};
   if(res.status===401){
-   clearTimeout(syncPushTimer);
-   syncAuthFailed=true;
-   syncStatus='auth_error';
-   syncStatusDetail='';
-   refreshSyncUi();
-   if(isSelfHostOnly())render();
+   handleSyncAuthFailure(credVersion,usedKey);
    return {ok:false,reason:'unauthorized',status:401};
   }
   if(!res.ok){
    syncStatus='offline';
+   syncStatusDetail='服务返回 '+res.status+'，将自动重试';
    refreshSyncUi();
+   scheduleSyncRetry();
    return {ok:false,reason:'http_'+res.status,status:res.status};
   }
   const data=await res.json().catch(()=>null);
+  if(credVersion!==syncCredentialVersion)return {ok:false,reason:'credentials_changed'};
   if(!data||data.ok!==true){
    syncStatus='offline';
+   syncStatusDetail='响应异常，将自动重试';
    refreshSyncUi();
+   scheduleSyncRetry();
    return {ok:false,reason:'invalid_response'};
   }
   syncHealth.checked=true;
   syncHealth.available=true;
   syncAuthFailed=false;
   syncLastPullAt=Date.now();
+  rememberCandidateKey(usedKey,credVersion);
   const remoteExists=data.exists===true&&data.state&&typeof data.state==='object';
   const remoteRawSpace=remoteExists?extractRealSpace(data.state):null;
   const remoteNorm=remoteRawSpace?stripDemoFromSpace(normalizeSpace(remoteRawSpace,false)):null;
@@ -6284,15 +6408,26 @@ async function syncWithServer(opts={}){
   const localHasReal=hasRealSpaceData(localNorm);
   const remoteTs=parseIsoMs(data.updatedAt);
   const localTs=parseIsoMs(syncMeta.localUpdatedAt);
+  const serverRev=Number.isInteger(data.revision)&&data.revision>=0?data.revision:0;
+  let action='noop';
+  let statusDetail='';
 
   // Case 1: Remote has real data, local has NO real data -> pure pull, ZERO POST
   if(remoteHasReal&&!localHasReal){
+   action='restored';
+   statusDetail='已从服务端拉取';
    syncStatus='connected';
-   syncStatusDetail='已从服务端拉取';
-   applyRealSpaceSafely(remoteNorm,data.updatedAt,data.revision,{pendingPush:false});
+   syncStatusDetail=statusDetail;
+   applyRealSpaceSafely(remoteNorm,data.updatedAt,serverRev,{pendingPush:false});
+   resetSyncRetry();
+   if(syncStorageFailed){syncStatusDetail='已拉取，但本机存储写入失败';scheduleSyncRetry();}
    refreshSyncUi(true);
-   return {ok:true,action:'restored',revision:syncMeta.lastSyncedRev};
+   return {ok:true,action,revision:syncMeta.lastSyncedRev};
   }
+
+  let needPush=false;
+  let pushMutationId=null;
+  const pushBaseRev=serverRev;
 
   // Case 2: Both local and remote have real data -> lossless union merge
   if(remoteHasReal&&localHasReal){
@@ -6302,66 +6437,172 @@ async function syncWithServer(opts={}){
    const localSig=canonicalRealSpaceSig(localNorm);
    const differsFromRemote=mergedSig!==remoteSig;
    const differsFromLocal=mergedSig!==localSig;
-
    if(!differsFromRemote){
+    action=differsFromLocal?'restored':'noop';
+    statusDetail=differsFromLocal?'已从服务端同步':'';
     syncStatus='connected';
-    syncStatusDetail=differsFromLocal?'已从服务端同步':'';
-    if(differsFromLocal||syncMeta.pendingPush||!syncInitialPullDone){
-     applyRealSpaceSafely(merged,data.updatedAt,data.revision,{pendingPush:false});
-     refreshSyncUi(true);
+    syncStatusDetail=statusDetail;
+    if(differsFromLocal||syncMeta.pendingPush||!syncInitialPullDone||syncStorageFailed){
+     applyRealSpaceSafely(merged,data.updatedAt,serverRev,{pendingPush:false});
     }else{
      syncInitialPullDone=true;
      if(typeof data.updatedAt==='string')syncMeta.lastSyncedAt=data.updatedAt;
-     if(Number.isInteger(data.revision))syncMeta.lastSyncedRev=data.revision;
-     saveSyncMeta();
-     refreshSyncUi();
+     if(Number.isInteger(data.revision)){syncMeta.lastSyncedRev=data.revision;syncMeta.baseRevision=data.revision;}
+     syncMeta.pendingPush=false;
+     syncMeta.mutationId=null;
+     persistSyncState();
     }
-    return {ok:true,action:differsFromLocal?'restored':'noop',revision:syncMeta.lastSyncedRev};
-   }
-
-   // Local genuinely contains real data missing on remote -> apply merged locally & push merged to remote
-   applyRealSpaceSafely(merged,data.updatedAt,data.revision,{pendingPush:true,keepLocalUpdatedAt:true});
-   syncInFlight=false;
-   const pushRes=await pushSelfHostState('merged');
-   if(pushRes.ok){
+    resetSyncRetry();
+    if(syncStorageFailed)scheduleSyncRetry();
     refreshSyncUi(true);
-    return {ok:true,action:'merged',revision:pushRes.revision};
+    return {ok:true,action,revision:syncMeta.lastSyncedRev};
    }
-   return pushRes;
-  }
-
-  // Case 3: Remote has NO real data, local HAS real data -> safe push of local real data
-  if(!remoteHasReal&&localHasReal&&db.mode==='blank'){
+   needPush=true;
+   action='merged';
+   pushMutationId=syncMeta.pendingPush&&syncMeta.mutationId?syncMeta.mutationId:makeMutationId();
+   applyRealSpaceSafely(merged,data.updatedAt,serverRev,{pendingPush:true,keepLocalUpdatedAt:true,mutationId:pushMutationId});
+  }else if(!remoteHasReal&&localHasReal&&(isSelfHostOnly()||db.mode==='blank')){
+   // Case 3: Remote has NO real data, local HAS real data -> safe push of local real data
+   needPush=true;
+   action='pushed';
+   pushMutationId=syncMeta.pendingPush&&syncMeta.mutationId?syncMeta.mutationId:makeMutationId();
+   const nowIso=new Date().toISOString();
+   if(!syncMeta.localUpdatedAt)syncMeta.localUpdatedAt=nowIso;
+   syncMeta.pendingPush=true;
+   syncMeta.mutationId=pushMutationId;
+   syncMeta.baseRevision=serverRev;
+   if(typeof data.updatedAt==='string')syncMeta.lastSyncedAt=data.updatedAt;
+   syncMeta.lastSyncedRev=serverRev;
    syncInitialPullDone=true;
-   syncInFlight=false;
-   const pushRes=await pushSelfHostState('merged');
-   if(pushRes.ok){
-    syncStatusDetail='已同步上传至服务端';
-    refreshSyncUi(true);
-    return {ok:true,action:'pushed',revision:pushRes.revision};
-   }
-   return pushRes;
+   persistSyncState();
+   refreshSyncUi();
+  }else{
+   // Case 4: Both empty -> mark pulled, ZERO POST
+   action='noop';
+   statusDetail='云端尚无记录';
+   syncStatus='connected';
+   syncStatusDetail=statusDetail;
+   syncInitialPullDone=true;
+   if(typeof data.updatedAt==='string')syncMeta.lastSyncedAt=data.updatedAt;
+   if(Number.isInteger(data.revision)){syncMeta.lastSyncedRev=data.revision;syncMeta.baseRevision=data.revision;}
+   syncMeta.pendingPush=false;
+   syncMeta.mutationId=null;
+   persistSyncState();
+   resetSyncRetry();
+   if(syncStorageFailed)scheduleSyncRetry();
+   refreshSyncUi(true);
+   return {ok:true,action,revision:syncMeta.lastSyncedRev};
   }
 
-  // Case 4: Both empty -> mark pulled, ZERO POST
-  syncInitialPullDone=true;
-  if(syncMeta.pendingPush){
-   syncMeta.pendingPush=false;
-   saveSyncMeta();
+  if(needPush){
+   if(credVersion!==syncCredentialVersion)return {ok:false,reason:'credentials_changed'};
+   const sendMutationId=pushMutationId;
+   const sendBaseRev=pushBaseRev;
+   const pushStamp=syncMeta.localUpdatedAt||new Date().toISOString();
+   syncStatus='syncing';
+   refreshSyncUi();
+   let pres;
+   try{
+    pres=await fetchWithTimeout(baseApi+'/state',{
+     method:'POST',
+     cache:'no-store',
+     headers:{
+      'Content-Type':'application/json',
+      'X-Access-Key':usedKey
+     },
+     body:JSON.stringify({
+      state:buildSyncStatePayload(),
+      clientId:syncMeta.clientId,
+      schemaVersion:SCHEMA_VERSION,
+      updatedAt:pushStamp,
+      baseRevision:sendBaseRev,
+      mutationId:sendMutationId
+     })
+    },12000);
+   }catch{
+    if(credVersion!==syncCredentialVersion)return {ok:false,reason:'credentials_changed'};
+    syncStatus='offline';
+    syncStatusDetail='上传失败，本地更改已保留并将自动重试';
+    refreshSyncUi();
+    scheduleSyncRetry();
+    return {ok:false,reason:'network'};
+   }
+   if(credVersion!==syncCredentialVersion)return {ok:false,reason:'credentials_changed'};
+   if(pres.status===401){
+    handleSyncAuthFailure(credVersion,usedKey);
+    return {ok:false,reason:'unauthorized',status:401};
+   }
+   if(pres.status===409){
+    syncConflictCount++;
+    syncStatus='syncing';
+    syncStatusDetail='云端有更新，正在重新合并…';
+    refreshSyncUi();
+    if(syncConflictCount<=3)needsAnotherPass=true;
+    else scheduleSyncRetry();
+    return {ok:false,reason:'conflict',status:409};
+   }
+   if(!pres.ok){
+    syncStatus='offline';
+    syncStatusDetail='上传失败（'+pres.status+'），本地更改已保留并将自动重试';
+    refreshSyncUi();
+    scheduleSyncRetry();
+    return {ok:false,reason:'http_'+pres.status,status:pres.status};
+   }
+   const pdata=await pres.json().catch(()=>null);
+   if(credVersion!==syncCredentialVersion)return {ok:false,reason:'credentials_changed'};
+   if(!pdata||pdata.ok!==true){
+    syncStatus='offline';
+    syncStatusDetail='上传响应异常，本地更改已保留并将自动重试';
+    refreshSyncUi();
+    scheduleSyncRetry();
+    return {ok:false,reason:'invalid_response'};
+   }
+   syncHealth.checked=true;
+   syncHealth.available=true;
+   syncAuthFailed=false;
+   syncInitialPullDone=true;
+   syncMeta.lastSyncedAt=typeof pdata.updatedAt==='string'?pdata.updatedAt:new Date().toISOString();
+   if(Number.isInteger(pdata.revision)&&pdata.revision>=0){
+    syncMeta.lastSyncedRev=pdata.revision;
+    syncMeta.baseRevision=pdata.revision;
+   }
+   if(syncMeta.mutationId===sendMutationId){
+    syncMeta.pendingPush=false;
+    syncMeta.mutationId=null;
+    syncMeta.localUpdatedAt=syncMeta.lastSyncedAt;
+   }else{
+    syncMeta.pendingPush=true;
+    needsAnotherPass=true;
+   }
+   persistSyncState();
+   syncStatus='connected';
+   syncStatusDetail=action==='merged'?'已完成双向合并同步':action==='pushed'?'已同步上传至服务端':'';
+   resetSyncRetry();
+   if(needsAnotherPass)syncRequested=true;
+   if(syncStorageFailed)scheduleSyncRetry();
+   refreshSyncUi(true);
+   return {ok:true,action,revision:syncMeta.lastSyncedRev,updatedAt:syncMeta.lastSyncedAt};
   }
-  if(typeof data.updatedAt==='string')syncMeta.lastSyncedAt=data.updatedAt;
-  if(Number.isInteger(data.revision))syncMeta.lastSyncedRev=data.revision;
-  saveSyncMeta();
-  syncStatus='connected';
-  syncStatusDetail='云端尚无记录';
-  refreshSyncUi();
-  return {ok:true,action:'noop',revision:syncMeta.lastSyncedRev};
+  return {ok:false,reason:'unknown'};
  }catch{
+  if(credVersion!==syncCredentialVersion)return {ok:false,reason:'credentials_changed'};
   syncStatus='offline';
+  syncStatusDetail='连接中断，本地更改已保留并将自动重试';
   refreshSyncUi();
+  scheduleSyncRetry();
   return {ok:false,reason:'network'};
  }finally{
   syncInFlight=false;
+  if(needsAnotherPass)syncRequested=true;
+  if(syncRequested&&!syncAuthFailed&&canUseSelfHostApi()&&!isolatedPreview&&getSelfHostKey()){
+   syncRequested=false;
+   clearTimeout(syncPushTimer);
+   syncPushTimer=null;
+   syncPushTimer=setTimeout(()=>{
+    syncPushTimer=null;
+    syncWithServer({trigger:'queued'});
+   },0);
+  }
  }
 }
 async function handleUnlockSyncSubmit(){
@@ -6378,24 +6619,24 @@ async function handleUnlockSyncSubmit(){
  refreshSyncUi();
  const res=await syncWithServer({trigger:'saveKey'});
  if(res.ok){
-  toast(res.action==='merged'?'已连接并完成双向无损合并同步':res.action==='restored'?'已连接，已拉取你的线上训练记录':res.action==='pushed'?'已连接，已同步本地记录至服务端':'已连接自托管同步');
-  render();
+  toast(syncKeyStorageFailed||syncCandidateKey?'已连接并同步，但口令未能保存到本机，重启后需重新输入':(res.action==='merged'?'已连接并完成双向无损合并同步':res.action==='restored'?'已连接，已拉取你的线上训练记录':res.action==='pushed'?'已连接，已同步本地记录至服务端':'已连接自托管同步'));
  }else if(res.reason==='unauthorized'){
-  toast('口令无效（401），请核对后重试');
-  render();
- }else if(res.reason==='unreachable'){
-  toast('口令已保存，暂未检测到同源自托管服务');
-  render();
+  toast('口令无效（401），未保存到本机，请核对后重试');
+ }else if(res.reason==='in_flight'){
+  toast('正在同步，完成后会自动继续验证口令');
+ }else if(res.reason==='unreachable'||res.reason==='offline'||res.reason==='network'){
+  toast('暂未连接，口令仅本次页面有效；恢复网络后自动验证，成功后才记住');
  }else{
-  toast('口令已保存，当前离线，联网后将自动同步');
-  render();
+  toast('同步暂未完成，口令仅本次页面有效，将自动重试');
  }
+ refreshSyncUi();
+ if(isSelfHostOnly())render();
 }
 async function handleSyncSaveKey(){
  const inp=$('#syncKeyInput');
  const val=String(inp?.value||'').trim();
  if(!val){
-  if(getSelfHostKey()){toast('已保留当前本机口令');return}
+  if(getSelfHostKey()){toast('已保留当前口令');return}
   toast('请先输入同步口令');
   inp?.focus();
   return;
@@ -6405,20 +6646,23 @@ async function handleSyncSaveKey(){
  if(inp)inp.value='';
  refreshSyncUi();
  if(!canUseSelfHostApi()||isolatedPreview){
-  toast('口令已保存至本机（当前为静态模式）');
+  toast('口令仅本次页面有效（当前为静态模式，无法验证保存）');
   return;
  }
  const res=await syncWithServer({trigger:'saveKey'});
  if(res.ok){
-  toast(res.action==='merged'?'口令已保存，已完成双向无损合并同步':res.action==='restored'?'口令已保存，已从服务端拉取记录':res.action==='pushed'?'口令已保存，已同步上传至服务端':'口令已保存，自托管同步已连接');
-  if(isSelfHostOnly())render();
+  toast(syncKeyStorageFailed||syncCandidateKey?'口令已通过验证并同步，但未能保存到本机，重启后需重新输入':(res.action==='merged'?'口令已验证并保存，已完成双向无损合并同步':res.action==='restored'?'口令已验证并保存，已从服务端拉取记录':res.action==='pushed'?'口令已验证并保存，已同步上传至服务端':'口令已验证并保存，自托管同步已连接'));
  }else if(res.reason==='unauthorized'){
-  toast('口令无效（401），请核对服务端 SYNC_ACCESS_KEY');
- }else if(res.reason==='unreachable'){
-  toast('口令已保存，暂未检测到同源自托管服务');
+  toast('口令无效（401），未保存到本机，请核对服务端 SYNC_ACCESS_KEY');
+ }else if(res.reason==='in_flight'){
+  toast('正在同步，完成后会自动继续验证口令');
+ }else if(res.reason==='unreachable'||res.reason==='offline'||res.reason==='network'){
+  toast('暂未连接，口令仅本次页面有效；恢复网络后自动验证，成功后才记住');
  }else{
-  toast('口令已保存，当前离线，联网后将自动同步');
+  toast('同步暂未完成，口令仅本次页面有效，将自动重试');
  }
+ refreshSyncUi();
+ if(isSelfHostOnly())render();
 }
 async function handleSyncNow(){
  const inp=$('#syncKeyInput');
@@ -6441,18 +6685,22 @@ async function handleSyncNow(){
  syncAuthFailed=false;
  const res=await syncWithServer({trigger:'manual'});
  if(res.ok){
-  toast(res.action==='merged'?'连接成功，已完成双向无损合并同步':res.action==='restored'?'连接成功，已从服务端拉取最新记录':res.action==='pushed'?'连接成功，已将最新记录同步至服务端':'连接成功，数据已同步');
-  if(isSelfHostOnly())render();
+  toast(syncKeyStorageFailed||syncCandidateKey?'同步成功，但口令未能保存到本机，重启后需重新输入':(res.action==='merged'?'连接成功，已完成双向无损合并同步':res.action==='restored'?'连接成功，已从服务端拉取最新记录':res.action==='pushed'?'连接成功，已将最新记录同步至服务端':'连接成功，数据已同步'));
  }else if(res.reason==='unauthorized'){
-  toast('口令无效（401），请核对后重新保存');
+  toast('口令无效（401），未保存到本机，请核对后重新保存');
+ }else if(res.reason==='in_flight'){
+  toast('正在同步，完成后会自动继续');
  }else if(res.reason==='unreachable'){
-  toast('未检测到同源自托管服务，请确认本地服务已启动');
+  toast('未检测到同源自托管服务，本地数据已保留，将自动重试');
  }else{
-  toast('同步暂未完成，已保留本地数据，联网后自动重试');
+  toast('同步暂未完成，本地数据已保留，联网后自动重试');
  }
+ refreshSyncUi();
+ if(isSelfHostOnly())render();
 }
 function handleSyncClearKey(){
- clearTimeout(syncPushTimer);
+ clearTimeout(syncPushTimer);syncPushTimer=null;
+ clearTimeout(syncRetryTimer);syncRetryTimer=null;
  setSelfHostKey('');
  syncAuthFailed=false;
  syncInitialPullDone=false;
@@ -6462,39 +6710,82 @@ function handleSyncClearKey(){
  if(inp)inp.value='';
  refreshSyncUi();
  if(isSelfHostOnly())render();
- toast('已清除本机同步口令');
+ toast('已清除本机同步口令（本地记录与待同步更改仍保留）');
+}
+function shouldSyncOnResume(force=false){
+ if(!syncInitialized||isolatedPreview||!canUseSelfHostApi()||!getSelfHostKey()||syncAuthFailed)return false;
+ if(force)return true;
+ if(syncNeedsSave||syncStorageFailed||syncMeta.pendingPush||!syncInitialPullDone)return true;
+ if(syncStatus==='offline'||syncStatus==='no_key'||syncStatus==='idle')return true;
+ if(syncHealth.checked&&!syncHealth.available)return true;
+ return Date.now()-syncLastPullAt>SYNC_RESUME_STALE_MS;
+}
+function resumeSelfHostSync(trigger,force=false){
+ if(!shouldSyncOnResume(force))return;
+ if(syncNeedsSave){
+  const ok=persistSyncState();
+  refreshSyncUi();
+  if(!ok){scheduleSyncRetry();return}
+ }
+ syncWithServer({trigger});
 }
 function initSelfHostSync(){
  syncInitialized=true;
+ if(!syncLifecycleBound){
+  syncLifecycleBound=true;
+  window.addEventListener('online',()=>{
+   if(!syncInitialized||isolatedPreview||!canUseSelfHostApi()||!getSelfHostKey()||syncAuthFailed)return;
+   resetSyncRetry();
+   resumeSelfHostSync('online',true);
+  });
+  window.addEventListener('offline',()=>{
+   if(!syncInitialized||isolatedPreview||!getSelfHostKey()||syncAuthFailed)return;
+   if(syncStatus==='connected'||syncStatus==='syncing'||syncStatus==='checking'||syncStatus==='idle'){
+    syncStatus='offline';
+    syncStatusDetail='当前网络已断开';
+    refreshSyncUi();
+   }
+  });
+  document.addEventListener('visibilitychange',()=>{
+   if(document.visibilityState!=='visible')return;
+   resumeSelfHostSync('resume',false);
+  });
+  window.addEventListener('pageshow',()=>{resumeSelfHostSync('pageshow',false)});
+  window.addEventListener('focus',()=>{resumeSelfHostSync('focus',false)});
+ }
  if(!canUseSelfHostApi()||isolatedPreview){
   syncStatus='static';
   refreshSyncUi();
   return;
  }
+ if(syncMetaFromLegacy){
+  persistSyncState();
+  try{localStorage.removeItem(SYNC_META_STORAGE)}catch{}
+  syncMetaFromLegacy=false;
+ }
+ if(syncMeta.pendingPush&&!syncMeta.mutationId){
+  syncMeta.mutationId=makeMutationId();
+  persistSyncState();
+ }
+ if(!getSelfHostKey()){
+  syncStatus='no_key';
+  syncStatusDetail='';
+  refreshSyncUi();
+  probeSelfHostHealth(false).then(()=>{
+   if(!getSelfHostKey()&&!syncAuthFailed){syncStatus='no_key';refreshSyncUi();}
+  }).catch(()=>{});
+  return;
+ }
+ syncStatus='checking';
+ syncStatusDetail='';
+ refreshSyncUi();
  (async()=>{
-  const ok=await probeSelfHostHealth(false);
-  if(!ok){
-   refreshSyncUi();
-   return;
-  }
-  if(!getSelfHostKey()){
-   syncStatus='no_key';
-   refreshSyncUi();
-   return;
+  if(syncNeedsSave){
+   const ok=persistSyncState();
+   if(!ok){refreshSyncUi();scheduleSyncRetry();return}
   }
   await syncWithServer({trigger:'startup'});
  })();
- window.addEventListener('online',()=>{
-  if(!canUseSelfHostApi()||isolatedPreview||syncAuthFailed||!getSelfHostKey())return;
-  syncWithServer({trigger:'online'});
- });
- document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState!=='visible')return;
-  if(!canUseSelfHostApi()||isolatedPreview||syncAuthFailed||!getSelfHostKey())return;
-  if(syncMeta.pendingPush||!syncInitialPullDone||Date.now()-syncLastPullAt>30000){
-   syncWithServer({trigger:'resume'});
-  }
- });
 }
 
 /* =========================================================

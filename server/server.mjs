@@ -809,6 +809,7 @@ async function startServer() {
                 updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : null,
                 revision: typeof record.revision === 'number' ? record.revision : 0,
                 clientId: record.clientId ?? null,
+                mutationId: record.mutationId ?? null,
                 schemaVersion: record.schemaVersion ?? null,
               },
               config.corsOrigins
@@ -875,13 +876,22 @@ async function startServer() {
               schemaVersion = parsed.schemaVersion ?? null;
             }
 
+            const baseRevision = parsed.baseRevision;
+            if (baseRevision !== undefined && (!Number.isSafeInteger(baseRevision) || baseRevision < 0)) {
+              sendJson(req, res, 400, { ok: false, error: 'Invalid base revision' }, config.corsOrigins);
+              return;
+            }
+            const mutationId = typeof parsed.mutationId === 'string' ? parsed.mutationId : null;
             const saved = await runStateWrite(async () => {
-              await fsp.mkdir(config.backupsDir, { recursive: true });
               const existing = await readStateRecord(config.stateFile);
               const prevRevision =
                 existing && Number.isInteger(existing.revision) && existing.revision >= 0
                   ? existing.revision
                   : 0;
+              if (mutationId && existing && existing.mutationId === mutationId) {
+                return existing;
+              }
+              if (baseRevision !== undefined && baseRevision !== prevRevision) return null;
               const revision = prevRevision + 1;
               const updatedAt = new Date().toISOString();
 
@@ -889,21 +899,28 @@ async function startServer() {
                 revision,
                 updatedAt,
                 clientId,
+                mutationId,
                 schemaVersion,
                 state: statePayload,
               };
               const serialized = `${JSON.stringify(record, null, 2)}\n`;
 
-              await atomicWriteText(config.stateFile, serialized);
-
               const safeTs = updatedAt.replace(/[:.]/g, '-');
               const backupName = `sync-state-${safeTs}-rev${String(revision).padStart(6, '0')}.json`;
               const backupPath = path.join(config.backupsDir, backupName);
               await atomicWriteText(backupPath, serialized);
-              await pruneOldBackups(config.backupsDir, config.maxBackups);
+              await atomicWriteText(config.stateFile, serialized);
+              await pruneOldBackups(config.backupsDir, config.maxBackups).catch((err) => {
+                console.error('[sync-server] Could not prune state backups:', err.code || 'unknown error');
+              });
 
               return record;
             });
+
+            if (!saved) {
+              sendJson(req, res, 409, { ok: false, error: 'State revision changed' }, config.corsOrigins);
+              return;
+            }
 
             sendJson(
               req,
@@ -915,6 +932,7 @@ async function startServer() {
                 updatedAt: saved.updatedAt,
                 revision: saved.revision,
                 clientId: saved.clientId,
+                mutationId: saved.mutationId,
                 schemaVersion: saved.schemaVersion,
               },
               config.corsOrigins
