@@ -1673,7 +1673,7 @@ const lbToKg=lb=>Math.round(lb*0.45359237*10)/10;
 const kgToLb=kg=>Math.round(kg/0.45359237*2)/2;
 
 function fresh(demo){
- let data={plans:structuredClone(base),order:[0,1,2,3],pos:0,override:null,days:{},draft:null,preferences:{}};
+ let data={plans:structuredClone(base),order:[0,1,2,3],pos:0,override:null,days:{},draft:null,preferences:{},settings:{}};
  if(demo){
   data.sequenceVersion=3;
   data.plans[0]=[['杠铃卧推','胸',4,8],['插销坐姿推胸','胸',3,10],['左右独立挂片坐姿推肩机','肩',3,10],['绳索下压','肱三头肌',3,12]];
@@ -1962,7 +1962,7 @@ function applySourceToRow(d,row,rowIdx,src,action='copy'){
  }else if(src.loadUnit==='lb'||mode==='lbPlate'||isPlateLb(row[4],p)){
   let stepLb=p.stepLb||5,baseLb=src.lb??kgToLb(src.w),lb=baseLb+(action==='load'?stepLb:0);
   let kg=lbToKg(lb);if(kg>1000){toast('已达到重量上限');return false}
-  if(mode!=='plateSide'){p.mode='lbPlate';p.modeExplicit=true}
+  if(mode!=='plateSide'&&mode!=='raw'&&mode!=='body'){p.mode='lbPlate';p.modeExplicit=true}
   target.lb=lb;target.w=kg;target.pinLevel=null;
  }else{
   let stepKg=p.stepKg||2.5,w=Math.round((src.w+(action==='load'?stepKg:0))*100)/100;
@@ -2420,6 +2420,7 @@ function normalizeSpace(rawSpace,isDemo=false){
  sp.custom=Array.isArray(sp.custom)?sp.custom:[];
  sp.displayNames=sp.displayNames&&typeof sp.displayNames==='object'?sp.displayNames:{};
  sp.preferences=sp.preferences&&typeof sp.preferences==='object'?sp.preferences:{};
+ sp.settings=sp.settings&&typeof sp.settings==='object'&&!Array.isArray(sp.settings)?sp.settings:{};
  sp.todayPlans=sp.todayPlans&&typeof sp.todayPlans==='object'?sp.todayPlans:{};
  if(sp.override===undefined)sp.override=null;
  if(sp.draft===undefined)sp.draft=null;
@@ -2506,6 +2507,22 @@ function restSettingFields(prefix,p){
   formInput(prefix+'RestSeconds','正式组间休息 · 秒',restStoredValue(p,'seconds'),'number','placeholder="默认 '+DEFAULT_REST_SECONDS+'" min="5" max="3600" step="5"')+
   formInput(prefix+'WarmupRestSeconds','热身后休息 · 秒',restStoredValue(p,'warmupSeconds'),'number','placeholder="默认 '+DEFAULT_WARMUP_REST_SECONDS+'" min="5" max="3600" step="5"')+
  '</div><p class="note">留空沿用默认（正式 '+DEFAULT_REST_SECONDS+' 秒 / 热身 '+DEFAULT_WARMUP_REST_SECONDS+' 秒）。</p></div>'
+}
+function defaultWeightUnit(){let st=S()?.settings;return st&&st.defaultWeightUnit==='lb'?'lb':'kg'}
+function setDefaultWeightUnit(unit){
+ let sp=S(),st=sp.settings&&typeof sp.settings==='object'&&!Array.isArray(sp.settings)?sp.settings:(sp.settings={});
+ st.defaultWeightUnit=unit==='lb'?'lb':'kg';
+ return st.defaultWeightUnit
+}
+function renderGlobalSettingsSection(){
+ let unit=defaultWeightUnit();
+ return '<div class="settingsGroup" id="globalSettingsGroup" data-global-settings="default-weight-unit">'+
+  '<small class="eyebrow">全局设置</small>'+
+  '<div class="spread"><b>默认重量单位</b><div class="segRow" role="group" aria-label="默认重量单位">'+
+   btn('setDefaultWeightUnit','kg',unit==='kg'?'on':'','kg')+
+   btn('setDefaultWeightUnit','lb',unit==='lb'?'on':'','lb')+
+  '</div></div>'+
+  '<p class="note">初始为 kg，可切换为 lb；仅用于没有明确单位的新录入，既有历史、器械固定单位、按磅挂片步进、上次训练预填和总重/单侧切换保持各自口径。</p></div>';
 }
 function draftScopedPref(id){
  let d=S().draft;
@@ -2612,9 +2629,24 @@ function weightScopeTagHTML(p,view){
  let cur=view==='total'?'总重':'单侧',next=view==='total'?'单侧重量':'总重';
  return '<button type="button" class="weightScopeTag" id="heroWeightScopeTag" data-a="togglePlateView" aria-label="当前按'+cur+'显示，点按切换为'+next+'"><span>'+cur+'</span><span class="weightScopeTagSwap" aria-hidden="true">⇄</span></button>';
 }
+function rowUsesLb(id,p,rObj,mode=activeLoadMode(id,p)){
+ if(mode==='plateSide')return isPlateLb(id,p);
+ if(mode==='lbPlate')return true;
+ if(mode==='pin')return false;
+ return !!(rObj&&rObj.lb!=null);
+}
+function currentRowUsesLb(id,p=preferences(id)){
+ let d=S().draft,row=d?.ex?.[currentIndex(d)];
+ if(!row||row[4]!==id)return false;
+ let rows=d.setRows?.[row[5]];
+ if(!Array.isArray(rows)||!rows.length)return false;
+ let idx=d.activeRowIdx?.[row[5]];
+ if(idx==null||idx<0||idx>=rows.length){idx=rows.findIndex(x=>!x.done);if(idx<0)idx=rows.length-1}
+ return rowUsesLb(id,p,rows[idx]);
+}
 function loadModeShortLabel(id){
  let m=activeLoadMode(id);
- return m==='pin'?'插销':m==='plateSide'?'挂片':m==='lbPlate'?'按磅':m==='body'?'自重外加':'自由公斤';
+ return m==='pin'?'插销':m==='plateSide'?'挂片':m==='lbPlate'?'按磅':m==='body'?'自重外加':(defaultWeightUnit()==='lb'?'自由磅':'自由公斤');
 }
 function isExerciseDone(d,row){
  if(!d||!row)return false;
@@ -2646,6 +2678,7 @@ function weightText(s){
  if(s.pin)return '第 '+s.pin.level+' 档 · '+s.pin.kg+' kg / '+s.pin.lb+' lb × '+s.r+' 次'+style;
  if(s.loadUnit==='lb'&&s.lb!=null){
   let pre=s.plateScope==='total'||s.side==='total'?'总重 ':s.side==='both'||s.plateScope==='perSide'?'单侧 ':'';
+  if(!pre&&s.mode==='body')pre='外加 ';
   return pre+s.lb+' lb ('+s.w+' kg) × '+s.r+' 次'+style;
  }
  if(s.plateScope==='total'||s.side==='total')return '总重 '+s.w+' kg × '+s.r+' 次'+style;
@@ -2657,6 +2690,7 @@ function compactWeight(s,unit='kg'){
  if(s.pin)return unit==='lb'?(s.pin.lb+' lb × '+s.r):(s.pin.kg+' kg × '+s.r);
  if(s.loadUnit==='lb'&&s.lb!=null){
   let pre=s.plateScope==='total'||s.side==='total'?'总重 ':s.side==='both'||s.plateScope==='perSide'?'单侧 ':'';
+  if(!pre&&s.mode==='body')pre='+';
   return pre+s.lb+' lb × '+s.r;
  }
  let pre=s.plateScope==='total'||s.side==='total'?'总重 ':s.side==='both'||s.plateScope==='perSide'?'单侧 ':s.mode==='body'?'+':'';
@@ -2668,7 +2702,7 @@ function weightMode(item){
  if(m==='plateSide')return '挂片 · 单侧/总重';
  if(m==='lbPlate')return '按磅配重';
  if(m==='body')return '自重 · 外加重量';
- return '自由重量 (kg)';
+ return '自由重量 ('+defaultWeightUnit()+')';
 }
 function inputFor(row){return {w:0,r:row[3],...(activeLoadMode(row[4])==='plateSide'?{side:'both'}:{})}}
 function archivedHTML(d){
@@ -2683,20 +2717,31 @@ function syncDraftInput(d,row,rObj){
  let slot=row[5];d.inputs[slot]??=inputFor(row);
  d.inputs[slot].w=rObj.w;d.inputs[slot].r=rObj.r;
  if(rObj.lb!=null)d.inputs[slot].lb=rObj.lb;
+ else delete d.inputs[slot].lb;
 }
 function setRowFromEntry(s){
  return {id:uid(),warmup:!!s.warmup,w:s.w,lb:s.lb??null,pinLevel:s.pin?.level??null,r:s.r,feel:s.feel||'',done:true,loggedSetId:s.id,touched:true}
 }
-function seededSetRow(d,row,seed,p,mode,useLb,slot,warmup){
+function seededSetRow(d,row,seed,p,mode,fixedLb,slot,warmup){
  let copySeed=!!(seed&&canCopy(row,seed,p));
  let defPin=mode==='pin'?(seed?.pin?.level||p.level||7):null;
- let defLb=useLb?(copySeed&&seed?.lb!=null?seed.lb:(d.inputs[slot]?.lb??(mode==='plateSide'?25:35))):null;
+ let defaultUnitLb=(mode==='raw'||mode==='body')&&defaultWeightUnit()==='lb';
+ let defLb=null;
+ if(fixedLb){
+  defLb=copySeed&&seed?.lb!=null?seed.lb:(d.inputs[slot]?.lb??(mode==='plateSide'?25:35));
+ }else if(mode==='raw'||mode==='body'){
+  if(copySeed){
+   if(seed?.lb!=null||seed?.loadUnit==='lb')defLb=seed.lb!=null?Number(seed.lb):kgToLb(Number(seed.w)||0);
+  }else if(defaultUnitLb){
+   defLb=d.inputs[slot]?.lb??0;
+  }
+ }
  let defW=defPin?defPin*6.5:defLb!=null?lbToKg(defLb):(copySeed?seed.w:(Number(d.inputs[slot]?.w)||0));
  let defR=copySeed?seed.r:(Number(d.inputs[slot]?.r)||row[3]||10);
  return {id:uid(),warmup:!!warmup,w:defW,lb:defLb,pinLevel:defPin,r:defR,feel:'',done:false,loggedSetId:null,touched:false}
 }
-function seededWarmupRow(d,row,seed,p,mode,useLb,slot){
- if(seed&&canCopy(row,seed,p))return seededSetRow(d,row,seed,p,mode,useLb,slot,true);
+function seededWarmupRow(d,row,seed,p,mode,fixedLb,slot){
+ if(seed&&canCopy(row,seed,p))return seededSetRow(d,row,seed,p,mode,fixedLb,slot,true);
  if(seed&&mode==='plateSide'){
   let info=historyPlateSetInfo(seed);
   if(info.plate&&info.scope){
@@ -2705,14 +2750,16 @@ function seededWarmupRow(d,row,seed,p,mode,useLb,slot){
    return {id:uid(),warmup:true,w:conv.w,lb:conv.lb??null,pinLevel:null,r,feel:'',done:false,loggedSetId:null,touched:false}
   }
  }
+ let defaultUnitLb=(mode==='raw'||mode==='body')&&defaultWeightUnit()==='lb';
  let defPin=mode==='pin'?(p.level||7):null;
- let defLb=useLb?(mode==='plateSide'?25:35):null;
+ let defLb=fixedLb?(mode==='plateSide'?25:35):(defaultUnitLb?0:null);
  let defW=defPin?defPin*6.5:defLb!=null?lbToKg(defLb):0;
  let defR=Number(row[3])||10;
  return {id:uid(),warmup:true,w:defW,lb:defLb,pinLevel:defPin,r:defR,feel:'',done:false,loggedSetId:null,touched:false}
 }
 function ensureSetRows(d,row){
- let slot=row[5],id=row[4],p=preferences(id),mode=activeLoadMode(id,p),useLb=mode==='lbPlate'||isPlateLb(id,p);
+ let slot=row[5],id=row[4],p=preferences(id),mode=activeLoadMode(id,p),fixedLb=mode==='lbPlate'||isPlateLb(id,p);
+ let defaultUnitLb=(mode==='raw'||mode==='body')&&defaultWeightUnit()==='lb';
  d.setRows??={};d.activeRowIdx??={};d.exNotes??={};
  if(!d.setRows[slot]){
   let entries=d.entries[slot]||[];
@@ -2723,12 +2770,12 @@ function ensureSetRows(d,row){
    let warmRef=previousSession(d.k,d.date,null,isWarmupSet),prevWarmAll=actualRows(warmRef,id);
    let arr=[];
    if(warmEntries.length)warmEntries.forEach(s=>arr.push(setRowFromEntry(s)));
-   else arr.push(seededWarmupRow(d,row,prevWarmAll[0]||null,p,mode,useLb,slot));
+   else arr.push(seededWarmupRow(d,row,prevWarmAll[0]||null,p,mode,fixedLb,slot));
    let formalCount=Math.max(row[2]||3,formalEntries.length,1);
    for(let i=0;i<formalCount;i++){
     let s=formalEntries[i];
     if(s)arr.push(setRowFromEntry(s));
-    else arr.push(seededSetRow(d,row,prevAll[i]||prevAll[0]||null,p,mode,useLb,slot,false));
+    else arr.push(seededSetRow(d,row,prevAll[i]||prevAll[0]||null,p,mode,fixedLb,slot,false));
    }
    d.setRows[slot]=arr;
    return d.setRows[slot]
@@ -2740,7 +2787,7 @@ function ensureSetRows(d,row){
    if(s){
     arr.push({id:uid(),warmup:!!s.warmup,w:s.w,lb:s.lb??null,pinLevel:s.pin?.level??null,r:s.r,feel:s.feel||'',done:true,loggedSetId:s.id,touched:true})
    }else{
-    arr.push(seededSetRow(d,row,prevAll[i]||prevAll[0]||null,p,mode,useLb,slot,false))
+    arr.push(seededSetRow(d,row,prevAll[i]||prevAll[0]||null,p,mode,fixedLb,slot,false))
    }
   }
   d.setRows[slot]=arr
@@ -2810,13 +2857,14 @@ function openHistoryDrawer(id,fallback){
  if(!dlg.open)dlg.showModal()
 }
 function draftPrefFromHistorySets(id,sets){
- let base={...DEFAULT_PREF,...(S().preferences?.[id]||{})};
+ let base={...DEFAULT_PREF,unit:defaultWeightUnit(),plateUnit:defaultWeightUnit(),...(S().preferences?.[id]||{})};
  let last=[...sets].reverse().find(s=>s&&validSet(s))||sets[sets.length-1]||{};
  let hasPin=!!(last.pin&&Number.isInteger(last.pin.level));
  let isPlate=last.mode==='plateSide'||last.plateScope!=null||last.side==='both'||last.side==='total';
- let isLb=!isPlate&&(last.loadUnit==='lb'||last.lb!=null);
- let isBody=!hasPin&&!isPlate&&!isLb&&last.mode==='body';
- let mode=hasPin?'pin':isPlate?'plateSide':isLb?'lbPlate':isBody?'body':'raw';
+ let isDefaultUnitLb=!hasPin&&!isPlate&&last.unitDefault==='lb';
+ let isBody=!hasPin&&!isPlate&&last.mode==='body';
+ let isLb=!hasPin&&!isPlate&&!isBody&&!isDefaultUnitLb&&(last.loadUnit==='lb'||last.lb!=null);
+ let mode=hasPin?'pin':isPlate?'plateSide':isBody?'body':isLb?'lbPlate':'raw';
  let p={...base,mode,modeExplicit:true};
  if(mode==='pin')p.level=last.pin.level;
  else if(mode==='plateSide'){
@@ -2862,7 +2910,7 @@ function historyDraftPlan(k,date){
    }else if(mode==='pin'){
     if(!pinLevel||pinLevel<1||pinLevel>19)pinLevel=Math.max(1,Math.min(19,Math.round(w/6.5)||p.level||7));
     w=pinLevel*6.5;lb=null;
-   }else if(useLb){
+   }else if(useLb||((mode==='raw'||mode==='body')&&(s.loadUnit==='lb'||s.lb!=null))){
     if(lb==null)lb=kgToLb(w);
     w=lbToKg(lb);pinLevel=null;
    }else{
@@ -2889,9 +2937,9 @@ function newDraft(k,date,backfill,startSlot){
  if(d.ex[0]){
   let first=d.ex[0],firstRows=ensureSetRows(d,first);
   if(!firstRows.some(x=>x.warmup)){
-   let p=preferences(first[4]),mode=activeLoadMode(first[4],p),useLb=mode==='lbPlate'||isPlateLb(first[4],p);
+   let p=preferences(first[4]),mode=activeLoadMode(first[4],p),fixedLb=mode==='lbPlate'||isPlateLb(first[4],p);
    let warmRef=previousSession(d.k,d.date,null,isWarmupSet),warmSeed=actualRows(warmRef,first[4])[0]||null;
-   firstRows.unshift(seededWarmupRow(d,first,warmSeed,p,mode,useLb,first[5]));
+   firstRows.unshift(seededWarmupRow(d,first,warmSeed,p,mode,fixedLb,first[5]));
   }
  }
  save();go('train')
@@ -2931,7 +2979,7 @@ function train(){
  let i=currentIndex(d);if(i<0){i=0;d.currentSlot=d.ex[0][5]}
  let row=d.ex[i],[name,muscle,g,,id,slot]=row,a=d.entries[slot],p=preferences(id);
  let mode=activeLoadMode(id,p),isPin=mode==='pin',isLb=mode==='lbPlate',isPlate=mode==='plateSide',plateLb=isPlateLb(id,p);
- let rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx];
+ let rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx],rowLb=rowUsesLb(id,p,curRow,mode);
 
  // Check active rest timer
  let activeSetObj=activeRest(d);
@@ -3001,16 +3049,20 @@ function train(){
    weightSub=lv?('插销第 '+lv+' 档 · '+(p.unit==='lb'?kg+' kg':lb+' lb')):'轻点选 1–19 档 · 6.5 kg/档';
    minusBtn='<button class="stepCircle" data-a="pinDown" aria-label="减一档" '+(!lv||lv<=1?'disabled':'')+'>−</button>';
    plusBtn='<button class="stepCircle" data-a="pinUp" aria-label="加一档" '+(!lv||lv>=19?'disabled':'')+'>＋</button>';
-  }else if(isLb||plateLb){
-   let view=plateViewScope(p),viewLbl=view==='total'?'总重':'单侧';
+  }else if(rowLb){
+   let view=plateViewScope(p),viewLbl=isPlate?(view==='total'?'总重':'单侧'):'';
    let lbVal=isPlate?plateViewValue(curRow,p):(curRow.lb??kgToLb(curRow.w));
    let lbTxt=esc(lbVal===''?'—':lbVal);
-   weightCenter='<button class="heroNumTrigger" id="heroWeightTrigger" data-a="quickNum" data-v="w" aria-label="点击直接输入'+viewLbl+'重量(lb)"><span class="heroWeightNum num'+(String(lbTxt).length>5?' isLong':'')+'">'+lbTxt+'</span><span class="heroUnit">lb</span></button>';
+   weightCenter='<button class="heroNumTrigger" id="heroWeightTrigger" data-a="quickNum" data-v="w" aria-label="点击直接输入'+(isPlate?viewLbl+'重量':'重量')+'(lb)"><span class="heroWeightNum num'+(String(lbTxt).length>5?' isLong':'')+'">'+lbTxt+'</span><span class="heroUnit">lb</span></button>';
    if(isPlate){
     weightSub=plateSubText(p,curRow);
     weightCenter='<div class="heroWeightWrap">'+weightCenter+weightScopeTagHTML(p,view)+'</div>';
-   }else{
+   }else if(mode==='body'){
+    weightSub='自重外加 · 约 '+(curRow.w===''?'—':curRow.w)+' kg · ±'+(p.stepLb||5)+' lb';
+   }else if(mode==='lbPlate'){
     weightSub='按磅配重 · 约 '+(curRow.w===''?'—':curRow.w)+' kg';
+   }else{
+    weightSub='自由磅 · ±'+(p.stepLb||5)+' lb · 约 '+(curRow.w===''?'—':curRow.w)+' kg';
    }
    minusBtn='<button class="stepCircle" data-a="adjust" data-v="w-" aria-label="减重量">−</button>';
    plusBtn='<button class="stepCircle" data-a="adjust" data-v="w+" aria-label="加重量">＋</button>';
@@ -3052,7 +3104,7 @@ function train(){
   let wBrief='';
   if(isPin){let lv=rObj.pinLevel||p.level;wBrief=lv?(p.unit==='lb'?platePounds[lv-1]+'lb':lv*6.5+'kg'):'选档'}
   else if(isPlate){wBrief=plateNumText(plateViewValue(rObj,p))+(plateLb?'lb':'kg')}
-  else if(isLb){wBrief=(rObj.lb??kgToLb(rObj.w))+'lb'}
+  else if(isLb||((mode==='raw'||mode==='body')&&rObj.lb!=null)){wBrief=(rObj.lb??kgToLb(rObj.w))+'lb'}
   else{wBrief=(rObj.w===''?'—':rObj.w)+'kg'}
   let topParts=[];
   if(rObj.warmup)topParts.push('<span class="warmDot">热身</span>');
@@ -3074,7 +3126,7 @@ function train(){
  // Bottom Single High-Contrast Primary CTA Bar
  let ctaBar='';
  if(isBreathingRest){
-  let nextW=isPin?((curRow.pinLevel||p.level)?(p.unit==='lb'?platePounds[(curRow.pinLevel||p.level)-1]+' lb':(curRow.pinLevel||p.level)*6.5+' kg'):'选档'):isPlate?(plateViewScope(p)==='total'?'总重 ':'单侧 ')+plateNumText(plateViewValue(curRow,p))+(plateLb?' lb':' kg'):isLb?(curRow.lb??kgToLb(curRow.w))+' lb':curRow.w+' kg';
+  let nextW=isPin?((curRow.pinLevel||p.level)?(p.unit==='lb'?platePounds[(curRow.pinLevel||p.level)-1]+' lb':(curRow.pinLevel||p.level)*6.5+' kg'):'选档'):isPlate?(plateViewScope(p)==='total'?'总重 ':'单侧 ')+plateNumText(plateViewValue(curRow,p))+(plateLb?' lb':' kg'):isLb||((mode==='raw'||mode==='body')&&curRow.lb!=null)?(curRow.lb??kgToLb(curRow.w))+' lb':curRow.w+' kg';
   ctaBar='<div class="trainCtaBar"><div class="trainCtaInner">'+(d.undo?btn('undo','撤销本组','undoBtn'):'')+'<button class="trainRestPreviewBtn" data-a="collapseRest">下一组 · '+curLabel+'<strong class="mono">'+esc(nextW)+' × '+esc(curRow.r)+'</strong></button></div></div>';
  }else{
   let btnLabel=(curRow.done?'更新':'完成')+curLabel;
@@ -3091,7 +3143,7 @@ function renderEquipmentConfigHTML(opts){
  let modeBtns=[
   ['pin','插销'],
   ['plateSide','挂片'],
-  ['raw','自由公斤'],
+  ['raw',defaultWeightUnit()==='lb'?'自由磅':'自由公斤'],
   ['lbPlate','按磅'],
   ['body','自重外加']
  ].map(([val,lbl])=>btn(prefix+'Mode',lbl,mode===val?'on':'',val)).join('');
@@ -3125,6 +3177,8 @@ function renderEquipmentConfigHTML(opts){
   '</div>';
  }else if(isLb){
   subHtml='<div class="modeSubBox"><small class="eyebrow">磅片增减步长</small><div class="stepChips">'+[2.5,5,10,25].map(s=>btn(prefix+'StepLb','±'+s+' lb',(p.stepLb||5)===s?'on':'',s)).join('')+'</div></div>';
+ }else if((mode==='raw'||mode==='body')&&defaultWeightUnit()==='lb'){
+  subHtml='<div class="modeSubBox"><small class="eyebrow">磅增减步长</small><div class="stepChips">'+[2.5,5,10,25].map(s=>btn(prefix+'StepLb','±'+s+' lb',(p.stepLb||5)===s?'on':'',s)).join('')+'</div></div>';
  }else{
   subHtml='<div class="modeSubBox"><small class="eyebrow">公斤增减步长</small><div class="stepChips">'+[1.25,2.5,5,10].map(s=>btn(prefix+'StepKg','±'+s+' kg',(p.stepKg||2.5)===s?'on':'',s)).join('')+'</div></div>';
  }
@@ -3189,7 +3243,7 @@ function openSetListSheet(){
   let wTxt;
   if(isPin)wTxt=(rObj.pinLevel||p.level)?(p.unit==='lb'?platePounds[(rObj.pinLevel||p.level)-1]+' lb':(rObj.pinLevel||p.level)*6.5+' kg'):'选档';
   else if(isPlate)wTxt=(plateViewScope(p)==='total'?'总重 ':'单侧 ')+plateNumText(plateViewValue(rObj,p))+(isPlateLb(id,p)?' lb':' kg');
-  else if(useLb)wTxt=(rObj.lb??kgToLb(rObj.w))+' lb';
+  else if(useLb||((mode==='raw'||mode==='body')&&rObj.lb!=null))wTxt=(rObj.lb??kgToLb(rObj.w))+' lb';
   else wTxt=rObj.w+' kg';
   let isCurrent=idx===actIdx;
   let logged=rObj.loggedSetId?a.find(x=>x.id===rObj.loggedSetId):null;
@@ -3873,6 +3927,7 @@ function openDataManager(){
  let body='<div data-sync-modal="dataManager" class="stackSm">'+
   '<div class="spread" style="margin-bottom:4px"><small class="mono accent">'+tag()+'</small><small class="mono muted">Schema v'+SCHEMA_VERSION+'</small></div>'+
   '<div class="backupStats"><div class="backupStat"><strong class="mono">'+st.sessionCount+'</strong><small>训练记录</small></div><div class="backupStat"><strong class="mono">'+st.bodyCount+'</strong><small>身体数据天</small></div><div class="backupStat"><strong class="mono">'+st.customCount+'</strong><small>自建动作</small></div></div>'+
+  renderGlobalSettingsSection()+
   (selfOnly?renderSelfHostSyncSection(true):'')+
   '<div class="settingsGroup"><small class="eyebrow">备份导出与导入</small><div class="backupGrid'+(selfOnly?' selfhost':'')+'">'+backupBtns+'</div><p class="note">JSON 备份携带 schemaVersion 与 exportedAt，导入前自动差异核对并提供合并/覆盖二选一。</p></div>'+
   modeSection+
@@ -3888,7 +3943,9 @@ function promptStartRealMode(){
   'actionSheet')
 }
 function activateRealRecordMode(){
+ let keepSettings=structuredClone(S().settings||{});
  db.blank=normalizeSpace(null,false);
+ db.blank.settings=keepSettings;
  db.mode='blank';
  db.guided=true;
  db.realStarted=true;
@@ -3900,7 +3957,9 @@ function activateRealRecordMode(){
  toast('已开启「我的记录」，动作库与四日循环已保留')
 }
 function restoreDemoMode(){
+ let keepSettings=structuredClone(S().settings||{});
  db.demo=normalizeSpace(null,true);
+ db.demo.settings=keepSettings;
  db.mode='demo';
  db.guided=true;
  db.schemaVersion=SCHEMA_VERSION;
@@ -3918,7 +3977,7 @@ function buildBackupPayload(){
   data:{
    schemaVersion:SCHEMA_VERSION,version:sp.version||4,plans:structuredClone(sp.plans),order:structuredClone(sp.order),pos:sp.pos,
    days:structuredClone(sp.days),custom:structuredClone(sp.custom||[]),displayNames:structuredClone(sp.displayNames||{}),
-   preferences:structuredClone(sp.preferences||{}),homeOrder:sp.homeOrder?structuredClone(sp.homeOrder):null
+   preferences:structuredClone(sp.preferences||{}),settings:structuredClone(sp.settings||{}),homeOrder:sp.homeOrder?structuredClone(sp.homeOrder):null
   }
  }
 }
@@ -4069,6 +4128,7 @@ function applyPendingImport(mode){
   sp.custom=Array.isArray(incoming.custom)?incoming.custom:[];
   sp.displayNames=incoming.displayNames||{};
   sp.preferences=incoming.preferences||{};
+  sp.settings=incoming.settings&&typeof incoming.settings==='object'&&!Array.isArray(incoming.settings)?structuredClone(incoming.settings):{};
   if(Array.isArray(incoming.homeOrder))sp.homeOrder=incoming.homeOrder;
   sp.draft=null;sp.override=null;
   migrate(sp);pendingImport=null;save();render();toast('已完成覆盖导入（'+st.totalSess+' 条训练记录）');return
@@ -4078,6 +4138,7 @@ function applyPendingImport(mode){
  for(let c of incoming.custom||[])if(c?.id&&!customMap.has(c.id))sp.custom.push(c);
  sp.displayNames={...(incoming.displayNames||{}),...(sp.displayNames||{})};
  sp.preferences={...(incoming.preferences||{}),...(sp.preferences||{})};
+ sp.settings={...(incoming.settings||{}),...(sp.settings||{})};
  for(let [dt,incDay] of Object.entries(incoming.days||{})){
   if(!incDay||typeof incDay!=='object')continue;
   let incSessions=Array.isArray(incDay.sessions)?incDay.sessions:[];
@@ -4771,7 +4832,7 @@ function customForm(direct=false){
  let initM=isDirect||isRecords?'':(picker?.muscle||'');
  let initG=isDirect||isRecords?'':(picker?.gear||'');
  let inferredMode=initG==='插销'?'pin':initG==='挂片'?'plateSide':initG==='自重'?'body':'raw';
- customDraftCfg={mode:inferredMode,unit:'kg',level:7,plateScope:'perSide',plateUnit:'kg',stepKg:2.5,stepLb:5};
+ customDraftCfg={mode:inferredMode,unit:defaultWeightUnit(),level:7,plateScope:'perSide',plateUnit:defaultWeightUnit(),stepKg:2.5,stepLb:5};
  let btnText=isDirect?'创建并加入':isRecords?'创建自定义动作':'创建并选中';
  modal('创建自定义动作','<form id="customForm" data-direct="'+esc(String(direct))+'" class="stackSm">'+formInput('customName','动作名称',initQ,'text','required maxlength="48"')+formInput('aliases','别名（空格分隔）','','text','maxlength="100"')+'<div class="pair">'+options('customMuscle','主肌群',values('muscle'),initM)+options('customGear','器械',[...values('gear'),['其他','其他']],initG)+'</div><div class="settingsGroup" style="padding-bottom:2px"><small class="eyebrow">配重类型（支持插销 / 挂片）</small><div id="customEquipBox">'+renderEquipmentConfigHTML({mode:customDraftCfg.mode,p:customDraftCfg,prefix:'custom',showPinPick:false})+'</div></div>'+restSettingFields('custom',null)+'<button class="prime">'+btnText+'</button></form>','actionSheet settingsSheet')
 }
@@ -4907,7 +4968,7 @@ document.addEventListener('submit',e=>{
   let formalRestEl=$('#customRestSeconds'),warmupRestEl=$('#customWarmupRestSeconds');
   let formalRestRaw=formalRestEl?formalRestEl.value:'',warmupRestRaw=warmupRestEl?warmupRestEl.value:'';
   if(!parseRestSeconds(formalRestRaw).ok||!parseRestSeconds(warmupRestRaw).ok){toast('请输入 5–3600 之间的整数秒数，留空沿用默认');return}
-  let cfg=customDraftCfg||{mode:'raw',unit:'kg',level:7,plateScope:'perSide',plateUnit:'kg',stepKg:2.5,stepLb:5};
+  let cfg=customDraftCfg||{mode:'raw',unit:defaultWeightUnit(),level:7,plateScope:'perSide',plateUnit:defaultWeightUnit(),stepKg:2.5,stepLb:5};
   let gear=$('#customGear').value;
   let itemMode=cfg.mode==='plateSide'?'plateSide':cfg.mode==='body'?'body':'raw';
   let x={id:'custom-'+uid(),name,muscle:$('#customMuscle').value,gear,aliases:$('#aliases').value.trim(),mode:itemMode};
@@ -4999,15 +5060,16 @@ function storeInfo(){
  let isDemo=db.mode!=='blank';
  let blankStats=spaceBackupSummary(db.blank);
  let hasRealData=blankStats.sessionCount>0||blankStats.bodyCount>0;
- let body='<p class="note">当前：<b>'+tag()+'</b>（Schema v'+SCHEMA_VERSION+'）。所有记录均仅存于当前浏览器本地。</p>'+
+ let body='<div data-sync-modal="storage" class="stackSm">'+renderGlobalSettingsSection()+
+  '<p class="note">当前：<b>'+tag()+'</b>（Schema v'+SCHEMA_VERSION+'）。所有记录均仅存于当前浏览器本地。</p>'+
   '<div class="stackSm">'+
    btn('promptStartReal','清空示例数据，开启我的真实记录',isDemo?'prime':'pillSoft')+
    (isDemo&&hasRealData?btn('mode','切换到我的记录（保留已有 '+blankStats.sessionCount+' 次训练）','pillAccent','blank'):'')+
    (!isDemo?btn('mode','切换到示例空间预览','pillSoft','demo'):'')+
    btn('restoreDemo','恢复示例数据','quiet')+
    (db.legacyDemo?btn('mode','原示例空间','quiet','legacyDemo'):'')+
-  '</div>';
- modal('示例空间 / 我的记录',body,'actionSheet')
+  '</div></div>';
+ modal('示例空间 / 我的记录',body,'actionSheet settingsSheet')
 }
 
 /* =========================================================
@@ -5018,7 +5080,7 @@ function preferences(id){
  let dp=draftScopedPref(id);
  if(dp)return dp;
  let all=S().preferences??={};
- let p=all[id]??={mode:'raw',unit:'kg',level:null,stepKg:2.5,stepLb:5,plateScope:'perSide',plateUnit:'kg'};
+ let p=all[id]??={mode:'raw',unit:defaultWeightUnit(),level:null,stepKg:2.5,stepLb:5,plateScope:'perSide',plateUnit:defaultWeightUnit()};
  if(p.stepKg==null)p.stepKg=2.5;
  if(p.stepLb==null)p.stepLb=5;
  if(!p.plateScope)p.plateScope='perSide';
@@ -5057,11 +5119,12 @@ function pinDialog(p,curRow){
  let quickForm='<form id="pinQuickForm" class="pinQuickForm"><input id="pinLevelInput" class="num" type="number" inputmode="numeric" min="1" max="19" step="1" aria-label="直接输入档位 1 到 19" value="'+curLv+'"><span id="pinQuickPreview" class="pinQuickPreview num">'+previewTxt+'</span><button class="prime" style="min-height:46px;padding:6px 16px">确认</button></form>';
  modal('选择插销档位（6.5 kg / 档）',quickForm+'<p class="note">可直接输入 1–19 档或点选下方标牌，kg 与 lb 同步对应（末档 123.5 kg / 272 lb）。</p><div class="pinGrid">'+platePounds.map((lb,i)=>btn('pinLevel','<small>'+pad(i+1)+' 档</small><b class="mono">'+(i+1)*6.5+' kg</b><span class="mono" style="font-size:11.5px;color:var(--muted)">'+lb+' lb</span>',curLv===i+1?'selected':'',i+1)).join('')+'</div>','actionSheet')
 }
-function quickNumSubText(field,val,id,p){
+function quickNumSubText(field,val,id,p,useLbOverride){
  if(field==='r')return '当前目标次数，可直接输入或快捷微调';
  let num=Number(val);
  if(!Number.isFinite(num)||val==='')return '请输入有效数值';
  let mode=activeLoadMode(id,p),plateLb=isPlateLb(id,p);
+ let useLb=useLbOverride!==undefined?!!useLbOverride:(mode==='lbPlate'||plateLb||((mode==='raw'||mode==='body')&&currentRowUsesLb(id,p)));
  if(mode==='lbPlate')return '按磅配重 · 约 '+lbToKg(num)+' kg';
  if(mode==='plateSide'){
   let view=plateViewScope(p),unit=plateLb?'lb':'kg';
@@ -5073,23 +5136,24 @@ function quickNumSubText(field,val,id,p){
   let stShort=p.pushStyle&&pushStyleShort[p.pushStyle]?(' · '+pushStyleShort[p.pushStyle]):'';
   return curPre+plateNumText(shown)+' '+unit+kgTxt+' · '+otherPre+plateNumText(other)+' '+unit+stShort;
  }
- if(mode==='body')return '自重外加 · 填 0 表示纯自重';
+ if(mode==='body')return useLb?('自重外加 · 约 '+lbToKg(num)+' kg · 填 0 表示纯自重'):'自重外加 · 填 0 表示纯自重';
+ if(useLb)return '自由磅 · 约 '+lbToKg(num)+' kg，确认后同步至当前组';
  return '自由输入重量（kg），确认后同步至当前组';
 }
 function openQuickNumSheet(field){
  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
  let id=row[4],p=preferences(id),mode=activeLoadMode(id,p),rows=ensureSetRows(d,row),cur=rows[activeRowIndex(d,row)];
  let isPlate=mode==='plateSide',view=plateViewScope(p);
- let isLb=field==='w'&&(mode==='lbPlate'||isPlateLb(id,p));
- let unit=field==='r'?'次':isLb?'lb':'kg';
- let initVal=field==='r'?cur.r:isPlate?plateViewValue(cur,p,view):isLb?(cur.lb??kgToLb(cur.w)):cur.w;
- let min=field==='r'?1:0,max=field==='r'?999:isPlate?plateViewMax(p,view):isLb?2200:1000,step=field==='r'?'1':isLb?'0.5':'0.5';
- let deltas=field==='r'?[-5,-2,-1,1,2,5]:isLb?[-20,-10,-5,5,10,20]:[-10,-5,-2.5,2.5,5,10];
+ let useLb=field==='w'&&rowUsesLb(id,p,cur,mode);
+ let unit=field==='r'?'次':useLb?'lb':'kg';
+ let initVal=field==='r'?cur.r:isPlate?plateViewValue(cur,p,view):useLb?(cur.lb??kgToLb(cur.w)):cur.w;
+ let min=field==='r'?1:0,max=field==='r'?999:isPlate?plateViewMax(p,view):useLb?2200:1000,step=field==='r'?'1':useLb?'0.5':'0.5';
+ let deltas=field==='r'?[-5,-2,-1,1,2,5]:useLb?[-20,-10,-5,5,10,20]:[-10,-5,-2.5,2.5,5,10];
  let title=field==='r'?'输入次数':isPlate?('输入'+(view==='total'?'总重':'单侧')+'重量（'+unit+'）'):'输入重量（'+unit+'）';
  let presetsHtml=field==='r'?'<div class="quickPresetGrid">'+[5,8,10,12,15,20].map(n=>btn('quickNumSet',n+'次','',n)).join('')+'</div>':'';
  let body='<form id="quickNumForm" data-field="'+field+'" class="stackSm">'+
   '<div class="quickNumInputWrap"><input id="quickNumInput" class="quickNumInput num" type="number" inputmode="'+(field==='r'?'numeric':'decimal')+'" min="'+min+'" max="'+max+'" step="any" value="'+esc(initVal)+'"><span class="quickNumUnit">'+unit+'</span></div>'+
-  '<small id="quickNumPreview" class="note" style="text-align:center">'+esc(quickNumSubText(field,initVal,id,p))+'</small>'+
+  '<small id="quickNumPreview" class="note" style="text-align:center">'+esc(quickNumSubText(field,initVal,id,p,field==='w'&&useLb))+'</small>'+
   '<div class="quickStepGrid">'+deltas.map(delta=>btn('quickNumDelta',(delta>0?'+':'')+delta,'',delta)).join('')+'</div>'+
   presetsHtml+
   '<div class="pair" style="margin-top:4px">'+btn('close','取消','quiet')+'<button class="prime" id="quickNumConfirm">确认</button></div>'+
@@ -5100,20 +5164,20 @@ function openQuickNumSheet(field){
 function adjustQuickNumInput(delta,setExact=false){
  const form=$('#quickNumForm'),inp=$('#quickNumInput');if(!form||!inp)return;
  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
- let field=form.dataset.field,id=row[4],p=preferences(id),mode=activeLoadMode(id,p);
- let isLb=field==='w'&&(mode==='lbPlate'||isPlateLb(id,p));
- let min=field==='r'?1:0,max=field==='r'?999:mode==='plateSide'?plateViewMax(p):isLb?2200:1000;
+ let field=form.dataset.field,id=row[4],p=preferences(id),mode=activeLoadMode(id,p),rows=ensureSetRows(d,row),cur=rows[activeRowIndex(d,row)];
+ let useLb=field==='w'&&rowUsesLb(id,p,cur,mode);
+ let min=field==='r'?1:0,max=field==='r'?999:mode==='plateSide'?plateViewMax(p):useLb?2200:1000;
  let curVal=Number(inp.value)||0;
  let next=setExact?Number(delta):(curVal+Number(delta));
  next=Math.max(min,Math.min(max,field==='r'?Math.round(next):Math.round(next*100)/100));
  inp.value=String(next);
- let pv=$('#quickNumPreview');if(pv)pv.textContent=quickNumSubText(field,next,id,p);
+ let pv=$('#quickNumPreview');if(pv)pv.textContent=quickNumSubText(field,next,id,p,useLb);
 }
 function commitQuickNum(){
  const form=$('#quickNumForm'),inp=$('#quickNumInput');if(!form||!inp)return;
  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
  let field=form.dataset.field,id=row[4],p=preferences(id),mode=activeLoadMode(id,p),rows=ensureSetRows(d,row),cur=rows[activeRowIndex(d,row)];
- let val=Number(inp.value);
+ let val=Number(inp.value),useLb=field==='w'&&rowUsesLb(id,p,cur,mode);
  if(field==='r'){
   if(!Number.isInteger(val)||val<1||val>999){toast('请输入 1–999 的有效次数');return}
   cur.r=val;
@@ -5124,7 +5188,7 @@ function commitQuickNum(){
   if(plateLb){cur.lb=stored.lb;cur.w=stored.w}
   else{cur.w=stored.w;cur.lb=null}
   cur.pinLevel=null;
- }else if(mode==='lbPlate'){
+ }else if(mode==='lbPlate'||useLb){
   if(!Number.isFinite(val)||val<0||val>2200){toast('请输入有效磅数');return}
   cur.lb=Math.round(val*10)/10;cur.w=lbToKg(cur.lb);
  }else{
@@ -5138,6 +5202,7 @@ function commitQuickNum(){
 function applyModeToSetRows(d,row,p,newMode){
  let slot=row[5],rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row);
  let useLb=newMode==='lbPlate'||(newMode==='plateSide'&&p.plateUnit==='lb');
+ let defaultLb=(newMode==='raw'||newMode==='body')&&defaultWeightUnit()==='lb';
  rows.forEach((rObj,idx)=>{
   if(rObj.done)return;
   if(idx!==actIdx&&rObj.touched)return;
@@ -5147,6 +5212,10 @@ function applyModeToSetRows(d,row,p,newMode){
   }else if(useLb){
    rObj.pinLevel=null;
    if(rObj.lb==null)rObj.lb=rObj.w?kgToLb(rObj.w):(newMode==='plateSide'?25:35);
+   rObj.w=lbToKg(rObj.lb);
+  }else if(defaultLb){
+   rObj.pinLevel=null;
+   if(rObj.lb==null)rObj.lb=rObj.w?kgToLb(rObj.w):0;
    rObj.w=lbToKg(rObj.lb);
   }else{
    rObj.pinLevel=null;rObj.lb=null;
@@ -5234,6 +5303,7 @@ function openSyncSubsequentSheet(){
  let targets=rows.filter((x,idx)=>idx>actIdx&&!x.done&&!x.warmup);
  if(!targets.length){toast('后续已无未完成正式组');return}
  let isPin=mode==='pin',isLb=mode==='lbPlate',isPlate=mode==='plateSide',plateLb=isPlateLb(id,p);
+ let rowLb=isLb||plateLb||((mode==='raw'||mode==='body')&&curRow.lb!=null);
  let curWorkNum=rows.slice(0,actIdx+1).filter(x=>!x.warmup).length;
  let curLabel=curRow.warmup?'热身组':'第 '+curWorkNum+' 组';
  let weightDesc='';
@@ -5241,9 +5311,9 @@ function openSyncSubsequentSheet(){
   let lv=curRow.pinLevel||p.level;
   if(!lv){toast('请先选择插销档位');return}
   weightDesc='第 '+lv+' 档（'+(p.unit==='lb'?(platePounds[lv-1]+' lb / '+lv*6.5+' kg'):(lv*6.5+' kg / '+platePounds[lv-1]+' lb'))+'）';
- }else if(isLb||plateLb){
+ }else if(rowLb){
   if(isPlate)weightDesc=plateViewText(p,curRow);
-  else weightDesc=(curRow.lb??kgToLb(curRow.w))+' lb';
+  else weightDesc=(mode==='body'?'外加 ':'')+(curRow.lb??kgToLb(curRow.w))+' lb';
  }else{
   let pre=mode==='body'?'外加 ':'';
   weightDesc=isPlate?plateViewText(p,curRow):pre+curRow.w+' kg';
@@ -5263,6 +5333,7 @@ function applySyncSubsequent(syncMode){
  let targets=rows.filter((x,idx)=>idx>actIdx&&!x.done&&!x.warmup);
  if(!targets.length){toast('后续已无未完成正式组');return}
  let isPin=mode==='pin',isLb=mode==='lbPlate',plateLb=isPlateLb(id,p);
+ let rowLb=isLb||plateLb||((mode==='raw'||mode==='body')&&curRow.lb!=null);
  if(isPin){
   let lv=curRow.pinLevel||p.level;
   if(!lv){toast('请先选择插销档位');return}
@@ -5271,7 +5342,7 @@ function applySyncSubsequent(syncMode){
    if(syncMode==='both')t.r=curRow.r;
    t.touched=true;
   });
- }else if(isLb||plateLb){
+ }else if(rowLb){
   let lb=curRow.lb??kgToLb(curRow.w),kg=lbToKg(lb);
   targets.forEach(t=>{
    t.lb=lb;t.w=kg;t.pinLevel=null;
@@ -5481,7 +5552,7 @@ function rowValuesFor(row,rObj){
   if(!Number.isInteger(values.r)||values.r<1||values.r>999)return {error:'请输入有效次数'};
   return {values,label:lv+'档 '+(p.unit==='lb'?lb+'lb':kg+'kg')+' × '+values.r}
  }
- if(isLb||plateLb){
+ if(isLb||plateLb||((mode==='raw'||mode==='body')&&rObj.lb!=null)){
   let lb=Number(rObj.lb);
   if(!Number.isFinite(lb)||lb<0||lb>2200)return {error:'请输入有效磅数'};
   let kg=lbToKg(lb),r=Number(rObj.r);
@@ -5491,7 +5562,7 @@ function rowValuesFor(row,rObj){
    values.plateScope=p.plateScope||'perSide';
    values.side=values.plateScope==='total'?'total':'both';
    if(p.pushStyle)values.pushStyle=p.pushStyle;
-  }
+  }else if(mode==='raw'||mode==='body')values.unitDefault='lb';
   return {values,label:lb+' lb ('+kg+'kg) × '+r}
  }
  let w=Number(rObj.w),r=Number(rObj.r);
@@ -5534,7 +5605,7 @@ function logRow(d,row,idx){
    const preservedRest=existing.rest;
    const loadMode=activeLoadMode(row[4],p);
    const setMode=loadMode==='plateSide'?'plateSide':loadMode==='body'?'body':'raw';
-   delete existing.pin;delete existing.lb;delete existing.loadUnit;delete existing.plateScope;delete existing.side;delete existing.pushStyle;
+   delete existing.pin;delete existing.lb;delete existing.loadUnit;delete existing.unitDefault;delete existing.plateScope;delete existing.side;delete existing.pushStyle;
    Object.assign(existing,next.values,{mode:setMode,warmup:!!rObj.warmup,feel:rObj.feel||''});
    if(preservedRest)existing.rest=preservedRest;
    existing.pr=computePR(row[4],existing,existing.id);
@@ -5624,7 +5695,7 @@ function complete(k,list,d,backfill){
  startContext(d);save();go('summary')
 }
 
-const keepSheetActions=['close','downloadExport','copyExport','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','customMode','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
+const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','customMode','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
 function handle(a,v){
  let d=S().draft,k=current(),dlg=$('#dlg');
  if(!keepSheetActions.includes(a)&&dlg.open){armedSheetConfirm='';dlg.close()}
@@ -5632,9 +5703,19 @@ function handle(a,v){
  if(equipmentConfigAction(a,v)||calendarAction(a,v)||mobileAction(a,v)||trainingAction(a,v)||listAction(a,v)||editAction(a,v)||step2Action(a,v))return;
  switch(a){
  case 'close':dlg.close();break;
+ case 'setDefaultWeightUnit':{
+  let unit=setDefaultWeightUnit(v);
+  save();render();
+  let kind=$('#dlg')?.querySelector('[data-sync-modal]')?.dataset?.syncModal;
+  if(kind==='settings')openSyncSettings();
+  else if(kind==='dataManager')openDataManager();
+  else if(kind==='storage')storeInfo();
+  toast('默认重量单位已设为 '+unit);
+  break;
+ }
  case 'storage':if(isSelfHostOnly())openSyncSettings();else storeInfo();break;
  case 'nav':go(v==='history'?recordTab:v==='home'&&d?'train':v);break;
- case 'mode':if(isSelfHostOnly())break;if(v==='demo'&&db.demo.sequenceVersion!==3){db.legacyDemo??=db.demo;db.demo=fresh(true);migrate(db.demo)}db.mode=v;db.guided=true;startContext(today());save();go(S().draft?'train':'home');break;
+ case 'mode':if(isSelfHostOnly())break;{let keepSettings=structuredClone(S().settings||{});if(v==='demo'&&db.demo.sequenceVersion!==3){db.legacyDemo??=db.demo;db.demo=fresh(true);migrate(db.demo)}db.mode=v;if(keepSettings&&Object.keys(keepSettings).length){let target=S();target.settings={...(target.settings||{}),...keepSettings}}db.guided=true;startContext(today());save();go(S().draft?'train':'home');}break;
  case 'swap':modal('切换今日计划','<p class="note">完成所选训练后进入该类型的下一步，常用轮换保持原样。</p><div class="pair">'+splitFull.map((n,i)=>btn('pick',n,i===k?'prime':'pillSoft',i)).join('')+'</div>','actionSheet');break;
  case 'pick':S().override={kind:+v,date:today()};save();render();break;
  case 'start':if(d){go('train');break}if(k===3){modal('完成今日休息？','<p class="note">保存主动恢复记录，并进入轮换下一步。</p>'+btn('restDone','确认完成','prime'),'actionSheet');break}newDraft(k,today(),false);break;
@@ -5656,7 +5737,7 @@ function handle(a,v){
      cur.w=stored.w;cur.lb=null;
     }
     cur.pinLevel=null;
-   }else if(mode==='lbPlate'){
+   }else if(mode==='lbPlate'||((mode==='raw'||mode==='body')&&cur.lb!=null)){
     let step=p.stepLb||5,lb=Math.max(0,Math.min(2200,Math.round(((Number(cur.lb??kgToLb(cur.w))||0)+dir*step)*2)/2));
     cur.lb=lb;cur.w=lbToKg(lb);
    }else{
@@ -6169,6 +6250,7 @@ function hasRealSpaceData(sp){
  if(Array.isArray(sp.custom)&&sp.custom.some(c=>c&&!(typeof c.id==='string'&&c.id.startsWith('custom-sample-'))))return true;
  if(sp.displayNames&&Object.keys(sp.displayNames).length>0)return true;
  if(sp.preferences&&Object.keys(sp.preferences).length>0)return true;
+ if(sp.settings&&typeof sp.settings==='object'&&Object.keys(sp.settings).length>0)return true;
  if(Array.isArray(sp.order)&&sp.order.join(',')!=='0,1,2,3')return true;
  if(Number.isInteger(sp.pos)&&sp.pos>0)return true;
  if(sp.override!=null)return true;
@@ -6448,6 +6530,14 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
    mergedPrefs[k]=structuredClone(rp);
   }
  }
+ const settingKeys=[...new Set([...Object.keys(remoteNorm.settings||{}),...Object.keys(localNorm.settings||{})])];
+ const mergedSettings={};
+ for(const k of settingKeys){
+  const rv=remoteNorm.settings?.[k],lv=localNorm.settings?.[k];
+  if(rv!==undefined&&lv!==undefined)mergedSettings[k]=localNewer?structuredClone(lv):structuredClone(rv);
+  else if(lv!==undefined)mergedSettings[k]=structuredClone(lv);
+  else if(rv!==undefined)mergedSettings[k]=structuredClone(rv);
+ }
 
  // 4. plans / order / pos / homeOrder / override / todayPlans / draft
  const lDefaultPlan=plansMatchDefault(localNorm.plans);
@@ -6511,6 +6601,7 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
   custom:mergedCustom,
   displayNames:mergedDisplayNames,
   preferences:mergedPrefs,
+  settings:mergedSettings,
   todayPlans:mergedTodayPlans,
   version:4,
   schemaVersion:SCHEMA_VERSION
@@ -6722,6 +6813,7 @@ function openSyncSettings(){
  const storageNote=syncKeyStorageFailed?'口令未能写入本机存储，重启后需重新输入。':'';
  const body='<div data-sync-modal="settings" class="stackSm">'+
   '<div class="spread"><small class="mono accent">我的记录 · 自托管同步</small><small class="mono muted">Schema v'+SCHEMA_VERSION+revInfo+'</small></div>'+
+  renderGlobalSettingsSection()+
   '<div id="syncStatusLine" class="syncStatusLine'+(view.tone?' '+view.tone:'')+'">'+esc(view.text)+'</div>'+
   '<label class="field">同步口令（仅存本机）<input id="syncKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="'+esc(ph)+'" value=""></label>'+
   '<div class="syncBtns">'+
