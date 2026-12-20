@@ -920,7 +920,7 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 .sharePhotoOps button{min-height:40px;padding:6px 12px;font-size:12.5px;white-space:nowrap}
 .shareStage{display:grid;justify-items:center;gap:8px;padding:2px 0}
 .sharePreviewImg{
- width:auto;max-width:min(324px,100%);max-height:52vh;height:auto;border-radius:16px;display:block;
+ width:100%;max-width:min(360px,100%);height:auto;border-radius:16px;display:block;
  box-shadow:0 18px 44px rgba(17,19,21,.18);
 }
 .shareTip{font-size:12px;color:var(--muted);text-align:center}
@@ -1397,7 +1397,6 @@ body.training .pinGrid button.selected{background:var(--accent-soft);color:var(-
  .summaryHeroNum{font-size:48px}
  .summaryStat strong{font-size:19px}
  .summarySecondaryRow{grid-template-columns:1fr 1fr}
- .sharePreviewImg{max-height:48vh}
 }
 @media(max-width:375px){
  .homeSplitTitle{font-size:32px}
@@ -1418,7 +1417,6 @@ body.training .pinGrid button.selected{background:var(--accent-soft);color:var(-
  .summaryStat strong{font-size:18px}
  .recordTabs button{font-size:12.5px}
  .sceneGrid{grid-template-columns:1fr}
- .sharePreviewImg{max-height:44vh}
 }
 /* =========================================================
    FLOATING FEEDBACK BALL & MINIMAL FEEDBACK DRAWER
@@ -3242,8 +3240,154 @@ function drawSampleSceneCanvas(ctx,x,y,w,h,sceneId,fullBleed=false,kind=0){
  ctx.restore();
 }
 
+const SHARE_CARD_W=900,SHARE_CARD_MIN_H=1260,SHARE_CARD_M=64,SHARE_CARD_LIST_TOP=1080;
+function shareCardNum(v){
+ if(v==null||v==='')return null;
+ let n=Number(v);
+ return Number.isFinite(n)?n:null;
+}
+function shareCardRound(n){let v=Math.round((Number(n)||0)*100)/100;return v===0?0:v}
+function shareCardNormUnit(u){return u==='lb'?'lb':'kg'}
+function shareCardConvertWeight(value,from,to){
+ let v=shareCardNum(value)||0;
+ if(from===to)return v;
+ return from==='lb'?lbToKg(v):kgToLb(v);
+}
+function readShareSideValue(v,fallbackUnit){
+ if(v==null)return null;
+ if(typeof v==='number'||typeof v==='string'){
+  let n=shareCardNum(v);
+  return n==null?null:{value:n,unit:shareCardNormUnit(fallbackUnit)};
+ }
+ if(typeof v==='object'&&!Array.isArray(v)){
+  for(const [k,u] of [['lb','lb'],['kg','kg'],['w',null],['weight',null],['value',null]]){
+   if(!Object.prototype.hasOwnProperty.call(v,k))continue;
+   let n=shareCardNum(v[k]);
+   if(n!=null)return {value:n,unit:shareCardNormUnit(u||v.unit||fallbackUnit)};
+  }
+ }
+ return null;
+}
+function shareCardExplicitSideLoad(s,baseUnit){
+ if(!s||typeof s!=='object')return null;
+ const candidates=[],add=(lv,rv,unit)=>{
+  let l=readShareSideValue(lv,unit||baseUnit),r=readShareSideValue(rv,unit||baseUnit);
+  if(l||r)candidates.push({l,r})
+ };
+ add(s.left,s.right,baseUnit);
+ add(s.leftW,s.rightW,baseUnit);
+ add(s.leftWeight,s.rightWeight,baseUnit);
+ add(s.wLeft,s.wRight,baseUnit);
+ add(s.leftLoad,s.rightLoad,baseUnit);
+ add(s.leftKg,s.rightKg,'kg');
+ add(s.leftKgLoad,s.rightKgLoad,'kg');
+ add(s.leftLb,s.rightLb,'lb');
+ add(s.leftLbLoad,s.rightLbLoad,'lb');
+ for(const key of ['sides','sideLoads','loads','leftRight','sideWeights']){
+  let obj=s[key];
+  if(obj&&typeof obj==='object'&&!Array.isArray(obj)){
+   let u=shareCardNormUnit(obj.unit||obj.unitName||baseUnit);
+   add(obj.left,obj.right,u);
+  }
+ }
+ let both=candidates.find(x=>x.l&&x.r);
+ if(both){
+  let l=both.l,r=both.r,lu=shareCardNormUnit(l.unit),ru=shareCardNormUnit(r.unit),unit=lu===ru?lu:shareCardNormUnit(baseUnit);
+  let lv=shareCardConvertWeight(l.value,lu,unit),rv=shareCardConvertWeight(r.value,ru,unit);
+  return {value:shareCardRound(lv+rv),unit,explicit:'both'}
+ }
+ let single=candidates.find(x=>x.l||x.r);
+ if(single){
+  let x=single.l||single.r;
+  return {value:shareCardRound(x.value),unit:shareCardNormUnit(x.unit),explicit:'single'}
+ }
+ return null;
+}
+function shareCardBaseLoad(s){
+ let pinKg=s?.pin?shareCardNum(s.pin.kg):null;
+ if(pinKg!=null)return {value:pinKg,unit:'kg',pin:true};
+ let lb=shareCardNum(s?.lb),w=shareCardNum(s?.w);
+ let lbHint=s?.loadUnit==='lb'||s?.unit==='lb'||s?.plateUnit==='lb';
+ if(lb!=null&&(lbHint||w==null||s?.mode==='plateSide'))return {value:lb,unit:'lb',pin:false};
+ if(w!=null)return {value:w,unit:'kg',pin:false};
+ if(lb!=null)return {value:lb,unit:'lb',pin:false};
+ return {value:0,unit:'kg',pin:false};
+}
+function shareCardPlateScope(s){
+ let ps=s?.plateScope,side=s?.side;
+ if(ps!=null&&ps!=='perSide'&&ps!=='total')return 'unknown';
+ if(side!=null&&!['both','total','left','right'].includes(side))return 'unknown';
+ if(ps&&side&&((ps==='perSide'&&side==='total')||(ps==='total'&&side==='both')))return 'unknown';
+ if(side==='left'||side==='right')return 'single';
+ if(ps==='total'||side==='total')return 'total';
+ if(ps==='perSide'||side==='both')return 'perSide';
+ return 'unknown';
+}
+function shareCardSetLoad(s){
+ let base=shareCardBaseLoad(s);
+ if(base.pin)return {value:shareCardRound(base.value),unit:base.unit,basis:'pin'};
+ let explicit=shareCardExplicitSideLoad(s,base.unit);
+ if(explicit)return explicit;
+ let scope=shareCardPlateScope(s),value=base.value;
+ if(scope==='perSide')value*=2;
+ return {value:shareCardRound(value),unit:base.unit,basis:scope};
+}
+function shareCardFormatNum(n){
+ let v=shareCardRound(n);
+ return String(v);
+}
+function shareCardExerciseList(session){
+ let rows=(session?.sets||[]).filter(validSet),order=[],byId=new Map();
+ for(const s of rows){
+  let id=s.exerciseId,ex=byId.get(id);
+  if(!ex){ex={id,name:displayLabel(id,s.name),rows:[]};byId.set(id,ex);order.push(id)}
+  ex.rows.push(s);
+ }
+ return order.map(id=>{
+  let ex=byId.get(id),warmups=new Map(),formals=new Map(),warmupCount=0,formalCount=0;
+  for(const s of ex.rows){
+   let isWarmup=!!s.warmup,load=shareCardSetLoad(s),weight=shareCardRound(load.value);
+   let key=load.unit+'|'+weight+'|'+s.r,bucket=isWarmup?warmups:formals,item=bucket.get(key);
+   if(!item){item={weight,unit:load.unit,reps:s.r,count:0,warmup:isWarmup};bucket.set(key,item)}
+   item.count++;
+   if(isWarmup)warmupCount++;else formalCount++;
+  }
+  let lines=[];
+  for(const item of warmups.values())lines.push({...item,category:'warmup'});
+  for(const item of formals.values())lines.push({...item,category:'formal'});
+  return {id,name:ex.name,warmupCount,formalCount,lines};
+ });
+}
+function shareCardMetrics(session){
+ let allRows=(session?.sets||[]).filter(validSet),formalRows=allRows.filter(s=>!s.warmup),warmupRows=allRows.filter(s=>s.warmup);
+ let totalVolume=Math.round(sum(formalRows,s=>{
+  let load=shareCardSetLoad(s),kg=load.unit==='lb'?load.value*0.45359237:load.value;
+  return kg*s.r;
+ })*10)/10;
+ let setCount=formalRows.length,warmupSets=warmupRows.length,exIds=[...new Set(allRows.map(s=>s.exerciseId))];
+ let durationSeconds=Number.isFinite(session?.durationSeconds)&&session.durationSeconds>0?session.durationSeconds:(session?.startedAt&&session?.completedAt&&session.completedAt>session.startedAt?Math.round((session.completedAt-session.startedAt)/1000):0);
+ let nonFinishRests=formalRows.map(s=>s.rest).filter(r=>r&&r.reason&&r.reason!=='finish'&&Number.isFinite(r.actualSeconds));
+ let allRests=formalRows.map(s=>s.rest).filter(r=>r&&r.reason&&Number.isFinite(r.actualSeconds));
+ let restPool=nonFinishRests.length?nonFinishRests:allRests;
+ let avgRestSeconds=restPool.length?Math.round(sum(restPool,r=>r.actualSeconds)/restPool.length):null;
+ return {allRows,formalRows,warmupRows,totalVolume,setCount,workingSets:setCount,warmupSets,exerciseCount:exIds.length,durationSeconds,avgRestSeconds};
+}
+function shareCardPlan(session){
+ let exercises=shareCardExerciseList(session),blocks=[],cursor=SHARE_CARD_LIST_TOP,contentBottom=cursor;
+ exercises.forEach(ex=>{
+  let headerY=cursor+24,lineYs=[],y=cursor+68;
+  ex.lines.forEach(()=>{lineYs.push(y);y+=40});
+  let bottom=ex.lines.length?y-40+20:headerY+14;
+  blocks.push({...ex,headerY,lineYs,bottom});
+  contentBottom=bottom;
+  cursor=bottom+18;
+ });
+ let height=Math.max(SHARE_CARD_MIN_H,Math.ceil((contentBottom+80)/2)*2);
+ return {width:SHARE_CARD_W,height,listTop:SHARE_CARD_LIST_TOP,contentBottom:exercises.length?contentBottom:1158,empty:!exercises.length,exercises:blocks};
+}
+
 function buildShareCardDataUrl(session,date,sceneId){
- const W=900,H=1260,canvas=document.createElement('canvas');
+ const W=SHARE_CARD_W,plan=shareCardPlan(session),H=plan.height,canvas=document.createElement('canvas');
  canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d');
  const sans='"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",Arial,sans-serif';
@@ -3251,11 +3395,11 @@ function buildShareCardDataUrl(session,date,sceneId){
  const posterKind=[0,1,2].includes(session.kind)?session.kind:3;
  const t=splitTheme(posterKind),acc=t.darkAccent,accRgb=t.accentRgb,deepRgb=t.deepRgb;
  const copy=SHARE_POSTER_COPY[posterKind];
- const m=sessionMetrics(session);
+ const m=shareCardMetrics(session);
  const prev=previousSession(session.kind,date,session.id);
- const pm=prev?sessionMetrics(prev.session):null;
+ const pm=prev?shareCardMetrics(prev.session):null;
  const volDiff=metricDiff(m.totalVolume,pm?.totalVolume,' kg',{pct:true,fmt:n=>n.toLocaleString('zh-CN')+' kg'});
- const M=64;
+ const M=SHARE_CARD_M;
  const dObj=dateObj(date);
  const week='日一二三四五六'[dObj.getDay()];
  const issue='NO.'+date.slice(5).replace('-','')+' / '+copy.tag;
@@ -3323,7 +3467,7 @@ function buildShareCardDataUrl(session,date,sceneId){
  ctx.fillStyle='rgba(255,255,255,0.13)';ctx.fillRect(M,926,W-2*M,1.4);
  const colW=(W-2*M)/3;
  const cols=[
-  ['01 SETS',m.setCount+' 组'],
+  ['01 SETS','正式 '+m.setCount+' 组'],
   ['02 TIME',formatDuration(m.durationSeconds)],
   ['03 AVG REST',m.avgRestSeconds!=null?m.avgRestSeconds+' 秒':'—']
  ];
@@ -3336,36 +3480,51 @@ function buildShareCardDataUrl(session,date,sceneId){
  });
 
  ctx.fillStyle='rgba(255,255,255,0.13)';ctx.fillRect(M,1050,W-2*M,1.4);
- let listItems=m.highlights.slice(0,3);
- if(!listItems.length){
-  ctx.fillStyle='rgba(245,246,242,0.62)';ctx.font='500 24px '+sans;ctx.textAlign='left';
-  ctx.fillText('本次训练已完成 · 暂无单动作明细',M,1108);
+ ctx.textAlign='left';ctx.fillStyle=acc;ctx.font='700 16px '+mono;ctx.fillText('训练明细',M,1070);
+ let detailSummary=plan.exercises.length+' 个动作 · 正式 '+m.setCount+' 组'+(m.warmupSets?' · 热身 '+m.warmupSets+' 组另列':'');
+ ctx.textAlign='right';ctx.fillStyle='rgba(245,246,242,0.58)';ctx.font='600 15px '+sans;
+ ctx.fillText(detailSummary,W-M,1070);
+ if(plan.empty){
+  ctx.textAlign='left';ctx.fillStyle='rgba(245,246,242,0.62)';ctx.font='500 24px '+sans;
+  ctx.fillText('本次训练已完成 · 暂无已完成训练组明细',M,1152);
  }else{
-  listItems.forEach((item,idx)=>{
-   let iy=1096+idx*42;
-   ctx.textAlign='left';ctx.fillStyle='#F7F8F6';ctx.font='700 24px '+sans;
-   let name=canvasEllipsis(ctx,item.name,item.pr?330:420);
-   let nw=ctx.measureText(name).width;
-   ctx.fillText(name,M,iy);
-   if(item.pr){
-    let tagText=item.pr==='weight'?'PR 最重':'PR 最多次';
-    ctx.font='700 14px '+sans;
-    let bw=Math.max(62,Math.ceil(ctx.measureText(tagText).width)+20);
-    let bx=M+nw+14;
-    ctx.fillStyle='rgba('+accRgb+',0.94)';canvasRoundRect(ctx,bx,iy-19,bw,26,6);ctx.fill();
-    ctx.fillStyle='#0B0D10';ctx.textAlign='center';ctx.fillText(tagText,bx+bw/2,iy-1);
-   }
-   ctx.fillStyle='#DDE3E7';ctx.font='600 22px '+mono;ctx.textAlign='right';
-   ctx.fillText(canvasEllipsis(ctx,compactWeight(item.best),280),W-M,iy);
+  plan.exercises.forEach((ex,idx)=>{
+   let hy=ex.headerY,countTxt='正式 '+ex.formalCount+' 组'+(ex.warmupCount?' · 热身 '+ex.warmupCount+' 组':'');
+   ctx.font='600 16px '+mono;ctx.textAlign='right';
+   let countW=ctx.measureText(countTxt).width;
+   ctx.fillStyle=ex.formalCount?acc:'rgba(245,246,242,0.5)';
+   ctx.fillText(countTxt,W-M,hy);
+   ctx.textAlign='left';ctx.fillStyle=acc;ctx.font='700 15px '+mono;
+   ctx.fillText(pad(idx+1),M,hy);
+   ctx.fillStyle='#F7F8F6';ctx.font='700 26px '+sans;
+   let nameMax=Math.max(120,W-M-(M+48)-countW-24);
+   ctx.fillText(canvasEllipsis(ctx,ex.name,nameMax),M+48,hy);
+   ex.lines.forEach((line,li)=>{
+    let y=ex.lineYs[li],chipLabel=line.warmup?'热身':'正式';
+    let chipColor=line.warmup?'#F4C274':acc,chipBg=line.warmup?'rgba(244,194,116,0.15)':'rgba('+accRgb+',0.16)';
+    let chipX=M+48,chipW=56,chipH=27;
+    ctx.fillStyle=chipBg;canvasRoundRect(ctx,chipX,y-20,chipW,chipH,7);ctx.fill();
+    ctx.fillStyle=chipColor;ctx.font='700 15px '+sans;ctx.textAlign='center';
+    ctx.fillText(chipLabel,chipX+chipW/2,y-1);
+    let setLabel=line.count+' 组';
+    ctx.font='700 21px '+mono;ctx.textAlign='right';
+    let setW=ctx.measureText(setLabel).width;
+    ctx.fillStyle=line.warmup?'#F4C274':'#DDE3E7';
+    ctx.fillText(setLabel,W-M,y);
+    let loadText=shareCardFormatNum(line.weight)+' '+line.unit+' × '+line.reps+' 次';
+    ctx.textAlign='left';ctx.fillStyle=line.warmup?'#F1E3C8':'#F7F8F6';ctx.font='600 23px '+sans;
+    let loadMax=Math.max(120,W-M-(chipX+chipW+16)-setW-16);
+    ctx.fillText(canvasEllipsis(ctx,loadText,loadMax),chipX+chipW+16,y);
+   });
   });
  }
 
  // Layer 5 · colophon
- ctx.fillStyle='rgba(255,255,255,0.12)';ctx.fillRect(M,1208,W-2*M,1.2);
+ ctx.fillStyle='rgba(255,255,255,0.12)';ctx.fillRect(M,H-52,W-2*M,1.2);
  ctx.fillStyle='rgba(245,246,242,0.55)';ctx.font='600 18px '+sans;ctx.textAlign='left';
- ctx.fillText('健身记录 · 练后分享',M,1240);
+ ctx.fillText('健身记录 · 练后分享',M,H-20);
  ctx.fillStyle=acc;ctx.font='700 17px '+mono;ctx.textAlign='right';
- ctx.fillText(copy.tag+' · EDITORIAL POSTER',W-M,1240);
+ ctx.fillText(copy.tag+' · EDITORIAL POSTER',W-M,H-20);
 
  return canvas.toDataURL('image/png')
 }
@@ -3390,7 +3549,7 @@ function shareCardView(){
  let photoBar=hasPhoto
   ?'<div class="sharePhotoBar"><div class="sharePhotoMeta"><img src="'+sampleSceneThumbUrl(sess.samplePhotoId,sess.kind)+'" alt="'+esc(scene?scene.name:'练后照片')+'"><div><b>已叠加练后照片'+(scene?' · '+esc(scene.name):'')+'</b><small>全出血居中铺底 · 可随时更换或还原默认海报视觉</small></div></div><div class="sharePhotoOps">'+btn('pickSamplePhoto','更换照片','pillSoft',ref)+btn('clearSharePhoto','还原默认视觉','quiet')+'</div></div>'
   :'<div class="sharePhotoBar"><div class="sharePhotoMeta"><div><b>选择练后照片</b><small>叠加练后实景照片，或保留默认极简杂志海报</small></div></div>'+btn('pickSamplePhoto','选择练后照片','pillSoft',ref)+'</div>';
- return '<div class="shareShell"><div class="spread">'+btn('backFromShare','← 返回'+(shareState.origin==='summary'?'收尾页':'记录'),'quiet')+'<small class="mono muted">'+shareState.date+' · '+splitFull[sess.kind]+'</small></div><div class="shareStage"><img id="shareCardImg" class="sharePreviewImg" alt="'+esc(splitFull[sess.kind]+'分享卡片 · 极简运动杂志海报')+'"><div class="shareTip">真实 Canvas 生成 PNG（900×1260）· 手机端也可长按上方图片保存</div>'+(shareState.statusNote?'<div class="shareStatus" id="shareStatusNote">'+esc(shareState.statusNote)+'</div>':'')+'</div>'+photoBar+'<div class="shareActions"><div class="shareActionPair"><button type="button" class="prime" id="saveCardImgBtn" data-a="downloadShareCard">保存图片</button><button type="button" class="pillAccent" id="shareCardNativeBtn" data-a="shareCardNative">分享</button></div>'+btn('backFromShare','完成并返回','quiet shareDoneBtn')+'</div></div>'
+ return '<div class="shareShell"><div class="spread">'+btn('backFromShare','← 返回'+(shareState.origin==='summary'?'收尾页':'记录'),'quiet')+'<small class="mono muted">'+shareState.date+' · '+splitFull[sess.kind]+'</small></div><div class="shareStage"><img id="shareCardImg" class="sharePreviewImg" alt="'+esc(splitFull[sess.kind]+'分享卡片 · 极简运动杂志海报')+'"><div class="shareTip">真实 Canvas 生成 PNG（900 宽 · 高度随动作明细延展，完整可读）· 手机端也可长按上方图片保存</div>'+(shareState.statusNote?'<div class="shareStatus" id="shareStatusNote">'+esc(shareState.statusNote)+'</div>':'')+'</div>'+photoBar+'<div class="shareActions"><div class="shareActionPair"><button type="button" class="prime" id="saveCardImgBtn" data-a="downloadShareCard">保存图片</button><button type="button" class="pillAccent" id="shareCardNativeBtn" data-a="shareCardNative">分享</button></div>'+btn('backFromShare','完成并返回','quiet shareDoneBtn')+'</div></div>'
 }
 function refreshShareCardPreview(){
  if(page!=='shareCard'||!shareState)return;
