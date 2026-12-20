@@ -280,7 +280,8 @@ function applyCorsHeaders(req, headers, corsOrigins) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Vary'] = 'Origin';
     headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
-    headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Access-Key, Authorization';
+    headers['Access-Control-Allow-Headers'] =
+      'Content-Type, X-Access-Key, Authorization, Idempotency-Key, X-Idempotency-Key';
     headers['Access-Control-Max-Age'] = '600';
     return true;
   }
@@ -1048,19 +1049,77 @@ async function startServer() {
               return;
             }
 
-            const record = {
-              id: `fb_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`,
-              receivedAt: new Date().toISOString(),
-              payload,
-            };
+            const rawIdempotencyHeader = req.headers['idempotency-key'] ?? req.headers['x-idempotency-key'];
+            const idempotencyHeader = Array.isArray(rawIdempotencyHeader)
+              ? rawIdempotencyHeader[0]
+              : rawIdempotencyHeader;
+            const idempotencyKey =
+              typeof idempotencyHeader === 'string' && idempotencyHeader.trim()
+                ? idempotencyHeader.trim().slice(0, 200)
+                : null;
 
-            await runFeedbackWrite(async () => {
+            const writeResult = await runFeedbackWrite(async () => {
+              if (idempotencyKey) {
+                let existingRaw = '';
+                try {
+                  existingRaw = await fsp.readFile(config.feedbackFile, 'utf8');
+                } catch (err) {
+                  if (!err || err.code !== 'ENOENT') {
+                    throw err;
+                  }
+                }
+                if (existingRaw) {
+                  for (const line of existingRaw.split(/\r?\n/)) {
+                    const trimmed = line.trim();
+                    if (!trimmed) continue;
+                    try {
+                      const entry = JSON.parse(trimmed);
+                      if (
+                        isPlainObject(entry) &&
+                        (entry.mutationId === idempotencyKey ||
+                          entry.idempotencyKey === idempotencyKey)
+                      ) {
+                        return { record: entry, duplicate: true };
+                      }
+                    } catch {
+                      // skip malformed lines
+                    }
+                  }
+                }
+              }
+              const record = {
+                id: `fb_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`,
+                receivedAt: new Date().toISOString(),
+                ...(idempotencyKey ? { mutationId: idempotencyKey } : {}),
+                payload,
+              };
               await fsp.mkdir(config.dataDir, { recursive: true });
               await fsp.appendFile(config.feedbackFile, `${JSON.stringify(record)}\n`, {
                 encoding: 'utf8',
               });
+              return { record, duplicate: false };
             });
 
+            if (writeResult.duplicate) {
+              sendJson(
+                req,
+                res,
+                200,
+                {
+                  ok: true,
+                  id: writeResult.record.id,
+                  receivedAt: writeResult.record.receivedAt,
+                  duplicate: true,
+                  forwarded: false,
+                  reason: 'duplicate',
+                  webhook: { forwarded: false, reason: 'duplicate' },
+                },
+                config.corsOrigins
+              );
+              return;
+            }
+
+            const record = writeResult.record;
             const forwardResult = await forwardFeedbackToWebhook(config.webhookUrl, record);
 
             sendJson(

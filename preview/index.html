@@ -1492,15 +1492,6 @@ body.training .fbTopToast{
 }
 .fbContextBar .fbCtxDot{opacity:.42}
 .fbContextBar b{color:var(--ink);font-weight:600}
-.fbCats{display:flex;flex-wrap:wrap;gap:6px}
-.fbCatBtn{
- min-height:38px;min-inline-size:auto;padding:6px 12px;border-radius:999px;
- background:var(--surface-soft);color:var(--muted);
- font-size:12.5px;font-weight:600;white-space:nowrap;
-}
-.fbCatBtn:hover{background:var(--surface-hover);color:var(--ink)}
-.fbCatBtn.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
-body.training .fbCatBtn.on{background:var(--accent-soft);color:var(--accent)}
 .fbTextarea{
  width:100%;min-height:92px;max-height:188px;resize:vertical;
  border:0;border-radius:14px;padding:11px 12px;
@@ -6916,7 +6907,7 @@ function initSelfHostSync(){
 const FB_POS_KEY='training.feedback.pos.v1';
 const FB_WEBHOOK_KEY='training.feedback.webhook.v1';
 const FB_QUEUE_KEY='training.feedback.queue.v1';
-const FB_CATEGORIES=['UI 排版','交互不顺手','Bug','新想法'];
+const FB_DEFAULT_CATEGORY='未分类';
 const FB_SIZE=44,FB_EDGE_GAP=12,FB_DRAG_THRESHOLD=6;
 const fbMemStore=Object.create(null);
 let fbStorageDegraded=false;
@@ -6971,7 +6962,16 @@ function loadFbRecords(){
   const raw=fbStoreGet(FB_QUEUE_KEY);
   if(raw){
    const arr=JSON.parse(raw);
-   if(Array.isArray(arr))return arr.filter(x=>x&&x.payload&&typeof x.payload.content==='string').map(x=>x.id?x:{...x,id:uid()});
+   if(Array.isArray(arr)){
+    let assignedId=false;
+    const normalized=arr.filter(x=>x&&x.payload&&typeof x.payload.content==='string').map(x=>{
+     if(x.id)return x;
+     assignedId=true;
+     return {...x,id:uid()};
+    });
+    if(assignedId)fbStoreSet(FB_QUEUE_KEY,JSON.stringify(normalized));
+    return normalized;
+   }
   }
  }catch{}
  return [];
@@ -6986,11 +6986,10 @@ function saveFbRecords(){
 
 let fbPos=loadFbPos();
 let fbRecords=loadFbRecords();
-let fbSelectedCategory='交互不顺手';
 let fbDraftText='';
 let fbSubmitting=false;
-let fbRetrying=false;
-let fbHistoryOpen=false;
+let fbSaveLockUntil=0;
+let fbHistoryOpen=fbRecords.some(x=>x.status==='pending');
 let fbWebhookOpen=false;
 let fbToastMsg='';
 let fbToastTimer=null;
@@ -7154,14 +7153,26 @@ async function fetchWithTimeout(url,opts,ms=8000){
   if(timer)clearTimeout(timer);
  }
 }
-async function uploadFeedbackPayload(payload){
- const bodyStr=JSON.stringify(payload);
+function ensureFeedbackCategory(payload){
+ if(!payload||typeof payload!=='object')return payload;
+ const category=typeof payload.category==='string'&&payload.category.trim()?payload.category.trim():FB_DEFAULT_CATEGORY;
+ return payload.category===category?payload:{...payload,category};
+}
+function feedbackRequestHeaders(recordId,sameOriginApi){
+ const headers={'Content-Type':'application/json'};
+ const key=String(recordId||'').trim();
+ if(sameOriginApi&&key)headers['Idempotency-Key']=key;
+ return headers;
+}
+async function uploadFeedbackPayload(payload,recordId){
+ const bodyStr=JSON.stringify(ensureFeedbackCategory(payload));
  const webhook=getFeedbackWebhook();
  // Tier 1: User-configured custom Webhook URL (never send X-Access-Key cross-origin)
  if(webhook&&isValidWebhookUrl(webhook)){
   try{
-   const headers={'Content-Type':'application/json'};
-   if(isSameOriginFeedbackApiUrl(webhook)){
+   const sameOriginApi=isSameOriginFeedbackApiUrl(webhook);
+   const headers=feedbackRequestHeaders(recordId,sameOriginApi);
+   if(sameOriginApi){
     const key=getSelfHostKey();
     if(key)headers['X-Access-Key']=key;
    }
@@ -7198,7 +7209,7 @@ async function uploadFeedbackPayload(payload){
    const fbApiUrl=resolveSelfHostApiBase()+'/feedback';
    if(fbApiUrl&&isSameOriginFeedbackApiUrl(fbApiUrl)){
     try{
-     const headers={'Content-Type':'application/json'};
+     const headers=feedbackRequestHeaders(recordId,true);
      const key=getSelfHostKey();
      if(key)headers['X-Access-Key']=key;
      const res=await fetchWithTimeout(fbApiUrl,{
@@ -7241,7 +7252,7 @@ function formatFbTime(iso){
 function formatFeedbackCopyText(payload){
  return [
   '【健身记录 · 意见反馈】',
-  '分类：'+payload.category,
+  '分类：'+(payload.category||FB_DEFAULT_CATEGORY),
   '页面：'+payload.pageContext,
   '视口：'+payload.viewport,
   '空间：'+payload.dataMode,
@@ -7278,18 +7289,17 @@ function renderFeedbackDialog(){
  const webhook=getFeedbackWebhook();
  const pendingCnt=fbPendingCount();
  const recent=fbRecords.slice(0,10);
- const catsHtml=FB_CATEGORIES.map(c=>'<button type="button" class="fbCatBtn'+(fbSelectedCategory===c?' on':'')+'" data-fb="cat" data-v="'+esc(c)+'" aria-pressed="'+(fbSelectedCategory===c)+'">'+esc(c)+'</button>').join('');
  const pendingBar=pendingCnt>0
-  ?'<div class="fbPendingBar" id="fbPendingBar"><span>本地待上传队列：'+pendingCnt+' 条</span><button type="button" data-fb="retryQueue" '+(fbRetrying?'disabled':'')+'>'+(fbRetrying?'重传中…':'重试上传')+'</button></div>'
+  ?'<div class="fbPendingBar" id="fbPendingBar"><span>本地待提交列表：'+pendingCnt+' 条</span><button type="button" data-fb="submitAll" '+(fbSubmitting?'disabled':'')+'>'+(fbSubmitting?'提交中…':'全部提交')+'</button></div>'
   :'';
  const recordsHtml=recent.length
-  ?('<div class="listGestureHint" id="fbQueueSwipeHint">左滑可删除待上传反馈</div>'+recent.map(item=>{
+  ?('<div class="listGestureHint" id="fbQueueSwipeHint">左滑可删除待提交反馈</div>'+recent.map(item=>{
    if(!item.id)item.id=uid();
    const isUp=item.status==='uploaded';
-   const tagText=isUp?'已上传':'待上传';
+   const tagText=isUp?'已提交':'待提交';
    const p=item.payload||{};
    const cardHtml='<div class="fbRecordItem" data-fb-status="'+esc(item.status)+'">'+
-    '<div class="fbRecordHead"><span class="fbRecordCat">'+esc(p.category||'反馈')+'</span><span class="fbRecordTime mono">'+esc(formatFbTime(p.createdAt))+'</span><span class="fbStatusTag '+(isUp?'uploaded':'pending')+'">'+tagText+'</span></div>'+
+    '<div class="fbRecordHead"><span class="fbRecordCat">'+esc(p.category||FB_DEFAULT_CATEGORY)+'</span><span class="fbRecordTime mono">'+esc(formatFbTime(p.createdAt))+'</span><span class="fbStatusTag '+(isUp?'uploaded':'pending')+'">'+tagText+'</span></div>'+
     '<div class="fbRecordText">'+esc(p.content||'')+'</div>'+
     '<div class="fbRecordCtx mono">'+esc(p.pageContext||'')+(p.viewport?' · '+esc(p.viewport):'')+'</div>'+
    '</div>';
@@ -7299,13 +7309,13 @@ function renderFeedbackDialog(){
     action:'feedbackPending',
     label:'删除',
     confirmLabel:'确认删除',
-    disabled:isUp,
+    disabled:isUp||fbSubmitting,
     cls:'fbSwipeRow',
     body:cardHtml
    });
   }).join(''))
   :'<p class="note">暂无反馈提交记录。</p>';
- const retryInFold=pendingCnt>0?'<button type="button" class="pillAccent" data-fb="retryQueue" style="min-height:40px;font-size:13px" '+(fbRetrying?'disabled':'')+'>'+(fbRetrying?'正在重试上传…':'一键重试上传（'+pendingCnt+' 条待上传）')+'</button>':'';
+ const submitAllInFold=pendingCnt>0?'<button type="button" class="pillAccent" data-fb="submitAll" style="min-height:40px;font-size:13px" '+(fbSubmitting?'disabled':'')+'>'+(fbSubmitting?'正在提交…':'全部提交（'+pendingCnt+' 条待提交）')+'</button>':'';
  const storageHint=fbStorageDegraded?' · 当前为沙盒内存态':'';
 
  dlg.innerHTML=
@@ -7318,23 +7328,22 @@ function renderFeedbackDialog(){
     '<span class="mono" data-fb-vp>'+esc(ctx.viewportDisplay)+'</span><span class="fbCtxDot">·</span>'+
     '<span data-fb-mode>'+esc(ctx.dataMode)+'</span>'+
    '</div>'+
-   '<div class="fbCats" role="group" aria-label="反馈分类">'+catsHtml+'</div>'+
    '<textarea id="fbContent" class="fbTextarea" maxlength="1000" placeholder="写下哪里不顺手，或希望怎么优化…" aria-label="反馈正文">'+esc(fbDraftText)+'</textarea>'+
    '<div class="fbActions">'+
-    '<button type="button" id="fbSubmitBtn" class="prime" data-fb="submit" '+(fbSubmitting?'disabled':'')+'>'+(fbSubmitting?'提交中…':'提交反馈')+'</button>'+
+    '<button type="button" id="fbSaveBtn" class="prime" data-fb="save">保存</button>'+
     '<button type="button" id="fbCopyBtn" class="pillSoft" data-fb="copy">一键复制反馈</button>'+
    '</div>'+
    pendingBar+
    '<details id="fbHistoryDetails" class="fbFold"'+(fbHistoryOpen?' open':'')+'>'+
-    '<summary><span>最近反馈记录（'+fbRecords.length+' 条）</span><span class="fbFoldMeta">'+(pendingCnt>0?(pendingCnt+' 条待上传'):(fbRecords.length?'全部已同步':'暂无'))+'</span></summary>'+
-    '<div class="fbFoldBody">'+retryInFold+recordsHtml+'</div>'+
+    '<summary><span>最近反馈记录（'+fbRecords.length+' 条）</span><span class="fbFoldMeta">'+(pendingCnt>0?(pendingCnt+' 条待提交'):(fbRecords.length?'全部已提交':'暂无'))+'</span></summary>'+
+    '<div class="fbFoldBody">'+submitAllInFold+recordsHtml+'</div>'+
    '</details>'+
    '<details id="fbWebhookDetails" class="fbFold"'+(fbWebhookOpen?' open':'')+'>'+
     '<summary><span>接收地址设置</span><span class="fbFoldMeta">'+(webhook?'已配置本机地址':'未配置')+'</span></summary>'+
     '<div class="fbFoldBody">'+
      '<label class="field">自定义 Webhook 接收地址（可选）<input id="fbWebhookInput" type="url" autocomplete="off" spellcheck="false" placeholder="输入 https:// 开头的自定义接收地址" value="'+esc(webhook)+'"></label>'+
      '<div class="fbWebhookBtns"><button type="button" id="fbSaveWebhookBtn" class="pillAccent" data-fb="saveWebhook">保存地址</button><button type="button" id="fbClearWebhookBtn" class="quiet" data-fb="clearWebhook">清除地址</button></div>'+
-     '<p class="note">仅存本机，不随训练备份导出'+esc(storageHint)+'。未配置时在自托管 HTTP(S) 环境自动请求同源 ./api/feedback，离线或沙盒环境自动暂存本地队列。</p>'+
+     '<p class="note">仅存本机，不随训练备份导出'+esc(storageHint)+'。反馈先保存到本机待提交列表，点「全部提交」时优先发往自定义地址；未配置时在自托管 HTTP(S) 环境请求同源 ./api/feedback，离线或失败会保留待提交可重试。</p>'+
     '</div>'+
    '</details>'+
   '</div>';
@@ -7346,75 +7355,76 @@ function openFeedbackPanel(){
  if(!dlg.open)dlg.showModal();
 }
 
-async function submitFeedback(){
- if(fbSubmitting)return;
+function saveFeedback(){
  const ta=$('#fbContent');
  const content=String(ta?ta.value:fbDraftText).trim();
  if(!content){
+  if(Date.now()<fbSaveLockUntil)return;
   fbToast('请先填写反馈内容');
   ta?.focus();
   return;
  }
- fbDraftText=content;
- fbSubmitting=true;
- renderFeedbackDialog();
  const ctx=collectFeedbackContext();
  const payload={
   source:'fitness-log-app',
-  category:fbSelectedCategory,
+  category:FB_DEFAULT_CATEGORY,
   content,
   pageContext:ctx.pageContext,
   viewport:ctx.viewportPayload,
   dataMode:ctx.dataMode,
   createdAt:new Date().toISOString()
  };
- const res=await uploadFeedbackPayload(payload);
  const record={
   id:uid(),
   payload,
-  status:res.ok?'uploaded':'pending',
-  method:res.method,
-  syncedAt:res.ok?new Date().toISOString():null
+  status:'pending',
+  method:null,
+  syncedAt:null
  };
  fbRecords.unshift(record);
  saveFbRecords();
  fbDraftText='';
- fbSubmitting=false;
+ fbSaveLockUntil=Date.now()+400;
+ fbHistoryOpen=true;
  updateFeedbackFabBadge();
  renderFeedbackDialog();
- if(res.ok){
-  fbToast(res.method==='webhook-nocors'?'反馈已发送同步':'反馈已上传同步');
- }else if(res.reason==='HTTP 401'){
-  fbToast('未配置或口令无效，已暂存本地队列');
- }else{
-  fbToast('已暂存本地队列，联网后可重传');
- }
+ fbToast(fbStorageDegraded?'已保存到本机待提交列表（当前为沙盒内存态）':'已保存到本机待提交列表');
 }
 
-async function retryPendingFeedback(){
- if(fbRetrying)return;
- const pending=fbRecords.filter(x=>x.status==='pending').slice().reverse();
- if(!pending.length){fbToast('当前没有待上传反馈');return}
- fbRetrying=true;
+async function submitAllPendingFeedback(){
+ if(fbSubmitting)return;
+ const batch=fbRecords.filter(x=>x.status==='pending').slice().reverse();
+ if(!batch.length){fbToast('当前没有待提交反馈');return}
+ fbSubmitting=true;
  renderFeedbackDialog();
- let okCount=0;
- for(const item of pending){
-  const res=await uploadFeedbackPayload(item.payload);
+ let okCount=0,lastFailReason='';
+ for(const item of batch){
+  const current=fbRecords.find(x=>x.id===item.id);
+  if(!current||current.status!=='pending')continue;
+  const res=await uploadFeedbackPayload(current.payload,current.id);
   if(res.ok){
-   item.status='uploaded';
-   item.method=res.method;
-   item.syncedAt=new Date().toISOString();
+   const idx=fbRecords.findIndex(x=>x.id===item.id);
+   if(idx>=0&&fbRecords[idx].status==='pending'){
+    fbRecords[idx].status='uploaded';
+    fbRecords[idx].method=res.method;
+    fbRecords[idx].syncedAt=new Date().toISOString();
+   }
+   saveFbRecords();
+   updateFeedbackFabBadge();
    okCount++;
+  }else{
+   lastFailReason=res.reason||'';
   }
  }
+ fbSubmitting=false;
  saveFbRecords();
- fbRetrying=false;
  updateFeedbackFabBadge();
  renderFeedbackDialog();
  const left=fbPendingCount();
- if(okCount>0&&left===0)fbToast('已成功上传 '+okCount+' 条待传反馈');
- else if(okCount>0)fbToast('已上传 '+okCount+' 条，仍有 '+left+' 条待上传');
- else fbToast('暂未连通接收接口，已保留在本地队列');
+ if(okCount>0&&left===0)fbToast('已提交 '+okCount+' 条反馈');
+ else if(okCount>0)fbToast('已提交 '+okCount+' 条，仍有 '+left+' 条待提交');
+ else if(lastFailReason==='HTTP 401')fbToast('未配置或口令无效，已保留在待提交列表');
+ else fbToast('暂未连通接收接口，已保留在待提交列表');
 }
 
 async function copyFeedbackSummary(){
@@ -7425,7 +7435,7 @@ async function copyFeedbackSummary(){
   const ctx=collectFeedbackContext();
   payload={
    source:'fitness-log-app',
-   category:fbSelectedCategory,
+   category:FB_DEFAULT_CATEGORY,
    content:raw,
    pageContext:ctx.pageContext,
    viewport:ctx.viewportPayload,
@@ -7524,10 +7534,9 @@ function initFeedbackFab(){
   if(!btnEl)return;
   const act=btnEl.dataset.fb,val=btnEl.dataset.v||'';
   if(act==='close'){dlg.close();return}
-  if(act==='cat'){fbSelectedCategory=val;renderFeedbackDialog();return}
-  if(act==='submit'){submitFeedback();return}
+  if(act==='save'){saveFeedback();return}
   if(act==='copy'){copyFeedbackSummary();return}
-  if(act==='retryQueue'){retryPendingFeedback();return}
+  if(act==='submitAll'){submitAllPendingFeedback();return}
   if(act==='saveWebhook'){
    const inp=$('#fbWebhookInput'),url=String(inp?.value||'').trim();
    if(!url){setFeedbackWebhook('');renderFeedbackDialog();fbToast('已清除本机接收地址');return}
