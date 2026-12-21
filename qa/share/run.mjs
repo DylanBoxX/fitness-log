@@ -436,6 +436,173 @@ test('保留方向 C 推拉腿固定视觉、默认底图、自选照片、保�
   assert.ok(result.bgCalls > 0);
 });
 
+test('时长口径：闲置草稿与结束拖延不污染统计，收尾和方向 C Canvas 共用活动时长', () => {
+  const ctx = newCtx();
+  const result = json(ctx, `(()=>{
+    const base=Date.UTC(2026,11,21,10,0,0);
+    const first=base+90*60*1000,second=first+20*60*1000,third=second+30*60*1000;
+    const mk=(id,loggedAt,restSec)=>({id,exerciseId:'selector_lat_pulldown',name:'插销高位下拉',muscle:'背',mode:'raw',w:40,r:10,loggedAt,
+      rest:{startedAt:loggedAt,plannedSeconds:restSec,addedSeconds:0,actualSeconds:restSec,skipped:false,reason:'natural',endedAt:loggedAt+restSec*1000}});
+    const sess={id:'stale-idle',kind:1,backfill:false,startedAt:base,completedAt:third+120*60*1000,durationSeconds:12345,sets:[
+      mk('s1',first,90),mk('s2',second,90),mk('s3',third,60)
+    ],notes:{},samplePhotoId:''};
+    const sm=sessionMetrics(sess),cm=shareCardMetrics(sess);
+    buildShareCardDataUrl(sess,'2026-12-21','');
+    const texts=__lastCanvas.texts.map(t=>t.text);
+    rec('2026-12-21').sessions.push(sess);selected='2026-12-21';
+    summaryInfo={date:'2026-12-21',sessionId:'stale-idle'};
+    const summaryHtml=summaryView();
+    return {sm:sm.durationSeconds,cm:cm.durationSeconds,helper:sessionDurationSeconds(sess),stored:sess.durationSeconds,texts,summaryHtml};
+  })()`);
+  assert.equal(result.sm, 3060);
+  assert.equal(result.cm, 3060);
+  assert.equal(result.helper, 3060);
+  assert.equal(result.stored, 12345, '读取旧记录时长不能改写原记录字段');
+  assert.ok(result.texts.includes('51 分钟'), 'Canvas TIME must use the active set-to-rest span');
+  assert.ok(!result.texts.join('|').includes('3小时'), 'stale idle tail must not leak into poster time');
+  assert.ok(result.summaryHtml.includes('51 分钟'), 'post-workout summary and poster must use one duration');
+});
+
+test('完整流程与离线重开：开练、记组、切页、后台恢复、结束只记活动时长', () => {
+  const storage = new MemoryStorage();
+  const ctx = createApp(storage);
+  useBlankSpace(ctx);
+  const t0 = json(ctx, `dateObj(today()).getTime()+12*3600000`);
+  const t1 = t0 + 90 * 60000;
+  const t2 = t1 + 30 * 60000;
+  const t3 = t2 + 20 * 60000;
+  run(ctx, `
+    globalThis.__fakeNow=${t0};Date.now=()=>globalThis.__fakeNow;
+    newDraft(0,today(),false);
+    page='home';render();page='train';
+    globalThis.__fakeNow=${t1};lock=0;handle('log');
+  `);
+  assert.ok(storage.getItem('training.journal.private-preview'), 'draft should be saved locally');
+
+  const reopened = createApp(storage);
+  vm.runInContext(`globalThis.__fakeNow=${t2};Date.now=()=>globalThis.__fakeNow;`, reopened);
+  const afterReopen = json(reopened, `(()=>{
+    let d=S().draft;
+    return {hasDraft:!!d,startedAt:d?.startedAt,entries:d?recorded(d).length:0,firstLoggedAt:d?recorded(d)[0]?.loggedAt:null,page};
+  })()`);
+  assert.equal(afterReopen.hasDraft, true);
+  assert.equal(afterReopen.startedAt, t0);
+  assert.equal(afterReopen.entries, 1);
+  assert.equal(afterReopen.firstLoggedAt, t1);
+
+  run(reopened, `
+    lock=0;handle('log');
+    globalThis.__fakeNow=${t3};Date.now=()=>globalThis.__fakeNow;
+    let d=S().draft;settle(d);endRest(d,'finish');complete(d.k,recorded(d),d.date,d.backfill);
+  `);
+  const done = json(reopened, `(()=>{
+    let d=today(),sess=S().days[d].sessions.at(-1);
+    const sm=sessionMetrics(sess),cm=shareCardMetrics(sess);
+    buildShareCardDataUrl(sess,d,'');
+    return {sets:sess.sets.length,durationSeconds:sess.durationSeconds,metrics:sm.durationSeconds,card:cm.durationSeconds,startedAt:sess.startedAt,
+      texts:__lastCanvas.texts.map(t=>t.text),wedges:!!S().draft,elapsedKey:d};
+  })()`);
+  assert.equal(done.wedges, false);
+  assert.equal(done.sets, 2);
+  assert.equal(done.durationSeconds, 1890, 'first set to last set rest end = 30m + 90s');
+  assert.equal(done.metrics, 1890);
+  assert.equal(done.card, 1890);
+  assert.equal(done.startedAt, t0, 'startedAt stays the draft sync identity');
+  assert.ok(done.texts.includes('32 分钟'), 'reopened session poster must keep active duration after offline restore');
+});
+
+test('同日多场按选中场次精确查找，缺失场次 id 不落到最后一场', () => {
+  const ctx = newCtx();
+  const result = json(ctx, `(()=>{
+    const date='2026-12-21',base=Date.UTC(2026,11,21,9,0,0);
+    const mk=(id,loggedAt,restSec)=>({id,exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:40,r:8,loggedAt,
+      rest:{startedAt:loggedAt,plannedSeconds:restSec,addedSeconds:0,actualSeconds:restSec,skipped:false,reason:'natural',endedAt:loggedAt+restSec*1000}});
+    const a={id:'same-a',kind:1,backfill:false,startedAt:base,completedAt:base+60*60000,durationSeconds:9999,
+      sets:[mk('a1',base+10*60000,90),mk('a2',base+20*60000,60)],notes:{},samplePhotoId:''};
+    const b={id:'same-b',kind:1,backfill:false,startedAt:base+60*60000,completedAt:base+120*60000,durationSeconds:8888,
+      sets:[mk('b1',base+60*60000,90),mk('b2',base+90*60000,60)],notes:{},samplePhotoId:''};
+    rec(date).sessions.push(a,b);selected=date;
+    const fa=findSession(date,'same-a'),fb=findSession(date,'same-b'),fallback=findSession(date);
+    const missing=findSession(date,'missing-id');
+    page='history';shareState=null;openShareCard('history',date,'missing-id');
+    const stale={page,share:!!shareState};
+    summaryInfo={date,sessionId:'same-a'};
+    const summaryHtml=summaryView();
+    openShareCard('history',date,'same-a');
+    const chosen=findSession(shareState.date,shareState.sessionId);
+    buildShareCardDataUrl(chosen,shareState.date,'');
+    const texts=__lastCanvas.texts.map(t=>t.text);
+    return {fa:fa?.id,fb:fb?.id,fallback:fallback?.id,missingNull:missing===null,stale,shareId:shareState?.sessionId,chosen:chosen?.id,
+      aDur:sessionMetrics(a).durationSeconds,bDur:sessionMetrics(b).durationSeconds,texts,summaryHtml};
+  })()`);
+  assert.equal(result.fa, 'same-a');
+  assert.equal(result.fb, 'same-b');
+  assert.equal(result.fallback, 'same-b');
+  assert.equal(result.missingNull, true);
+  assert.deepEqual(result.stale, { page: 'history', share: false });
+  assert.equal(result.shareId, 'same-a');
+  assert.equal(result.chosen, 'same-a');
+  assert.equal(result.aDur, 660);
+  assert.equal(result.bDur, 1860);
+  assert.ok(result.texts.includes('11 分钟'));
+  assert.ok(!result.texts.includes('31 分钟'), 'selected earlier session must not borrow the later session duration');
+  assert.ok(result.summaryHtml.includes('11 分钟'));
+});
+
+test('补录、缺失时长、旧版数据与取整单位行为一致', () => {
+  const ctx = newCtx();
+  const result = json(ctx, `(()=>{
+    const base=Date.UTC(2026,11,21,11,0,0);
+    const mkSet=(id,t)=>({id,exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:40,r:8,loggedAt:t});
+    const backfillNew={id:'bf-new',kind:0,backfill:true,startedAt:base,completedAt:base+180000,durationSeconds:0,
+      sets:[mkSet('b1',base),mkSet('b2',base+60000),mkSet('b3',base+180000)],notes:{},samplePhotoId:''};
+    const backfillLegacy={id:'bf-old',kind:0,backfill:true,startedAt:base,completedAt:base+180000,durationSeconds:900,
+      sets:[mkSet('o1',base),mkSet('o2',base+180000)],notes:{},samplePhotoId:''};
+    const missingFromStamps={id:'miss-stamps',kind:0,startedAt:base,completedAt:base+1500000,sets:[],notes:{},samplePhotoId:''};
+    const missingFromSets={id:'miss-sets',kind:0,startedAt:base,completedAt:base+900000,sets:[mkSet('m1',base+300000),mkSet('m2',base+900000)],notes:{},samplePhotoId:''};
+    const legacyString={id:'legacy-str',kind:0,startedAt:base,completedAt:base+1,durationSeconds:'600',sets:[],notes:{},samplePhotoId:''};
+    const legacyFloat={id:'legacy-float',kind:0,startedAt:base,completedAt:base+1,durationSeconds:89.6,sets:[],notes:{},samplePhotoId:''};
+    const legacyBad={id:'legacy-bad',kind:0,startedAt:base,completedAt:base+420000,durationSeconds:'oops',sets:[],notes:{},samplePhotoId:''};
+    const oldStale={id:'old-stale',kind:2,startedAt:base,completedAt:base+72*3600000,durationSeconds:259200,
+      sets:[mkSet('u1',base+33*3600000),mkSet('u2',base+33*3600000+55*60000)],notes:{},samplePhotoId:''};
+    const singleSetNoRest={id:'single-old',kind:0,startedAt:base,completedAt:base+300000,durationSeconds:0,sets:[mkSet('one',base+60000)],notes:{},samplePhotoId:''};
+    buildShareCardDataUrl(backfillNew,'2026-12-21','');
+    const bfTexts=__lastCanvas.texts.map(t=>t.text);
+    buildShareCardDataUrl(oldStale,'2026-12-21','');
+    const oldTexts=__lastCanvas.texts.map(t=>t.text);
+    const formats=[0,0.4,59,59.6,60,89,90,3599,3600,3660,9000].map(v=>[v,formatDuration(v)]);
+    const d0='2026-12-20',d1='2026-12-21';
+    rec(d0).sessions.push({id:'prev',kind:0,backfill:false,startedAt:base-86400000,completedAt:base-86400000+1800000,durationSeconds:1500,
+      sets:[mkSet('p1',base-86400000+60000),mkSet('p2',base-86400000+1560000)],notes:{},samplePhotoId:''});
+    rec(d1).sessions.push(backfillNew);
+    summaryInfo={date:d1,sessionId:'bf-new'};
+    const bfSummary=summaryView();
+    return {
+      durations:{bfNew:sessionDurationSeconds(backfillNew),bfOld:sessionDurationSeconds(backfillLegacy),s1:sessionDurationSeconds(missingFromStamps),
+        s2:sessionDurationSeconds(missingFromSets),str:sessionDurationSeconds(legacyString),flt:sessionDurationSeconds(legacyFloat),
+        bad:sessionDurationSeconds(legacyBad),old:sessionDurationSeconds(oldStale),single:sessionDurationSeconds(singleSetNoRest)},
+      metrics:{bf:sessionMetrics(backfillNew).durationSeconds,old:sessionMetrics(oldStale).durationSeconds},
+      bfTexts,oldTexts,formats,bfSummary
+    };
+  })()`);
+  assert.equal(result.durations.bfNew, 0, 'new backfill must not fabricate duration from data-entry time');
+  assert.equal(result.durations.bfOld, 900, 'legacy backfill with an explicit stored duration remains readable');
+  assert.equal(result.durations.s1, 1500);
+  assert.equal(result.durations.s2, 600);
+  assert.equal(result.durations.str, 600);
+  assert.equal(result.durations.flt, 90);
+  assert.equal(result.durations.bad, 420);
+  assert.equal(result.durations.old, 3300, 'legacy stale wall-clock record falls back to active set span');
+  assert.equal(result.durations.single, 240, 'single set without rest metadata may use completion time');
+  assert.equal(result.metrics.bf, 0);
+  assert.equal(result.metrics.old, 3300);
+  assert.ok(result.bfTexts.includes('—'), 'backfill poster should show missing duration rather than entry time');
+  assert.ok(result.oldTexts.includes('55 分钟'));
+  assert.ok(result.bfSummary.includes('本次未记时长'));
+  const expectedFormats = new Map([[0, '—'], [0.4, '—'], [59, '59 秒'], [59.6, '1 分钟'], [60, '1 分钟'], [89, '1 分钟'], [90, '2 分钟'], [3599, '1小时'], [3600, '1小时'], [3660, '1小时1分'], [9000, '2小时30分']]);
+  for (const [value, text] of result.formats) assert.equal(text, expectedFormats.get(value), 'formatDuration(' + value + ')');
+});
+
 let passed = 0;
 for (const [name, fn] of tests) {
   try {

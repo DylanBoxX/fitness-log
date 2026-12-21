@@ -415,6 +415,58 @@ async function main() {
     await setViewport(390, 844);
     await screenshot('mobile-390-many-legs-photo-full.png', 0, true);
 
+    // Scenario 4: same-day multiple sessions; selected earlier session has a long idle draft before first set and a long finish tail.
+    const durationBase = Date.UTC(2026, 11, 21, 10, 0, 0);
+    const durationState = await evalJS(`(()=>{
+      const base=${durationBase};
+      const mkSet=(id,loggedAt,restSec)=>({id,exerciseId:'selector_lat_pulldown',name:'插销高位下拉',muscle:'背',mode:'raw',w:40,r:10,loggedAt,
+        rest:{startedAt:loggedAt,plannedSeconds:restSec,addedSeconds:0,actualSeconds:restSec,skipped:false,reason:'natural',endedAt:loggedAt+restSec*1000}});
+      const first=base+90*60000,second=first+20*60000,third=second+30*60000;
+      const a={id:'duration-a',kind:1,backfill:false,startedAt:base,completedAt:third+120*60000,durationSeconds:99999,
+        sets:[mkSet('da1',first,90),mkSet('da2',second,90),mkSet('da3',third,60)],notes:{},samplePhotoId:''};
+      const bBase=base+4*3600000;
+      const b={id:'duration-b',kind:1,backfill:false,startedAt:bBase,completedAt:bBase+15*60000,durationSeconds:999,
+        sets:[mkSet('db1',bBase+60000,60),mkSet('db2',bBase+10*60000,60)],notes:{},samplePhotoId:''};
+      db.mode='blank';db.blank=normalizeSpace(null,false);db.demo=null;db.guided=true;db.realStarted=true;
+      S().days['2026-12-21']={sessions:[a,b],photos:[]};
+      selected='2026-12-21';saveLocalOnly();
+      window.__cardTexts=[];
+      if(!window.__cardTextPatched){
+        window.__cardTextPatched=true;
+        const proto=CanvasRenderingContext2D.prototype,orig=proto.fillText;
+        proto.fillText=function(text,x,y){window.__cardTexts.push(String(text));return orig.apply(this,arguments)};
+      }
+      openShareCard('history','2026-12-21','duration-a');
+      return {page,shareId:shareState?.sessionId};
+    })()`);
+    assert.deepEqual(durationState, { page: 'shareCard', shareId: 'duration-a' });
+    await waitFor(() => evalJS(`(()=>{
+      const img=document.querySelector('#shareCardImg');
+      return !!(img&&img.complete&&img.naturalWidth>0&&shareState&&shareState.dataUrl);
+    })()`), 'duration share card image render', 12000);
+    const durInfo = JSON.parse(await evalJS(`(()=>{
+      const img=document.querySelector('#shareCardImg');
+      const sess=findSession(shareState.date,shareState.sessionId);
+      const metrics=shareCardMetrics(sess),summary=sessionMetrics(sess);
+      return JSON.stringify({
+        dataUrl:shareState.dataUrl,naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,
+        selectedId:sess.id,daySessions:sessions('2026-12-21').map(s=>s.id),
+        metrics:metrics.durationSeconds,summary:summary.durationSeconds,
+        texts:[...new Set(window.__cardTexts)],errors:window.__pageErrors||[]
+      });
+    })()`));
+    assert.equal(durInfo.errors.length, 0);
+    assert.equal(durInfo.selectedId, 'duration-a');
+    assert.deepEqual(durInfo.daySessions, ['duration-a', 'duration-b']);
+    assert.equal(durInfo.metrics, 3060);
+    assert.equal(durInfo.summary, 3060);
+    assert.ok(durInfo.texts.includes('51 分钟'), 'real canvas should draw active duration');
+    assert.ok(!durInfo.texts.join('|').includes('4小时') && !durInfo.texts.join('|').includes('27小时') && !durInfo.texts.includes('10 分钟'), 'selected poster must not draw wrong-session or stale-wall-clock duration');
+    const durationPng = savePngDataUrl(durInfo.dataUrl, 'share-same-day-selected-duration.png');
+    assert.deepEqual({ width: durationPng.width, height: durationPng.height }, { width: 900, height: durInfo.naturalHeight });
+    assert.ok(durationPng.bytes > 50000);
+    console.log('ok - same-day selected session real PNG 900x' + durationPng.height + ' draws 51 分钟 (' + durationPng.bytes + ' bytes)');
+
     console.log('\nAll real-browser share card checks passed. Evidence: ' + evidenceDir);
   } catch (err) {
     if (logs.length) console.error(logs.join('\n'));

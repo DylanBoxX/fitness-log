@@ -3443,13 +3443,61 @@ function sampleSceneThumbUrl(sceneId,kind=0){
 }
 function findSession(date,sessionId){
  let list=sessions(date);
- if(sessionId){let hit=list.find(s=>s.id===sessionId);if(hit)return hit}
+ if(sessionId){return list.find(s=>s&&s.id===sessionId)||null}
  return list.at(-1)||null
 }
+function finiteTimeValue(value){
+ if(typeof value==='number')return Number.isFinite(value)?value:null;
+ if(typeof value==='string'&&value.trim()!==''){let n=Number(value);return Number.isFinite(n)?n:null}
+ return null
+}
+function storedDurationSeconds(session){
+ let raw=finiteTimeValue(session?.durationSeconds);
+ return raw!=null&&raw>0?Math.round(raw):0
+}
+function sessionDurationSeconds(session){
+ if(!session||typeof session!=='object'||session.kind===3)return 0;
+ let stored=storedDurationSeconds(session);
+ if(session.backfill)return stored;
+ let sets=Array.isArray(session.sets)?session.sets:[];
+ let times=sets.map(s=>finiteTimeValue(s?.loggedAt)).filter(t=>t!=null&&t>0).sort((a,b)=>a-b);
+ if(times.length){
+  let first=times[0],last=times[times.length-1],lastSet=null,bestRestEnd=-1;
+  for(let s of sets){
+   let t=finiteTimeValue(s?.loggedAt);
+   if(t!==last)continue;
+   let restEnd=Math.max(finiteTimeValue(s?.rest?.endedAt)??-1,finiteTimeValue(s?.rest?.actualSeconds)!=null?last+Number(s.rest.actualSeconds)*1000:-1);
+   if(!lastSet||restEnd>bestRestEnd){lastSet=s;bestRestEnd=restEnd}
+  }
+  let end=last,restBounded=false,rest=lastSet?.rest;
+  if(rest&&typeof rest==='object'){
+   let actual=finiteTimeValue(rest.actualSeconds);
+   if(actual!=null&&actual>=0&&(rest.reason||actual>0||finiteTimeValue(rest.endedAt)!=null)){
+    end=last+Math.round(actual*1000);restBounded=true
+   }else{
+    let ended=finiteTimeValue(rest.endedAt);
+    if(ended!=null&&ended>=last){end=ended;restBounded=true}
+   }
+  }
+  let completed=finiteTimeValue(session.completedAt);
+  if(restBounded&&completed!=null&&completed>=last)end=Math.min(end,completed);
+  let hasEndEvidence=restBounded||last>first;
+  if(!hasEndEvidence&&stored>0)return stored;
+  if(!hasEndEvidence&&completed!=null&&completed>=last)end=completed;
+  return Math.max(1,Math.round((Math.max(end,first)-first)/1000));
+ }
+ if(stored>0)return stored;
+ let started=finiteTimeValue(session.startedAt),completed=finiteTimeValue(session.completedAt);
+ if(started!=null&&completed!=null&&completed>started)return Math.max(1,Math.round((completed-started)/1000));
+ return 0
+}
 function formatDuration(sec){
- if(!Number.isFinite(sec)||sec<=0)return '—';
- if(sec<60)return Math.round(sec)+' 秒';
- let mins=Math.round(sec/60);
+ let value=finiteTimeValue(sec);
+ if(value==null||value<=0)return '—';
+ let total=Math.round(value);
+ if(total<=0)return '—';
+ if(total<60)return total+' 秒';
+ let mins=Math.round(total/60);
  if(mins<60)return mins+' 分钟';
  let h=Math.floor(mins/60),m=mins%60;
  return h+'小时'+(m?m+'分':'')
@@ -3464,7 +3512,7 @@ function sessionMetrics(session){
  let totalVolume=Math.round(sum(rows,s=>effectiveKg(s)*s.r)*10)/10;
  let setCount=rows.length,workingSets=rows.length,warmupSets=warmupRows.length,totalReps=sum(rows,s=>s.r);
  let exIds=[...new Set(rows.map(s=>s.exerciseId))];
- let durationSeconds=Number.isFinite(session?.durationSeconds)&&session.durationSeconds>0?session.durationSeconds:(session?.startedAt&&session?.completedAt&&session.completedAt>session.startedAt?Math.round((session.completedAt-session.startedAt)/1000):0);
+ let durationSeconds=sessionDurationSeconds(session);
  let nonFinishRests=rows.map(s=>s.rest).filter(r=>r&&r.reason&&r.reason!=='finish'&&Number.isFinite(r.actualSeconds));
  let allRests=rows.map(s=>s.rest).filter(r=>r&&r.reason&&Number.isFinite(r.actualSeconds));
  let restPool=nonFinishRests.length?nonFinishRests:allRests;
@@ -3515,7 +3563,7 @@ function summaryView(){
  let curM=sessionMetrics(sess),prevM=prevSess?sessionMetrics(prevSess):null;
  let volD=metricDiff(curM.totalVolume,prevM?.totalVolume,' kg',{pct:true,fmt:n=>n.toLocaleString('zh-CN')+' kg'});
  let setD=metricDiff(curM.setCount,prevM?.setCount,' 组');
- let durD=prevM?.durationSeconds?metricDiff(Math.round(curM.durationSeconds/60),Math.round(prevM.durationSeconds/60),' 分钟'):{text:prevM?'上次未记时长':'首次基线',cls:''};
+ let durD=!curM.durationSeconds?{text:'本次未记时长',cls:''}:prevM?.durationSeconds?metricDiff(Math.round(curM.durationSeconds/60),Math.round(prevM.durationSeconds/60),' 分钟'):{text:prevM?'上次未记时长':'首次基线',cls:''};
  let restD=metricDiff(curM.avgRestSeconds,prevM?.avgRestSeconds,' 秒',{rest:true});
  let prHtml=curM.prs.length?'<div class="prEditorial"><small class="eyebrow">本次新刷新 PR · '+curM.prs.length+' 项</small>'+curM.prs.map(s=>'<div class="prItemRow"><div class="grow"><b>'+esc(displayLabel(s.exerciseId,s.name))+'</b><small style="display:block;margin-top:2px" class="mono">'+esc(weightText(s))+'</small></div><span class="prBadge">'+(s.pr==='weight'?'PR 最重':'PR 最多次')+'</span></div>').join('')+'</div>':'';
  let scene=sampleScenes.find(x=>x.id===sess.samplePhotoId);
@@ -3769,7 +3817,7 @@ function shareCardMetrics(session){
   return kg*s.r;
  })*10)/10;
  let setCount=formalRows.length,warmupSets=warmupRows.length,exIds=[...new Set(allRows.map(s=>s.exerciseId))];
- let durationSeconds=Number.isFinite(session?.durationSeconds)&&session.durationSeconds>0?session.durationSeconds:(session?.startedAt&&session?.completedAt&&session.completedAt>session.startedAt?Math.round((session.completedAt-session.startedAt)/1000):0);
+ let durationSeconds=sessionDurationSeconds(session);
  let nonFinishRests=formalRows.map(s=>s.rest).filter(r=>r&&r.reason&&r.reason!=='finish'&&Number.isFinite(r.actualSeconds));
  let allRests=formalRows.map(s=>s.rest).filter(r=>r&&r.reason&&Number.isFinite(r.actualSeconds));
  let restPool=nonFinishRests.length?nonFinishRests:allRests;
@@ -5851,9 +5899,9 @@ function markRestDay(date){
 }
 function complete(k,list,d,backfill){
  let now=Date.now(),startedAt=S().draft?.startedAt||list[0]?.loggedAt||now;
- let durationSeconds=k===3?0:Math.max(1,Math.round((now-startedAt)/1000));
  let sid='sess-'+uid(),prev=previousSession(k,d,sid);
- let session={id:sid,kind:k,backfill:!!backfill,startedAt,completedAt:now,durationSeconds,sets:list,notes:structuredClone(S().draft?.exNotes||{}),samplePhotoId:''};
+ let session={id:sid,kind:k,backfill:!!backfill,startedAt,completedAt:now,durationSeconds:0,sets:list,notes:structuredClone(S().draft?.exNotes||{}),samplePhotoId:''};
+ session.durationSeconds=sessionDurationSeconds(session);
  rec(d).sessions.push(session);
  let draftPrefs=S().draft?.prefs,draftBase=S().draft?.prefsBase;
  if(draftPrefs){
