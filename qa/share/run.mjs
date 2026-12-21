@@ -340,7 +340,7 @@ test('画布高度随全部动作明细延展：少动作保持最小高度，�
     const p1=shareCardPlan(one);
     const u1=buildShareCardDataUrl(one,'2026-12-20','');
     const c1={width:__lastCanvas.canvas.width,height:__lastCanvas.canvas.height};
-    const names=['杠铃卧推','上斜哑铃卧推','插销坐姿推胸','左右独立挂片坐姿推肩机','绳索下压','杠铃深蹲','哑铃罗马尼亚硬拉','插销腿屈伸','插销高位下拉','绳索坐姿划船','哑铃锤式弯举','卷腹'];
+    const names=['卧推 · 杠铃','上斜卧推','坐姿推胸','左右独立坐姿推肩机','下压','深蹲 · 杠铃','罗马尼亚硬拉','坐姿腿屈伸','高位下拉','坐姿划船','锤式弯举','卷腹'];
     const sets=[];
     names.forEach((name,i)=>{
       const id=['barbell_bench_press','incline_dumbbell_press','selector_chest_press','plate_iso_shoulder_press','cable_pushdown','barbell_back_squat','dumbbell_rdl','selector_leg_extension','selector_lat_pulldown','cable_row','dumbbell_hammer_curl','crunch'][i];
@@ -375,7 +375,7 @@ test('画布高度随全部动作明细延展：少动作保持最小高度，�
   assert.equal(result.cm.height, result.pm.height);
   assert.equal(result.umValid, true);
   const joined = result.texts.join('|');
-  for (const name of ['杠铃卧推','上斜哑铃卧推','插销坐姿推胸','左右独立挂片坐姿推肩机','绳索下压','杠铃深蹲','哑铃罗马尼亚硬拉','插销腿屈伸','插销高位下拉','绳索坐姿划船','哑铃锤式弯举','卷腹']) {
+  for (const name of ['卧推 · 杠铃','上斜卧推','坐姿推胸','左右独立坐姿推肩机','下压','深蹲 · 杠铃','罗马尼亚硬拉','坐姿腿屈伸','高位下拉','坐姿划船','锤式弯举','卷腹']) {
     assert.ok(joined.includes(name), 'poster should include exercise ' + name);
   }
   assert.ok(joined.includes('45 kg × 6 次'), 'last grouped row should be drawn in full');

@@ -1689,7 +1689,7 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  }catch(e){}
 })();
 if(window.__fitnessDesktopRoutePending)throw new Error('Redirecting old desktop bookmark to desktop test space');
-const APP_BUILD={id:'pwa-2026-12-20-desktop-sandbox.1',date:'2026-12-20'};
+const APP_BUILD={id:'pwa-2026-12-21-action-name.1',date:'2026-12-21'};
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={brand:'M3 15l6-9m0 12L17 5m-2 13 6-9',home:'M3 10l9-7 9 7v10h-6v-6H9v6H3z',history:'M4 8h16v13H4z M7 3v5m10-5v5M4 12h16',calendar:'M4 7h16v13H4z M8 3v4m8-4v4M4 11h16',sliders:'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm5 12 4.5 4.5',trend:'M3 4v16h18M6 15l4-5 4 2 6-7',report:'M5 3h11l3 3v15H5zM8 15v3m4-7v7m4-10v10',play:'M7 4l13 8-13 8z',arrow:'M4 12h16m-6-6 6 6-6 6',check:'M4 12l5 5L20 6',timer:'M9 2h6m-3 0v3m0 4v5l3 2 M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0'};
 const icon=k=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>',btn=(a,t,cls='',v='')=>'<button type="button" class="'+cls+'" data-a="'+a+'" data-v="'+esc(v)+'">'+t+'</button>';
@@ -1842,12 +1842,38 @@ const block=(title,body)=>'<section class="stackSm"><h2>'+title+'</h2>'+body+'</
 function weekDates(d){let dow=(dateObj(d).getDay()+6)%7;return Array.from({length:7},(_,i)=>day(i-dow,dateObj(d)))}
 const homeTitles={today:'今日计划',calendar:'近期训练',previous:'上次同类训练',moves:'今日动作'};
 function homeOrder(){let saved=S().homeOrder||[];if(!saved.includes('previous'))return Object.keys(homeTitles);return [...new Set([...saved,...Object.keys(homeTitles)])].filter(k=>homeTitles[k])}
+function gearOverrideFor(id){
+ let dp=typeof draftScopedPref==='function'?draftScopedPref(id):null;
+ if(dp&&typeof dp.gear==='string'&&dp.gear)return dp.gear;
+ let p=S()?.preferences?.[id];
+ return p&&typeof p.gear==='string'&&p.gear?p.gear:'';
+}
+function exerciseGear(id,fallback){return gearOverrideFor(id)||spec(id)?.gear||fallback||'其他'}
+function gearForItem(item){return (item&&gearOverrideFor(item.id))||item?.gear||'其他'}
+function withEffectiveGear(item){let gear=gearForItem(item);return gear===item.gear?item:{...item,gear}}
+function gearOptionsHTML(selected){
+ let vals=[...new Set(builtin.map(x=>x.gear).filter(Boolean))];
+ if(!vals.includes(selected))vals.push(selected||'其他');
+ return vals.map(g=>'<option value="'+esc(g)+'"'+(g===selected?' selected':'')+'>'+esc(g)+'</option>').join('')
+}
+function setExerciseGear(id,gear){
+ gear=String(gear||'').trim()||'其他';
+ if(builtinIds.has(id)){
+  let p=preferences(id);p.gear=gear;
+ }else{
+  let x=spec(id);
+  if(x)x.gear=gear;
+  let all=S().preferences;
+  if(all&&all[id]&&all[id].gear)delete all[id].gear;
+ }
+ return gear
+}
 function displayName(id,fallback){return S().displayNames?.[id]||spec(id)?.name||fallback||'未命名动作'}
 function displayLabel(id,fallback){
  let name=displayName(id,fallback),matches=catalog().filter(x=>displayName(x.id)===name);
  if(matches.length<2)return name;
- let x=spec(id),sameGear=matches.filter(y=>y.gear===x?.gear);
- return name+' · '+(x?.gear||'其他')+(sameGear.length>1?' '+(x?.id.startsWith('custom-')?'自建 '+x.id.slice(-6):'预设 '+(sameGear.indexOf(x)+1)):'')
+ let x=spec(id),gear=exerciseGear(id,x?.gear),sameGear=matches.filter(y=>exerciseGear(y.id,y.gear)===gear);
+ return name+' · '+gear+(sameGear.length>1?' '+(x?.id?.startsWith('custom-')?'自建 '+x.id.slice(-6):'预设 '+(sameGear.indexOf(x)+1)):'')
 }
 function screenTools(group,key,title){return '<button class="srTools" data-a="tools" data-v="'+group+'|'+esc(key)+'" aria-label="'+esc(title)+'操作与排序">操作与排序</button>'}
 function undoKey(group){
@@ -2115,12 +2141,14 @@ function home(){
 }
 
 // Built-in Exercise Catalog
-const sharedCatalogTSV="稳定ID\t名称\t别名\t器械\t主要肌群\t1.1动作主键\t负重口径\nbarbell_bench_press\t杠铃卧推\t卧推、平板卧推\t杠铃\t胸\t卧推\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndumbbell_bench_press\t哑铃卧推\t哑铃平板卧推\t哑铃\t胸\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nincline_dumbbell_press\t上斜哑铃卧推\t上斜卧推\t哑铃\t胸\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nselector_chest_press\t插销坐姿推胸\t器械推胸、插销推胸\t插销\t胸\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nplate_chest_press\t挂片推胸机\t挂片推胸\t挂片\t胸\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncable_chest_fly\t绳索夹胸\t龙门架夹胸、飞鸟夹胸\t绳索\t胸\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nsmith_bench_press\t史密斯卧推\t史密斯平板卧推\t史密斯\t胸\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\npush_up\t俯卧撑\t伏地挺身\t自重\t胸\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nselector_lat_pulldown\t插销高位下拉\t高位下拉、插销下拉\t插销\t背\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nbarbell_row\t杠铃划船\t杠铃俯身划船\t杠铃\t背\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nlegacy_row\t划船\t划船动作\t未指定\t背\t划船\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\none_arm_dumbbell_row\t单臂哑铃划船\t单手划船\t哑铃\t背\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nplate_row\t挂片划船机\t挂片划船\t挂片\t背\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncable_row\t绳索坐姿划船\t坐姿划船、低位划船\t绳索\t背\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\npull_up\t引体向上\t正手引体\t自重\t背\t引体向上\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nlegacy_shoulder_press\t肩推\t肩上推举\t未指定\t肩\t肩推\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nplate_iso_shoulder_press\t左右独立挂片坐姿推肩机\t挂片推肩、坐姿推肩、独立臂推肩\t挂片\t肩\t\t填写实际每侧挂片公斤；对称完成一组记一次，不翻倍，不加器械自重。仅支持对称组。\ndumbbell_shoulder_press\t哑铃推肩\t哑铃肩上推举\t哑铃\t肩\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndumbbell_lateral_raise\t哑铃侧平举\t侧平举\t哑铃\t肩\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nreverse_pec_deck\t反向蝴蝶机飞鸟\t反向飞鸟、蝴蝶机反向飞鸟\t插销\t肩\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncable_face_pull\t绳索面拉\t面拉\t绳索\t肩\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nlegacy_curl\t弯举\t屈肘弯举\t未指定\t二头\t弯举\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nbarbell_curl\t杠铃弯举\t直杆弯举\t杠铃\t二头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndumbbell_hammer_curl\t哑铃锤式弯举\t锤式弯举\t哑铃\t二头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nselector_preacher_curl\t插销牧师凳弯举\t器械牧师弯举\t插销\t二头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncable_curl\t绳索弯举\t拉力器弯举\t绳索\t二头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncable_pushdown\t绳索下压\t三头下压、绳索臂屈伸\t绳索\t三头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndumbbell_overhead_extension\t哑铃过顶臂屈伸\t颈后臂屈伸\t哑铃\t三头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nbarbell_skullcrusher\t杠铃仰卧臂屈伸\t仰卧臂屈伸\t杠铃\t三头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndip\t双杠臂屈伸\t双杠撑\t自重\t三头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nleg_press_plate\t倒蹬（腿举）\t倒蹬、腿举、腿推\t挂片\t腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nsquat\t深蹲\t蹲举\t未指定\t腿\t深蹲\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nbarbell_back_squat\t杠铃深蹲\t背蹲\t杠铃\t腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nsmith_squat\t史密斯深蹲\t史密斯蹲\t史密斯\t腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nselector_leg_extension\t插销腿屈伸\t腿屈伸、坐姿伸膝\t插销\t腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nselector_leg_curl\t插销腿弯举\t腿弯举\t插销\t腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndumbbell_lunge\t哑铃箭步蹲\t哑铃弓步蹲\t哑铃\t腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndeadlift\t硬拉\t传统硬拉\t杠铃\t臀\t硬拉\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nbarbell_hip_thrust\t杠铃臀推\t臀推\t杠铃\t臀\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndumbbell_rdl\t哑铃罗马尼亚硬拉\t哑铃罗马尼亚式硬拉\t哑铃\t臀\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncable_kickback\t绳索后踢腿\t绳索臀后踢\t绳索\t臀\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nglute_bridge\t臀桥\t自重臀桥\t自重\t臀\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncalf_raise\t提踵\t小腿提踵\t未指定\t小腿\t提踵\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nplate_calf_raise\t挂片坐姿提踵\t坐姿提踵\t挂片\t小腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nsmith_calf_raise\t史密斯站姿提踵\t史密斯提踵\t史密斯\t小腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncrunch\t卷腹\t仰卧卷腹\t自重\t核心\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nhanging_knee_raise\t悬垂举膝\t悬垂屈膝\t自重\t核心\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncable_crunch\t绳索跪姿卷腹\t绳索卷腹\t绳索\t核心\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nselector_ab_crunch\t插销卷腹机\t器械卷腹\t插销\t核心\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。";
+const sharedCatalogTSV="稳定ID\t名称\t别名\t器械\t主要肌群\t1.1动作主键\t负重口径\nbarbell_bench_press\t卧推\t卧推、平板卧推\t杠铃\t胸\t卧推\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndumbbell_bench_press\t卧推\t哑铃平板卧推\t哑铃\t胸\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nincline_dumbbell_press\t上斜卧推\t上斜卧推\t哑铃\t胸\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nselector_chest_press\t坐姿推胸\t器械推胸、插销推胸\t插销\t胸\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nplate_chest_press\t推胸机\t挂片推胸\t挂片\t胸\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncable_chest_fly\t夹胸\t龙门架夹胸、飞鸟夹胸\t绳索\t胸\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nsmith_bench_press\t卧推\t史密斯平板卧推\t史密斯\t胸\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\npush_up\t俯卧撑\t伏地挺身\t自重\t胸\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nselector_lat_pulldown\t高位下拉\t高位下拉、插销下拉\t插销\t背\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nbarbell_row\t划船\t杠铃俯身划船\t杠铃\t背\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nlegacy_row\t划船\t划船动作\t未指定\t背\t划船\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\none_arm_dumbbell_row\t单臂划船\t单手划船\t哑铃\t背\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nplate_row\t划船机\t挂片划船\t挂片\t背\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncable_row\t坐姿划船\t坐姿划船、低位划船\t绳索\t背\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\npull_up\t引体向上\t正手引体\t自重\t背\t引体向上\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nlegacy_shoulder_press\t肩推\t肩上推举\t未指定\t肩\t肩推\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nplate_iso_shoulder_press\t左右独立坐姿推肩机\t挂片推肩、坐姿推肩、独立臂推肩\t挂片\t肩\t\t填写实际每侧挂片公斤；对称完成一组记一次，不翻倍，不加器械自重。仅支持对称组。\ndumbbell_shoulder_press\t推肩\t哑铃肩上推举\t哑铃\t肩\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndumbbell_lateral_raise\t侧平举\t侧平举\t哑铃\t肩\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nreverse_pec_deck\t反向蝴蝶机飞鸟\t反向飞鸟、蝴蝶机反向飞鸟\t插销\t肩\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncable_face_pull\t面拉\t面拉\t绳索\t肩\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nlegacy_curl\t弯举\t屈肘弯举\t未指定\t二头\t弯举\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nbarbell_curl\t弯举\t直杆弯举\t杠铃\t二头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndumbbell_hammer_curl\t锤式弯举\t锤式弯举\t哑铃\t二头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nselector_preacher_curl\t牧师凳弯举\t器械牧师弯举\t插销\t二头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncable_curl\t弯举\t拉力器弯举\t绳索\t二头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncable_pushdown\t下压\t三头下压、绳索臂屈伸\t绳索\t三头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndumbbell_overhead_extension\t过顶臂屈伸\t颈后臂屈伸\t哑铃\t三头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nbarbell_skullcrusher\t仰卧臂屈伸\t仰卧臂屈伸\t杠铃\t三头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndip\t双杠臂屈伸\t双杠撑\t自重\t三头\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nleg_press_plate\t倒蹬（腿举）\t倒蹬、腿举、腿推\t挂片\t腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nsquat\t深蹲\t蹲举\t未指定\t腿\t深蹲\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nbarbell_back_squat\t深蹲\t背蹲\t杠铃\t腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nsmith_squat\t深蹲\t史密斯蹲\t史密斯\t腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nselector_leg_extension\t坐姿腿屈伸\t腿屈伸、坐姿伸膝\t插销\t腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nselector_leg_curl\t坐姿腿弯举\t腿弯举\t插销\t腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndumbbell_lunge\t箭步蹲\t哑铃弓步蹲\t哑铃\t腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndeadlift\t硬拉\t传统硬拉\t杠铃\t臀\t硬拉\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nbarbell_hip_thrust\t臀推\t臀推\t杠铃\t臀\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ndumbbell_rdl\t罗马尼亚硬拉\t哑铃罗马尼亚式硬拉\t哑铃\t臀\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncable_kickback\t后踢腿\t绳索臀后踢\t绳索\t臀\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nglute_bridge\t臀桥\t自重臀桥\t自重\t臀\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncalf_raise\t提踵\t小腿提踵\t未指定\t小腿\t提踵\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nplate_calf_raise\t坐姿提踵\t坐姿提踵\t挂片\t小腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nsmith_calf_raise\t站姿提踵\t史密斯提踵\t史密斯\t小腿\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncrunch\t卷腹\t仰卧卷腹\t自重\t核心\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nhanging_knee_raise\t悬垂举膝\t悬垂屈膝\t自重\t核心\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\ncable_crunch\t跪姿卷腹\t绳索卷腹\t绳索\t核心\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。\nselector_ab_crunch\t卷腹机\t器械卷腹\t插销\t核心\t\t按填入公斤数记录，不加杆重或器械自重，不翻倍；自重可填 0 kg。";
 const builtin=sharedCatalogTSV.split('\n').slice(1).map(line=>{
  const [id,name,aliases,gear,muscle,legacyKey,weightRule]=line.split('\t');
  return {id,name,aliases,gear,muscle,legacyKey,weightRule,mode:id==='plate_iso_shoulder_press'?'plateSide':gear==='自重'?'body':'raw'}
 });
 const builtinIds=new Set(builtin.map(x=>x.id));
+const legacyCatalogNameToId={"杠铃卧推":"barbell_bench_press","哑铃卧推":"dumbbell_bench_press","上斜哑铃卧推":"incline_dumbbell_press","插销坐姿推胸":"selector_chest_press","挂片推胸机":"plate_chest_press","绳索夹胸":"cable_chest_fly","史密斯卧推":"smith_bench_press","俯卧撑":"push_up","插销高位下拉":"selector_lat_pulldown","杠铃划船":"barbell_row","划船":"legacy_row","单臂哑铃划船":"one_arm_dumbbell_row","挂片划船机":"plate_row","绳索坐姿划船":"cable_row","引体向上":"pull_up","肩推":"legacy_shoulder_press","左右独立挂片坐姿推肩机":"plate_iso_shoulder_press","哑铃推肩":"dumbbell_shoulder_press","哑铃侧平举":"dumbbell_lateral_raise","反向蝴蝶机飞鸟":"reverse_pec_deck","绳索面拉":"cable_face_pull","弯举":"legacy_curl","杠铃弯举":"barbell_curl","哑铃锤式弯举":"dumbbell_hammer_curl","插销牧师凳弯举":"selector_preacher_curl","绳索弯举":"cable_curl","绳索下压":"cable_pushdown","哑铃过顶臂屈伸":"dumbbell_overhead_extension","杠铃仰卧臂屈伸":"barbell_skullcrusher","双杠臂屈伸":"dip","倒蹬（腿举）":"leg_press_plate","深蹲":"squat","杠铃深蹲":"barbell_back_squat","史密斯深蹲":"smith_squat","插销腿屈伸":"selector_leg_extension","插销腿弯举":"selector_leg_curl","哑铃箭步蹲":"dumbbell_lunge","硬拉":"deadlift","杠铃臀推":"barbell_hip_thrust","哑铃罗马尼亚硬拉":"dumbbell_rdl","绳索后踢腿":"cable_kickback","臀桥":"glute_bridge","提踵":"calf_raise","挂片坐姿提踵":"plate_calf_raise","史密斯站姿提踵":"smith_calf_raise","卷腹":"crunch","悬垂举膝":"hanging_knee_raise","绳索跪姿卷腹":"cable_crunch","插销卷腹机":"selector_ab_crunch"};
+function legacySystemNameCleaned(id,name,space){if(!builtinIds.has(id))return name;let x=spec(id,space);if(!x)return name;return (legacyCatalogNameToId[name]===id||(typeof legacyPreviewNameToId!=='undefined'&&legacyPreviewNameToId[name]===id))?x.name:name}
 const isCustomExercise=id=>!!id&&!builtinIds.has(id);
 
 function renderSwipeRow(opts){
@@ -2135,6 +2163,12 @@ function renderSwipeRow(opts){
 }
 const previewIDs={"barbell-bench":"barbell_bench_press","lat-pulldown":"selector_lat_pulldown","leg-press":"leg_press_plate","iso-shoulder":"plate_iso_shoulder_press","db-incline":"incline_dumbbell_press","db-press":"dumbbell_shoulder_press","rope-pushdown":"cable_pushdown","seated-row":"cable_row","barbell-squat":"barbell_back_squat","leg-extension":"selector_leg_extension","smith-bench":"smith_bench_press","cable-fly":"cable_chest_fly","pushup":"push_up","barbell-row":"barbell_row","pullup":"pull_up","db-side":"dumbbell_lateral_raise","facepull":"cable_face_pull","hammer-curl":"dumbbell_hammer_curl","bar-curl":"barbell_curl","dip":"dip","hip-thrust":"barbell_hip_thrust","smith-squat":"smith_squat","leg-curl":"selector_leg_curl","calf-raise":"plate_calf_raise","crunch":"crunch","cable-crunch":"cable_crunch"};
 const oldPreviewInfo={"barbell-bench":{"name":"杠铃卧推","muscle":"胸","gear":"杠铃","aliases":"卧推 平板卧推","mode":"raw"},"lat-pulldown":{"name":"插销高位下拉","muscle":"背","gear":"插销器械","aliases":"高位下拉 下拉 插销下拉","mode":"raw"},"leg-press":{"name":"倒蹬（腿举）","muscle":"腿","gear":"挂片器械","aliases":"倒蹬 腿举 腿推 腿推机","mode":"raw"},"iso-shoulder":{"name":"左右独立挂片坐姿推肩机","muscle":"肩","gear":"挂片器械","aliases":"挂片推肩 坐姿推肩 独立臂推肩 坐姿肩推 左右独立","mode":"plateSide"},"db-incline":{"name":"上斜哑铃卧推","muscle":"胸","gear":"哑铃","aliases":"上斜卧推","mode":"raw"},"db-press":{"name":"哑铃肩推","muscle":"肩","gear":"哑铃","aliases":"哑铃推肩","mode":"raw"},"rope-pushdown":{"name":"绳索下压","muscle":"肱三头肌","gear":"绳索","aliases":"三头下压","mode":"raw"},"seated-row":{"name":"坐姿划船","muscle":"背","gear":"插销器械","aliases":"器械划船","mode":"raw"},"db-curl":{"name":"哑铃弯举","muscle":"肱二头肌","gear":"哑铃","aliases":"二头弯举","mode":"raw"},"barbell-squat":{"name":"杠铃深蹲","muscle":"腿","gear":"杠铃","aliases":"深蹲","mode":"raw"},"rdl":{"name":"罗马尼亚硬拉","muscle":"臀","gear":"杠铃","aliases":"罗马尼亚式硬拉 RDL","mode":"raw"},"leg-extension":{"name":"坐姿腿屈伸","muscle":"腿","gear":"插销器械","aliases":"腿屈伸","mode":"raw"},"smith-bench":{"name":"史密斯卧推","muscle":"胸","gear":"史密斯","aliases":"史密斯平板卧推","mode":"raw"},"pec-fly":{"name":"蝴蝶机夹胸","muscle":"胸","gear":"插销器械","aliases":"蝴蝶机飞鸟","mode":"raw"},"cable-fly":{"name":"龙门架夹胸","muscle":"胸","gear":"绳索","aliases":"绳索夹胸","mode":"raw"},"pushup":{"name":"俯卧撑","muscle":"胸","gear":"自重","aliases":"伏地挺身","mode":"body"},"barbell-row":{"name":"俯身杠铃划船","muscle":"背","gear":"杠铃","aliases":"杠铃划船","mode":"raw"},"pullup":{"name":"引体向上","muscle":"背","gear":"自重","aliases":"正握引体","mode":"body"},"db-side":{"name":"哑铃侧平举","muscle":"肩","gear":"哑铃","aliases":"侧平举","mode":"raw"},"facepull":{"name":"绳索面拉","muscle":"肩","gear":"绳索","aliases":"面拉","mode":"raw"},"hammer-curl":{"name":"锤式弯举","muscle":"肱二头肌","gear":"哑铃","aliases":"锤举","mode":"raw"},"bar-curl":{"name":"杠铃弯举","muscle":"肱二头肌","gear":"杠铃","aliases":"直杆弯举","mode":"raw"},"tri-extension":{"name":"绳索过顶臂屈伸","muscle":"肱三头肌","gear":"绳索","aliases":"过顶臂屈伸","mode":"raw"},"dip":{"name":"双杠臂屈伸","muscle":"肱三头肌","gear":"自重","aliases":"双杠屈伸","mode":"body"},"hip-thrust":{"name":"杠铃臀推","muscle":"臀","gear":"杠铃","aliases":"臀推","mode":"raw"},"smith-squat":{"name":"史密斯深蹲","muscle":"腿","gear":"史密斯","aliases":"固定轨深蹲","mode":"raw"},"leg-curl":{"name":"坐姿腿弯举","muscle":"腿","gear":"插销器械","aliases":"腿弯举","mode":"raw"},"calf-raise":{"name":"坐姿提踵","muscle":"小腿","gear":"挂片器械","aliases":"小腿提踵","mode":"raw"},"standing-calf":{"name":"站姿哑铃提踵","muscle":"小腿","gear":"哑铃","aliases":"站姿提踵","mode":"raw"},"crunch":{"name":"卷腹","muscle":"核心","gear":"自重","aliases":"仰卧卷腹","mode":"body"},"cable-crunch":{"name":"跪姿绳索卷腹","muscle":"核心","gear":"绳索","aliases":"绳索卷腹","mode":"raw"},"leg-raise":{"name":"悬垂举腿","muscle":"核心","gear":"自重","aliases":"吊单杠举腿","mode":"body"}};
+const legacyPreviewNameToId={};
+for(const [oldId,info] of Object.entries(oldPreviewInfo)){
+ const newId=previewIDs[oldId];
+ if(newId&&builtinIds.has(newId)&&info?.name)legacyPreviewNameToId[info.name]??=newId;
+}
+for(const [oldName,id] of Object.entries(legacyCatalogNameToId))legacyPreviewNameToId[oldName]??=id;
 const extraSearch={leg_press_plate:'腿推机',plate_iso_shoulder_press:'坐姿肩推'};
 const aliasesOf=x=>String(x.aliases||'').split(/[、\s]+/).filter(Boolean);
 const catalog=(space=S())=>[...builtin,...space.custom];
@@ -2412,6 +2446,8 @@ function highlightText(text,indexSet){
 }
 function resolveOld(space,name,muscle,oldId){
  let direct=spec(previewIDs[oldId]||oldId,space);if(direct)return direct;
+ let legacyBuiltinId=legacyCatalogNameToId[name]||legacyPreviewNameToId[name];
+ if(legacyBuiltinId){let official=spec(legacyBuiltinId,space);if(official)return official}
  let normalMuscle=({'肱三头肌':'三头','肱二头肌':'二头'}[muscle]||muscle);
  let official=builtin.find(x=>[x.name,x.legacyKey,...aliasesOf(x)].includes(name)&&x.muscle===normalMuscle);
  if(official)return official;
@@ -2423,7 +2459,7 @@ function resolveOld(space,name,muscle,oldId){
 function migrate(space){
  space.custom??=[];space.todayPlans??={};
  function slot(row){let item=resolveOld(space,row[0],row[1],row[4]);return [item.name,item.muscle,row[2],row[3],item.id,row[5]||uid()]}
- function snap(set,id){let x=resolveOld(space,set.name,set.muscle,set.exerciseId);set.exerciseId=x.id;set.id??=id;set.mode??=x.mode;return set}
+ function snap(set,id){let x=resolveOld(space,set.name,set.muscle,set.exerciseId);set.exerciseId=x.id;set.id??=id;set.mode??=x.mode;set.name=legacySystemNameCleaned(x.id,set.name,space);return set}
  for(const [date,record] of Object.entries(space.days))(record.sessions||[]).forEach((session,idx)=>{
   session.id??='sess-'+date+'-'+session.kind+'-'+idx;
   (session.sets||[]).forEach((set,i)=>snap(set,session.id+'-set-'+i));
@@ -3257,6 +3293,7 @@ function openSettingsSheet(){
 
  // 2. Equipment Mode & Steps (Explicit 插销 & 挂片 options for all exercises)
  body+='<div class="settingsGroup" id="settingsEquipmentGroup"><small class="eyebrow">配重类型与器械设置（按动作记住）</small>'+
+  '<label class="field">器材类型<select id="settingsGear" data-id="'+esc(id)+'">'+gearOptionsHTML(exerciseGear(id))+'</select></label>'+
   renderEquipmentConfigHTML({mode,p,prefix:'sheet',showPinPick:true})+
  '</div>';
 
@@ -4288,7 +4325,7 @@ function openDatePickerModal(focusDate=selected){
 function customLibraryCard(){
  let customList=S().custom||[];
  let rowsHtml=customList.map(x=>{
-  let inner='<div class="splitrow"><div class="grow"><b>'+esc(displayName(x.id,x.name))+'<span class="customBadge">自建</span></b><small>'+esc(x.muscle)+' · '+esc(x.gear)+' · '+weightMode(x)+'</small></div></div>';
+  let inner='<div class="splitrow"><div class="grow"><b>'+esc(displayName(x.id,x.name))+'<span class="customBadge">自建</span></b><small>'+esc(x.muscle)+' · '+esc(exerciseGear(x.id,x.gear))+' · '+weightMode(x)+'</small></div></div>';
   return renderSwipeRow({
    key:x.id,
    list:'history-custom',
@@ -4305,7 +4342,7 @@ function customLibraryCard(){
   action:'customMove',
   disabled:true,
   cls:'historySetSwipe',
-  body:'<div class="splitrow"><div class="grow"><b>'+esc(displayName(x.id,x.name))+'</b><small>'+esc(x.muscle)+' · '+esc(x.gear)+'</small></div><span class="protectedTag">预设受保护</span></div>'
+  body:'<div class="splitrow"><div class="grow"><b>'+esc(displayName(x.id,x.name))+'</b><small>'+esc(x.muscle)+' · '+esc(exerciseGear(x.id,x.gear))+'</small></div><span class="protectedTag">预设受保护</span></div>'
  })).join('');
  return '<section id="customLibrarySection" class="stackSm"><div class="spread"><div><small class="eyebrow">自定义动作库</small><h2>我的自建动作</h2></div>'+btn('customCreateInRecords','＋ 新建','quiet')+'</div><div class="listGestureHint">自建动作可左滑删除 · 预设动作（'+builtin.length+' 项）受保护不可删除</div>'+(rowsHtml||'<p class="note">暂无自建动作，点击右上角「＋ 新建」或在搜索无结果时一键创建。</p>')+'<details style="margin-top:4px"><summary>'+(isSelfHostOnly()?('预设内置动作（共 '+builtin.length+' 项受保护不可删除）'):('预设内置动作保护示例（共 '+builtin.length+' 项不可删除）'))+'</summary><div class="editlist">'+builtinSample+'</div></details></section>';
 }
@@ -4440,7 +4477,7 @@ function trendCandidateItems(){
  for(let d of all)for(let s of d.sets)if(!names.has(s.exerciseId))names.set(s.exerciseId,s.name);
  return [...names.entries()].map(([id,fallbackName])=>{
   let x=spec(id);
-  return x||{id,name:fallbackName||'未命名动作',muscle:'其他',gear:'其他',aliases:'',mode:'raw'};
+  return withEffectiveGear(x||{id,name:fallbackName||'未命名动作',muscle:'其他',gear:'其他',aliases:'',mode:'raw'});
  });
 }
 function renderTrendExerciseList(){
@@ -4829,7 +4866,7 @@ function openReplaceScopeModal(removedSlot,newId){
 function openPicker(replace=''){listScope();picker={replace,q:'',muscle:'',gear:'',selected:new Set()};go('library')}
 function filterOptions(label,id,values,current){return '<select id="'+id+'" aria-label="按'+label+'筛选"><option value="">全部'+label+'</option>'+values.map(x=>'<option '+(x===current?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'}
 function library(){
- const all=catalog(),unique=key=>[...new Set(all.map(x=>x[key]))];
+ const all=catalog().map(withEffectiveGear),unique=key=>[...new Set(all.map(x=>x[key]))];
  let heading=picker.replace?'替换动作':'添加到'+splitFull[editKind];
  let subTag=picker.replace&&editScope==='train'?splitFull[editKind]+' · 训练中':splitFull[editKind];
  return '<div class="stack library">'+
@@ -4847,7 +4884,7 @@ function showResults(){
  let p=picker,planned=new Set(planRows().map(r=>r[4]));
  let rawQ=String(p.q||'').trim();
  let clearBtn=$('#clearSearchBtn');if(clearBtn)clearBtn.hidden=!p.q;
- let filtered=catalog().filter(x=>{
+ let filtered=catalog().map(withEffectiveGear).filter(x=>{
   if(p.muscle&&x.muscle!==p.muscle)return false;
   if(p.gear&&x.gear!==p.gear)return false;
   return true;
@@ -4914,6 +4951,7 @@ function targetForm(slot,opts={}){
  modal(sheetTitle,'<form class="stackSm" id="targetForm" data-slot="'+esc(slot)+'" data-id="'+esc(id)+'">'+
   formInput('editMoveName','动作名称',curName,'text','required maxlength="48"')+
   (canRestoreOrig?('<div class="spread" style="margin-top:-2px"><small class="muted">预设原名：'+esc(x.name)+'</small>'+btn('restoreTargetName','恢复原名','quiet',id)+'</div>'):'')+
+  '<label class="field">器材类型（仅记录器械，不拼接进动作名称）<select id="planGear">'+gearOptionsHTML(exerciseGear(id))+'</select></label>'+
   '<div class="pair">'+formInput('groups','默认目标组数',r[2],'number','required min="'+min+'" max="9999"')+formInput('reps','默认目标次数',r[3],'number','required min="1" max="999"')+'</div>'+
   '<div class="settingsGroup"><small class="eyebrow">器械与配重类型（步长 / 档位按动作记住）</small><div id="planEquipBox">'+renderEquipmentConfigHTML({mode,p,prefix:'plan',showPinPick:false,showPinStepper:true})+'</div></div>'+
   restSettingFields('plan',p)+
@@ -5016,6 +5054,11 @@ document.addEventListener('change',e=>{
   else if(g==='自重')customDraftCfg.mode='body';
   refreshCustomModeSection();
  }
+ if(e.target.id==='settingsGear'){
+  setExerciseGear(e.target.dataset.id,e.target.value);
+  save();render();openSettingsSheet();
+  toast('器材类型已更新');
+ }
 });
 document.addEventListener('submit',e=>{
  if(e.target.id==='renameForm'){let el=$('#renameValue'),name=el.value.trim();if(!name){el.setCustomValidity('请输入有效名称');el.reportValidity();return}(S().displayNames??={})[e.target.dataset.id]=name;$('#dlg').close();save();render();toast('显示名称已更新');return}
@@ -5064,6 +5107,7 @@ document.addEventListener('submit',e=>{
   let restWarmupRaw=restWarmupEl?restWarmupEl.value:restStoredValue(restPref,'warmupSeconds');
   if(!parseRestSeconds(restFormalRaw).ok||!parseRestSeconds(restWarmupRaw).ok){toast('请输入 5–3600 之间的整数秒数，留空沿用默认');return}
   applyRestPrefs(restPref,restFormalRaw,restWarmupRaw);
+  let gearEl=$('#planGear');if(gearEl)setExerciseGear(id,gearEl.value);
   // Persist name edit (built-in via displayNames; custom directly on catalog + rows)
   if(nameEl){
    if(isCustomExercise(id)&&x){
