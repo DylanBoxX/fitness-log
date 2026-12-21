@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#F6F7F5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -508,19 +508,23 @@ body.training .dragGhost{
 body.training main{
  max-width:560px;
  margin:0 auto!important;
- padding:calc(10px + env(safe-area-inset-top)) 18px calc(108px + env(safe-area-inset-bottom));
+ padding:calc(8px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-left)) calc(92px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-right));
+ min-height:100vh;
  min-height:100dvh;
+ min-height:var(--app-vh,100dvh);
  display:flex;
  flex-direction:column;
 }
-body.training #app{flex:1;display:flex;flex-direction:column}
+body.training #app{flex:1;display:flex;flex-direction:column;min-height:0}
 .trainStage{
  flex:1;
  display:flex;
  flex-direction:column;
- justify-content:space-between;
- gap:14px;
- min-height:calc(100dvh - 124px);
+ justify-content:flex-start;
+ gap:clamp(6px,1.2dvh,10px);
+ min-height:calc(100vh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ min-height:calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ min-height:calc(var(--app-vh,100dvh) - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 .trainTopBar{
  display:flex;align-items:center;justify-content:space-between;gap:6px;
@@ -548,70 +552,75 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 
 /* Cross-exercise / Collapsed Floating Rest Pill */
 .floatRestBar{
- display:flex;align-items:center;justify-content:space-between;gap:10px;
- padding:6px 6px 6px 14px;
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ padding:5px 5px 5px 12px;
  border-radius:999px;
  background:var(--accent-soft);
- min-height:48px;
+ min-height:44px;
 }
 .floatRestMain{
- flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;
- background:transparent;padding:4px 0;min-height:40px;text-align:left;border-radius:999px;
+ flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
+ background:transparent;padding:3px 0;min-height:36px;text-align:left;border-radius:999px;
 }
 .floatRestMain:hover{background:transparent}
 .floatRestLabel{font-size:12.5px;color:var(--accent-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .floatRestTime{font-size:16px;font-weight:750;color:var(--accent);flex:none}
 .floatRestSkip{
- min-height:38px;min-inline-size:48px;padding:4px 12px;
+ min-height:40px;min-inline-size:48px;padding:4px 12px;
  border-radius:999px;background:rgba(255,255,255,.1);color:var(--ink);font-size:12.5px;font-weight:600;flex:none;
 }
 
 /* Exercise Title + Single Collapsed Gray Subtitle */
-.trainExHead{display:grid;gap:2px;padding-top:2px}
+.trainExHead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding-top:0}
 .trainExTitleBtn{
- width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+ width:100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
  background:transparent;padding:4px 0;min-height:44px;text-align:left;border-radius:10px;
 }
 .trainExTitleBtn:hover{background:transparent;opacity:.88}
-.trainExTitle{font-size:24px;font-weight:750;letter-spacing:-.03em;line-height:1.2;color:var(--ink);overflow-wrap:anywhere}
+.trainExTitle{font-size:24px;font-weight:750;letter-spacing:-.03em;line-height:1.18;color:var(--ink);overflow-wrap:anywhere;min-width:0}
 .trainHistHint{font-size:12.5px;color:var(--muted);flex:none;white-space:nowrap}
 .trainExSubBtn{
- width:100%;display:flex;align-items:center;gap:6px;
- background:transparent;padding:2px 0;min-height:40px;text-align:left;border-radius:8px;
- color:var(--muted);font-size:13.5px;font-weight:500;
+ width:auto;min-width:44px;display:flex;align-items:center;justify-content:center;gap:6px;
+ background:rgba(255,255,255,.055);padding:4px 10px;min-height:44px;text-align:left;border-radius:999px;
+ color:var(--muted);font-size:12.5px;font-weight:600;
 }
-.trainExSubBtn:hover{background:transparent;color:var(--ink)}
+.trainExSubBtn:hover{background:rgba(255,255,255,.09);color:var(--ink)}
 .trainExSubText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* Hero Stage (Fixed vertical rhythm, ZERO layout jump) */
+/* Hero Stage: weight/gear + reps own the visual center of the visible viewport */
 .heroStage{
- flex:0 0 auto;
+ flex:1 1 auto;
  display:flex;
  flex-direction:column;
  justify-content:center;
  align-items:center;
  text-align:center;
- padding:8px 0;
- min-height:358px;
- gap:14px;
+ padding:clamp(6px,2.4dvh,26px) 0 clamp(4px,1dvh,10px);
+ gap:clamp(6px,1.25dvh,12px);
+ min-height:0;
+}
+.heroAuxStrip{
+ width:100%;max-width:348px;min-height:72px;display:flex;align-items:center;justify-content:center;
+ align-content:center;flex-wrap:wrap;gap:4px 6px;
 }
 .heroRefLine{
- min-height:32px;display:flex;align-items:center;justify-content:center;
+ min-height:0;display:flex;align-items:center;justify-content:center;
 }
 .heroRefBtn{
  background:transparent;color:var(--muted);
- font-size:13.5px;padding:6px 12px;min-height:38px;border-radius:999px;
+ font-size:12px;padding:4px 10px;min-height:34px;border-radius:999px;
 }
 .heroRefBtn:hover{background:rgba(255,255,255,.06);color:var(--ink)}
-.heroRefEmpty{font-size:13.5px;color:var(--subtle)}
+.heroRefEmpty{font-size:12px;color:var(--subtle)}
 .progStrip{
- display:flex;align-items:center;justify-content:center;gap:6px;
- min-height:36px;flex-wrap:wrap;max-width:100%;
+ display:flex;align-items:center;justify-content:center;gap:4px 6px;
+ min-height:0;flex-wrap:wrap;max-width:100%;
 }
+.heroAuxStrip .progStrip{display:contents}
 .progChip{
  background:transparent;color:var(--muted);
- font-size:12.5px;font-weight:600;
- padding:6px 11px;min-height:38px;min-inline-size:48px;border-radius:999px;
+ font-size:12px;font-weight:600;
+ padding:4px 9px;min-height:34px;min-inline-size:44px;border-radius:999px;
  white-space:nowrap;
 }
 .progChip:hover:not([disabled]){background:rgba(255,255,255,.08);color:var(--ink)}
@@ -642,7 +651,7 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 .doneFeelPill.on{background:var(--accent);color:var(--lime-ink);font-weight:750}
 
 /* Giant Core Weight & Reps Readouts */
-.heroReadoutBlock{width:100%;display:grid;gap:6px;justify-items:center}
+.heroReadoutBlock{width:100%;display:grid;gap:4px;justify-items:center}
 .heroMetricRow{
  width:100%;max-width:348px;
  display:grid;grid-template-columns:56px minmax(0,1fr) 56px;
@@ -653,7 +662,9 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 }
 .heroWeightWrap .heroNumTrigger{min-width:0;padding-left:4px;padding-right:4px}
 .heroWeightWrap .heroWeightNum{font-size:clamp(38px,12vw,54px)}
+.heroWeightNum.isLong{font-size:clamp(36px,10vw,48px)}
 .heroWeightWrap .heroWeightNum.isLong{font-size:clamp(26px,8.5vw,40px)}
+.heroWeightWrap .heroPinBtn{padding-left:4px;padding-right:4px}
 .weightScopeTag{
  display:inline-flex;align-items:center;justify-content:center;gap:2px;
  min-height:44px;min-width:44px;padding:4px 7px;border-radius:999px;
@@ -680,14 +691,14 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 .heroPinBtn,.heroNumTrigger{
  background:transparent;padding:4px 12px;min-height:68px;border-radius:16px;
  display:inline-flex;align-items:baseline;justify-content:center;gap:5px;
- max-width:100%;
+ max-width:100%;min-width:0;white-space:nowrap;
 }
 .heroRepsTrigger{min-height:58px}
 .heroPinBtn:hover,.heroNumTrigger:hover{background:rgba(255,255,255,.06)}
 .heroPinBtn:active,.heroNumTrigger:active{background:rgba(255,255,255,.11);transform:scale(.97)}
 .heroWeightNum{
  font-size:64px;font-weight:800;line-height:.98;letter-spacing:-.055em;
- color:#FFFFFF;
+ color:#FFFFFF;white-space:nowrap;
  font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"lnum" 1;
 }
 .heroUnit{
@@ -695,16 +706,17 @@ body.training #app{flex:1;display:flex;flex-direction:column}
  letter-spacing:.02em;flex:none;
 }
 .heroWeightSub{
- font-size:16px;font-weight:600;line-height:1.3;
+ font-size:15.5px;font-weight:600;line-height:1.25;
  color:var(--accent-sub);
- min-height:24px;
+ min-height:20px;
  padding:0 8px;
  letter-spacing:-.01em;
+ overflow-wrap:anywhere;
 }
-.heroDivider{width:40px;height:1px;background:var(--hairline);margin:4px 0}
+.heroDivider{width:40px;height:1px;background:var(--hairline);margin:1px 0}
 .heroRepsNum{
  font-size:50px;font-weight:800;line-height:1;letter-spacing:-.045em;
- color:#FFFFFF;
+ color:#FFFFFF;white-space:nowrap;
  font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"lnum" 1;
 }
 .heroRepsUnit{
@@ -746,7 +758,7 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 
 /* Breathing Rest State (Inside Hero Stage) */
 .restHero{
- width:100%;display:grid;justify-items:center;gap:14px;
+ width:100%;display:grid;justify-items:center;gap:clamp(8px,1.8dvh,14px);
  animation:breatheIn .24s ease;
 }
 @keyframes breatheIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -793,8 +805,8 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 .feelPill.on{background:var(--accent);color:var(--lime-ink);font-weight:800;box-shadow:0 6px 18px var(--accent-glow)}
 
 /* Background Set Rail (Recessed, Frameless) */
-.setRailWrap{display:grid;gap:6px;padding-top:6px;border-top:1px solid var(--hairline)}
-.setRailHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px}
+.setRailWrap{display:grid;gap:4px;padding-top:5px;border-top:1px solid var(--hairline);flex:none;min-height:120px;align-content:start}
+.setRailHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}
 .setRailHead small{font-size:11.5px;color:var(--subtle)}
 .setRailManageBtn{
  min-height:28px;min-inline-size:auto;padding:2px 8px;border-radius:999px;
@@ -854,7 +866,7 @@ body.training .feel-just{color:#D7EE94;background:rgba(211,244,120,.14)}
 body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 .microGuide{
  display:flex;align-items:center;justify-content:space-between;gap:6px;
- padding:0;font-size:12px;color:var(--subtle);height:32px;
+ padding:0;font-size:11.5px;color:var(--subtle);height:26px;
 }
 .microGuide span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .microGuide button{min-height:32px;min-inline-size:36px;padding:0;background:transparent;color:var(--subtle);font-size:16px}
@@ -866,7 +878,7 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 /* Bottom Single High-Contrast Primary CTA in Training */
 .trainCtaBar{
  position:fixed;left:0;right:0;bottom:0;z-index:15;
- padding:12px 18px calc(16px + env(safe-area-inset-bottom));
+ padding:10px max(16px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
  background:linear-gradient(180deg,rgba(11,13,15,0) 0%,rgba(11,13,15,.94) 36%,#0B0D0F 100%);
 }
 .trainCtaInner{
@@ -886,9 +898,9 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 .trainPrimaryBtn:hover:not([disabled]){background:var(--accent-hover)}
 .trainPrimaryBtn[disabled]{background:#262E29;color:#829086;opacity:1}
 .trainRestPreviewBtn{
- flex:1;min-width:0;min-height:54px;border-radius:999px;padding:0 14px;
+ flex:1;min-width:0;min-height:54px;border-radius:999px;padding:6px 14px;
  background:rgba(255,255,255,.08);color:var(--muted);
- font-size:13.5px;font-weight:500;overflow:hidden;
+ font-size:13.5px;font-weight:500;line-height:1.22;overflow:hidden;
  display:flex;align-items:center;justify-content:center;gap:4px;
 }
 .trainRestPreviewLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1332,15 +1344,20 @@ body.training .fuzzyHl{background:var(--accent-soft);color:var(--accent)}
 /* Dialogs & Bottom Light Sheets */
 dialog{
  color:var(--ink);background:var(--surface);border:0;
- padding:20px;width:min(460px,92vw);border-radius:22px;max-height:86vh;
+ padding:20px;width:min(460px,92vw);border-radius:22px;
+ max-height:86vh;max-height:calc(var(--app-vh,100dvh) - 12px);
+ overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
  box-shadow:0 24px 60px rgba(0,0,0,.28);
 }
 dialog::backdrop{background:rgba(9,11,13,.56);backdrop-filter:blur(4px)}
 dialog.actionSheet,dialog.historySheet,dialog.settingsSheet{
  margin:auto auto 0;width:min(540px,100%);max-width:100%;
+ max-height:calc(var(--app-vh,100dvh) - 8px);
  padding:12px 20px calc(18px + env(safe-area-inset-bottom));
  border-radius:24px 24px 0 0;
+ overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
 }
+dialog.actionSheet .quickNumInputWrap{margin-top:2px}
 dialog.historySheet{height:64vh;max-height:74vh;display:flex;flex-direction:column;gap:10px;overflow:hidden;transition:transform .16s ease}
 dialog.historySheet:not([open]){display:none}
 .sheetHandle{width:40px;height:4px;border-radius:999px;background:var(--hairline-strong);margin:2px auto 8px;flex:none}
@@ -1436,7 +1453,7 @@ body.training .pinGrid button.selected{background:var(--accent-soft);color:var(-
  .planSegBtn{font-size:12px;padding:6px 2px}
  .planHeadTitle{font-size:23px}
  .trainExTitle{font-size:21px}
- .heroStage{min-height:332px}
+ .heroStage{min-height:0}
  .heroWeightNum{font-size:54px}
  .heroRepsNum{font-size:44px}
  .heroWeightSub{font-size:15px}
@@ -1450,6 +1467,44 @@ body.training .pinGrid button.selected{background:var(--accent-soft);color:var(-
  .summaryStat strong{font-size:18px}
  .recordTabs button{font-size:12.5px}
  .sceneGrid{grid-template-columns:1fr}
+}
+/* Short screens (e.g. 320x568, 360x640 with large system bars/keyboard-safe bounds) */
+@media(max-height:680px){
+ body.training main{
+  padding-top:calc(6px + env(safe-area-inset-top));
+  padding-bottom:calc(84px + env(safe-area-inset-bottom));
+ }
+ .trainStage{gap:5px;min-height:calc(100vh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(var(--app-vh,100dvh) - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ .trainTopBar{min-height:40px}
+ .trainExTitleBtn,.trainExSubBtn{min-height:44px}
+ .heroStage{padding:4px 0;gap:5px}
+ .heroAuxStrip{gap:3px 6px;min-height:67px}
+ .heroRefBtn,.progChip{min-height:32px;padding:3px 8px}
+ .heroReadoutBlock{gap:2px}
+ .heroMetricRow{grid-template-columns:48px minmax(0,1fr) 48px}
+ .stepCircle{width:48px;height:48px;min-height:48px;min-inline-size:48px;font-size:25px}
+ .heroPinBtn,.heroNumTrigger{min-height:58px;padding:2px 10px}
+ .heroWeightWrap .heroPinBtn{padding-left:4px;padding-right:4px}
+ .heroRepsTrigger{min-height:50px}
+ .heroDivider{margin:0}
+ .restHero{gap:5px}
+ .restEyebrow{font-size:12.5px;line-height:1.25}
+ .restNextUp{font-size:12px;line-height:1.25}
+ .restBigClock{font-size:54px}
+ .restControlRow{gap:8px;padding-top:0}
+ .restCtrlBtn{min-height:44px;min-inline-size:66px;padding:6px 14px}
+ .restFeelBlock{gap:4px;padding-top:0}
+ .restFeelGuide{font-size:12px;line-height:1.3}
+ .feelPill{min-height:44px;padding:8px 6px;font-size:13.5px}
+ .microGuide{display:none}
+ .setRailWrap{gap:3px;padding-top:4px;min-height:82px}
+ .setRailHead{min-height:22px}
+ .setChip,.setAddChip{min-height:44px}
+ .setRail{padding:1px 0}
+ .trainCtaBar{padding-top:8px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+ .trainCtaInner .undoBtn{min-height:50px;padding:0 12px}
+ .trainPrimaryBtn{min-height:52px;font-size:16px}
+ .trainRestPreviewBtn{min-height:50px;padding:4px 10px;font-size:12.5px}
 }
 /* =========================================================
    FLOATING FEEDBACK BALL & MINIMAL FEEDBACK DRAWER
@@ -1480,6 +1535,9 @@ body.training .feedbackFab{
 }
 body.training .feedbackFab:hover,body.training .feedbackFab.isDragging{
  opacity:.94;background:rgba(32,40,48,.82);color:rgba(245,246,242,.88);
+}
+.feedbackFab.isUnplaced,body.training .feedbackFab.isUnplaced{
+ opacity:0!important;pointer-events:none!important;visibility:hidden;
 }
 .fbBadge{
  position:absolute;top:-3px;right:-3px;
@@ -1844,7 +1902,8 @@ function modal(title,body,extraCls=''){
  const dlg=$('#dlg');dlg.classList.remove('actionSheet','historySheet','settingsSheet');dlg.style.transform='';
  if(extraCls)extraCls.split(/\s+/).filter(Boolean).forEach(c=>dlg.classList.add(c));
  dlg.innerHTML=(extraCls.includes('actionSheet')?'<div class="sheetHandle" aria-hidden="true"></div>':'')+'<div class="spread" style="margin-bottom:10px"><h2>'+title+'</h2>'+btn('close','关闭','quiet')+'</div><div class="stackSm">'+body+'</div>';
- if(!dlg.open)dlg.showModal()
+ if(!dlg.open)dlg.showModal();
+ if(typeof syncVisualViewport==='function')syncVisualViewport();
 }
 const block=(title,body)=>'<section class="stackSm"><h2>'+title+'</h2>'+body+'</section>', stats=arr=>'<div class="stats">'+arr.map(([n,t])=>'<div><div class="metric mono">'+n+'</div><small>'+t+'</small></div>').join('')+'</div>';
 function weekDates(d){let dow=(dateObj(d).getDay()+6)%7;return Array.from({length:7},(_,i)=>day(i-dow,dateObj(d)))}
@@ -3168,7 +3227,7 @@ function train(){
    let view=plateViewScope(p),viewLbl=isPlate?(view==='total'?'总重':'单侧'):'';
    let lbVal=isPlate?plateViewValue(curRow,p):(curRow.lb??kgToLb(curRow.w));
    let lbTxt=esc(lbVal===''?'—':lbVal);
-   weightCenter='<button class="heroNumTrigger" id="heroWeightTrigger" data-a="quickNum" data-v="w" aria-label="点击直接输入'+(isPlate?viewLbl+'重量':'重量')+'(lb)"><span class="heroWeightNum num'+(String(lbTxt).length>5?' isLong':'')+'">'+lbTxt+'</span><span class="heroUnit">lb</span></button>';
+   weightCenter='<button class="heroNumTrigger" id="heroWeightTrigger" data-a="quickNum" data-v="w" aria-label="点击直接输入'+(isPlate?viewLbl+'重量':'重量')+'(lb)"><span class="heroWeightNum num'+(String(lbTxt).length>4?' isLong':'')+'">'+lbTxt+'</span><span class="heroUnit">lb</span></button>';
    if(isPlate){
     weightSub=plateSubText(p,curRow);
     weightCenter='<div class="heroWeightWrap">'+weightCenter+weightScopeTagHTML(p,view)+'</div>';
@@ -3186,7 +3245,7 @@ function train(){
    let rawEmpty=curRow.w===''||curRow.w==null;
    let wVal=isPlate?(rawEmpty?'—':plateViewValue(curRow,p)):(rawEmpty?'—':curRow.w);
    let wTxt=esc(wVal);
-   weightCenter='<button class="heroNumTrigger" id="heroWeightTrigger" data-a="quickNum" data-v="w" aria-label="点击直接输入'+viewLbl+'重量(kg)"><span class="heroWeightNum num'+(String(wTxt).length>5?' isLong':'')+'">'+wTxt+'</span><span class="heroUnit">kg</span></button>';
+   weightCenter='<button class="heroNumTrigger" id="heroWeightTrigger" data-a="quickNum" data-v="w" aria-label="点击直接输入'+viewLbl+'重量(kg)"><span class="heroWeightNum num'+(String(wTxt).length>4?' isLong':'')+'">'+wTxt+'</span><span class="heroUnit">kg</span></button>';
    if(isPlate){
     weightSub=plateSubText(p,curRow);
     weightCenter='<div class="heroWeightWrap">'+weightCenter+weightScopeTagHTML(p,view)+'</div>';
@@ -3205,7 +3264,7 @@ function train(){
    ?('<div class="doneFeelRow" id="doneSetFeelRow" role="group" aria-label="修改本组体感">'+['easy','just','fail'].map(fk=>btn('setRowFeel',feelMeta[fk][0],'doneFeelPill'+(curRow.feel===fk?' on':''),fk)).join('')+'</div>')
    :'';
 
-  heroContent='<div class="heroRefLine">'+refLineHtml+'</div>'+progStrip+weightBlock+'<div class="heroDivider" aria-hidden="true"></div>'+repsBlock+doneFeelBlock;
+  heroContent='<div class="heroAuxStrip"><div class="heroRefLine">'+refLineHtml+'</div>'+progStrip+'</div>'+weightBlock+'<div class="heroDivider" aria-hidden="true"></div>'+repsBlock+doneFeelBlock;
  }
 
  // Background Recessed Set Rail
@@ -4605,6 +4664,30 @@ function bodyView(){
 /* =========================================================
    CORE RENDER LOOP
    ========================================================= */
+function centerCurrentSetChip(){
+ const rail=document.querySelector?.('.setRail');if(!rail)return;
+ const cur=rail.querySelector?.('.setChip.isCurrent');if(!cur)return;
+ const rr=rail.getBoundingClientRect?.(),cr=cur.getBoundingClientRect?.();
+ if(!rr||!cr)return;
+ const target=rail.scrollLeft+(cr.left-rr.left)-(rr.width-cr.width)/2;
+ if(Number.isFinite(target))rail.scrollLeft=Math.max(0,target);
+}
+function syncVisualViewport(){
+ try{
+  const root=document.documentElement;if(!root||!root.style)return;
+  const vv=window.visualViewport;
+  const h=vv&&vv.height?Math.round(vv.height):(window.innerHeight||0);
+  const top=vv&&vv.offsetTop?Math.round(vv.offsetTop):0;
+  if(h>0)root.style.setProperty('--app-vh',h+'px');
+  const gap=vv&&window.innerHeight?Math.max(0,Math.round(window.innerHeight-(top+h))):0;
+  root.style.setProperty('--app-vv-bottom',gap+'px');
+  const dlg=document.querySelector?.('#dlg');
+  if(dlg&&dlg.open){
+   dlg.style.maxHeight=Math.max(180,h-10)+'px';
+   dlg.style.transform=gap>0?('translateY(-'+gap+'px)'):'';
+  }
+ }catch{}
+}
 function render(){
  cancelHold();
  const isTrain=page==='train';
@@ -4631,7 +4714,7 @@ function render(){
  $('#context').textContent=isRecords?'':(!isSelfHostOnly()&&db.mode!=='blank'?'示例 · ':'')+dateText(routeLevels[page]?route().date:page==='shareCard'&&shareState?shareState.date:page==='history'||page==='summary'?selected:today());
  $('#pageHeadAction').innerHTML=isRecords?'<button class="dataManageBtn" id="dataManageBtn" data-a="openDataManager">'+icon('sliders')+'<span>数据管理</span></button>':'';
  $('#app').innerHTML=(isRecords?recordSections():'')+(page==='history'&&rawReturn?btn('rawBack','‹ 返回'+({trend:'动作趋势',report:'训练报告',body:'身体数据'}[rawReturn.page]),'quiet'):'')+({library,planEditor,home,history,summary:summaryView,shareCard:shareCardView,train,trend,report,body:bodyView}[page])();
- if(page==='train')refreshLogButton();
+ if(page==='train'){refreshLogButton();centerCurrentSetChip();}
  if(page==='shareCard')refreshShareCardPreview();
  if(page==='trend')renderTrendExerciseList();
  showResults();tick();notice();
@@ -5369,7 +5452,8 @@ function openQuickNumSheet(field){
   '<div class="pair" style="margin-top:4px">'+btn('close','取消','quiet')+'<button class="prime" id="quickNumConfirm">确认</button></div>'+
  '</form>';
  modal(title,body,'actionSheet');
- setTimeout(()=>{const inp=$('#quickNumInput');if(inp){inp.focus();inp.select()}},30);
+ syncVisualViewport();
+ setTimeout(()=>{const inp=$('#quickNumInput');if(inp){inp.focus();inp.select();syncVisualViewport();try{inp.scrollIntoView({block:'nearest',inline:'nearest'})}catch{}}},30);
 }
 function adjustQuickNumInput(delta,setExact=false){
  const form=$('#quickNumForm'),inp=$('#quickNumInput');if(!form||!inp)return;
@@ -8271,7 +8355,7 @@ function fbRectsOverlap(a,b,pad=0){
 }
 function fbProtectedRects(){
  const vh=window.innerHeight||800,vw=window.innerWidth||390;
- const sels='#bottomNav,.homeStartBtn,.trainPrimaryBtn,.trainRestPreviewBtn,.planAddBtn,.pickerfoot,.summaryActions button,.shareActions button,.sharePhotoBar button,.shareTip,.stepCircle,.restCtrlBtn,.setRailManageBtn,.setAddChip,.setRail,.microGuide button';
+ const sels='#bottomNav,.homeStartBtn,.trainPrimaryBtn,.trainRestPreviewBtn,.planAddBtn,.pickerfoot,.summaryActions button,.shareActions button,.sharePhotoBar button,.shareTip,.stepCircle,.restCtrlBtn,.feelPill,.floatRestBar button,.setRailManageBtn,.setAddChip,.setRail,.microGuide button,.trainTopBar button,.trainExTitleBtn,.trainExSubBtn,.heroAuxStrip button,.heroReadoutBlock button,.weightScopeTag,.doneFeelPill';
  const out=[];
  document.querySelectorAll(sels).forEach(el=>{
   const st=getComputedStyle(el);
@@ -8332,6 +8416,17 @@ function positionFeedbackFab(){
   }
   if(best!=null)finalTop=best;
  }
+ if(!fits(finalTop,0)){
+  fab.classList.add('isUnplaced');
+  fab.style.pointerEvents='none';
+  fab.setAttribute('aria-hidden','true');
+  fab.tabIndex=-1;
+  return;
+ }
+ fab.classList.remove('isUnplaced');
+ fab.style.pointerEvents='';
+ fab.removeAttribute('aria-hidden');
+ fab.removeAttribute('tabindex');
  fab.style.left=Math.round(left)+'px';
  fab.style.top=Math.round(finalTop)+'px';
  fab.dataset.side=fbPos.side;
@@ -9016,6 +9111,19 @@ window.__fitnessWakeLockDebug=()=>{
 };
 initTrainingWakeLock();
 render();initFeedbackFab();initSelfHostSync();setInterval(tick,300);document.addEventListener('visibilitychange',tick);document.addEventListener('resume',tick);window.addEventListener('pageshow',tick);window.addEventListener('focus',tick);
+try{
+ syncVisualViewport();
+ window.addEventListener('resize',syncVisualViewport);
+ window.addEventListener('orientationchange',syncVisualViewport);
+ if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',syncVisualViewport);
+  window.visualViewport.addEventListener('scroll',syncVisualViewport);
+ }
+ document.addEventListener('focusin',e=>{
+  const dlg=$('#dlg');if(!dlg||!dlg.open||!dlg.contains||!dlg.contains(e.target))return;
+  setTimeout(()=>{syncVisualViewport();try{e.target.scrollIntoView({block:'center',inline:'nearest'})}catch{}},80);
+ });
+}catch{}
 (function initPwaUpdates(){
  try{
   if(isDesktopSandbox())return; // desktop test entry stays fresh/network and never caches as mobile shell
