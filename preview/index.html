@@ -813,9 +813,10 @@ body.training #app{flex:1;display:flex;flex-direction:column}
  display:grid;justify-items:center;align-content:center;gap:2px;
  position:relative;
 }
-.setChip.isDone{opacity:.44}
+.setChip.isDone{opacity:1;background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-soft)}
 .setChip.isPending{opacity:.66}
-.setChip.isCurrent{opacity:1;background:rgba(255,255,255,.06)}
+.setChip.isCurrent{opacity:1;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.setChip.isDone.isCurrent{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--lime)}
 .setChip.isCurrent:after{
  content:"";position:absolute;left:14px;right:14px;bottom:2px;height:2px;
  border-radius:2px;background:var(--lime);
@@ -823,6 +824,8 @@ body.training #app{flex:1;display:flex;flex-direction:column}
 .setChipTop{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px;white-space:nowrap}
 .setChip.isCurrent .setChipTop{color:var(--lime);font-weight:700}
 .setChipTop .warmDot{color:#F4C274;font-weight:700}
+.setChipTop .setChipCheck{display:inline-flex;align-items:center;color:var(--lime)}
+.setChipTop .setChipCheck .icon{width:12px;height:12px;stroke-width:2.6}
 .setChip.isSkipped{opacity:.62}
 .setChipVal{font-size:13px;font-weight:650;color:var(--ink);white-space:nowrap}
 .setAddChip{
@@ -3216,10 +3219,12 @@ function train(){
   else{wBrief=(rObj.w===''?'—':rObj.w)+'kg'}
   let topParts=[];
   if(rObj.warmup)topParts.push('<span class="warmDot">热身</span>');
+  if(rObj.done)topParts.push('<span class="setChipCheck" aria-hidden="true">'+icon('check')+'</span>');
   if(logged?.pr)topParts.push('<span class="prBadge">PR</span>');
   let topHtml=topParts.length?'<span class="setChipTop mono">'+topParts.join('')+'</span>':'';
-  let ariaLabel=rObj.warmup?'热身组':'第 '+formalNo+' 组';
-  return '<button class="'+cls+'" data-a="selectRow" data-v="'+idx+'" aria-label="'+ariaLabel+'">'+topHtml+'<span class="setChipVal mono">'+esc(wBrief)+'×'+esc(rObj.r)+'</span></button>'
+  let stateTxt=(rObj.done?'已完成':rObj.skipped?'已跳过':isCurrent?'当前组':'待做')+(isCurrent&&rObj.done?'，当前组':'');
+  let ariaLabel=(rObj.warmup?'热身组':'第 '+formalNo+' 组')+'，'+stateTxt+'，'+wBrief+'，'+rObj.r+' 次'+(logged?.pr?'，PR':'');
+  return '<button type="button" class="'+cls+'" data-a="selectRow" data-v="'+idx+'"'+(isCurrent?' aria-current="true"':'')+' aria-label="'+esc(ariaLabel)+'">'+topHtml+'<span class="setChipVal mono">'+esc(wBrief)+'×'+esc(rObj.r)+'</span></button>'
  }).join('');
 
  let formalRows=rows.filter(x=>!x.warmup),warmupRows=rows.filter(x=>x.warmup);

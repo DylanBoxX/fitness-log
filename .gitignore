@@ -15,6 +15,7 @@ local.properties
 delivery/
 preview/测试证据/
 qa/share/evidence/
+qa/completed-set-visual/evidence/
 preview/*.png
 !preview/icon-*.png
 __pycache__/
