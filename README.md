@@ -47,6 +47,8 @@ node qa/completed-set-visual/run.mjs # 360/390 底部已完成组/当前组/待�
 node qa/rest/run.mjs
 node qa/between/run.mjs
 node qa/between/browser.mjs
+node qa/finish-all/run.mjs
+node qa/finish-all/browser.mjs
 node qa/candidate/between-wake-lock.mjs # 候选整合：动作间休息过渡保留亮屏并正确更新后续动作组状态
 node qa/share/run.mjs
 node qa/warmup/run.mjs

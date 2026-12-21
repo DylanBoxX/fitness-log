@@ -2775,6 +2775,10 @@ function completedExercisesInfo(d){
  });
  return {done,pending,total:d.ex.length};
 }
+function allFormalSetsDone(d){
+ if(!d||!Array.isArray(d.ex)||!d.ex.length)return false;
+ return d.ex.every(row=>isExerciseDone(d,row));
+}
 function weightText(s){
  let style=s.pushStyle&&pushStyleLabels[s.pushStyle]?' · '+pushStyleLabels[s.pushStyle]:'';
  if(s.pin)return '第 '+s.pin.level+' 档 · '+s.pin.kg+' kg / '+s.pin.lb+' lb × '+s.r+' 次'+style;
@@ -3032,7 +3036,7 @@ function newDraft(k,date,backfill,startSlot){
  if(S().draft){go('train');return}
  let seeded=historyDraftPlan(k,date);
  let ex=seeded?seeded.ex:structuredClone(backfill?S().plans[k]:todayRows(k));
- let d={k,date,backfill,startedAt:Date.now(),ex,currentSlot:startSlot||ex[0]?.[5]||null,entries:{},inputs:seeded?seeded.inputs:{},setRows:seeded?seeded.setRows:{},activeRowIdx:{},exNotes:{},archived:[],deadline:0,activeSet:null,restCollapsed:false,restKind:null,undo:null,warmupSlot:ex[0]?.[5]??null};
+ let d={k,date,backfill,startedAt:Date.now(),ex,currentSlot:startSlot||ex[0]?.[5]||null,entries:{},inputs:seeded?seeded.inputs:{},setRows:seeded?seeded.setRows:{},activeRowIdx:{},exNotes:{},archived:[],deadline:0,activeSet:null,restCollapsed:false,restKind:null,allDonePrompted:false,undo:null,warmupSlot:ex[0]?.[5]??null};
  if(seeded){d.prefs=seeded.prefs;d.prefsBase=seeded.prefsBase;d.seededFrom=seeded.fromSession}
  for(let row of ex){d.entries[row[5]]=[];if(!d.inputs[row[5]])d.inputs[row[5]]=inputFor(row,date)}
  S().draft=d;
@@ -5228,6 +5232,12 @@ function formalSetOrdinal(d,set){
  return set.groupNumber||n||1
 }
 function activeRest(d){if(!d?.activeSet)return null;return recorded(d).find(s=>s.id===d.activeSet)||null}
+function openFinishConfirm(d){
+ let logged=recorded(d),formalLogged=logged.filter(x=>!x.warmup).length,warmLogged=logged.filter(x=>x.warmup).length;
+ if(!logged.length){modal('还没有完成组','<p class="note">可继续记录，或放弃本次空草稿（轮换进度保留）。</p>'+btn('close','继续训练','prime')+btn('discard','放弃空草稿','quiet'),'actionSheet');return false}
+ modal('结束本次训练？','<p>已记录 <b class="mono">'+formalLogged+'</b> 组正式'+(warmLogged?'（另有 '+warmLogged+' 组热身）':'')+'。'+(d.backfill?'本次补记将保存至 '+d.date+'。':'保存后进入练后收尾页。')+'</p>'+btn('done','确认结束','prime')+btn('close','继续训练','quiet'),'actionSheet');
+ return true
+}
 function nextExerciseAfter(d,originSlot){
  let idx=Array.isArray(d?.ex)?d.ex.findIndex(r=>r[5]===originSlot):-1;
  if(idx<0)return null;
@@ -5793,6 +5803,8 @@ function logRow(d,row,idx){
  d.entries[slot].push(set);
  rObj.done=true;rObj.loggedSetId=set.id;rObj.touched=true;rObj.skipped=false;
  d.activeSet=set.id;d.deadline=now+planRest*1000;d.restCollapsed=false;d.restKind=betweenTarget?'exercise':null;lock=now+350;
+ let promptFinish=!rObj.warmup&&!d.allDonePrompted&&allFormalSetsDone(d);
+ if(promptFinish)d.allDonePrompted=true;
  let nextPending=rows.findIndex((x,k)=>k>idx&&!x.done&&!x.skipped);
  if(nextPending<0)nextPending=rows.findIndex(x=>!x.done&&!x.skipped);
  if(nextPending>=0){
@@ -5803,7 +5815,8 @@ function logRow(d,row,idx){
   syncDraftInput(d,row,rows[nextPending])
  }
  save();render();
- toast((rObj.warmup?'热身组':'第 '+set.groupNumber+' 组')+'已完成'+(set.pr==='weight'?' · 刷新最大重量 PR':set.pr==='reps'?' · 刷新同重最多次 PR':''))
+ toast((rObj.warmup?'热身组':'第 '+set.groupNumber+' 组')+'已完成'+(set.pr==='weight'?' · 刷新最大重量 PR':set.pr==='reps'?' · 刷新同重最多次 PR':''));
+ if(promptFinish)openFinishConfirm(d)
 }
 function logset(){
  let d=S().draft,row=d?.ex[currentIndex(d)];if(!row)return;
@@ -5923,13 +5936,9 @@ function handle(a,v){
   d.currentSlot=d.ex[Math.max(0,i)][5];
   save();go('train');break
  }
- case 'finish':{
-  let logged=recorded(d),formalLogged=logged.filter(x=>!x.warmup).length,warmLogged=logged.filter(x=>x.warmup).length;
-  if(!logged.length){modal('还没有完成组','<p class="note">可继续记录，或放弃本次空草稿（轮换进度保留）。</p>'+btn('close','继续训练','prime')+btn('discard','放弃空草稿','quiet'),'actionSheet');break}
-  modal('结束本次训练？','<p>已记录 <b class="mono">'+formalLogged+'</b> 组正式'+(warmLogged?'（另有 '+warmLogged+' 组热身）':'')+'。'+(d.backfill?'本次补记将保存至 '+d.date+'。':'保存后进入练后收尾页。')+'</p>'+btn('done','确认结束','prime')+btn('close','继续训练','quiet'),'actionSheet');break;
- }
- case 'discard':if(!recorded(d).length){S().draft=null;save();go('home')}break;
- case 'done':endRest(d,'finish');complete(d.k,recorded(d),d.date,d.backfill);break;
+ case 'finish':if(d)openFinishConfirm(d);break;
+ case 'discard':if(d&&!recorded(d).length){S().draft=null;save();go('home')}break;
+ case 'done':if(!d)break;endRest(d,'finish');complete(d.k,recorded(d),d.date,d.backfill);break;
  case 'selectday':startContext(v);render();break;
  case 'backfill':openBackfillSheet(selected);break;
  case 'backfillDay':openBackfillSheet(v);break;
@@ -6892,6 +6901,7 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
    if(primary.activeRowIdx[slotId]==null&&Number.isInteger(idx))primary.activeRowIdx[slotId]=idx;
   }
   if(primary.warmupSlot==null&&secondary.warmupSlot)primary.warmupSlot=secondary.warmupSlot;
+  if(secondary.allDonePrompted)primary.allDonePrompted=true;
   const mergedEntries=primary.entries||{};
   for(const [slotId,rows] of Object.entries(primary.setRows)){
    if(!Array.isArray(rows))continue;
