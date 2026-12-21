@@ -43,9 +43,11 @@ node qa/desktop/local-entry.mjs  # file:// 本地 HTML 与 start-desktop.ps1 本
 node qa/desktop/sw-update.mjs    # 候选 Service Worker v17→v18 缓存切换、离线缓存保留、训练中不打断更新
 node qa/desktop/action-name.mjs  # 360/390 开练列表动作名去器材标签、旧预设与自定义名称、设置切换、旧历史兼容
 node qa/wake-lock/browser.mjs    # 手机 PWA 防息屏：申请/释放、前后台恢复、活动草稿、拒绝冷却、不支持降级、桌面测试空间排除
+node qa/completed-set-visual/run.mjs # 360/390 底部已完成组/当前组/待做组勾选与无障碍状态、编辑撤销、休息计时与隔离存储
 node qa/rest/run.mjs
 node qa/between/run.mjs
 node qa/between/browser.mjs
+node qa/candidate/between-wake-lock.mjs # 候选整合：动作间休息过渡保留亮屏并正确更新后续动作组状态
 node qa/share/run.mjs
 node qa/warmup/run.mjs
 ```
@@ -56,7 +58,7 @@ node qa/warmup/run.mjs
 
 **安卓安装版适用条件**：本功能只作用于手机 PWA 入口 `/preview/index.html`（浏览器标签或添加到主屏幕的安装版 PWA）。安卓 Chrome/Edge 84+ 等 Chromium 浏览器在 HTTPS 安全上下文、页面前台可见时支持标准 Screen Wake Lock；安卓主屏幕安装版 PWA 复用同一浏览器引擎，不需要额外 Android 权限，但省电模式、低电量或浏览器/系统策略仍可能拒绝，此时按上述降级处理。原生 Android 安装包 `local.training.log` 是独立的 Kotlin/Compose 应用，不加载本 PWA，本次未修改也未验证该 APK 的防息屏行为。
 
-**自动化与真机边界**：`qa/wake-lock/browser.mjs` 在临时目录、全新临时浏览器配置和移动 UA 的 headless Chromium 中，使用隔离的 Wake Lock 替身与可见性模拟验证申请/释放、前后台与 `pageshow` 恢复、事件去重、活动草稿重载、热身/正式组/休息计时保留、离线状态、结束/放弃释放、拒绝冷却与同步抛错、不支持 API 降级、以及桌面测试空间排除；它不能验证真实手机的物理息屏策略。**尚未进行真实 Android 真机测试**（当前环境无连接设备）：真机需用 HTTPS 打开并安装 PWA，将系统自动锁屏设为 15/30 秒，在热身、正式组和休息时分别超过该时间确认不息屏，再检查手动锁屏、切后台返回、结束/放弃后的释放；同一轮整合时按当时线上版本统一递增 Service Worker 缓存并重新验收发布入口。本功能分支基于 main 独立提交，不占用待发布动作改名分支的缓存版本。
+**自动化与真机边界**：`qa/wake-lock/browser.mjs` 在临时目录、全新临时浏览器配置和移动 UA 的 headless Chromium 中，使用隔离的 Wake Lock 替身与可见性模拟验证申请/释放、前后台与 `pageshow` 恢复、事件去重、活动草稿重载、热身/正式组/休息计时保留、离线状态、结束/放弃释放、拒绝冷却与同步抛错、不支持 API 降级、以及桌面测试空间排除；它不能验证真实手机的物理息屏策略。**尚未进行真实 Android 真机测试**（当前环境无连接设备）：真机需用 HTTPS 打开并安装 PWA，将系统自动锁屏设为 15/30 秒，在热身、正式组和休息时分别超过该时间确认不息屏，再检查手动锁屏、切后台返回、结束/放弃后的释放；同一轮整合时按当时线上版本统一递增 Service Worker 缓存并重新验收发布入口。整合候选已统一将 Service Worker 缓存递增为 `fitness-log-v18` 并重新验收发布入口；当前仍无真实 Android 真机连接，真机物理息屏与升级路径待在真机补验。
 
 ## 1.4 版
 

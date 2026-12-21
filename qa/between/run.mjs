@@ -198,9 +198,9 @@ test('完成动作最后一组触发动作间休息，沿用该动作正式休�
   assert.equal(between.entriesA, 2);
   assert.equal(between.entriesB, 0);
   assert.ok(between.html.includes('动作间休息'));
-  assert.ok(between.html.includes('杠铃卧推 已完成'));
+  assert.ok(between.html.includes('卧推 · 杠铃 已完成'));
   assert.ok(between.html.includes('接下来'));
-  assert.ok(between.html.includes('上斜哑铃卧推'));
+  assert.ok(between.html.includes('上斜卧推'));
   assert.ok(between.html.includes('下一动作'));
   assert.ok(!between.html.includes('组间休息 ·'), 'no duplicate group-rest hero');
 
@@ -218,7 +218,7 @@ test('完成动作最后一组触发动作间休息，沿用该动作正式休�
   assert.equal(skipped.current, between.slotB, 'skip continues to next exercise');
   assert.equal(skipped.reason, 'skip');
   assert.equal(skipped.skipped, true);
-  assert.ok(skipped.html.includes('上斜哑铃卧推'));
+  assert.ok(skipped.html.includes('上斜卧推'));
   assert.ok(!skipped.html.includes('restHero'));
   assert.ok(skipped.targetRows.every(x => !x.done), 'next exercise pending sets untouched');
   assert.equal(skipped.activeIdx, 0, 'next exercise active row points at first pending set');
@@ -343,7 +343,7 @@ test('返回首页续练与离线重开复用同一绝对截止和持久化状�
   assert.equal(reopenedAfterExpiry.deadline, 0);
   assert.equal(reopenedAfterExpiry.reason, 'natural');
   assert.equal(reopenedAfterExpiry.active, null);
-  assert.ok(reopenedAfterExpiry.html.includes('上斜哑铃卧推'));
+  assert.ok(reopenedAfterExpiry.html.includes('上斜卧推'));
   assert.ok(!reopenedAfterExpiry.html.includes('动作间休息'));
 });
 
@@ -524,7 +524,7 @@ test('动作间休息自动续练保留后续动作已有进度与待练组状�
   assert.equal(next.rest, 0);
   assert.equal(next.kind, null);
   assert.equal(next.activeRest, false);
-  assert.ok(next.html.includes('上斜哑铃卧推'));
+  assert.ok(next.html.includes('上斜卧推'));
   assert.ok(next.html.includes('共 3 组 · 已完成 1 组'));
 
   logCurrent(app, { w: 35, r: 10 });

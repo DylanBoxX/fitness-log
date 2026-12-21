@@ -254,11 +254,11 @@ async function main() {
     assert.equal(state.page, 'train');
     assert.equal(state.kind, 'exercise');
     assert.equal(state.current, state.slotA);
-    assert.equal(state.title, '杠铃卧推');
+    assert.equal(state.title, '卧推 · 杠铃');
     assert.equal(state.doneChips, 2, 'bottom completed set chips remain visible during between rest');
     assert.ok(state.bodyText.includes('动作间休息'));
     assert.ok(state.bodyText.includes('接下来'));
-    assert.ok(state.bodyText.includes('上斜哑铃卧推'));
+    assert.ok(state.bodyText.includes('上斜卧推'));
     assert.ok(state.bodyText.includes('下一动作'));
     const firstTick = JSON.parse(await evalJS(`JSON.stringify({
       clock:document.querySelector('#clock')?.textContent||'',
@@ -314,7 +314,7 @@ async function main() {
       assert.ok(geo.previewAboveCta, `bottom preview button visible above viewport bottom at ${width}x${height}`);
       assert.ok(geo.skip.height >= 44 && geo.preview.height >= 44, `touch targets usable at ${width}`);
       assert.ok(geo.eyebrowText.includes('动作间休息'), `eyebrow label at ${width}`);
-      assert.ok(geo.nextText.includes('上斜哑铃卧推'), `next exercise hint at ${width}`);
+      assert.ok(geo.nextText.includes('上斜卧推'), `next exercise hint at ${width}`);
       assert.ok(geo.previewText.includes('下一动作') && geo.previewText.includes('×'), `bottom preview shows next action load at ${width}`);
       assert.match(geo.clockText, /^\d{2}:\d{2}$/);
       assert.equal(geo.doneChips, 2, `bottom completed chips intact at ${width}`);
@@ -332,7 +332,7 @@ async function main() {
     assert.equal(afterSkip.current, afterSkip.slotB);
     assert.equal(afterSkip.kind, null);
     assert.equal(afterSkip.deadline, 0);
-    assert.equal(afterSkip.title, '上斜哑铃卧推');
+    assert.equal(afterSkip.title, '上斜卧推');
     assert.equal(afterSkip.hasHero, false);
     assert.equal(afterSkip.reason, 'skip');
     assert.equal(afterSkip.chips, 0, 'next exercise starts with its own pending sets');
@@ -353,7 +353,7 @@ async function main() {
     assert.equal(collapsed.hasHero, false);
     assert.equal(collapsed.hasBar, true);
     assert.ok(collapsed.barText.includes('动作间休息'));
-    assert.ok(collapsed.barText.includes('杠铃卧推 已完成'));
+    assert.ok(collapsed.barText.includes('卧推 · 杠铃 已完成'));
     assert.equal(collapsed.skipInView, true);
     assert.equal(collapsed.doneChips, 2);
     assert.equal(collapsed.kind, 'exercise');
@@ -385,7 +385,7 @@ async function main() {
     assert.equal(naturalEnd.deadline, 0);
     assert.equal(naturalEnd.reason, 'natural');
     assert.ok(naturalEnd.actual >= 4);
-    assert.equal(naturalEnd.title, '上斜哑铃卧推');
+    assert.equal(naturalEnd.title, '上斜卧推');
     assert.equal(naturalEnd.hasHero, false);
     assert.ok(!naturalEnd.body.includes('动作间休息'));
     console.log(`ok - 5s live countdown naturally advances (${naturalStart.clock} -> ${naturalMid.clock} -> next exercise, rest ${naturalEnd.actual}s)`);
