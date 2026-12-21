@@ -750,7 +750,9 @@ body.training #app{flex:1;display:flex;flex-direction:column}
  animation:breatheIn .24s ease;
 }
 @keyframes breatheIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.restEyebrow{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);font-weight:500}
+.restEyebrow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;font-size:14px;color:var(--muted);font-weight:500;max-width:100%;text-align:center;overflow-wrap:anywhere}
+.restNextUp{max-width:100%;padding:0 6px;font-size:13.5px;font-weight:600;line-height:1.35;color:var(--accent-sub);overflow-wrap:anywhere}
+.restNextUp b{color:var(--ink);font-weight:700}
 .restBigClock{
  font-size:74px;font-weight:800;line-height:.98;letter-spacing:-.05em;
  color:var(--lime);
@@ -883,9 +885,11 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 .trainRestPreviewBtn{
  flex:1;min-width:0;min-height:54px;border-radius:999px;padding:0 14px;
  background:rgba(255,255,255,.08);color:var(--muted);
- font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ font-size:13.5px;font-weight:500;overflow:hidden;
+ display:flex;align-items:center;justify-content:center;gap:4px;
 }
-.trainRestPreviewBtn strong{color:var(--ink);font-weight:650;margin-left:4px}
+.trainRestPreviewLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trainRestPreviewBtn strong{color:var(--ink);font-weight:650;margin-left:0;flex:none;white-space:nowrap}
 
 /* =========================================================
    PHASE 3: POST-WORKOUT (AIRY EDITORIAL LIGHT RITUAL)
@@ -3024,7 +3028,7 @@ function newDraft(k,date,backfill,startSlot){
  if(S().draft){go('train');return}
  let seeded=historyDraftPlan(k,date);
  let ex=seeded?seeded.ex:structuredClone(backfill?S().plans[k]:todayRows(k));
- let d={k,date,backfill,startedAt:Date.now(),ex,currentSlot:startSlot||ex[0]?.[5]||null,entries:{},inputs:seeded?seeded.inputs:{},setRows:seeded?seeded.setRows:{},activeRowIdx:{},exNotes:{},archived:[],deadline:0,activeSet:null,restCollapsed:false,undo:null,warmupSlot:ex[0]?.[5]??null};
+ let d={k,date,backfill,startedAt:Date.now(),ex,currentSlot:startSlot||ex[0]?.[5]||null,entries:{},inputs:seeded?seeded.inputs:{},setRows:seeded?seeded.setRows:{},activeRowIdx:{},exNotes:{},archived:[],deadline:0,activeSet:null,restCollapsed:false,restKind:null,undo:null,warmupSlot:ex[0]?.[5]??null};
  if(seeded){d.prefs=seeded.prefs;d.prefsBase=seeded.prefsBase;d.seededFrom=seeded.fromSession}
  for(let row of ex){d.entries[row[5]]=[];if(!d.inputs[row[5]])d.inputs[row[5]]=inputFor(row,date)}
  S().draft=d;
@@ -3080,6 +3084,8 @@ function train(){
  let hasRest=!!(d.deadline&&activeSetObj);
  let isCrossRest=hasRest&&activeSetObj.slotId!==d.currentSlot;
  let isBreathingRest=hasRest&&!isCrossRest&&!d.restCollapsed;
+ let isBetweenRest=hasRest&&d.restKind==='exercise';
+ let betweenTarget=isBetweenRest?nextExerciseAfter(d,activeSetObj.slotId):null;
 
  // Top Minimal Bar — Show "已完成动作" clearly without confusing with active exercise
  let compInfo=completedExercisesInfo(d);
@@ -3096,7 +3102,8 @@ function train(){
  if(hasRest&&!isBreathingRest){
   let originName=displayLabel(activeSetObj.exerciseId,activeSetObj.name);
   let originTag=activeSetObj.warmup?'热身组':'第 '+formalSetOrdinal(d,activeSetObj)+' 组';
-  floatRest='<div class="floatRestBar" id="restbox"><button class="floatRestMain" data-a="expandRest"><span class="floatRestLabel">休息中 · '+esc(originName)+' '+originTag+'</span><strong class="floatRestTime mono" id="clock">--:--</strong></button>'+btn('skip','跳过','floatRestSkip')+'</div>';
+  let floatLabel=isBetweenRest?('动作间休息 · '+esc(originName)+' 已完成'):('休息中 · '+esc(originName)+' '+originTag);
+  floatRest='<div class="floatRestBar" id="restbox"><button class="floatRestMain" data-a="expandRest"><span class="floatRestLabel">'+floatLabel+'</span><strong class="floatRestTime mono" id="clock">--:--</strong></button>'+btn('skip','跳过','floatRestSkip')+'</div>';
  }
 
  // Exercise Title + Single Gray Collapsed Subtitle
@@ -3114,7 +3121,13 @@ function train(){
   let feelGuideTxt=activeSetObj.feel&&feelMeta[activeSetObj.feel]
    ?('已记本组体感「'+feelMeta[activeSetObj.feel][0]+'」，下次更好调重<small>可切换</small>')
    :('选一下本组体感，下次更好调重<small>（选填）</small>');
-  heroContent='<div class="restHero" id="restbox"><div class="restEyebrow"><span>组间休息 · '+doneTag+'已完成</span>'+prTag+'</div><div class="restBigClock num" id="clock">--:--</div><progress class="restTrack" id="restProgress" max="1" value="1" aria-label="剩余休息时间"></progress><div class="restControlRow">'+btn('shorten','−15s','restCtrlBtn')+btn('extend','+15s','restCtrlBtn')+btn('skip','跳过','restCtrlBtn skipBtn')+'</div><div class="restFeelBlock"><div class="restFeelGuide" id="restFeelGuide">'+feelGuideTxt+'</div><div class="restFeelRow" role="group" aria-label="记录刚完成组体感">'+feelHtml+'</div></div></div>';
+  let restEyebrow=isBetweenRest
+   ?'<span>动作间休息 · '+esc(displayLabel(activeSetObj.exerciseId,activeSetObj.name))+' 已完成</span>'
+   :'<span>组间休息 · '+doneTag+'已完成</span>';
+  let nextUpHint=isBetweenRest&&betweenTarget
+   ?'<div class="restNextUp">接下来 · <b>'+esc(displayLabel(betweenTarget[4],betweenTarget[0]))+'</b></div>'
+   :'';
+  heroContent='<div class="restHero'+(isBetweenRest?' betweenRestHero':'')+'" id="restbox"><div class="restEyebrow">'+restEyebrow+prTag+'</div><div class="restBigClock num" id="clock">--:--</div><progress class="restTrack" id="restProgress" max="1" value="1" aria-label="剩余休息时间"></progress>'+nextUpHint+'<div class="restControlRow">'+btn('shorten','−15s','restCtrlBtn')+btn('extend','+15s','restCtrlBtn')+btn('skip','跳过','restCtrlBtn skipBtn')+'</div><div class="restFeelBlock"><div class="restFeelGuide" id="restFeelGuide">'+feelGuideTxt+'</div><div class="restFeelRow" role="group" aria-label="记录刚完成组体感">'+feelHtml+'</div></div></div>';
  }else{
   let {src:curSrc}=refForRow(d,row,actIdx),prog=progAnalysis(row,curSrc,p);
   let refLineHtml='';
@@ -3220,8 +3233,15 @@ function train(){
  // Bottom Single High-Contrast Primary CTA Bar
  let ctaBar='';
  if(isBreathingRest){
-  let nextW=isPin?((curRow.pinLevel||p.level)?(p.unit==='lb'?platePounds[(curRow.pinLevel||p.level)-1]+' lb':(curRow.pinLevel||p.level)*6.5+' kg'):'选档'):isPlate?(plateViewScope(p)==='total'?'总重 ':'单侧 ')+plateNumText(plateViewValue(curRow,p))+(plateLb?' lb':' kg'):isLb||((mode==='raw'||mode==='body')&&curRow.lb!=null)?(curRow.lb??kgToLb(curRow.w))+' lb':curRow.w+' kg';
-  ctaBar='<div class="trainCtaBar"><div class="trainCtaInner">'+(d.undo?btn('undo','撤销本组','undoBtn'):'')+'<button class="trainRestPreviewBtn" data-a="collapseRest">下一组 · '+curLabel+'<strong class="mono">'+esc(nextW)+' × '+esc(curRow.r)+'</strong></button></div></div>';
+  let previewLabel='下一组 · '+curLabel,previewLoad='',previewReps=curRow.r;
+  if(isBetweenRest&&betweenTarget){
+   let preview=nextSetPreview(d,betweenTarget);
+   previewLabel='下一动作';
+   previewLoad=preview.load;previewReps=preview.reps;
+  }else{
+   previewLoad=isPin?((curRow.pinLevel||p.level)?(p.unit==='lb'?platePounds[(curRow.pinLevel||p.level)-1]+' lb':(curRow.pinLevel||p.level)*6.5+' kg'):'选档'):isPlate?(plateViewScope(p)==='total'?'总重 ':'单侧 ')+plateNumText(plateViewValue(curRow,p))+(plateLb?' lb':' kg'):isLb||((mode==='raw'||mode==='body')&&curRow.lb!=null)?(curRow.lb??kgToLb(curRow.w))+' lb':curRow.w+' kg';
+  }
+  ctaBar='<div class="trainCtaBar"><div class="trainCtaInner">'+(d.undo?btn('undo','撤销本组','undoBtn'):'')+'<button class="trainRestPreviewBtn" data-a="collapseRest"><span class="trainRestPreviewLabel">'+previewLabel+'</span><strong class="mono">'+esc(previewLoad)+' × '+esc(previewReps)+'</strong></button></div></div>';
  }else{
   let btnLabel=(curRow.done?'更新':'完成')+curLabel;
   let leftAction=curRow.done?btn('uncheckCurrentSet','撤销完成','undoBtn'):(d.undo?btn('undo','撤销','undoBtn'):'');
@@ -4759,7 +4779,7 @@ function executeUnifiedSwipeRemove(action,key){
   if(targetRow.warmup?rows.length<=1:formalCount<=1){toast('至少保留 1 组正式组');return}
   let removed=rows.splice(idx,1)[0];
   if(removed.done&&removed.loggedSetId){
-   if(d.activeSet===removed.loggedSetId)endRest(d,'skip');
+   if(d.activeSet===removed.loggedSetId)endRest(d,'skip',Date.now(),{autoAdvance:false});
    d.entries[slot]=(d.entries[slot]||[]).filter(s=>s.id!==removed.loggedSetId);
    d.entries[slot].forEach((s,k)=>s.groupNumber=k+1);
   }
@@ -5201,12 +5221,40 @@ function formalSetOrdinal(d,set){
  return set.groupNumber||n||1
 }
 function activeRest(d){if(!d?.activeSet)return null;return recorded(d).find(s=>s.id===d.activeSet)||null}
-function endRest(d,reason,now=Date.now()){
+function nextExerciseAfter(d,originSlot){
+ let idx=Array.isArray(d?.ex)?d.ex.findIndex(r=>r[5]===originSlot):-1;
+ if(idx<0)return null;
+ for(let i=idx+1;i<d.ex.length;i++)if(!isExerciseDone(d,d.ex[i]))return d.ex[i];
+ return null
+}
+function nextSetPreview(d,row){
+ let p=preferences(row[4]),mode=activeLoadMode(row[4],p),isPin=mode==='pin',isPlate=mode==='plateSide',isLb=mode==='lbPlate';
+ let rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx];
+ let label=curRow.warmup?'热身组':'第 '+Math.max(1,rows.slice(0,actIdx+1).filter(x=>!x.warmup).length)+' 组';
+ let load=isPin?((curRow.pinLevel||p.level)?(p.unit==='lb'?platePounds[(curRow.pinLevel||p.level)-1]+' lb':(curRow.pinLevel||p.level)*6.5+' kg'):'选档'):isPlate?(plateViewScope(p)==='total'?'总重 ':'单侧 ')+plateNumText(plateViewValue(curRow,p))+(isPlateLb(row[4],p)?' lb':' kg'):isLb||((mode==='raw'||mode==='body')&&curRow.lb!=null)?(curRow.lb??kgToLb(curRow.w))+' lb':curRow.w+' kg';
+ return {label,load,reps:curRow.r}
+}
+function endRest(d,reason,now=Date.now(),opts={}){
  if(!d?.deadline)return;
  let set=activeRest(d),end=Math.min(now,d.deadline);
  if(now>=d.deadline)reason='natural';
  if(set?.rest){let r=set.rest;r.endedAt=end;r.actualSeconds=Math.max(0,Math.floor((end-r.startedAt)/1000));r.reason=reason;r.skipped=reason==='skip'}
- d.deadline=0;d.activeSet=null;d.restCollapsed=false
+ let between=d.restKind==='exercise';
+ d.deadline=0;d.activeSet=null;d.restCollapsed=false;d.restKind=null;
+ if(between&&(reason==='natural'||reason==='skip')&&opts.autoAdvance!==false&&set&&d.currentSlot===set.slotId){
+  let origin=d.ex.find(r=>r[5]===set.slotId);
+  let next=origin&&isExerciseDone(d,origin)?nextExerciseAfter(d,set.slotId):null;
+  if(next&&d.ex.some(r=>r[5]===next[5])){
+   d.currentSlot=next[5];
+   let rows=ensureSetRows(d,next),idx=d.activeRowIdx?.[next[5]];
+   if(idx==null||idx<0||idx>=rows.length||rows[idx].done||rows[idx].skipped){
+    let pending=rows.findIndex(x=>!x.done&&!x.skipped);
+    if(pending>=0){d.activeRowIdx??={};d.activeRowIdx[next[5]]=pending}
+   }
+   let chosen=rows[d.activeRowIdx?.[next[5]]??0];
+   if(chosen)syncDraftInput(d,next,chosen)
+  }
+ }
 }
 function settle(d){if(d?.deadline&&Date.now()>=d.deadline){endRest(d,'natural');save()}}
 function restText(set){let r=set?.rest;if(!r)return '组间休息 —';if(!r.reason)return '组间休息 · 计时中';return '组间休息 '+r.actualSeconds+' 秒 · '+reasons[r.reason]}
@@ -5380,7 +5428,7 @@ function equipmentConfigAction(a,value){
 function clearExerciseProgressInDraft(d,slot){
  let row=d?.ex.find(r=>r[5]===slot);if(!row)return 0;
  let count=(d.entries[slot]||[]).length;
- if(activeRest(d)?.slotId===slot)endRest(d,'skip');
+ if(activeRest(d)?.slotId===slot)endRest(d,'skip',Date.now(),{autoAdvance:false});
  d.entries[slot]=[];
  if(d.setRows?.[slot]){
   d.setRows[slot].forEach(rObj=>{rObj.done=false;rObj.loggedSetId=null;rObj.feel='';rObj.skipped=false});
@@ -5394,7 +5442,7 @@ function clearExerciseProgressInDraft(d,slot){
 function discardExerciseFromDraft(d,slot){
  let idx=d?.ex.findIndex(r=>r[5]===slot);if(idx==null||idx<0)return null;
  let row=d.ex.splice(idx,1)[0],title=displayLabel(row[4],row[0]),count=(d.entries[slot]||[]).length;
- if(activeRest(d)?.slotId===slot)endRest(d,'skip');
+ if(activeRest(d)?.slotId===slot)endRest(d,'skip',Date.now(),{autoAdvance:false});
  delete d.entries[slot];delete d.inputs[slot];
  if(d.setRows)delete d.setRows[slot];
  if(d.activeRowIdx)delete d.activeRowIdx[slot];
@@ -5696,7 +5744,7 @@ function uncheckRow(d,row,idx){
  let slot=row[5],rows=ensureSetRows(d,row),rObj=rows[idx];
  if(!rObj||!rObj.done)return;
  let id=rObj.loggedSetId;
- if(d.activeSet===id)endRest(d,'skip');
+ if(d.activeSet===id)endRest(d,'skip',Date.now(),{autoAdvance:false});
  d.entries[slot]=d.entries[slot].filter(s=>s.id!==id);
  let work=0;d.entries[slot].forEach(s=>{if(s.warmup)s.groupNumber=0;else s.groupNumber=++work});
  rObj.done=false;rObj.loggedSetId=null;if(rObj.warmup)rObj.skipped=false;d.activeRowIdx[slot]=idx;d.undo=null;
@@ -5725,9 +5773,11 @@ function logRow(d,row,idx){
   }
  }
  settle(d);let old=activeRest(d);
- d.undo={slot,rowIdx:idx,deadline:d.deadline,activeSet:d.activeSet,previous:old?structuredClone(old.rest):null,weightPreference:{mode:p.mode,level:p.level,unit:p.unit},v:{...d.inputs[slot]}};
+ d.undo={slot,rowIdx:idx,deadline:d.deadline,activeSet:d.activeSet,restKind:d.restKind||null,previous:old?structuredClone(old.rest):null,weightPreference:{mode:p.mode,level:p.level,unit:p.unit},v:{...d.inputs[slot]}};
  endRest(d,'next',now);
- let planRest=effectiveRestSeconds(p,!!rObj.warmup);
+ let completesExercise=!rObj.warmup&&rows.some(x=>!x.warmup)&&rows.every(x=>x.warmup||x.done||x===rObj);
+ let betweenTarget=completesExercise?nextExerciseAfter(d,slot):null;
+ let planRest=effectiveRestSeconds(p,betweenTarget?false:!!rObj.warmup);
  let loadMode=activeLoadMode(row[4],p);
  let setMode=loadMode==='plateSide'?'plateSide':loadMode==='body'?'body':'raw';
  let groupNumber=rObj.warmup?0:formalEntryCount(d.entries[slot])+1;
@@ -5735,7 +5785,7 @@ function logRow(d,row,idx){
  set.pr=computePR(row[4],set,set.id);
  d.entries[slot].push(set);
  rObj.done=true;rObj.loggedSetId=set.id;rObj.touched=true;rObj.skipped=false;
- d.activeSet=set.id;d.deadline=now+planRest*1000;d.restCollapsed=false;lock=now+350;
+ d.activeSet=set.id;d.deadline=now+planRest*1000;d.restCollapsed=false;d.restKind=betweenTarget?'exercise':null;lock=now+350;
  let nextPending=rows.findIndex((x,k)=>k>idx&&!x.done&&!x.skipped);
  if(nextPending<0)nextPending=rows.findIndex(x=>!x.done&&!x.skipped);
  if(nextPending>=0){
@@ -5762,7 +5812,7 @@ function undoSet(d){
  }
  d.inputs[u.slot]=u.v;d.currentSlot=u.slot;
  if(u.weightPreference){let row=d.ex.find(r=>r[5]===u.slot);if(row)Object.assign(preferences(row[4]),u.weightPreference)}
- d.activeSet=u.activeSet||null;d.deadline=u.deadline||0;d.restCollapsed=false;
+ d.activeSet=u.activeSet||null;d.deadline=u.deadline||0;d.restCollapsed=false;d.restKind=u.restKind||null;
  let restored=activeRest(d);if(restored&&u.previous)restored.rest=u.previous;
  d.undo=null;settle(d);lock=0;save();render();toast('已撤销本组')
 }

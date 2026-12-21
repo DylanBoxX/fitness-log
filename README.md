@@ -43,6 +43,8 @@ node qa/desktop/local-entry.mjs  # file:// 本地 HTML 与 start-desktop.ps1 本
 node qa/desktop/sw-update.mjs    # 候选 Service Worker v17→v18 缓存切换、离线缓存保留、训练中不打断更新
 node qa/desktop/action-name.mjs  # 360/390 开练列表动作名去器材标签、旧预设与自定义名称、设置切换、旧历史兼容
 node qa/rest/run.mjs
+node qa/between/run.mjs
+node qa/between/browser.mjs
 node qa/share/run.mjs
 node qa/warmup/run.mjs
 ```
