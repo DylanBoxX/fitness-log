@@ -17,7 +17,7 @@ const MAX_STATE_BODY_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_FEEDBACK_BODY_BYTES = 1 * 1024 * 1024; // 1 MB
 const WEBHOOK_TIMEOUT_MS = 8000;
 const FEEDBACK_LIST_LIMIT = 20;
-const SERVER_APP_VERSION = 'pwa-2026-12-20-desktop-sandbox.1';
+const SERVER_APP_VERSION = 'pwa-2026-12-21-action-name.1';
 
 const MIME_TYPES = Object.freeze({
   '.html': 'text/html; charset=utf-8',

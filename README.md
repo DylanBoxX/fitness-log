@@ -2,11 +2,11 @@
 
 中文离线力量训练记录，使用 Kotlin、Jetpack Compose 和 Room。安装包支持 Android 7.0（API 24）及以上，包名为 `local.training.log`。训练数据保存在应用私有数据库，卸载应用会删除记录。
 
-## 桌面测试空间与手机 PWA（v2026-12-20-desktop-sandbox.1）
+## 桌面测试空间与手机 PWA（v2026-12-21-action-name.1）
 
 手机 PWA 仍使用原安装入口 `/preview/index.html`（`manifest.webmanifest` 的 `start_url` 未改）、原访问口令、原待同步队列和原反馈接口 `/api/feedback`。手机离线记录、待提交反馈和恢复补传保持原工作流。
 
-电脑端默认进入**独立桌面测试空间**，用于以最新版 HTML 和最新真实数据快照做试练验收：试练记组、设置、删除、导入、图片、导出与测试反馈只写入测试空间，不会写入真实状态。当前构建标识：`pwa-2026-12-20-desktop-sandbox.1`；Service Worker 缓存：`fitness-log-v17`。
+电脑端默认进入**独立桌面测试空间**，用于以最新版 HTML 和最新真实数据快照做试练验收：试练记组、设置、删除、导入、图片、导出与测试反馈只写入测试空间，不会写入真实状态。当前构建标识：`pwa-2026-12-21-action-name.1`；Service Worker 缓存：`fitness-log-v18`。
 
 ### 入口
 
@@ -26,7 +26,11 @@
 - **服务端强制隔离**：桌面测试模式只调用 `/api/desktop/snapshot`、`/api/desktop/snapshot/refresh`、`/api/desktop/state`、`/api/desktop/feedback`；生产接口 `/api/state`、`/api/feedback` 只接受原生产口令并拒绝桌面测试令牌，沙箱接口也拒绝生产口令。限制不依赖隐藏按钮或仅靠设备检测。
 - **旧桌面数据不动**：旧桌面 `training.journal.v1`、`training.selfhost.key.v1`、`training.selfhost.meta.v1`、`training.feedback.queue.v1` 等键不被桌面测试模式读取、修改或上传；待提交旧反馈不会误发。
 - **本地未发布改动 vs 线上最新构建**：`server/start-desktop.ps1` 与 `file://` 显示“本地未发布改动”；线上 `/desktop` 显示当前 `APP_BUILD`。两者使用同一份只读快照协议，可分别验证本地代码和线上构建。
-- **手机 PWA 更新**：在线打开时检查并预缓存新版本（`fitness-log-v17` 不再自动 `skipWaiting`）；旧缓存保留到新版本完整安装后由页面安全切换。若手机正在训练或有未完成草稿，会保留新版本并提示“新版本已下载，不会打断当前训练”，结束或保存当前训练后再自动切换并保留记录；离线继续使用上次缓存。
+- **手机 PWA 更新**：在线打开时检查并预缓存新版本（`fitness-log-v18` 不再自动 `skipWaiting`）；旧缓存保留到新版本完整安装后由页面安全切换。若手机正在训练或有未完成草稿，会保留新版本并提示“新版本已下载，不会打断当前训练”，结束或保存当前训练后再自动切换并保留记录；离线继续使用上次缓存。
+
+### 动作名称与器材类型
+
+内置动作名称不再拼接器材类型标签（如“插销高位下拉”“绳索坐姿划船”），开练、练中、选择动作、历史与分享统一复用动作名展示逻辑，仅在重名时由既有展示逻辑标注器械以区分。器材类型在动作设置中独立选择并保存，不随名称修改；旧预设中可明确识别的系统器材命名会在载入时清理，用户手动改名、自建动作、动作 ID、实际器材字段、历史归属以及插销档位与计重提示均保留。
 
 ### 桌面/手机隔离验收
 
@@ -37,6 +41,7 @@ node qa/desktop/run.mjs          # 服务端隔离 / 只读快照 / 独立反馈
 node qa/desktop/browser.mjs      # 桌面旧书签、旧凭据与旧 pending 不误传、各类电脑操作与测试反馈隔离、启动不覆盖草稿、手机记组/反馈/断网补传
 node qa/desktop/local-entry.mjs  # file:// 本地 HTML 与 start-desktop.ps1 本地代码入口、只读快照来源
 node qa/desktop/sw-update.mjs    # 候选 Service Worker v17→v18 缓存切换、离线缓存保留、训练中不打断更新
+node qa/desktop/action-name.mjs  # 360/390 开练列表动作名去器材标签、旧预设与自定义名称、设置切换、旧历史兼容
 node qa/rest/run.mjs
 node qa/share/run.mjs
 node qa/warmup/run.mjs
