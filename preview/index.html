@@ -3213,7 +3213,6 @@ function train(){
  let setChips=rows.map((rObj,idx)=>{
   if(!rObj.warmup)workN++;
   let formalNo=rObj.warmup?0:workN;
-  let logged=rObj.loggedSetId?a.find(x=>x.id===rObj.loggedSetId):null;
   let isCurrent=idx===actIdx;
   let cls='setChip '+(rObj.done?'isDone':'isPending')+(rObj.skipped?' isSkipped':'')+(isCurrent?' isCurrent':'');
   let wBrief='';
@@ -3224,10 +3223,9 @@ function train(){
   let topParts=[];
   if(rObj.warmup)topParts.push('<span class="warmDot">热身</span>');
   if(rObj.done)topParts.push('<span class="setChipCheck" aria-hidden="true">'+icon('check')+'</span>');
-  if(logged?.pr)topParts.push('<span class="prBadge">PR</span>');
   let topHtml=topParts.length?'<span class="setChipTop mono">'+topParts.join('')+'</span>':'';
   let stateTxt=(rObj.done?'已完成':rObj.skipped?'已跳过':isCurrent?'当前组':'待做')+(isCurrent&&rObj.done?'，当前组':'');
-  let ariaLabel=(rObj.warmup?'热身组':'第 '+formalNo+' 组')+'，'+stateTxt+'，'+wBrief+'，'+rObj.r+' 次'+(logged?.pr?'，PR':'');
+  let ariaLabel=(rObj.warmup?'热身组':'第 '+formalNo+' 组')+'，'+stateTxt+'，'+wBrief+'，'+rObj.r+' 次';
   return '<button type="button" class="'+cls+'" data-a="selectRow" data-v="'+idx+'"'+(isCurrent?' aria-current="true"':'')+' aria-label="'+esc(ariaLabel)+'">'+topHtml+'<span class="setChipVal mono">'+esc(wBrief)+'×'+esc(rObj.r)+'</span></button>'
  }).join('');
 

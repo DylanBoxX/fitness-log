@@ -6,7 +6,7 @@
 
 手机 PWA 仍使用原安装入口 `/preview/index.html`（`manifest.webmanifest` 的 `start_url` 未改）、原访问口令、原待同步队列和原反馈接口 `/api/feedback`。手机离线记录、待提交反馈和恢复补传保持原工作流。
 
-电脑端默认进入**独立桌面测试空间**，用于以最新版 HTML 和最新真实数据快照做试练验收：试练记组、设置、删除、导入、图片、导出与测试反馈只写入测试空间，不会写入真实状态。当前构建标识：`pwa-2026-12-21-action-name.1`；Service Worker 缓存：`fitness-log-v18`。
+电脑端默认进入**独立桌面测试空间**，用于以最新版 HTML 和最新真实数据快照做试练验收：试练记组、设置、删除、导入、图片、导出与测试反馈只写入测试空间，不会写入真实状态。当前构建标识：`pwa-2026-12-21-action-name.1`；Service Worker 缓存：`fitness-log-v19`。
 
 ### 入口
 
@@ -26,7 +26,7 @@
 - **服务端强制隔离**：桌面测试模式只调用 `/api/desktop/snapshot`、`/api/desktop/snapshot/refresh`、`/api/desktop/state`、`/api/desktop/feedback`；生产接口 `/api/state`、`/api/feedback` 只接受原生产口令并拒绝桌面测试令牌，沙箱接口也拒绝生产口令。限制不依赖隐藏按钮或仅靠设备检测。
 - **旧桌面数据不动**：旧桌面 `training.journal.v1`、`training.selfhost.key.v1`、`training.selfhost.meta.v1`、`training.feedback.queue.v1` 等键不被桌面测试模式读取、修改或上传；待提交旧反馈不会误发。
 - **本地未发布改动 vs 线上最新构建**：`server/start-desktop.ps1` 与 `file://` 显示“本地未发布改动”；线上 `/desktop` 显示当前 `APP_BUILD`。两者使用同一份只读快照协议，可分别验证本地代码和线上构建。
-- **手机 PWA 更新**：在线打开时检查并预缓存新版本（`fitness-log-v18` 不再自动 `skipWaiting`）；旧缓存保留到新版本完整安装后由页面安全切换。若手机正在训练或有未完成草稿，会保留新版本并提示“新版本已下载，不会打断当前训练”，结束或保存当前训练后再自动切换并保留记录；离线继续使用上次缓存。
+- **手机 PWA 更新**：在线打开时检查并预缓存新版本（`fitness-log-v19` 不再自动 `skipWaiting`）；旧缓存保留到新版本完整安装后由页面安全切换。若手机正在训练或有未完成草稿，会保留新版本并提示“新版本已下载，不会打断当前训练”，结束或保存当前训练后再自动切换并保留记录；离线继续使用上次缓存。
 
 ### 动作名称与器材类型
 
@@ -60,7 +60,7 @@ node qa/warmup/run.mjs
 
 **安卓安装版适用条件**：本功能只作用于手机 PWA 入口 `/preview/index.html`（浏览器标签或添加到主屏幕的安装版 PWA）。安卓 Chrome/Edge 84+ 等 Chromium 浏览器在 HTTPS 安全上下文、页面前台可见时支持标准 Screen Wake Lock；安卓主屏幕安装版 PWA 复用同一浏览器引擎，不需要额外 Android 权限，但省电模式、低电量或浏览器/系统策略仍可能拒绝，此时按上述降级处理。原生 Android 安装包 `local.training.log` 是独立的 Kotlin/Compose 应用，不加载本 PWA，本次未修改也未验证该 APK 的防息屏行为。
 
-**自动化与真机边界**：`qa/wake-lock/browser.mjs` 在临时目录、全新临时浏览器配置和移动 UA 的 headless Chromium 中，使用隔离的 Wake Lock 替身与可见性模拟验证申请/释放、前后台与 `pageshow` 恢复、事件去重、活动草稿重载、热身/正式组/休息计时保留、离线状态、结束/放弃释放、拒绝冷却与同步抛错、不支持 API 降级、以及桌面测试空间排除；它不能验证真实手机的物理息屏策略。**尚未进行真实 Android 真机测试**（当前环境无连接设备）：真机需用 HTTPS 打开并安装 PWA，将系统自动锁屏设为 15/30 秒，在热身、正式组和休息时分别超过该时间确认不息屏，再检查手动锁屏、切后台返回、结束/放弃后的释放；同一轮整合时按当时线上版本统一递增 Service Worker 缓存并重新验收发布入口。整合候选已统一将 Service Worker 缓存递增为 `fitness-log-v18` 并重新验收发布入口；当前仍无真实 Android 真机连接，真机物理息屏与升级路径待在真机补验。
+**自动化与真机边界**：`qa/wake-lock/browser.mjs` 在临时目录、全新临时浏览器配置和移动 UA 的 headless Chromium 中，使用隔离的 Wake Lock 替身与可见性模拟验证申请/释放、前后台与 `pageshow` 恢复、事件去重、活动草稿重载、热身/正式组/休息计时保留、离线状态、结束/放弃释放、拒绝冷却与同步抛错、不支持 API 降级、以及桌面测试空间排除；它不能验证真实手机的物理息屏策略。**尚未进行真实 Android 真机测试**（当前环境无连接设备）：真机需用 HTTPS 打开并安装 PWA，将系统自动锁屏设为 15/30 秒，在热身、正式组和休息时分别超过该时间确认不息屏，再检查手动锁屏、切后台返回、结束/放弃后的释放；同一轮整合时按当时线上版本统一递增 Service Worker 缓存并重新验收发布入口。整合候选已统一将 Service Worker 缓存递增为 `fitness-log-v19` 并重新验收发布入口；当前仍无真实 Android 真机连接，真机物理息屏与升级路径待在真机补验。
 
 ## 1.4 版
 

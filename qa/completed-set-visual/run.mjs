@@ -272,9 +272,11 @@ try {
       addChip:add?{text:add.textContent.trim(),rect:rect(add)}:null,
       cta:cta?{text:cta.textContent.trim(),rect:ctaRect,minH:getComputedStyle(cta).minHeight,centerHits:!!ctaHit&&(ctaHit===cta||!!ctaHit.closest('.trainPrimaryBtn,.trainRestPreviewBtn'))}:null,
       undo:undo?{text:undo.textContent.trim(),rect:rect(undo)}:null,
-      rest:{visible:!!restHero,clock:clock?clock.textContent.trim():null,progress:prog?+prog.value:null},
+      rest:{visible:!!restHero,clock:clock?clock.textContent.trim():null,progress:prog?+prog.value:null,prBadge:q('.restEyebrow .prBadge')?q('.restEyebrow .prBadge').textContent.trim():''},
       setRailHead:q('.setRailHead small')?q('.setRailHead small').textContent.trim():null,
-      entries:S().draft?Object.values(S().draft.entries).flat().map(s=>({id:s.id,warmup:!!s.warmup,w:s.w,r:s.r,groupNumber:s.groupNumber})):null,
+      railPrBadges:document.querySelectorAll('.setRail .prBadge').length,
+      railText:rail?rail.textContent.trim():'',
+      entries:S().draft?Object.values(S().draft.entries).flat().map(s=>({id:s.id,warmup:!!s.warmup,w:s.w,r:s.r,groupNumber:s.groupNumber,pr:s.pr||null})):null,
       deadline:S().draft?.deadline||0,
       undoState:!!S().draft?.undo,
       storageKey,keys:Object.keys(localStorage)
@@ -308,6 +310,10 @@ try {
       sp.todayPlans={};
       sp.preferences={barbell_bench_press:{mode:'raw',unit:'kg',stepKg:2.5,stepLb:5,seconds:90,warmupSeconds:45}};
       sp.draft=null;
+      let prev=day(-1),prevDone=dateObj(prev).getTime()+18*3600000;
+      sp.days[prev]={sessions:[{id:'seed-prev-pull',kind:1,startedAt:prevDone-1800000,completedAt:prevDone,durationSeconds:1800,
+        sets:[{id:'seed-bench',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:50,r:8,loggedAt:prevDone-1700000}],
+        notes:{},samplePhotoId:''}],photos:[]};
       saveLocalOnly();
       newDraft(0,today(),false);
       let d=S().draft,row=d.ex[0],rows=ensureSetRows(d,row);
@@ -380,10 +386,19 @@ try {
     assert.match(snap.chips[1].cls, /\bisCurrent\b/);
     assert.equal(snap.chips[1].hasCheck, false);
 
-    // 4) Log working set 1 -> done; set 2 becomes current pending; set 3 remains pending.
+    // 4) Log working set 1 (new max load -> PR): rest shows PR, bottom rail never shows PR.
     await click('.trainPrimaryBtn');
     await sleep(420);
-    assert.equal((await snapshot()).rest.visible, true);
+    snap = await snapshot();
+    assert.equal(snap.rest.visible, true);
+    assert.equal(snap.rest.prBadge, 'PR 最重', 'rest screen still surfaces the newly achieved PR');
+    assert.equal(snap.railPrBadges, 0, 'set rail does not show a PR badge while resting');
+    assert.equal(snap.chips[1].hasCheck, true);
+    assert.equal(snap.chips[1].topText, '');
+    assert.ok(!snap.chips[1].aria.includes('PR') && !snap.chips[1].text.includes('PR'), 'completed chip has no PR text');
+    let workEntries = snap.entries.filter((s) => !s.warmup);
+    assert.equal(workEntries.length, 1);
+    assert.equal(workEntries[0].pr, 'weight', 'system still computes PR for the first working set');
     await click('.restCtrlBtn.skipBtn');
     await sleep(120);
     snap = await snapshot();
@@ -442,7 +457,56 @@ try {
     assert.ok(snap.cta.rect.bottom <= height && snap.cta.rect.y >= height * 0.72, 'primary CTA anchored in bottom reach zone');
     assert.equal(snap.cta.centerHits, true, 'primary CTA is unobstructed');
     assert.ok(snap.setRailHead.includes('已完成 1 组') || snap.setRailHead.includes('已完成 1'), 'rail header counts completed formal sets');
-    await screenshot(`${tag}-03-done-current-pending.png`);
+    assert.equal(snap.railPrBadges, 0);
+
+    // 4b) Log working set 2 (same load/reps -> no PR): PR and non-PR completed chips must look identical.
+    await click('.trainPrimaryBtn');
+    await sleep(420);
+    snap = await snapshot();
+    assert.equal(snap.rest.visible, true);
+    assert.equal(snap.rest.prBadge, '', 'second working set did not achieve a PR');
+    assert.equal(snap.railPrBadges, 0, 'set rail still has no PR badge during second rest');
+    assert.match(snap.chips[2].cls, /\bisDone\b/);
+    workEntries = snap.entries.filter((s) => !s.warmup);
+    assert.equal(workEntries.length, 2);
+    assert.equal(workEntries[0].pr, 'weight');
+    assert.equal(workEntries[1].pr, null, 'second working set has no computed PR');
+    await click('.restCtrlBtn.skipBtn');
+    await sleep(120);
+    snap = await snapshot();
+    assert.equal(snap.railPrBadges, 0, 'set rail has no PR badge for PR or non-PR completed sets');
+    assert.ok(!snap.railText.includes('PR'), 'rail text does not mention PR');
+    assert.deepEqual(snap.chips.map((c) => c.hasCheck), [true, true, true, false]);
+    assert.deepEqual(snap.chips.map((c) => c.hasTop), [true, true, true, false]);
+    assert.deepEqual(snap.chips.map((c) => c.topText), ['热身', '', '', '']);
+    assert.match(snap.chips[0].cls, /\bisDone\b/);
+    assert.match(snap.chips[1].cls, /\bisDone\b/);
+    assert.match(snap.chips[2].cls, /\bisDone\b/);
+    assert.doesNotMatch(snap.chips[1].cls, /\bisCurrent\b/);
+    assert.doesNotMatch(snap.chips[2].cls, /\bisCurrent\b/);
+    assert.match(snap.chips[3].cls, /\bisPending\b/);
+    assert.match(snap.chips[3].cls, /\bisCurrent\b/);
+    assert.equal(snap.chips[1].aria, '第 1 组，已完成，60kg，8 次');
+    assert.equal(snap.chips[2].aria, '第 2 组，已完成，60kg，8 次');
+    assert.equal(snap.chips[3].aria, '第 3 组，当前组，60kg，8 次');
+    assert.deepEqual(snap.chips.map((c) => c.ariaCurrent), [null, null, null, 'true']);
+    for (const i of [1, 2]) {
+      assert.ok(!snap.chips[i].aria.includes('PR') && !snap.chips[i].text.includes('PR'), 'completed chip stays free of PR text');
+    }
+    const visualKeys = ['cls', 'text', 'topText', 'hasTop', 'hasCheck', 'opacity', 'bg', 'boxShadow', 'valColor', 'valFontSize', 'checkVisible'];
+    for (const key of visualKeys) {
+      assert.deepEqual(snap.chips[1][key], snap.chips[2][key], `PR and non-PR completed chips share ${key}`);
+    }
+    for (const key of ['w', 'h']) {
+      assert.equal(snap.chips[1].rect[key], snap.chips[2].rect[key], `PR and non-PR completed chips share chip rect ${key}`);
+      assert.equal(snap.chips[1].valRect[key], snap.chips[2].valRect[key], `PR and non-PR completed chips share value rect ${key}`);
+      assert.equal(snap.chips[1].checkRect[key], snap.chips[2].checkRect[key], `PR and non-PR completed chips share check rect ${key}`);
+    }
+    assert.ok(effectiveChipTextContrast(snap, snap.chips[2]) >= 7, 'non-PR completed numbers keep high contrast');
+    assert.ok(snap.docScrollWidth <= width, 'no page horizontal overflow with PR/non-PR completed chips');
+    assert.equal(snap.cta.text, '完成第 3 组');
+    assert.ok(snap.setRailHead.includes('已完成 2 组'));
+    await screenshot(`${tag}-03-pr-nonpr-current-pending.png`);
 
     // 5) Select completed set 1 -> current focus + edit state; update weight.
     await click('.setChip[data-v="1"]');
@@ -455,6 +519,7 @@ try {
     assert.ok(snap.chips[1].underline, 'selected completed set keeps current focus underline');
     assert.equal(snap.chips[1].hasCheck, true, 'selected completed set keeps check mark');
     assert.equal(snap.cta.text, '更新第 1 组');
+    assert.equal(snap.railPrBadges, 0, 'selected completed set still shows no PR badge in rail');
     await click('.heroMetricRow [data-a="adjust"][data-v="w+"]');
     await sleep(80);
     const editedHero = await evalJS(`document.querySelector('#heroWeightTrigger .heroWeightNum').textContent.trim()`);
@@ -468,47 +533,87 @@ try {
     assert.equal(snap.rest.visible, false, 'editing a completed set does not start rest');
     const logged = snap.entries.find((s) => s.w === 62.5 && !s.warmup && s.r === 8);
     assert.ok(logged, 'edited completed set persisted in draft entries');
-    assert.equal(snap.entries.length, 2, 'editing updates existing entry instead of adding duplicate');
+    assert.equal(logged.pr, 'weight', 'edited heavier set keeps computed PR data even though rail hides PR');
+    assert.equal(snap.entries.length, 3, 'editing updates existing entry instead of adding duplicate');
+    assert.equal(snap.railPrBadges, 0);
+    assert.ok(!snap.railText.includes('PR'));
     await screenshot(`${tag}-04-edit-done-current.png`);
 
-    // 6) Back to pending set 2, log it, then undo via CTA.
-    await click('.setChip[data-v="2"]');
+    // 6) Back to pending set 3, log it, then undo via CTA.
+    await click('.setChip[data-v="3"]');
     await sleep(100);
     snap = await snapshot();
     assert.equal(snap.chips[1].hasCheck, true);
+    assert.equal(snap.chips[2].hasCheck, true);
     assert.doesNotMatch(snap.chips[1].cls, /\bisCurrent\b/);
-    assert.equal(snap.chips[2].ariaCurrent, 'true');
-    assert.equal(snap.cta.text, '完成第 2 组');
+    assert.doesNotMatch(snap.chips[2].cls, /\bisCurrent\b/);
+    assert.equal(snap.chips[3].ariaCurrent, 'true');
+    assert.equal(snap.cta.text, '完成第 3 组');
     await click('.trainPrimaryBtn');
     await sleep(420);
     snap = await snapshot();
     assert.equal(snap.rest.visible, true, 'new set opens rest countdown');
     assert.match(snap.rest.clock, /^\d{2}:\d{2}$/);
-    assert.match(snap.chips[2].cls, /\bisDone\b/);
-    assert.equal(snap.entries.length, 3);
+    assert.equal(snap.rest.prBadge, '');
+    assert.match(snap.chips[3].cls, /\bisDone\b/);
+    assert.equal(snap.entries.length, 4);
     assert.equal(snap.undoState, true);
     assert.ok(snap.undo && snap.undo.text.includes('撤销本组'));
+    assert.equal(snap.railPrBadges, 0);
     await click('.trainCtaInner [data-a="undo"]');
     await sleep(150);
     snap = await snapshot();
     assert.equal(snap.undoState, false);
     assert.equal(snap.rest.visible, false);
-    assert.equal(snap.entries.length, 2, 'undo removes newly logged set only');
+    assert.equal(snap.entries.length, 3, 'undo removes newly logged set only');
     assert.equal(snap.chips[1].valText, '62.5kg×8', 'earlier edit survives undo of later set');
     assert.equal(snap.chips[1].hasCheck, true);
-    assert.match(snap.chips[2].cls, /\bisPending\b/);
-    assert.match(snap.chips[2].cls, /\bisCurrent\b/);
-    assert.equal(snap.chips[2].hasCheck, false);
-    assert.equal(snap.chips[2].aria, '第 2 组，当前组，60kg，8 次');
-    assert.match(snap.chips[3].aria, /^第 3 组，待做，/);
+    assert.equal(snap.chips[2].valText, '60kg×8');
+    assert.equal(snap.chips[2].hasCheck, true);
+    assert.equal(snap.chips[2].aria, '第 2 组，已完成，60kg，8 次');
+    assert.match(snap.chips[3].cls, /\bisPending\b/);
+    assert.match(snap.chips[3].cls, /\bisCurrent\b/);
+    assert.equal(snap.chips[3].hasCheck, false);
+    assert.equal(snap.chips[3].aria, '第 3 组，当前组，60kg，8 次');
+    assert.equal(snap.railPrBadges, 0);
+    assert.ok(!snap.railText.includes('PR'));
     await screenshot(`${tag}-05-after-undo.png`);
 
     // 7) Persistence check in isolated storage and no network writes.
-    const persisted = await evalJS(`(()=>{let raw=JSON.parse(localStorage.getItem(storageKey));let sp=raw.blank;let d=sp.draft;return {keys:Object.keys(localStorage),mode:raw.mode,entries:Object.values(d.entries).flat().map(s=>({w:s.w,r:s.r,warmup:!!s.warmup})),pages:location.href}})()`);
+    const persisted = await evalJS(`(()=>{let raw=JSON.parse(localStorage.getItem(storageKey));let sp=raw.blank;let d=sp.draft;return {keys:Object.keys(localStorage),mode:raw.mode,entries:Object.values(d.entries).flat().map(s=>({w:s.w,r:s.r,warmup:!!s.warmup,pr:s.pr||null})),pages:location.href}})()`);
     assert.deepEqual(persisted.keys, ['training.journal.private-preview']);
     assert.equal(persisted.mode, 'blank');
-    assert.equal(persisted.entries.length, 2);
+    assert.equal(persisted.entries.length, 3);
     assert.ok(persisted.entries.some((s) => s.w === 62.5 && !s.warmup));
+    assert.deepEqual(persisted.entries.filter((s) => !s.warmup).map((s) => s.pr), ['weight', null], 'PR metadata persisted for PR set only');
+    assert.equal(persisted.pages.includes('preview=private'), true, 'isolated preview entry remains active');
+
+    // 8) Summary and history still show system PR while the bottom set rail stays uniform.
+    await click('.trainTopActions [data-a="finish"]');
+    await sleep(100);
+    await click('#dlg [data-a="done"]');
+    await sleep(250);
+    const afterFinish = await evalJS(`(()=>{let rows=[...document.querySelectorAll('.prEditorial .prItemRow')].map(r=>r.textContent.trim());return {page,prRows:rows,prBadgeCount:document.querySelectorAll('.prEditorial .prBadge').length}})()`);
+    assert.equal(afterFinish.page, 'summary');
+    assert.equal(afterFinish.prBadgeCount, 1, 'summary PR editorial still highlights the achieved PR');
+    assert.ok(afterFinish.prRows.some((t) => t.includes('PR 最重') && t.includes('62.5 kg × 8 次')), 'summary PR row keeps edited PR load');
+    const historyCheck = await evalJS(`(()=>{
+      openHistoryDrawer('barbell_bench_press','杠铃卧推');
+      let dlg=document.querySelector('#dlg');
+      let rows=[...dlg.querySelectorAll('.histSetRow')].map(r=>({text:r.textContent.trim(),badges:[...r.querySelectorAll('.prBadge')].map(b=>b.textContent.trim())}));
+      let open=dlg.open;dlg.close();
+      let raw=JSON.parse(localStorage.getItem(storageKey));
+      let sess=raw.blank.days[today()].sessions.find(s=>!String(s.id).startsWith('seed-'));
+      return {open,rows,savedSets:sess.sets.map(s=>({warmup:!!s.warmup,w:s.w,r:s.r,pr:s.pr||null}))};
+    })()`);
+    assert.equal(historyCheck.open, true);
+    assert.equal(historyCheck.rows.length, 4, 'history shows current warmup plus two working sets and prior seed set');
+    const histPrRows = historyCheck.rows.filter((r) => r.badges.length);
+    assert.equal(histPrRows.length, 1, 'history shows PR badge only on the PR set');
+    assert.deepEqual(histPrRows[0].badges, ['PR 最重']);
+    assert.ok(histPrRows[0].text.includes('62.5 kg × 8 次'));
+    assert.deepEqual(historyCheck.savedSets.filter((s) => !s.warmup).map((s) => s.pr), ['weight', null], 'saved session keeps PR calculation');
+
     const external = requests.filter((r) => !r.url.startsWith(base) && !r.url.startsWith('data:') && !r.url.startsWith('blob:'));
     assert.deepEqual(external, [], 'no external network traffic');
     const writes = requests.filter((r) => r.method !== 'GET');
@@ -520,9 +625,13 @@ try {
       doneContrast: +doneContrast.toFixed(2),
       pendingContrast: +pendingContrast.toFixed(2),
       clocks: [firstClock, secondClock],
+      railPrBadges: snap.railPrBadges,
+      prShownInRest: true,
+      prShownInSummary: true,
+      prShownInHistory: true,
       finalAria: snap.chips.map((c) => c.aria),
     });
-    console.log(`ok - ${width}x${height} completed/current/pending/warmup/edit/undo walkthrough`);
+    console.log(`ok - ${width}x${height} PR/non-PR completed chips uniform, warmup/current/pending/edit/undo/rest/history walkthrough`);
   }
 
   console.log('summary', JSON.stringify(results));
