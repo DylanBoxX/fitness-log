@@ -196,7 +196,7 @@ function newCtx() {
   return ctx;
 }
 
-test('列表按当次训练顺序列出全部动作，仅重量和次数都相同的组合并', () => {
+test('每个动作只汇总体数、平均重量和平均次数，保留原顺序', () => {
   const ctx = newCtx();
   const result = json(ctx, `(()=>{
     const sets=[
@@ -213,15 +213,22 @@ test('列表按当次训练顺序列出全部动作，仅重量和次数都相�
   })()`);
   assert.deepEqual(result.list.map(x => x.id), ['barbell_bench_press', 'cable_pushdown', 'crunch']);
   const bench = result.list[0];
-  assert.deepEqual(bench.lines.map(l => ({ weight: l.weight, unit: l.unit, reps: l.reps, count: l.count, warmup: l.warmup })), [
-    { weight: 60, unit: 'kg', reps: 8, count: 2, warmup: false },
-    { weight: 60, unit: 'kg', reps: 6, count: 1, warmup: false },
-    { weight: 62.5, unit: 'kg', reps: 8, count: 1, warmup: false }
-  ]);
+  assert.equal('lines' in bench, false, 'per-set detail lines must be removed');
   assert.equal(bench.formalCount, 4);
-  assert.deepEqual(result.list[1].lines.map(l => [l.weight, l.unit, l.reps, l.count]), [[35, 'lb', 12, 2]]);
-  assert.deepEqual(result.list[2].lines.map(l => [l.weight, l.unit, l.reps, l.count]), [[0, 'kg', 12, 1]]);
+  assert.equal(bench.warmupCount, 0);
+  assert.equal(bench.avgWeight, 60.63);
+  assert.equal(bench.avgWeightUnit, 'kg');
+  assert.equal(bench.avgReps, 7.5);
+  assert.equal(result.list[1].formalCount, 2);
+  assert.equal(result.list[1].avgWeight, 35);
+  assert.equal(result.list[1].avgWeightUnit, 'lb');
+  assert.equal(result.list[1].avgReps, 12);
+  assert.equal(result.list[2].formalCount, 1);
+  assert.equal(result.list[2].avgWeight, 0);
+  assert.equal(result.list[2].avgWeightUnit, 'kg');
+  assert.equal(result.list[2].avgReps, 12);
   assert.equal(result.plan.exercises.length, 3);
+  assert.equal(result.plan.exercises.every(x => !('lines' in x) && Number.isFinite(x.summaryY)), true);
   assert.equal(result.metrics.exerciseCount, 3);
 });
 
@@ -277,12 +284,66 @@ test('真实负重：旧记录按单侧计重乘二，已是总重不乘，左�
     ];
     return shareCardExerciseList({id:'plate',kind:0,sets,notes:{},samplePhotoId:''});
   })()`);
-  assert.deepEqual(grouped[0].lines.map(l => [l.weight, l.unit, l.reps, l.count]), [
-    [30, 'kg', 10, 2],
-    [30, 'kg', 8, 1],
-    [25, 'kg', 10, 1],
-    [15, 'kg', 10, 1]
-  ]);
+  assert.equal('lines' in grouped[0], false);
+  assert.equal(grouped[0].formalCount, 5);
+  assert.equal(grouped[0].avgWeight, 26);
+  assert.equal(grouped[0].avgWeightUnit, 'kg');
+  assert.equal(grouped[0].avgReps, 9.6);
+});
+
+test('平均重量与平均次数：重量次数分别算术平均，混合单位统一，热身排除，自重为0，缺失不填0', () => {
+  const ctx = newCtx();
+  const result = json(ctx, `(()=>{
+    const sets=[
+      {id:'m1',exerciseId:'cable_row',name:'绳索坐姿划船',muscle:'背',mode:'raw',w:40,r:10},
+      {id:'m2',exerciseId:'cable_row',name:'绳索坐姿划船',muscle:'背',mode:'raw',w:60,r:9},
+      {id:'m3',exerciseId:'cable_row',name:'绳索坐姿划船',muscle:'背',mode:'raw',w:45.4,lb:100,loadUnit:'lb',r:6},
+      {id:'l1',exerciseId:'cable_pushdown',name:'绳索下压',muscle:'肱三头肌',mode:'raw',w:15.9,lb:35,loadUnit:'lb',r:12},
+      {id:'l2',exerciseId:'cable_pushdown',name:'绳索下压',muscle:'肱三头肌',mode:'raw',w:18.1,lb:40,loadUnit:'lb',r:10},
+      {id:'bw1',exerciseId:'crunch',name:'卷腹',muscle:'核心',mode:'body',w:0,r:12},
+      {id:'bw2',exerciseId:'crunch',name:'卷腹',muscle:'核心',mode:'body',w:0,r:10},
+      {id:'wo1',exerciseId:'plate_iso_shoulder_press',name:'左右独立挂片坐姿推肩机',muscle:'肩',mode:'plateSide',w:10,r:12,warmup:true,side:'both',plateScope:'perSide'},
+      {id:'warm1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:100,r:5,warmup:true},
+      {id:'f1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:50,r:10},
+      {id:'f2',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:50,r:8}
+    ];
+    const sess={id:'avg',kind:0,startedAt:1,completedAt:2,durationSeconds:600,sets,notes:{},samplePhotoId:''};
+    const list=shareCardExerciseList(sess);
+    buildShareCardDataUrl(sess,'2026-12-20','');
+    return {list,texts:__lastCanvas.texts.map(t=>t.text)};
+  })()`);
+  const row = id => result.list.find(x => x.id === id);
+  const mixed = row('cable_row');
+  assert.equal(mixed.formalCount, 3);
+  assert.equal(mixed.avgWeight, 48.45, 'mixed kg/lb averages in kg using true load');
+  assert.equal(mixed.avgWeightUnit, 'kg');
+  assert.equal(mixed.avgReps, 8.33, 'average reps is independent from average weight');
+  const allLb = row('cable_pushdown');
+  assert.equal(allLb.avgWeight, 37.5);
+  assert.equal(allLb.avgWeightUnit, 'lb');
+  assert.equal(allLb.avgReps, 11);
+  const bodyweight = row('crunch');
+  assert.equal(bodyweight.avgWeight, 0);
+  assert.equal(bodyweight.avgWeightUnit, 'kg');
+  assert.equal(bodyweight.avgReps, 11);
+  const warmupOnly = row('plate_iso_shoulder_press');
+  assert.equal(warmupOnly.formalCount, 0);
+  assert.equal(warmupOnly.warmupCount, 1);
+  assert.equal(warmupOnly.avgWeight, null);
+  assert.equal(warmupOnly.avgWeightUnit, null);
+  assert.equal(warmupOnly.avgReps, null);
+  const bench = row('barbell_bench_press');
+  assert.equal(bench.warmupCount, 1);
+  assert.equal(bench.formalCount, 2);
+  assert.equal(bench.avgWeight, 50, 'warmup must not affect formal average');
+  assert.equal(bench.avgReps, 9);
+  const joined = result.texts.join('|');
+  assert.ok(joined.includes('平均重量 48.45 kg · 平均次数 8.33 次'));
+  assert.ok(joined.includes('平均重量 37.5 lb · 平均次数 11 次'));
+  assert.ok(joined.includes('平均重量 0 kg · 平均次数 11 次'), 'bodyweight zero is a real value, not missing');
+  assert.ok(joined.includes('平均重量 50 kg · 平均次数 9 次'));
+  assert.ok(joined.includes('平均重量 — · 平均次数 —'), 'warmup-only exercise must show missing averages, not zeros');
+  assert.ok(!result.texts.some(t => t.includes('× 10 次') || t.includes('× 8 次')), 'poster must not draw per-set detail rows');
 });
 
 test('明确区分热身与正式组，热身不计入正式组汇总和训练量', () => {
@@ -308,27 +369,26 @@ test('明确区分热身与正式组，热身不计入正式组汇总和训练�
   const bench = result.list[0];
   assert.equal(bench.warmupCount, 2);
   assert.equal(bench.formalCount, 3);
-  assert.deepEqual(bench.lines.map(l => [l.category, l.weight, l.unit, l.reps, l.count]), [
-    ['warmup', 40, 'kg', 10, 2],
-    ['formal', 60, 'kg', 8, 2],
-    ['formal', 65, 'kg', 6, 1]
-  ]);
+  assert.equal(bench.avgWeight, 61.67);
+  assert.equal(bench.avgWeightUnit, 'kg');
+  assert.equal(bench.avgReps, 7.33);
   const plate = result.list[1];
   assert.equal(plate.warmupCount, 1);
   assert.equal(plate.formalCount, 0);
-  assert.deepEqual(plate.lines.map(l => [l.category, l.weight, l.r || l.reps, l.count]), [['warmup', 20, 12, 1]]);
+  assert.equal(plate.avgWeight, null);
+  assert.equal(plate.avgReps, null);
   assert.equal(result.metrics.setCount, 3);
   assert.equal(result.metrics.warmupSets, 3);
   assert.equal(result.metrics.totalVolume, 1350);
   assert.equal(result.url, 'data:image/png;base64,FAKE');
   assert.equal(result.canvas.width, 900);
-  assert.ok(result.texts.some(t => t === '正式 3 组'), 'poster stats should show formal set count only');
-  assert.ok(result.texts.includes('热身'));
-  assert.ok(result.texts.includes('正式'));
-  assert.ok(result.texts.some(t => t.includes('40 kg × 10 次')));
-  assert.ok(result.texts.some(t => t.includes('60 kg × 8 次')));
-  assert.ok(result.texts.some(t => t.includes('20 kg × 12 次')));
-  assert.ok(!result.texts.join('|').includes('单侧'), 'exported poster must not contain per-side labels');
+  const joined = result.texts.join('|');
+  assert.ok(joined.includes('正式 3 组 · 热身 2 组'), 'poster stats should show formal and warmup counts');
+  assert.ok(joined.includes('正式 0 组 · 热身 1 组'));
+  assert.ok(joined.includes('平均重量 61.67 kg · 平均次数 7.33 次'));
+  assert.ok(joined.includes('平均重量 — · 平均次数 —'));
+  assert.ok(!joined.includes('单侧'), 'exported poster must not contain per-side labels');
+  assert.ok(!joined.includes('40 kg × 10 次') && !joined.includes('60 kg × 8 次') && !joined.includes('20 kg × 12 次'), 'per-set detail rows are removed');
 });
 
 test('画布高度随全部动作明细延展：少动作保持最小高度，多动作完整可读', () => {
@@ -353,12 +413,24 @@ test('画布高度随全部动作明细延展：少动作保持最小高度，�
     const pm=shareCardPlan(many);
     const um=buildShareCardDataUrl(many,'2026-12-20','plates_glow');
     const cm={width:__lastCanvas.canvas.width,height:__lastCanvas.canvas.height};
+    const texts=__lastCanvas.texts.map(t=>t.text);
+    const longSets=[];
+    for(let i=0;i<24;i++){
+      const id='long_exercise_'+i;
+      longSets.push({id:id+'-1',exerciseId:id,name:'超长动作名称测试'+i,muscle:'其他',mode:'raw',w:20+i,r:8});
+      longSets.push({id:id+'-2',exerciseId:id,name:'超长动作名称测试'+i,muscle:'其他',mode:'raw',w:25+i,r:10});
+    }
+    const long={id:'long',kind:1,startedAt:1,completedAt:2,durationSeconds:1800,sets:longSets,notes:{},samplePhotoId:''};
+    const pl=shareCardPlan(long);
+    const ul=buildShareCardDataUrl(long,'2026-12-20','');
+    const cl={width:__lastCanvas.canvas.width,height:__lastCanvas.canvas.height};
     return {
       p1: {height:p1.height,empty:p1.empty,count:p1.exercises.length},
       c1,u1,
-      pm:{height:pm.height,empty:pm.empty,count:pm.exercises.length,contentBottom:pm.contentBottom,lastLineY:pm.exercises.at(-1).lineYs.at(-1)},
+      pm:{height:pm.height,empty:pm.empty,count:pm.exercises.length,contentBottom:pm.contentBottom,lastSummaryY:pm.exercises.at(-1).summaryY},
       cm,umValid:um.startsWith('data:image/png;base64,'),
-      texts:__lastCanvas.texts.map(t=>t.text)
+      pl:{height:pl.height,contentBottom:pl.contentBottom,count:pl.exercises.length,lastSummaryY:pl.exercises.at(-1).summaryY},
+      cl,ulValid:ul.startsWith('data:image/png;base64,'),texts
     };
   })()`);
   assert.equal(result.p1.empty, false);
@@ -368,17 +440,25 @@ test('画布高度随全部动作明细延展：少动作保持最小高度，�
   assert.equal(result.c1.height, 1260);
   assert.equal(result.pm.empty, false);
   assert.equal(result.pm.count, 12);
-  assert.ok(result.pm.height > 3000, 'many exercise poster should extend canvas height');
+  assert.ok(result.pm.height > 2000, 'many exercise poster should extend canvas height');
   assert.ok(result.pm.height >= result.pm.contentBottom + 78);
-  assert.ok(result.pm.lastLineY < result.pm.height - 52, 'last list row must stay above footer divider');
+  assert.ok(result.pm.lastSummaryY < result.pm.height - 52, 'last summary row must stay above footer divider');
   assert.equal(result.cm.width, 900);
   assert.equal(result.cm.height, result.pm.height);
   assert.equal(result.umValid, true);
+  assert.equal(result.pl.count, 24);
+  assert.ok(result.pl.height > 3000, 'long poster should extend for all exercises');
+  assert.ok(result.pl.height >= result.pl.contentBottom + 78);
+  assert.ok(result.pl.lastSummaryY < result.pl.height - 52, 'last long-poster row must stay above footer divider');
+  assert.equal(result.cl.width, 900);
+  assert.equal(result.cl.height, result.pl.height);
+  assert.equal(result.ulValid, true);
   const joined = result.texts.join('|');
   for (const name of ['卧推 · 杠铃','上斜卧推','坐姿推胸','左右独立坐姿推肩机','下压','深蹲 · 杠铃','罗马尼亚硬拉','坐姿腿屈伸','高位下拉','坐姿划船','锤式弯举','卷腹']) {
     assert.ok(joined.includes(name), 'poster should include exercise ' + name);
   }
-  assert.ok(joined.includes('45 kg × 6 次'), 'last grouped row should be drawn in full');
+  assert.ok(joined.includes('平均重量 53.5 kg · 平均次数 7.33 次'), 'last exercise summary should be drawn in full');
+  assert.ok(!joined.includes('× 6 次'), 'old per-set rows must be absent');
   assert.ok(!joined.includes('单侧'));
 
   const empty = json(ctx, `(()=>{
@@ -404,26 +484,40 @@ test('保留方向 C 推拉腿固定视觉、默认底图、自选照片、保�
       buildShareCardDataUrl(sess,'2026-12-20','');
       const texts=__lastCanvas.texts.map(t=>t.text);
       const copy=SHARE_POSTER_COPY[kind];
-      sessionsByKind[kind]={theme:splitTheme(kind).darkAccent,hasTitle:texts.includes(copy.title),hasTag:texts.includes(copy.tag),height:__lastCanvas.canvas.height};
+      sessionsByKind[kind]={theme:splitTheme(kind).darkAccent,hasTitle:texts.includes(copy.title),hasTag:texts.includes(copy.tag),hasSub:texts.includes(copy.sub),
+        tagCount:texts.filter(t=>t===copy.tag).length,texts,height:__lastCanvas.canvas.height};
     }
     const photo={...base,samplePhotoId:'plates_glow'};
     buildShareCardDataUrl(photo,'2026-12-20',photo.samplePhotoId);
     const photoHeight=__lastCanvas.canvas.height;
+    const photoTexts=__lastCanvas.texts.map(t=>t.text);
     rec('2026-12-20').sessions.push(base);
     shareState={origin:'history',date:'2026-12-20',sessionId:'ui',dataUrl:'',statusNote:''};
     const defaultHtml=shareCardView();
     rec('2026-12-20').sessions[0].samplePhotoId='plates_glow';
     const photoHtml=shareCardView();
     const bgCalls=__lastCanvas.texts.length;
-    return {sessionsByKind,photoHeight,defaultHtml,photoHtml,bgCalls};
+    return {sessionsByKind,photoHeight,photoTexts,defaultHtml,photoHtml,bgCalls};
   })()`);
   for (const kind of [0, 1, 2]) {
     assert.ok(result.sessionsByKind[kind].theme);
     assert.equal(result.sessionsByKind[kind].hasTitle, true);
     assert.equal(result.sessionsByKind[kind].hasTag, true);
+    assert.equal(result.sessionsByKind[kind].hasSub, true);
+    assert.equal(result.sessionsByKind[kind].tagCount, 1, 'only the oversized watermark keeps the English split tag');
     assert.equal(result.sessionsByKind[kind].height, 1260);
+    const joined = result.sessionsByKind[kind].texts.join('|');
+    for (const label of ['总训练量','完成组数','训练时长','平均休息','训练明细','平均重量','平均次数','练后海报']) {
+      assert.ok(joined.includes(label), 'poster should use Chinese label ' + label);
+    }
+    for (const legacy of ['TOTAL VOLUME','AVG REST','EDITORIAL POSTER','SESSION','NO.','01 SETS','02 TIME','03 AVG REST','CALIBRATED']) {
+      assert.ok(!joined.includes(legacy), 'poster must not keep English label ' + legacy);
+    }
   }
   assert.equal(result.photoHeight, 1260);
+  const photoJoined = result.photoTexts.join('|');
+  assert.ok(photoJoined.includes('20 kg') && photoJoined.includes('示例配重'));
+  assert.ok(!photoJoined.includes('CALIBRATED') && !photoJoined.includes('SAMPLE'));
   assert.ok(result.defaultHtml.includes('id="shareCardImg"'));
   assert.ok(result.defaultHtml.includes('id="saveCardImgBtn"'));
   assert.ok(result.defaultHtml.includes('id="shareCardNativeBtn"'));
@@ -434,6 +528,26 @@ test('保留方向 C 推拉腿固定视觉、默认底图、自选照片、保�
   assert.ok(result.photoHtml.includes('更换照片'));
   assert.ok(result.photoHtml.includes('还原默认视觉'));
   assert.ok(result.bgCalls > 0);
+});
+
+test('练后收尾个人纪录文案中文化，底层纪录字段与历史明细不改', () => {
+  const ctx = newCtx();
+  const result = json(ctx, `(()=>{
+    const sets=[
+      {id:'r1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:8,pr:'weight'},
+      {id:'r2',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:10,pr:'reps'}
+    ];
+    const sess={id:'record-labels',kind:0,startedAt:1,completedAt:2,durationSeconds:600,sets,notes:{},samplePhotoId:''};
+    rec('2026-12-20').sessions.push(sess);selected='2026-12-20';
+    summaryInfo={date:'2026-12-20',sessionId:sess.id};
+    const html=summaryView();
+    return {html,prs:sessionMetrics(sess).prs.map(x=>x.pr),setFlags:sets.map(x=>x.pr)};
+  })()`);
+  assert.deepEqual(result.prs, ['weight', 'reps']);
+  assert.deepEqual(result.setFlags, ['weight', 'reps']);
+  assert.ok(result.html.includes('本次刷新个人纪录'));
+  assert.ok(result.html.includes('最重纪录') && result.html.includes('最多次纪录'));
+  assert.ok(!result.html.includes('PR 最重') && !result.html.includes('刷新 PR'));
 });
 
 test('时长口径：闲置草稿与结束拖延不污染统计，收尾和方向 C Canvas 共用活动时长', () => {

@@ -2952,8 +2952,8 @@ function openHistoryDrawer(id,fallback){
    let meta=[];
    if(s.rest?.actualSeconds!=null)meta.push('休 '+s.rest.actualSeconds+'s');
    if(s.feel&&feelMeta[s.feel])meta.push('<span class="feelTag '+feelMeta[s.feel][1]+'">'+feelMeta[s.feel][0]+'</span>');
-   if(!s.warmup&&s.pr==='weight')meta.push('<span class="prBadge">PR 最重</span>');
-   if(!s.warmup&&s.pr==='reps')meta.push('<span class="prBadge">PR 最多次</span>');
+   if(!s.warmup&&s.pr==='weight')meta.push('<span class="prBadge">最重纪录</span>');
+   if(!s.warmup&&s.pr==='reps')meta.push('<span class="prBadge">最多次纪录</span>');
    return '<div class="histSetRow"><span class="mono" style="color:'+(s.warmup?'var(--warn)':'var(--muted)')+'">'+(s.warmup?'热身':'第 '+work+' 组')+'</span><b class="mono grow">'+weightText(s)+'</b><span class="row" style="gap:4px">'+meta.join('')+'</span></div>'
   }).join('');
   return '<div class="histSession"><div class="spread"><b>'+h.date+' · '+splitFull[h.kind]+'</b><small class="mono">正式 '+work+' 组'+(warmCount?' · 热身 '+warmCount+' 组':'')+'</small></div>'+(h.note?'<div class="histNote">备注：'+esc(h.note)+'</div>':'')+rowsHtml+'</div>'
@@ -3124,7 +3124,7 @@ function train(){
 
  if(isBreathingRest){
   let doneTag=activeSetObj.warmup?'热身组':'第 '+formalSetOrdinal(d,activeSetObj)+' 组';
-  let prTag=activeSetObj.pr==='weight'?'<span class="prBadge">PR 最重</span>':activeSetObj.pr==='reps'?'<span class="prBadge">PR 最多次</span>':'';
+  let prTag=activeSetObj.pr==='weight'?'<span class="prBadge">最重纪录</span>':activeSetObj.pr==='reps'?'<span class="prBadge">最多次纪录</span>':'';
   let feelHtml=['easy','just','fail'].map(fk=>btn('setLastFeel',feelMeta[fk][0],'feelPill feelOpt-'+fk+(activeSetObj.feel===fk?' on':''),fk)).join('');
   let feelGuideTxt=activeSetObj.feel&&feelMeta[activeSetObj.feel]
    ?('已记本组体感「'+feelMeta[activeSetObj.feel][0]+'」，下次更好调重<small>可切换</small>')
@@ -3370,7 +3370,7 @@ function openSetListSheet(){
   else wTxt=rObj.w+' kg';
   let isCurrent=idx===actIdx;
   let logged=rObj.loggedSetId?a.find(x=>x.id===rObj.loggedSetId):null;
-  let sub=(rObj.done?'已完成':(rObj.skipped?'已跳过':'待记录'))+(logged?.feel&&feelMeta[logged.feel]?' · '+feelMeta[logged.feel][0]:'')+(!rObj.warmup&&logged?.pr?' · PR':'');
+  let sub=(rObj.done?'已完成':(rObj.skipped?'已跳过':'待记录'))+(logged?.feel&&feelMeta[logged.feel]?' · '+feelMeta[logged.feel][0]:'')+(!rObj.warmup&&logged?.pr?' · 纪录':'');
   let inner='<div class="setManageWrap"><button type="button" class="setManageRow'+(isCurrent?' isCurrent':'')+'" data-a="selectRowClose" data-v="'+idx+'">'+
    '<span class="grow"><b>'+esc(tagLabel)+' · <span class="mono">'+esc(wTxt)+' × '+esc(rObj.r)+'</span></b><small>'+esc(sub)+'</small></span>'+
    (isCurrent?'<span class="prBadge">当前</span>':(!canRemoveRow&&!rObj.done?'<span class="protectedTag">保底 1 组</span>':''))+
@@ -3422,10 +3422,10 @@ function formInput(id,label,val,type='text',attrs=''){return '<label class="fiel
    ========================================================= */
 const samplePhoto='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150"><rect width="200" height="150" fill="#414f53"/><path d="m0 130 140-80 60 60v40H0" fill="#283034"/><g transform="rotate(-20 100 75)" fill="#a6afaa" stroke="#202526" stroke-width="4"><rect x="38" y="67" width="124" height="12"/><rect x="48" y="43" width="18" height="61" rx="6"/><rect x="68" y="36" width="15" height="75" rx="5"/><rect x="119" y="36" width="15" height="75" rx="5"/><rect x="137" y="43" width="16" height="61" rx="5"/></g></svg>');
 const SHARE_POSTER_COPY={
- 0:{tag:'PUSH',sub:'PUSH SESSION // 胸 · 前束 · 三头',title:'推日训练实录'},
- 1:{tag:'PULL',sub:'PULL SESSION // 背阔 · 斜方 · 二头',title:'拉日训练实录'},
- 2:{tag:'LEGS',sub:'LEGS SESSION // 股四 · 臀腿 · 后链',title:'腿日训练实录'},
- 3:{tag:'REST',sub:'REST SESSION // 恢复 · 拉伸 · 睡眠',title:'休息日记录'}
+ 0:{tag:'PUSH',sub:'推日训练 // 胸 · 前束 · 三头',title:'推日训练实录'},
+ 1:{tag:'PULL',sub:'拉日训练 // 背阔 · 斜方 · 二头',title:'拉日训练实录'},
+ 2:{tag:'LEGS',sub:'腿日训练 // 股四 · 臀腿 · 后链',title:'腿日训练实录'},
+ 3:{tag:'REST',sub:'休息日记录 // 恢复 · 拉伸 · 睡眠',title:'休息日记录'}
 };
 const sampleScenes=[
  {id:'plates_glow',name:'力量区光影',sub:'杠铃片轮廓 · 合成示例图'},
@@ -3435,9 +3435,9 @@ const sampleScenes=[
 function sampleSceneThumbUrl(sceneId,kind=0){
  const t=splitTheme(kind),acc=t.darkAccent;
  const svgs={
-  plates_glow:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#141a1e"/><stop offset="1" stop-color="#0b0e11"/></linearGradient></defs><rect width="240" height="160" fill="url(#g)"/><circle cx="152" cy="84" r="54" fill="#1b2328" stroke="'+acc+'" stroke-opacity=".55" stroke-width="4"/><circle cx="152" cy="84" r="34" fill="#13191d" stroke="#45535a" stroke-width="3"/><circle cx="152" cy="84" r="12" fill="#0d1114" stroke="'+acc+'" stroke-width="2"/><rect x="28" y="79" width="110" height="10" rx="4" fill="#59686f"/><rect x="44" y="54" width="16" height="60" rx="5" fill="#2b363c" stroke="#85959c" stroke-width="2"/><text x="14" y="24" fill="#9aa7ad" font-size="11" font-family="Arial">SAMPLE · 无隐私</text></svg>',
-  dumbbell_rack:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" fill="#0f1418"/><polygon points="70,0 170,0 212,160 28,160" fill="'+acc+'" fill-opacity=".08"/><rect x="28" y="102" width="184" height="8" rx="3" fill="#2a353b"/><rect x="44" y="64" width="152" height="7" rx="3" fill="#242e33"/><g fill="#3a474f" stroke="#80929a" stroke-width="1.5"><rect x="52" y="48" width="14" height="28" rx="4"/><rect x="66" y="58" width="24" height="8"/><rect x="90" y="48" width="14" height="28" rx="4"/><rect x="132" y="48" width="14" height="28" rx="4"/><rect x="146" y="58" width="24" height="8"/><rect x="170" y="48" width="14" height="28" rx="4"/></g><rect x="28" y="132" width="76" height="3" rx="1.5" fill="'+acc+'" fill-opacity=".78"/><text x="14" y="24" fill="#9aa7ad" font-size="11" font-family="Arial">SAMPLE · 无隐私</text></svg>',
-  studio_minimal:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" fill="#0d1114"/><path d="M0 118 L240 66 L240 160 L0 160 Z" fill="#171f24"/><path d="M162 0 L204 0 L132 160 L98 160 Z" fill="'+acc+'" fill-opacity=".14"/><circle cx="158" cy="106" r="24" fill="#242e34" stroke="'+acc+'" stroke-opacity=".62" stroke-width="3"/><path d="M144 84 A14 14 0 0 1 172 84" fill="none" stroke="#8b9aa0" stroke-width="5" stroke-linecap="round"/><rect x="28" y="124" width="84" height="12" rx="4" fill="#28343a"/><text x="14" y="24" fill="#9aa7ad" font-size="11" font-family="Arial">SAMPLE · 无隐私</text></svg>'
+  plates_glow:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#141a1e"/><stop offset="1" stop-color="#0b0e11"/></linearGradient></defs><rect width="240" height="160" fill="url(#g)"/><circle cx="152" cy="84" r="54" fill="#1b2328" stroke="'+acc+'" stroke-opacity=".55" stroke-width="4"/><circle cx="152" cy="84" r="34" fill="#13191d" stroke="#45535a" stroke-width="3"/><circle cx="152" cy="84" r="12" fill="#0d1114" stroke="'+acc+'" stroke-width="2"/><rect x="28" y="79" width="110" height="10" rx="4" fill="#59686f"/><rect x="44" y="54" width="16" height="60" rx="5" fill="#2b363c" stroke="#85959c" stroke-width="2"/><text x="14" y="24" fill="#9aa7ad" font-size="11" font-family="Arial">示例 · 无隐私</text></svg>',
+  dumbbell_rack:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" fill="#0f1418"/><polygon points="70,0 170,0 212,160 28,160" fill="'+acc+'" fill-opacity=".08"/><rect x="28" y="102" width="184" height="8" rx="3" fill="#2a353b"/><rect x="44" y="64" width="152" height="7" rx="3" fill="#242e33"/><g fill="#3a474f" stroke="#80929a" stroke-width="1.5"><rect x="52" y="48" width="14" height="28" rx="4"/><rect x="66" y="58" width="24" height="8"/><rect x="90" y="48" width="14" height="28" rx="4"/><rect x="132" y="48" width="14" height="28" rx="4"/><rect x="146" y="58" width="24" height="8"/><rect x="170" y="48" width="14" height="28" rx="4"/></g><rect x="28" y="132" width="76" height="3" rx="1.5" fill="'+acc+'" fill-opacity=".78"/><text x="14" y="24" fill="#9aa7ad" font-size="11" font-family="Arial">示例 · 无隐私</text></svg>',
+  studio_minimal:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" fill="#0d1114"/><path d="M0 118 L240 66 L240 160 L0 160 Z" fill="#171f24"/><path d="M162 0 L204 0 L132 160 L98 160 Z" fill="'+acc+'" fill-opacity=".14"/><circle cx="158" cy="106" r="24" fill="#242e34" stroke="'+acc+'" stroke-opacity=".62" stroke-width="3"/><path d="M144 84 A14 14 0 0 1 172 84" fill="none" stroke="#8b9aa0" stroke-width="5" stroke-linecap="round"/><rect x="28" y="124" width="84" height="12" rx="4" fill="#28343a"/><text x="14" y="24" fill="#9aa7ad" font-size="11" font-family="Arial">示例 · 无隐私</text></svg>'
  };
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgs[sceneId]||svgs.plates_glow)
 }
@@ -3565,7 +3565,7 @@ function summaryView(){
  let setD=metricDiff(curM.setCount,prevM?.setCount,' 组');
  let durD=!curM.durationSeconds?{text:'本次未记时长',cls:''}:prevM?.durationSeconds?metricDiff(Math.round(curM.durationSeconds/60),Math.round(prevM.durationSeconds/60),' 分钟'):{text:prevM?'上次未记时长':'首次基线',cls:''};
  let restD=metricDiff(curM.avgRestSeconds,prevM?.avgRestSeconds,' 秒',{rest:true});
- let prHtml=curM.prs.length?'<div class="prEditorial"><small class="eyebrow">本次新刷新 PR · '+curM.prs.length+' 项</small>'+curM.prs.map(s=>'<div class="prItemRow"><div class="grow"><b>'+esc(displayLabel(s.exerciseId,s.name))+'</b><small style="display:block;margin-top:2px" class="mono">'+esc(weightText(s))+'</small></div><span class="prBadge">'+(s.pr==='weight'?'PR 最重':'PR 最多次')+'</span></div>').join('')+'</div>':'';
+ let prHtml=curM.prs.length?'<div class="prEditorial"><small class="eyebrow">本次刷新个人纪录 · '+curM.prs.length+' 项</small>'+curM.prs.map(s=>'<div class="prItemRow"><div class="grow"><b>'+esc(displayLabel(s.exerciseId,s.name))+'</b><small style="display:block;margin-top:2px" class="mono">'+esc(weightText(s))+'</small></div><span class="prBadge">'+(s.pr==='weight'?'最重纪录':'最多次纪录')+'</span></div>').join('')+'</div>':'';
  let scene=sampleScenes.find(x=>x.id===sess.samplePhotoId);
  let photoRow=scene
   ?'<div class="photoToggleRow"><img src="'+sampleSceneThumbUrl(scene.id,sess.kind)+'" alt="'+esc(scene.name)+'"><div class="grow"><b>练后照片（内置示例）· '+esc(scene.name)+'</b><small style="display:block">无隐私合成照片 · 已叠加到分享卡片</small></div>'+btn('pickSamplePhoto','更换照片','quiet',date+'|'+sess.id)+'</div>'
@@ -3669,7 +3669,7 @@ function drawSampleSceneCanvas(ctx,x,y,w,h,sceneId,fullBleed=false,kind=0){
   ctx.strokeStyle='#3B4A52';ctx.lineWidth=4;ctx.stroke();
   ctx.fillStyle='#0B0E11';ctx.beginPath();ctx.arc(cx,cy,44,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle=acc;ctx.lineWidth=4.5;ctx.stroke();
-  ctx.fillStyle='rgba(176,192,199,0.72)';ctx.font='700 24px Consolas,monospace';ctx.textAlign='center';ctx.fillText('20 KG',cx,cy-86);ctx.fillText('CALIBRATED',cx,cy+106);
+  ctx.fillStyle='rgba(176,192,199,0.72)';ctx.font='700 24px Consolas,monospace';ctx.textAlign='center';ctx.fillText('20 kg',cx,cy-86);ctx.fillText('示例配重',cx,cy+106);
  }
  if(fullBleed){
   // Subtle top vignette for masthead contrast
@@ -3788,6 +3788,16 @@ function shareCardFormatNum(n){
  let v=shareCardRound(n);
  return String(v);
 }
+function shareCardAverageWeight(loads){
+ if(!loads.length)return null;
+ let unit=loads.every(l=>l.unit==='lb')?'lb':'kg',total=0;
+ for(const load of loads){
+  let value=load.value;
+  if(load.unit!==unit)value=unit==='kg'?value*0.45359237:value/0.45359237;
+  total+=value;
+ }
+ return {value:shareCardRound(total/loads.length),unit};
+}
 function shareCardExerciseList(session){
  let rows=(session?.sets||[]).filter(validSet),order=[],byId=new Map();
  for(const s of rows){
@@ -3796,18 +3806,11 @@ function shareCardExerciseList(session){
   ex.rows.push(s);
  }
  return order.map(id=>{
-  let ex=byId.get(id),warmups=new Map(),formals=new Map(),warmupCount=0,formalCount=0;
-  for(const s of ex.rows){
-   let isWarmup=!!s.warmup,load=shareCardSetLoad(s),weight=shareCardRound(load.value);
-   let key=load.unit+'|'+weight+'|'+s.r,bucket=isWarmup?warmups:formals,item=bucket.get(key);
-   if(!item){item={weight,unit:load.unit,reps:s.r,count:0,warmup:isWarmup};bucket.set(key,item)}
-   item.count++;
-   if(isWarmup)warmupCount++;else formalCount++;
-  }
-  let lines=[];
-  for(const item of warmups.values())lines.push({...item,category:'warmup'});
-  for(const item of formals.values())lines.push({...item,category:'formal'});
-  return {id,name:ex.name,warmupCount,formalCount,lines};
+  let ex=byId.get(id),formal=ex.rows.filter(s=>!s.warmup),warmupCount=ex.rows.length-formal.length;
+  let avgWeight=shareCardAverageWeight(formal.map(s=>shareCardSetLoad(s)));
+  let avgReps=formal.length?shareCardRound(sum(formal,s=>s.r)/formal.length):null;
+  return {id,name:ex.name,warmupCount,formalCount:formal.length,
+   avgWeight:avgWeight?avgWeight.value:null,avgWeightUnit:avgWeight?avgWeight.unit:null,avgReps};
  });
 }
 function shareCardMetrics(session){
@@ -3827,10 +3830,8 @@ function shareCardMetrics(session){
 function shareCardPlan(session){
  let exercises=shareCardExerciseList(session),blocks=[],cursor=SHARE_CARD_LIST_TOP,contentBottom=cursor;
  exercises.forEach(ex=>{
-  let headerY=cursor+24,lineYs=[],y=cursor+68;
-  ex.lines.forEach(()=>{lineYs.push(y);y+=40});
-  let bottom=ex.lines.length?y-40+20:headerY+14;
-  blocks.push({...ex,headerY,lineYs,bottom});
+  let headerY=cursor+24,summaryY=headerY+44,bottom=summaryY+20;
+  blocks.push({...ex,headerY,summaryY,bottom});
   contentBottom=bottom;
   cursor=bottom+18;
  });
@@ -3854,7 +3855,7 @@ function buildShareCardDataUrl(session,date,sceneId){
  const M=SHARE_CARD_M;
  const dObj=dateObj(date);
  const week='日一二三四五六'[dObj.getDay()];
- const issue='NO.'+date.slice(5).replace('-','')+' / '+copy.tag;
+ const issue='第'+date.slice(5).replace('-','')+'期 / '+splitFull[posterKind];
  const dateLine=date.replace(/-/g,'.')+' · 周'+week;
 
  // Layer 1 · obsidian base + themed ambient glow, or full-bleed photo
@@ -3906,22 +3907,22 @@ function buildShareCardDataUrl(session,date,sceneId){
  ctx.fillStyle='rgba(255,255,255,0.13)';ctx.fillRect(M,684,W-2*M,1.4);
  ctx.fillStyle=acc;ctx.fillRect(M,682,64,4);
 
- ctx.fillStyle='#8A949D';ctx.font='700 16px '+mono;ctx.fillText('TOTAL VOLUME',M,728);
+ ctx.fillStyle='#8A949D';ctx.font='700 16px '+mono;ctx.fillText('总训练量',M,728);
  const volStr=m.totalVolume.toLocaleString('zh-CN');
  let numSize=112;ctx.font='800 '+numSize+'px '+sans;
  while(ctx.measureText(volStr).width>W-2*M-104&&numSize>58){numSize-=2;ctx.font='800 '+numSize+'px '+sans}
  ctx.fillStyle='#FFFFFF';ctx.fillText(volStr,M,844);
  let vw=ctx.measureText(volStr).width;
- ctx.fillStyle=acc;ctx.font='800 34px '+sans;ctx.fillText('KG',M+vw+16,840);
+ ctx.fillStyle=acc;ctx.font='800 34px '+sans;ctx.fillText('kg',M+vw+16,840);
  ctx.fillStyle=volDiff.cls==='up'?acc:'#9BA5AE';ctx.font='600 20px '+sans;
  ctx.fillText(volDiff.text+(prev?'  ·  对照 '+prev.date.slice(5):''),M,890);
 
  ctx.fillStyle='rgba(255,255,255,0.13)';ctx.fillRect(M,926,W-2*M,1.4);
  const colW=(W-2*M)/3;
  const cols=[
-  ['01 SETS','正式 '+m.setCount+' 组'],
-  ['02 TIME',formatDuration(m.durationSeconds)],
-  ['03 AVG REST',m.avgRestSeconds!=null?m.avgRestSeconds+' 秒':'—']
+  ['完成组数','正式 '+m.setCount+' 组'],
+  ['训练时长',formatDuration(m.durationSeconds)],
+  ['平均休息',m.avgRestSeconds!=null?m.avgRestSeconds+' 秒':'—']
  ];
  cols.forEach(([lbl,val],idx)=>{
   let cx=M+idx*colW;
@@ -3951,23 +3952,14 @@ function buildShareCardDataUrl(session,date,sceneId){
    ctx.fillStyle='#F7F8F6';ctx.font='700 26px '+sans;
    let nameMax=Math.max(120,W-M-(M+48)-countW-24);
    ctx.fillText(canvasEllipsis(ctx,ex.name,nameMax),M+48,hy);
-   ex.lines.forEach((line,li)=>{
-    let y=ex.lineYs[li],chipLabel=line.warmup?'热身':'正式';
-    let chipColor=line.warmup?'#F4C274':acc,chipBg=line.warmup?'rgba(244,194,116,0.15)':'rgba('+accRgb+',0.16)';
-    let chipX=M+48,chipW=56,chipH=27;
-    ctx.fillStyle=chipBg;canvasRoundRect(ctx,chipX,y-20,chipW,chipH,7);ctx.fill();
-    ctx.fillStyle=chipColor;ctx.font='700 15px '+sans;ctx.textAlign='center';
-    ctx.fillText(chipLabel,chipX+chipW/2,y-1);
-    let setLabel=line.count+' 组';
-    ctx.font='700 21px '+mono;ctx.textAlign='right';
-    let setW=ctx.measureText(setLabel).width;
-    ctx.fillStyle=line.warmup?'#F4C274':'#DDE3E7';
-    ctx.fillText(setLabel,W-M,y);
-    let loadText=shareCardFormatNum(line.weight)+' '+line.unit+' × '+line.reps+' 次';
-    ctx.textAlign='left';ctx.fillStyle=line.warmup?'#F1E3C8':'#F7F8F6';ctx.font='600 23px '+sans;
-    let loadMax=Math.max(120,W-M-(chipX+chipW+16)-setW-16);
-    ctx.fillText(canvasEllipsis(ctx,loadText,loadMax),chipX+chipW+16,y);
-   });
+   let avgWeightTxt=ex.avgWeight!=null?shareCardFormatNum(ex.avgWeight)+' '+ex.avgWeightUnit:'—';
+   let avgRepsTxt=ex.avgReps!=null?shareCardFormatNum(ex.avgReps)+' 次':'—';
+   let summaryTxt='平均重量 '+avgWeightTxt+' · 平均次数 '+avgRepsTxt;
+   let summaryMax=Math.max(140,W-M-(M+48)),summarySize=22;
+   ctx.font='600 '+summarySize+'px '+sans;
+   while(ctx.measureText(summaryTxt).width>summaryMax&&summarySize>17){summarySize--;ctx.font='600 '+summarySize+'px '+sans}
+   ctx.textAlign='left';ctx.fillStyle=ex.formalCount?'#DDE3E7':'rgba(245,246,242,0.62)';
+   ctx.fillText(canvasEllipsis(ctx,summaryTxt,summaryMax),M+48,ex.summaryY);
   });
  }
 
@@ -3976,7 +3968,7 @@ function buildShareCardDataUrl(session,date,sceneId){
  ctx.fillStyle='rgba(245,246,242,0.55)';ctx.font='600 18px '+sans;ctx.textAlign='left';
  ctx.fillText('健身记录 · 练后分享',M,H-20);
  ctx.fillStyle=acc;ctx.font='700 17px '+mono;ctx.textAlign='right';
- ctx.fillText(copy.tag+' · EDITORIAL POSTER',W-M,H-20);
+ ctx.fillText(splitFull[posterKind]+' · 练后海报',W-M,H-20);
 
  return canvas.toDataURL('image/png')
 }
@@ -5861,7 +5853,7 @@ function logRow(d,row,idx){
   syncDraftInput(d,row,rows[nextPending])
  }
  save();render();
- toast((rObj.warmup?'热身组':'第 '+set.groupNumber+' 组')+'已完成'+(set.pr==='weight'?' · 刷新最大重量 PR':set.pr==='reps'?' · 刷新同重最多次 PR':''));
+ toast((rObj.warmup?'热身组':'第 '+set.groupNumber+' 组')+'已完成'+(set.pr==='weight'?' · 刷新最大重量纪录':set.pr==='reps'?' · 刷新同重最多次纪录':''));
  if(promptFinish)openFinishConfirm(d)
 }
 function logset(){

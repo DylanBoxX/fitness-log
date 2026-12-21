@@ -265,6 +265,7 @@ async function main() {
       } catch { return false; }
     }, 'app boot', 15000);
     await evalJS(`window.addEventListener('error',e=>{window.__pageErrors=(window.__pageErrors||[]).concat(String(e.message||e.error))}); true`);
+    await evalJS(`window.__cardTexts=[];(()=>{const proto=CanvasRenderingContext2D.prototype,orig=proto.fillText;proto.fillText=function(text,x,y){window.__cardTexts.push(String(text));return orig.apply(this,arguments)}})();true`);
 
     const openScenario = async (sess, date = '2026-12-20') => {
       const payload = JSON.stringify({ sess, date });
@@ -278,6 +279,7 @@ async function main() {
         S().days[p.date]={sessions:[p.sess],photos:[]};
         selected=p.date;
         saveLocalOnly();
+        window.__cardTexts=[];
         openShareCard('history',p.date,p.sess.id);
         return {page,hasShare:!!shareState};
       })()`);
@@ -293,10 +295,13 @@ async function main() {
         const metrics=shareCardMetrics(sess);
         return JSON.stringify({
           dataUrl:shareState.dataUrl,
+          previewMatchesExport:img.getAttribute('src')===shareState.dataUrl,
           naturalWidth:img.naturalWidth,
           naturalHeight:img.naturalHeight,
-          plan:{height:plan.height,empty:plan.empty,count:plan.exercises.length,lastLineY:plan.exercises.length?plan.exercises.at(-1).lineYs.at(-1):null},
+          plan:{height:plan.height,empty:plan.empty,count:plan.exercises.length,lastSummaryY:plan.exercises.length?plan.exercises.at(-1).summaryY:null,
+            exercises:plan.exercises.map(ex=>({id:ex.id,name:ex.name,warmupCount:ex.warmupCount,formalCount:ex.formalCount,avgWeight:ex.avgWeight,avgWeightUnit:ex.avgWeightUnit,avgReps:ex.avgReps}))},
           metrics:{setCount:metrics.setCount,warmupSets:metrics.warmupSets,totalVolume:metrics.totalVolume},
+          texts:[...new Set(window.__cardTexts)],
           errors:window.__pageErrors||[]
         });
       })()`));
@@ -318,6 +323,7 @@ async function main() {
           scrollWidth:document.documentElement.scrollWidth,
           imgWidth:rect.width,imgHeight:rect.height,imgTop:rect.top,
           naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,
+          previewMatchesExport:img.getAttribute('src')===shareState.dataUrl,
           maxHeight:style.maxHeight,
           saveVisible:save.width>0&&save.height>=44&&save.left>=0&&save.right<=window.innerWidth+0.5,
           shareVisible:share.width>0&&share.height>=44&&share.left>=0&&share.right<=window.innerWidth+0.5,
@@ -334,8 +340,19 @@ async function main() {
     assert.equal(few.naturalHeight, few.plan.height);
     assert.ok(few.naturalHeight >= 1260, 'few poster should at least use the minimum poster height');
     assert.equal(few.plan.count, 2);
+    assert.equal(few.previewMatchesExport, true, 'mobile preview must use the exact exported PNG data URL');
     assert.equal(few.metrics.setCount, 7);
     assert.equal(few.metrics.warmupSets, 1);
+    assert.deepEqual(few.plan.exercises.map(ex => [ex.id, ex.formalCount, ex.warmupCount, ex.avgWeight, ex.avgWeightUnit, ex.avgReps]), [
+      ['plate_iso_shoulder_press', 4, 1, 26.25, 'kg', 9.5],
+      ['cable_pushdown', 3, 0, 36.67, 'lb', 11.33]
+    ]);
+    const fewJoined = few.texts.join('|');
+    assert.ok(fewJoined.includes('平均重量 26.25 kg · 平均次数 9.5 次'));
+    assert.ok(fewJoined.includes('平均重量 36.67 lb · 平均次数 11.33 次'));
+    assert.ok(!fewJoined.includes('× 10 次') && !fewJoined.includes('× 12 次'), 'real poster must not show per-set rows');
+    for (const label of ['总训练量','完成组数','训练时长','平均休息','平均重量','平均次数','练后海报']) assert.ok(fewJoined.includes(label), 'real poster label ' + label);
+    for (const legacy of ['TOTAL VOLUME','AVG REST','EDITORIAL POSTER','SESSION','NO.','01 SETS','02 TIME','03 AVG REST','CALIBRATED']) assert.ok(!fewJoined.includes(legacy), 'real poster must not keep ' + legacy);
     const fewPng = savePngDataUrl(few.dataUrl, 'share-few-push-default.png');
     assert.deepEqual({ width: fewPng.width, height: fewPng.height }, { width: 900, height: few.naturalHeight });
     console.log('ok - few actions PNG 900x' + fewPng.height + ' (' + fewPng.bytes + ' bytes)');
@@ -346,6 +363,7 @@ async function main() {
       assert.ok(geo.scrollWidth <= width, 'no horizontal overflow at ' + width);
       assert.ok(geo.imgWidth <= width && geo.imgWidth >= width - 40, 'poster uses mobile width at ' + width + ': ' + geo.imgWidth);
       assert.equal(geo.maxHeight, 'none');
+      assert.equal(geo.previewMatchesExport, true, 'preview image stays identical to exported PNG at ' + width);
       assert.ok(Math.abs(geo.imgHeight / geo.imgWidth - geo.naturalHeight / geo.naturalWidth) < 0.01, 'poster aspect ratio preserved');
       assert.ok(geo.saveVisible, 'save button visible at ' + width);
       assert.ok(geo.shareVisible, 'share button visible at ' + width);
@@ -391,8 +409,11 @@ async function main() {
     assert.equal(many.naturalWidth, 900);
     assert.equal(many.naturalHeight, many.plan.height);
     assert.equal(many.plan.count, 12);
-    assert.ok(many.naturalHeight > 3000, 'many poster should extend height: ' + many.naturalHeight);
-    assert.ok(many.plan.lastLineY < many.naturalHeight - 52, 'last row above footer');
+    assert.ok(many.naturalHeight > 2000, 'many poster should extend height: ' + many.naturalHeight);
+    assert.ok(many.plan.lastSummaryY < many.naturalHeight - 52, 'last summary row above footer');
+    assert.equal(many.plan.exercises.every(ex => ex.avgWeight != null && ex.avgReps != null && ex.formalCount >= 3 && ex.warmupCount === 1), true);
+    assert.equal(many.plan.exercises[1].formalCount, 4);
+    assert.equal(many.plan.exercises[1].avgWeightUnit, 'kg', 'mixed kg/lb exercise averages in kg');
     const manyPng = savePngDataUrl(many.dataUrl, 'share-many-legs-photo.png');
     assert.deepEqual({ width: manyPng.width, height: manyPng.height }, { width: 900, height: many.naturalHeight });
     console.log('ok - many actions + photo PNG 900x' + manyPng.height + ' (' + manyPng.bytes + ' bytes)');
@@ -403,6 +424,7 @@ async function main() {
       assert.ok(geo.scrollWidth <= width, 'no horizontal overflow many at ' + width);
       assert.ok(geo.imgWidth <= width && geo.imgWidth >= width - 40, 'poster uses mobile width many at ' + width + ': ' + geo.imgWidth);
       assert.equal(geo.maxHeight, 'none');
+      assert.equal(geo.previewMatchesExport, true, 'long preview image stays identical to exported PNG at ' + width);
       assert.ok(Math.abs(geo.imgHeight / geo.imgWidth - geo.naturalHeight / geo.naturalWidth) < 0.01, 'many poster aspect ratio preserved');
       assert.ok(geo.photoBar.includes('已叠加练后照片'));
       assert.ok(geo.saveVisible && geo.shareVisible);
@@ -431,11 +453,6 @@ async function main() {
       S().days['2026-12-21']={sessions:[a,b],photos:[]};
       selected='2026-12-21';saveLocalOnly();
       window.__cardTexts=[];
-      if(!window.__cardTextPatched){
-        window.__cardTextPatched=true;
-        const proto=CanvasRenderingContext2D.prototype,orig=proto.fillText;
-        proto.fillText=function(text,x,y){window.__cardTexts.push(String(text));return orig.apply(this,arguments)};
-      }
       openShareCard('history','2026-12-21','duration-a');
       return {page,shareId:shareState?.sessionId};
     })()`);
@@ -449,7 +466,8 @@ async function main() {
       const sess=findSession(shareState.date,shareState.sessionId);
       const metrics=shareCardMetrics(sess),summary=sessionMetrics(sess);
       return JSON.stringify({
-        dataUrl:shareState.dataUrl,naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,
+        dataUrl:shareState.dataUrl,previewMatchesExport:img.getAttribute('src')===shareState.dataUrl,
+        naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,
         selectedId:sess.id,daySessions:sessions('2026-12-21').map(s=>s.id),
         metrics:metrics.durationSeconds,summary:summary.durationSeconds,
         texts:[...new Set(window.__cardTexts)],errors:window.__pageErrors||[]
@@ -460,7 +478,11 @@ async function main() {
     assert.deepEqual(durInfo.daySessions, ['duration-a', 'duration-b']);
     assert.equal(durInfo.metrics, 3060);
     assert.equal(durInfo.summary, 3060);
+    assert.equal(durInfo.previewMatchesExport, true);
     assert.ok(durInfo.texts.includes('51 分钟'), 'real canvas should draw active duration');
+    assert.ok(durInfo.texts.join('|').includes('平均重量 40 kg · 平均次数 10 次'));
+    assert.equal(durInfo.texts.filter(t => t === 'PULL').length, 1, 'only oversized PULL watermark stays English');
+    for (const label of ['总训练量','完成组数','训练时长','平均休息','平均重量','平均次数','练后海报']) assert.ok(durInfo.texts.join('|').includes(label), 'real poster label ' + label);
     assert.ok(!durInfo.texts.join('|').includes('4小时') && !durInfo.texts.join('|').includes('27小时') && !durInfo.texts.includes('10 分钟'), 'selected poster must not draw wrong-session or stale-wall-clock duration');
     const durationPng = savePngDataUrl(durInfo.dataUrl, 'share-same-day-selected-duration.png');
     assert.deepEqual({ width: durationPng.width, height: durationPng.height }, { width: 900, height: durInfo.naturalHeight });
