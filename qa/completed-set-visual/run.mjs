@@ -391,7 +391,7 @@ try {
     await sleep(420);
     snap = await snapshot();
     assert.equal(snap.rest.visible, true);
-    assert.equal(snap.rest.prBadge, 'PR 最重', 'rest screen still surfaces the newly achieved PR');
+    assert.equal(snap.rest.prBadge, '最重纪录', 'rest screen still surfaces the newly achieved PR');
     assert.equal(snap.railPrBadges, 0, 'set rail does not show a PR badge while resting');
     assert.equal(snap.chips[1].hasCheck, true);
     assert.equal(snap.chips[1].topText, '');
@@ -596,7 +596,7 @@ try {
     const afterFinish = await evalJS(`(()=>{let rows=[...document.querySelectorAll('.prEditorial .prItemRow')].map(r=>r.textContent.trim());return {page,prRows:rows,prBadgeCount:document.querySelectorAll('.prEditorial .prBadge').length}})()`);
     assert.equal(afterFinish.page, 'summary');
     assert.equal(afterFinish.prBadgeCount, 1, 'summary PR editorial still highlights the achieved PR');
-    assert.ok(afterFinish.prRows.some((t) => t.includes('PR 最重') && t.includes('62.5 kg × 8 次')), 'summary PR row keeps edited PR load');
+    assert.ok(afterFinish.prRows.some((t) => t.includes('最重纪录') && t.includes('62.5 kg × 8 次')), 'summary PR row keeps edited PR load');
     const historyCheck = await evalJS(`(()=>{
       openHistoryDrawer('barbell_bench_press','杠铃卧推');
       let dlg=document.querySelector('#dlg');
@@ -610,7 +610,7 @@ try {
     assert.equal(historyCheck.rows.length, 4, 'history shows current warmup plus two working sets and prior seed set');
     const histPrRows = historyCheck.rows.filter((r) => r.badges.length);
     assert.equal(histPrRows.length, 1, 'history shows PR badge only on the PR set');
-    assert.deepEqual(histPrRows[0].badges, ['PR 最重']);
+    assert.deepEqual(histPrRows[0].badges, ['最重纪录']);
     assert.ok(histPrRows[0].text.includes('62.5 kg × 8 次'));
     assert.deepEqual(historyCheck.savedSets.filter((s) => !s.warmup).map((s) => s.pr), ['weight', null], 'saved session keeps PR calculation');
 

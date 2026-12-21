@@ -717,6 +717,65 @@ test('补录、缺失时长、旧版数据与取整单位行为一致', () => {
   for (const [value, text] of result.formats) assert.equal(text, expectedFormats.get(value), 'formatDuration(' + value + ')');
 });
 
+test('结合最后正式组结束确认：开练前闲置与确认后等待均不计入分享时长，同日多场选中正确场次', () => {
+  const storage = new MemoryStorage();
+  const ctx = createApp(storage);
+  useBlankSpace(ctx);
+  const base = json(ctx, `dateObj(today()).getTime()+10*3600000`);
+  const result = json(ctx, `(()=>{
+    globalThis.__fakeNow=${base};Date.now=()=>globalThis.__fakeNow;
+    let rows=planRows().slice(0,2).map(r=>r.slice());
+    rows.forEach(r=>r[2]=1);
+    rows.forEach((row,i)=>{let p=preferences(row[4]);p.seconds=i?90:60;p.warmupSeconds=5;});
+    S().plans[0]=rows;saveLocalOnly();
+    newDraft(0,today(),false);handle('skipWarmup');
+    // Idle 2 hours after starting the draft before the first formal set.
+    globalThis.__fakeNow+=120*60*1000;lock=0;handle('log');
+    // Skip between-exercise rest after 30 seconds and log the final pending formal set.
+    globalThis.__fakeNow+=30*1000;handle('skip');
+    lock=0;handle('log');
+    let d=S().draft;
+    const prompt={open:$('#dlg').open,restKind:d.restKind||null,flag:d.allDonePrompted===true,sets:recorded(d).length,sessions:sessions(today()).length};
+    // Leave the finish confirmation open for 3 hours before confirming.
+    globalThis.__fakeNow+=180*60*1000;handle('done');
+    const sess=S().days[today()].sessions.at(-1),sessId=sess.id;
+    const sm=sessionMetrics(sess),cm=shareCardMetrics(sess);
+    buildShareCardDataUrl(sess,today(),'');
+    const texts=__lastCanvas.texts.map(t=>t.text);
+    summaryInfo={date:today(),sessionId:sessId};
+    const summaryHtml=summaryView();
+    // Add a later same-day session and open the earlier finished session's share card explicitly.
+    const laterAt=Date.now()+3600000;
+    rec(today()).sessions.push({id:'later-share-session',kind:0,backfill:false,startedAt:laterAt,completedAt:laterAt+600000,durationSeconds:600,
+      sets:[{id:'later-1',exerciseId:'barbell_bench_press',name:'卧推',muscle:'胸',mode:'raw',w:50,r:8,loggedAt:laterAt+60000,
+        rest:{startedAt:laterAt+60000,plannedSeconds:90,addedSeconds:0,actualSeconds:90,skipped:false,reason:'natural',endedAt:laterAt+150000}},
+        {id:'later-2',exerciseId:'barbell_bench_press',name:'卧推',muscle:'胸',mode:'raw',w:50,r:8,loggedAt:laterAt+300000,
+        rest:{startedAt:laterAt+300000,plannedSeconds:90,addedSeconds:0,actualSeconds:90,skipped:false,reason:'natural',endedAt:laterAt+390000}}],
+      notes:{},samplePhotoId:''});
+    openShareCard('history',today(),sessId);
+    const chosen=findSession(shareState.date,shareState.sessionId);
+    return {prompt,sessId,startedAt:sess.startedAt,firstLoggedAt:sess.sets[0].loggedAt,lastLoggedAt:sess.sets.at(-1).loggedAt,
+      completedAt:sess.completedAt,stored:sess.durationSeconds,sm:sm.durationSeconds,cm:cm.durationSeconds,texts,summaryHtml,
+      shareId:shareState.sessionId,chosenId:chosen?.id,chosenDuration:chosen?shareCardMetrics(chosen).durationSeconds:null,
+      dayOrder:sessions(today()).map(s=>s.id),dayCount:sessions(today()).length};
+  })()`);
+  assert.deepEqual(result.prompt, { open: true, restKind: null, flag: true, sets: 2, sessions: 0 });
+  assert.equal(result.startedAt, base);
+  assert.equal(result.firstLoggedAt - result.startedAt, 120 * 60 * 1000, 'draft was idle two hours before the first set');
+  assert.equal(result.completedAt - result.lastLoggedAt, 180 * 60 * 1000, 'confirmation was confirmed three hours after the final set');
+  assert.equal(result.stored, 120, 'stored duration covers active 30s between-rest + 90s final rest only');
+  assert.equal(result.sm, 120);
+  assert.equal(result.cm, 120);
+  assert.ok(result.texts.includes('2 分钟'), 'real share canvas draws active duration, not idle or confirmation wait');
+  assert.ok(!result.texts.join('|').includes('5小时') && !result.texts.join('|').includes('3小时'), 'poster must not include pre-workout idle or post-prompt wait');
+  assert.ok(result.summaryHtml.includes('2 分钟'), 'post-workout summary uses the same active duration');
+  assert.equal(result.shareId, result.sessId);
+  assert.equal(result.chosenId, result.sessId);
+  assert.equal(result.chosenDuration, 120);
+  assert.deepEqual(result.dayOrder, [result.sessId, 'later-share-session']);
+  assert.equal(result.dayCount, 2);
+});
+
 let passed = 0;
 for (const [name, fn] of tests) {
   try {
