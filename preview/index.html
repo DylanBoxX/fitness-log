@@ -1827,6 +1827,7 @@ function saveLocalOnly(){
  return saved;
 }
 function save(){
+ syncTrainingWakeLock('save');
  if(isDesktopSandbox()){const ok=saveLocalOnly();scheduleDesktopSandboxStateSave();if(ok){try{window.__fitnessPwaMaybeUpdate?.()}catch{}}return}
  if(syncInitialized)onLocalStateSaved();
  else saveLocalOnly();
@@ -4589,6 +4590,7 @@ function render(){
  showResults();tick();notice();
  if(typeof renderDesktopBanner==='function')renderDesktopBanner();
  if(typeof updateFeedbackFabUI==='function')updateFeedbackFabUI();
+ syncTrainingWakeLock('render');
  try{window.__fitnessPwaMaybeUpdate?.()}catch{}
 }
 
@@ -8779,6 +8781,187 @@ function initFeedbackFab(){
  updateFeedbackFabUI();
 }
 
+/* =========================================================
+   ACTIVE TRAINING SCREEN WAKE LOCK (STANDARD API, GRACEFUL FALLBACK)
+   ========================================================= */
+const WAKE_LOCK_RETRY_MS=30000;
+const wakeLockState={
+ status:'inactive',supported:false,supportReason:'',sentinel:null,pending:null,
+ desired:false,lifecycleSuspended:false,listenersBound:false,
+ requestCount:0,releaseCount:0,lastError:'',lastErrorMessage:'',lastReason:'',
+ lastAcquiredAt:0,lastReleasedAt:0,lastAcquiredReason:'',lastReleasedReason:'',
+ blockedUntil:0,blockedSession:''
+};
+function trainingWakeLockEligible(){
+ try{
+  if(typeof isDesktopSandbox==='function'&&isDesktopSandbox())return false;
+  if(typeof db==='undefined'||!db||typeof S!=='function')return false;
+  const draft=S().draft;
+  return !!(draft&&typeof draft==='object');
+ }catch{return false}
+}
+function wakeLockDocumentVisible(){
+ try{return document.visibilityState==='visible'&&!document.hidden&&!wakeLockState.lifecycleSuspended}
+ catch{return false}
+}
+function trainingWakeLockSupport(){
+ if(typeof window!=='undefined'&&window.isSecureContext===false)return {supported:false,reason:'insecure-context'};
+ let api=null;
+ try{api=typeof navigator!=='undefined'&&navigator?navigator.wakeLock:null}catch{}
+ if(!api||typeof api.request!=='function')return {supported:false,reason:'unsupported-api'};
+ return {supported:true,reason:''};
+}
+function wakeLockSessionKey(){
+ try{const d=S().draft;return d?String(d.startedAt||0)+'|'+String(d.date||'')+'|'+String(d.k??''):''}catch{return ''}
+}
+function trainingWakeLockShouldHold(){
+ return trainingWakeLockEligible()&&wakeLockDocumentVisible()&&trainingWakeLockSupport().supported;
+}
+function releaseTrainingWakeLockSentinel(sentinel,reason){
+ const st=wakeLockState;
+ st.releaseCount++;
+ st.lastReleasedAt=Date.now();
+ st.lastReleasedReason=reason;
+ try{
+  const result=sentinel&&typeof sentinel.release==='function'?sentinel.release():null;
+  if(result&&typeof result.then==='function')result.catch(()=>{});
+ }catch{}
+}
+function releaseActiveTrainingWakeLock(reason){
+ const st=wakeLockState,sentinel=st.sentinel;
+ if(!sentinel)return false;
+ st.sentinel=null;
+ st.status='released';
+ releaseTrainingWakeLockSentinel(sentinel,reason);
+ return true;
+}
+function handleWakeLockRequestFailure(req,err){
+ const st=wakeLockState;
+ if(st.pending===req)st.pending=null;
+ st.lastError=(err&&err.name)||'Error';
+ st.lastErrorMessage=String((err&&err.message)||'');
+ const support=trainingWakeLockSupport();
+ st.supported=support.supported;st.supportReason=support.reason;
+ if(!support.supported){st.status='unsupported';return}
+ if(!trainingWakeLockEligible()){st.status='inactive';return}
+ if(!wakeLockDocumentVisible()){st.status='hidden';return}
+ st.blockedSession=wakeLockSessionKey();
+ st.blockedUntil=Date.now()+WAKE_LOCK_RETRY_MS;
+ st.status='blocked';
+}
+function handleWakeLockResolved(req,sentinel,reason){
+ const st=wakeLockState;
+ if(st.pending===req)st.pending=null;
+ if(!sentinel||typeof sentinel.release!=='function'){
+  handleWakeLockRequestFailure(req,{name:'TypeError',message:'WakeLockSentinel unavailable'});
+  return;
+ }
+ if(!trainingWakeLockShouldHold()){
+  releaseTrainingWakeLockSentinel(sentinel,'resolved-ineligible');
+  const support=trainingWakeLockSupport();
+  st.supported=support.supported;st.supportReason=support.reason;
+  st.desired=false;
+  st.status=!support.supported?'unsupported':!trainingWakeLockEligible()?'inactive':!wakeLockDocumentVisible()?'hidden':'idle';
+  return;
+ }
+ st.sentinel=sentinel;
+ st.status='active';
+ st.lastError='';st.lastErrorMessage='';
+ st.blockedSession='';st.blockedUntil=0;
+ st.lastAcquiredAt=Date.now();
+ st.lastAcquiredReason=reason||'sync';
+ st.desired=true;
+ const onRelease=()=>{
+  if(st.sentinel!==sentinel)return;
+  st.sentinel=null;
+  st.releaseCount++;
+  st.lastReleasedAt=Date.now();
+  st.lastReleasedReason='platform-or-system';
+  const support=trainingWakeLockSupport();
+  st.supported=support.supported;st.supportReason=support.reason;
+  if(!support.supported)st.status='unsupported';
+  else if(!trainingWakeLockEligible())st.status='inactive';
+  else if(!wakeLockDocumentVisible())st.status='hidden';
+  else st.status='released';
+ };
+ try{
+  if(typeof sentinel.addEventListener==='function')sentinel.addEventListener('release',onRelease,{once:true});
+  else sentinel.onrelease=onRelease;
+ }catch{}
+}
+function requestTrainingWakeLock(reason){
+ const st=wakeLockState;
+ st.requestCount++;
+ st.status='requesting';
+ st.lastError='';st.lastErrorMessage='';
+ let req=null;
+ try{req=navigator.wakeLock.request('screen')}
+ catch(err){handleWakeLockRequestFailure(null,err);return}
+ st.pending=req;
+ Promise.resolve(req).then(sentinel=>handleWakeLockResolved(req,sentinel,reason),err=>handleWakeLockRequestFailure(req,err));
+}
+function syncTrainingWakeLock(reason='sync'){
+ const st=wakeLockState;
+ if(reason)st.lastReason=reason;
+ const active=trainingWakeLockEligible();
+ const support=trainingWakeLockSupport();
+ st.supported=support.supported;st.supportReason=support.reason;
+ const visible=wakeLockDocumentVisible();
+ st.desired=active&&visible&&support.supported;
+ const session=active?wakeLockSessionKey():'';
+ if(st.blockedSession&&st.blockedSession!==session){
+  st.blockedSession='';st.blockedUntil=0;
+  if(st.status==='blocked')st.status=support.supported?(active&&visible?'idle':'inactive'):'unsupported';
+ }
+ if(!support.supported){
+  releaseActiveTrainingWakeLock('unsupported');
+  st.status='unsupported';
+  return;
+ }
+ if(!active){
+  releaseActiveTrainingWakeLock('inactive');
+  st.status='inactive';
+  return;
+ }
+ if(!visible){
+  releaseActiveTrainingWakeLock('hidden');
+  st.status='hidden';
+  return;
+ }
+ if(st.sentinel){st.status='active';return}
+ if(st.pending){st.status='requesting';return}
+ if(st.blockedSession===session&&Date.now()<st.blockedUntil){st.status='blocked';return}
+ st.blockedSession='';st.blockedUntil=0;
+ requestTrainingWakeLock(reason||'sync');
+}
+function initTrainingWakeLock(){
+ const st=wakeLockState;
+ if(st.listenersBound)return;
+ st.listenersBound=true;
+ document.addEventListener('visibilitychange',()=>syncTrainingWakeLock('visibilitychange'));
+ window.addEventListener('pageshow',()=>{st.lifecycleSuspended=false;syncTrainingWakeLock('pageshow')});
+ window.addEventListener('pagehide',()=>{st.lifecycleSuspended=true;syncTrainingWakeLock('pagehide')});
+ document.addEventListener('freeze',()=>{st.lifecycleSuspended=true;syncTrainingWakeLock('freeze')});
+ document.addEventListener('resume',()=>{st.lifecycleSuspended=false;syncTrainingWakeLock('resume')});
+ window.addEventListener('focus',()=>syncTrainingWakeLock('focus'));
+ document.addEventListener('pointerdown',()=>{
+  if(!st.sentinel&&!st.pending&&trainingWakeLockEligible())syncTrainingWakeLock('pointerdown');
+ },{capture:true,passive:true});
+}
+window.__fitnessWakeLockDebug=()=>{
+ const st=wakeLockState;
+ return {
+  status:st.status,supported:st.supported,supportReason:st.supportReason,
+  active:!!st.sentinel,pending:!!st.pending,desired:st.desired,
+  eligible:trainingWakeLockEligible(),visible:wakeLockDocumentVisible(),
+  requestCount:st.requestCount,releaseCount:st.releaseCount,
+  lastError:st.lastError,lastErrorMessage:st.lastErrorMessage,
+  lastReason:st.lastReason,lastAcquiredReason:st.lastAcquiredReason,lastReleasedReason:st.lastReleasedReason,
+  lastAcquiredAt:st.lastAcquiredAt,lastReleasedAt:st.lastReleasedAt,
+  blockedUntil:st.blockedUntil,blockedSession:st.blockedSession
+ };
+};
+initTrainingWakeLock();
 render();initFeedbackFab();initSelfHostSync();setInterval(tick,300);document.addEventListener('visibilitychange',tick);document.addEventListener('resume',tick);window.addEventListener('pageshow',tick);window.addEventListener('focus',tick);
 (function initPwaUpdates(){
  try{
