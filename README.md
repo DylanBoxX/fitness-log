@@ -37,10 +37,19 @@ node qa/desktop/run.mjs          # 服务端隔离 / 只读快照 / 独立反馈
 node qa/desktop/browser.mjs      # 桌面旧书签、旧凭据与旧 pending 不误传、各类电脑操作与测试反馈隔离、启动不覆盖草稿、手机记组/反馈/断网补传
 node qa/desktop/local-entry.mjs  # file:// 本地 HTML 与 start-desktop.ps1 本地代码入口、只读快照来源
 node qa/desktop/sw-update.mjs    # 候选 Service Worker v17→v18 缓存切换、离线缓存保留、训练中不打断更新
+node qa/wake-lock/browser.mjs    # 手机 PWA 防息屏：申请/释放、前后台恢复、活动草稿、拒绝冷却、不支持降级、桌面测试空间排除
 node qa/rest/run.mjs
 node qa/share/run.mjs
 node qa/warmup/run.mjs
 ```
+
+### 手机 PWA 开练防息屏（Screen Wake Lock）
+
+手机真实记录 PWA 在有活动训练草稿且页面处于前台可见状态时，通过标准 `navigator.wakeLock.request('screen')` 申请屏幕唤醒锁，覆盖热身、正式组和组间休息；结束后在页面切换/锁屏隐藏、`pagehide`/`freeze`、结束训练、放弃空草稿、导入覆盖或同步移除草稿时释放，并在重新可见、`pageshow`/`resume` 或下一次用户手势时重新申请。浏览器拒绝或请求抛错时只记录状态并进入 30 秒冷却，冷却期内的渲染和生命周期事件不会重复申请；平台/系统收回 sentinel 时立即清空引用且不自动循环重申请，只在下一次重新可见、重进或用户手势时按需再申请一次。不支持 Wake Lock、非安全上下文或桌面测试空间均平稳降级为无锁，不提示错误、不修改训练草稿、休息计时、离线队列或待同步状态。桌面测试空间（`?desktop=1`、`/desktop`、`file://`）明确不持有该锁。
+
+**安卓安装版适用条件**：本功能只作用于手机 PWA 入口 `/preview/index.html`（浏览器标签或添加到主屏幕的安装版 PWA）。安卓 Chrome/Edge 84+ 等 Chromium 浏览器在 HTTPS 安全上下文、页面前台可见时支持标准 Screen Wake Lock；安卓主屏幕安装版 PWA 复用同一浏览器引擎，不需要额外 Android 权限，但省电模式、低电量或浏览器/系统策略仍可能拒绝，此时按上述降级处理。原生 Android 安装包 `local.training.log` 是独立的 Kotlin/Compose 应用，不加载本 PWA，本次未修改也未验证该 APK 的防息屏行为。
+
+**自动化与真机边界**：`qa/wake-lock/browser.mjs` 在临时目录、全新临时浏览器配置和移动 UA 的 headless Chromium 中，使用隔离的 Wake Lock 替身与可见性模拟验证申请/释放、前后台与 `pageshow` 恢复、事件去重、活动草稿重载、热身/正式组/休息计时保留、离线状态、结束/放弃释放、拒绝冷却与同步抛错、不支持 API 降级、以及桌面测试空间排除；它不能验证真实手机的物理息屏策略。**尚未进行真实 Android 真机测试**（当前环境无连接设备）：真机需用 HTTPS 打开并安装 PWA，将系统自动锁屏设为 15/30 秒，在热身、正式组和休息时分别超过该时间确认不息屏，再检查手动锁屏、切后台返回、结束/放弃后的释放；同一轮整合时按当时线上版本统一递增 Service Worker 缓存并重新验收发布入口。本功能分支基于 main 独立提交，不占用待发布动作改名分支的缓存版本。
 
 ## 1.4 版
 
