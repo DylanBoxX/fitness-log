@@ -684,6 +684,74 @@ async function main() {
     console.log(`ok - ${vp.name} offline undo + reconnect sync stays undone`);
   }
 
+  async function clearProgressScenario(vp) {
+    await resetPage();
+    const seeded = await seed('');
+    const slotLeg = seeded.slots[0];
+    await enableSync('qa-key');
+    const baseline = JSON.parse(await evalJS(`(async()=>JSON.stringify(await syncWithServer({trigger:'manual'})))()`));
+    assert.equal(baseline.ok, true, 'baseline sync before clear-progress test');
+    await clickLog();
+    await waitFor(() => {
+      const remote = backend.snapshot();
+      const draft = remote.state?.blank?.draft;
+      return draft && (draft.entries?.[slotLeg] || []).length === 1 && draft.setRows?.[slotLeg]?.[1]?.done === true;
+    }, 'completed set uploaded before clearing progress');
+    await waitExpr(`!syncInFlight && !(db.selfHostSync && db.selfHostSync.pendingPush)`, 'pre-clear sync settles');
+    const entryId = JSON.parse(await evalJS(`JSON.stringify(S().draft.entries[${JSON.stringify(slotLeg)}][0].id)`));
+
+    // Open 训练进度 / 本次训练清单 from the rest screen, clear progress (two-step confirm).
+    await clickSelector('.trainTopActions [data-a="openTrainChecklist"]', '训练进度按钮');
+    await waitExpr(`$('#dlg').open && !!document.querySelector('#trainChecklistList [data-a="checklistClearEx"]')`, 'training progress sheet open');
+    const beforeClear = await evalJS(`document.querySelector('#trainChecklistList [data-a="checklistClearEx"]').textContent.trim()`);
+    assert.ok(beforeClear.includes('清空进度'), 'training progress sheet exposes 清空进度');
+    await clickSelector('#trainChecklistList [data-a="checklistClearEx"]', '清空进度');
+    await waitExpr(`!!document.querySelector('#trainChecklistList [data-a="checklistClearEx"]') && document.querySelector('#trainChecklistList [data-a="checklistClearEx"]').textContent.includes('确认清空')`, '清空进度 armed');
+    await clickSelector('#trainChecklistList [data-a="checklistClearEx"]', '确认清空');
+    await waitExpr(`S().draft && S().draft.entries[${JSON.stringify(slotLeg)}].length===0 && (S().draft.removedEntryIds||[]).includes(${JSON.stringify(entryId)})`, 'progress cleared locally');
+
+    // Return from the sheet to the workout view.
+    await clickSelector('#dlg [data-a="close"]', '关闭训练进度');
+    await waitExpr(`!$('#dlg').open`, 'training progress sheet closed');
+    let s = await snap();
+    assert.equal(s.page, 'train');
+    assert.equal(s.entries, 0, 'cleared exercise progress stays cleared after closing progress sheet');
+    assert.equal(s.doneChips, 0);
+    assert.equal(s.undoVisible, false);
+    assert.equal(s.deadline, 0);
+    assert.equal(s.restVisible, false);
+    assert.equal(s.heroEditable, true);
+    assert.ok(s.removedEntryIds.includes(entryId));
+    assert.ok(s.pendingChips >= 1, 'cleared sets return to pending editable chips');
+
+    // Auto sync after clearing must delete the old completed set from the cloud copy too.
+    await waitFor(() => {
+      const remote = backend.snapshot();
+      const draft = remote.state?.blank?.draft;
+      return draft && (draft.entries?.[slotLeg] || []).length === 0
+        && (draft.setRows?.[slotLeg] || []).every(r => r.done === false)
+        && (draft.removedEntryIds || []).includes(entryId);
+    }, 'auto sync removes cleared progress on server', 12000);
+    await waitExpr(`!syncInFlight && !(db.selfHostSync && db.selfHostSync.pendingPush)`, 'post-clear sync settles');
+    await sleep(850);
+    await evalJS(`(()=>{render();tick();settle(S().draft);document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('pageshow'));return true})()`);
+    await sleep(300);
+    s = await snap();
+    assert.equal(s.entries, 0, 'cleared progress must not return to completed after sync/pull');
+    assert.equal(s.doneChips, 0);
+    assert.ok(s.pendingChips >= 1);
+
+    const reloaded = await reloadAndSnapshot();
+    await waitExpr(`!syncInFlight && !(db.selfHostSync && db.selfHostSync.pendingPush)`, 'reload sync settles');
+    const afterReload = await snap();
+    assert.equal(reloaded.entries, 0, 'reload after clearing progress stays cleared');
+    assert.equal(reloaded.doneChips, 0);
+    assert.equal(afterReload.entries, 0);
+    assert.equal(afterReload.doneChips, 0);
+    assert.equal(afterReload.undoVisible, false);
+    console.log(`ok - ${vp.name} training progress clear + return + sync/reload stays cleared`);
+  }
+
   try {
     await cdp.send('Emulation.setUserAgentOverride', {
       userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
@@ -703,6 +771,7 @@ async function main() {
         screenWidth: vp.width, screenHeight: vp.height
       });
       await localUiScenario(vp);
+      await clearProgressScenario(vp);
       await syncMergeScenario(vp);
       await inFlightRaceScenario(vp);
       await offlineReconnectScenario(vp);

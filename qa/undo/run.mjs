@@ -423,6 +423,109 @@ test('撤销完成状态与清空进度同样记录删除墓碑并回退结束�
   assert.equal(cleared.active, 0);
 });
 
+test('训练进度清单清空进度并返回：记录墓碑、清理结束提示，合并旧远端与重载后仍为未完成', () => {
+  const storage = new MemoryStorage();
+  const app = createApp(storage);
+  seedLegWorkout(app);
+  const slot = json(app, `S().draft.ex[0][5]`);
+  logCurrent(app, { w: 60, r: 10 });
+  skipRest(app);
+  logCurrent(app, { w: 62.5, r: 10 });
+  const staleDraft = json(app, `structuredClone(S().draft)`);
+  const ids = json(app, `S().draft.entries[${JSON.stringify(slot)}].map(s=>s.id)`);
+  assert.equal(ids.length, 2);
+
+  // Open the in-workout training progress sheet, tap "清空进度" twice (arm + confirm).
+  run(app, `handle('openTrainChecklist');handle('checklistClearEx','${slot}');`);
+  const armed = json(app, `({dialog:$('#dlg').open,armed:armedSheetConfirm,html:$('#dlg').innerHTML})`);
+  assert.equal(armed.dialog, true);
+  assert.equal(armed.armed, 'chkClear:' + slot);
+  assert.ok(armed.html.includes('确认清空 2 组'));
+  run(app, `handle('checklistClearEx','${slot}');`);
+  const cleared = json(app, `(()=>{let d=S().draft,rows=ensureSetRows(d,d.ex[0]);return {
+    dialog:$('#dlg').open,entries:d.entries[${JSON.stringify(slot)}].length,
+    done:rows.map(r=>r.done),logged:rows.map(r=>r.loggedSetId),removed:d.removedEntryIds||[],
+    undo:d.undo,deadline:d.deadline,restKind:d.restKind||null,active:d.activeRowIdx[${JSON.stringify(slot)}],
+    flag:d.allDonePrompted,stored:JSON.parse(localStorage.getItem(storageKey)).blank.draft.entries[${JSON.stringify(slot)}].length
+  }})()`);
+  assert.equal(cleared.entries, 0);
+  assert.deepEqual(cleared.done, [false, false, false, false]);
+  assert.deepEqual(cleared.logged, [null, null, null, null]);
+  assert.ok(cleared.removed.includes(ids[0]) && cleared.removed.includes(ids[1]));
+  assert.equal(cleared.undo, null);
+  assert.equal(cleared.deadline, 0);
+  assert.equal(cleared.restKind, null);
+  assert.equal(cleared.active, 0);
+  assert.equal(cleared.flag, false);
+  assert.equal(cleared.stored, 0);
+
+  // Return from the progress sheet to the workout view and run timers/render.
+  run(app, `handle('close');go('train');for(let i=0;i<5;i++){tick();settle(S().draft);render();}save();`);
+  const returned = json(app, `(()=>{let d=S().draft,rows=ensureSetRows(d,d.ex[0]);return {
+    page,entries:d.entries[${JSON.stringify(slot)}].length,done:rows.map(r=>r.done),removed:d.removedEntryIds||[],
+    dialog:$('#dlg').open,html:train(),entriesInStored:JSON.parse(localStorage.getItem(storageKey)).blank.draft.entries[${JSON.stringify(slot)}].length
+  }})()`);
+  assert.equal(returned.page, 'train');
+  assert.equal(returned.entries, 0);
+  assert.deepEqual(returned.done, [false, false, false, false]);
+  assert.equal(returned.dialog, false);
+  assert.ok(!returned.html.includes('class="setChip isDone'));
+  assert.equal(returned.entriesInStored, 0);
+
+  // Merging stale remote draft (with the old completed sets) keeps them cleared and does not re-mark rows done.
+  const merged = json(app, `(()=>{
+    let d=S().draft;
+    const out=mergeDraftState(structuredClone(d),${JSON.stringify(staleDraft)},false);
+    const rows=out.setRows[${JSON.stringify(slot)}];
+    return {entries:out.entries[${JSON.stringify(slot)}].length,done:rows.map(r=>r.done),logged:rows.map(r=>r.loggedSetId),
+      removed:out.removedEntryIds||[],undo:out.undo,flag:out.allDonePrompted,active:out.activeRowIdx[${JSON.stringify(slot)}]};
+  })()`);
+  assert.equal(merged.entries, 0);
+  assert.deepEqual(merged.done, [false, false, false, false]);
+  assert.deepEqual(merged.logged, [null, null, null, null]);
+  assert.ok(merged.removed.includes(ids[0]) && merged.removed.includes(ids[1]));
+  assert.equal(merged.undo, null);
+  assert.equal(merged.flag, false);
+  assert.equal(merged.active, 0);
+
+  // Reload from storage keeps the cleared state.
+  const reopened = createApp(storage);
+  const afterReload = json(reopened, `(()=>{let d=S().draft,rows=ensureSetRows(d,d.ex[0]);return {
+    entries:d.entries[${JSON.stringify(slot)}].length,done:rows.map(r=>r.done),removed:d.removedEntryIds||[]}})()`);
+  assert.equal(afterReload.entries, 0);
+  assert.deepEqual(afterReload.done, [false, false, false, false]);
+  assert.ok(afterReload.removed.includes(ids[0]) && afterReload.removed.includes(ids[1]));
+});
+
+test('移除误选动作及丢弃归档进度也写入删除墓碑', () => {
+  const storage = new MemoryStorage();
+  const app = createApp(storage);
+  seedLegWorkout(app);
+  const slot = json(app, `S().draft.ex[0][5]`);
+  logCurrent(app, { w: 60, r: 10 });
+  skipRest(app);
+  const staleDraft = json(app, `structuredClone(S().draft)`);
+  const ids = json(app, `S().draft.entries[${JSON.stringify(slot)}].map(s=>s.id)`);
+  run(app, `handle('discardExFromDraft','${slot}','');`);
+  assert.equal(json(app, `!!S().draft.ex.find(r=>r[5]===${JSON.stringify(slot)})`), true);
+  run(app, `handle('discardExFromDraft','${slot}','');`);
+  const discarded = json(app, `(()=>{let d=S().draft;return {hasRow:!!d.ex.find(r=>r[5]===${JSON.stringify(slot)}),
+    hasSlot:Object.prototype.hasOwnProperty.call(d.entries,${JSON.stringify(slot)}),removed:d.removedEntryIds||[],undo:d.undo,flag:d.allDonePrompted}})()`);
+  assert.equal(discarded.hasRow, false);
+  assert.equal(discarded.hasSlot, false);
+  assert.ok(ids.every(id => discarded.removed.includes(id)));
+  assert.equal(discarded.undo, null);
+  assert.equal(discarded.flag, false);
+  const merged = json(app, `(()=>{
+    const out=mergeDraftState(structuredClone(S().draft),${JSON.stringify(staleDraft)},false);
+    return {entries:(out.entries[${JSON.stringify(slot)}]||[]).length,removed:out.removedEntryIds||[],
+      rows:(out.setRows[${JSON.stringify(slot)}]||[]).filter(r=>r.done).length};
+  })()`);
+  assert.equal(merged.entries, 0);
+  assert.ok(ids.every(id => merged.removed.includes(id)));
+  assert.equal(merged.rows, 0);
+});
+
 test('同步合并：撤销墓碑抵抗远端旧草稿、旧 undo 与时钟偏斜，仍合并跨端新增组并兼容旧数据', () => {
   const storage = new MemoryStorage();
   const app = createApp(storage);
