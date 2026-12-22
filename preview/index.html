@@ -1888,6 +1888,11 @@ function saveLocalOnly(){
  return saved;
 }
 function save(){
+ const draft=S()?.draft;
+ if(draft&&typeof draft==='object'){
+  draft.updatedAt=Math.max(Date.now(),(Number(draft.updatedAt)||0)+1);
+  pruneDraftRemovedEntryIds(draft);
+ }
  syncTrainingWakeLock('save');
  if(isDesktopSandbox()){const ok=saveLocalOnly();scheduleDesktopSandboxStateSave();if(ok){try{window.__fitnessPwaMaybeUpdate?.()}catch{}}return}
  if(syncInitialized)onLocalStateSaved();
@@ -2629,6 +2634,64 @@ page=S().draft?'train':'home';
 function todayRows(k){let local=S().todayPlans;return local.date===today()&&local[k]?local[k]:S().plans[k]}
 const currentIndex=d=>d.ex.findIndex(row=>row[5]===d.currentSlot);
 const recorded=d=>Object.values(d.entries).flat().sort((a,b)=>(a.loggedAt||0)-(b.loggedAt||0));
+function removedDraftEntryIds(d){
+ return Array.isArray(d?.removedEntryIds)?d.removedEntryIds.filter(id=>typeof id==='string'&&id):[]
+}
+function markDraftEntriesRemoved(d,entries){
+ if(!d||!entries)return;
+ const ids=[];
+ const list=Array.isArray(entries)?entries:[entries];
+ for(const item of list){
+  const id=typeof item==='string'?item:(item&&typeof item.id==='string'?item.id:'');
+  if(id&&!ids.includes(id))ids.push(id);
+ }
+ if(!ids.length)return;
+ if(!Array.isArray(d.removedEntryIds))d.removedEntryIds=[];
+ for(const id of ids)if(!d.removedEntryIds.includes(id))d.removedEntryIds.push(id);
+}
+function pruneDraftRemovedEntryIds(d){
+ if(!d||!Array.isArray(d.removedEntryIds))return;
+ const ids=[];
+ for(const id of d.removedEntryIds)if(typeof id==='string'&&id&&!ids.includes(id))ids.push(id);
+ if(ids.length)d.removedEntryIds=ids;else delete d.removedEntryIds;
+}
+function renumberSlotEntries(d,slot){
+ const list=Array.isArray(d?.entries?.[slot])?d.entries[slot]:[];
+ let work=0;
+ for(const s of list){
+  if(!s)continue;
+  if(s.warmup)s.groupNumber=0;else s.groupNumber=++work;
+ }
+}
+function draftStamp(d){const n=Number(d?.updatedAt);return Number.isFinite(n)&&n>0?n:0}
+function draftUndoLinked(d,undo){
+ if(!d||!undo||undo.slot==null)return false;
+ const rows=d.setRows?.[undo.slot],row=Array.isArray(rows)?rows[undo.rowIdx]:null;
+ const entries=Array.isArray(d.entries?.[undo.slot])?d.entries[undo.slot]:[];
+ if(!row||!row.done||!row.loggedSetId)return false;
+ if(undo.entryId&&row.loggedSetId!==undo.entryId)return false;
+ return entries.some(s=>s&&s.id===row.loggedSetId);
+}
+function filterRemovedDraftEntries(d){
+ if(!d||typeof d!=='object')return d;
+ const dead=new Set(removedDraftEntryIds(d));
+ if(!dead.size)return d;
+ if(d.entries&&typeof d.entries==='object'){
+  for(const [slotId,sets] of Object.entries(d.entries)){
+   if(Array.isArray(sets))d.entries[slotId]=sets.filter(s=>s&&!dead.has(s.id));
+  }
+ }
+ if(d.setRows&&typeof d.setRows==='object'){
+  for(const rows of Object.values(d.setRows)){
+   if(!Array.isArray(rows))continue;
+   for(const r of rows){
+    if(r&&r.loggedSetId&&dead.has(r.loggedSetId)){r.done=false;r.loggedSetId=null;if(r.warmup)r.skipped=false}
+   }
+  }
+ }
+ if(d.undo&&!draftUndoLinked(d,d.undo))d.undo=null;
+ return d;
+}
 const sideLabels={both:'单侧挂片',total:'挂片总重',left:'左侧',right:'右侧'};
 let armedSheetConfirm='';
 const DEFAULT_PREF=Object.freeze({mode:'raw',unit:'kg',level:null,stepKg:2.5,stepLb:5,plateScope:'perSide',plateUnit:'kg'});
@@ -4912,10 +4975,12 @@ function executeUnifiedSwipeRemove(action,key){
   let removed=rows.splice(idx,1)[0];
   if(removed.done&&removed.loggedSetId){
    if(d.activeSet===removed.loggedSetId)endRest(d,'skip',Date.now(),{autoAdvance:false});
+   markDraftEntriesRemoved(d,removed.loggedSetId);
    d.entries[slot]=(d.entries[slot]||[]).filter(s=>s.id!==removed.loggedSetId);
    d.entries[slot].forEach((s,k)=>s.groupNumber=k+1);
   }
   if(d.undo?.slot===slot)d.undo=null;
+  d.allDonePrompted=false;
   let nextAct=Math.min(d.activeRowIdx[slot]??0,rows.length-1);
   if(nextAct<0)nextAct=0;
   d.activeRowIdx[slot]=nextAct;
@@ -5568,12 +5633,14 @@ function clearExerciseProgressInDraft(d,slot){
  let row=d?.ex.find(r=>r[5]===slot);if(!row)return 0;
  let count=(d.entries[slot]||[]).length;
  if(activeRest(d)?.slotId===slot)endRest(d,'skip',Date.now(),{autoAdvance:false});
+ markDraftEntriesRemoved(d,d.entries[slot]||[]);
  d.entries[slot]=[];
  if(d.setRows?.[slot]){
   d.setRows[slot].forEach(rObj=>{rObj.done=false;rObj.loggedSetId=null;rObj.feel='';rObj.skipped=false});
  }
  d.activeRowIdx[slot]=0;
  if(d.undo?.slot===slot)d.undo=null;
+ d.allDonePrompted=false;
  let rows=ensureSetRows(d,row);
  syncDraftInput(d,row,rows[0]);
  return count;
@@ -5582,10 +5649,12 @@ function discardExerciseFromDraft(d,slot){
  let idx=d?.ex.findIndex(r=>r[5]===slot);if(idx==null||idx<0)return null;
  let row=d.ex.splice(idx,1)[0],title=displayLabel(row[4],row[0]),count=(d.entries[slot]||[]).length;
  if(activeRest(d)?.slotId===slot)endRest(d,'skip',Date.now(),{autoAdvance:false});
+ markDraftEntriesRemoved(d,d.entries[slot]||[]);
  delete d.entries[slot];delete d.inputs[slot];
  if(d.setRows)delete d.setRows[slot];
  if(d.activeRowIdx)delete d.activeRowIdx[slot];
  if(d.undo?.slot===slot)d.undo=null;
+ d.allDonePrompted=false;
  if(d.exNotes&&!d.ex.some(r=>r[4]===row[4]))delete d.exNotes[row[4]];
  if(!d.ex.some(r=>r[5]===d.currentSlot))d.currentSlot=d.ex[Math.min(idx,d.ex.length-1)]?.[5]??null;
  return {title,count};
@@ -5675,7 +5744,10 @@ function trainingAction(a,value){
   if(armedSheetConfirm!==armKey){armedSheetConfirm=armKey;openTrainChecklist();return true}
   armedSheetConfirm='';
   let row=d.archived.splice(idx,1)[0],cnt=(d.entries[slot]||[]).length;
+  markDraftEntriesRemoved(d,d.entries[slot]||[]);
   delete d.entries[slot];
+  if(d.undo?.slot===slot)d.undo=null;
+  d.allDonePrompted=false;
   save();render();
   if($('#dlg').open)openTrainChecklist();
   toast('已丢弃「'+displayLabel(row[4],row[0])+'」误记 '+cnt+' 组');return true;
@@ -5884,9 +5956,10 @@ function uncheckRow(d,row,idx){
  if(!rObj||!rObj.done)return;
  let id=rObj.loggedSetId;
  if(d.activeSet===id)endRest(d,'skip',Date.now(),{autoAdvance:false});
+ if(id)markDraftEntriesRemoved(d,id);
  d.entries[slot]=d.entries[slot].filter(s=>s.id!==id);
  let work=0;d.entries[slot].forEach(s=>{if(s.warmup)s.groupNumber=0;else s.groupNumber=++work});
- rObj.done=false;rObj.loggedSetId=null;if(rObj.warmup)rObj.skipped=false;d.activeRowIdx[slot]=idx;d.undo=null;
+ rObj.done=false;rObj.loggedSetId=null;if(rObj.warmup)rObj.skipped=false;d.activeRowIdx[slot]=idx;d.undo=null;d.allDonePrompted=false;
  save();render();toast('已取消该组完成状态')
 }
 function logRow(d,row,idx){
@@ -5921,6 +5994,7 @@ function logRow(d,row,idx){
  let setMode=loadMode==='plateSide'?'plateSide':loadMode==='body'?'body':'raw';
  let groupNumber=rObj.warmup?0:formalEntryCount(d.entries[slot])+1;
  let set={id:uid(),slotId:slot,exerciseId:row[4],name:row[0],muscle:row[1],mode:setMode,loggedAt:now,groupNumber,warmup:!!rObj.warmup,feel:rObj.feel||'',...next.values,rest:{startedAt:now,plannedSeconds:planRest,addedSeconds:0,actualSeconds:null,skipped:false,reason:null,endedAt:null}};
+ if(d.undo)d.undo.entryId=set.id;
  set.pr=computePR(row[4],set,set.id);
  d.entries[slot].push(set);
  rObj.done=true;rObj.loggedSetId=set.id;rObj.touched=true;rObj.skipped=false;
@@ -5946,17 +6020,32 @@ function logset(){
 }
 function undoSet(d){
  let u=d.undo;if(!u)return;
- let popped=d.entries[u.slot].pop();
- if(popped&&d.setRows?.[u.slot]){
-  let rObj=d.setRows[u.slot].find(x=>x.loggedSetId===popped.id)||d.setRows[u.slot][u.rowIdx];
-  if(rObj){rObj.done=false;rObj.loggedSetId=null}
-  if(u.rowIdx!=null)d.activeRowIdx[u.slot]=u.rowIdx;
+ let slot=u.slot,list=Array.isArray(d.entries?.[slot])?d.entries[slot]:[],removed=null;
+ if(u.entryId){
+  let hit=findIndexSafe(list,u.entryId);
+  if(hit>=0)removed=list.splice(hit,1)[0];
+ }else if(list.length){
+  removed=list.pop();
  }
- d.inputs[u.slot]=u.v;d.currentSlot=u.slot;
- if(u.weightPreference){let row=d.ex.find(r=>r[5]===u.slot);if(row)Object.assign(preferences(row[4]),u.weightPreference)}
+ const removedId=removed?.id||u.entryId||null;
+ if(removedId)markDraftEntriesRemoved(d,removedId);
+ if(removedId)renumberSlotEntries(d,slot);
+ let rows=d.setRows?.[slot];
+ if(rows){
+  let target=removedId?rows.find(x=>x&&x.loggedSetId===removedId):null;
+  if(!target&&!u.entryId&&u.rowIdx!=null)target=rows[u.rowIdx];
+  if(target){target.done=false;target.loggedSetId=null;if(target.warmup)target.skipped=false}
+  if(u.rowIdx!=null&&u.rowIdx>=0&&u.rowIdx<rows.length)d.activeRowIdx[slot]=u.rowIdx;
+ }
+ d.inputs[slot]=u.v;d.currentSlot=slot;
+ if(u.weightPreference){let row=d.ex.find(r=>r[5]===slot);if(row)Object.assign(preferences(row[4]),u.weightPreference)}
  d.activeSet=u.activeSet||null;d.deadline=u.deadline||0;d.restCollapsed=false;d.restKind=u.restKind||null;
  let restored=activeRest(d);if(restored&&u.previous)restored.rest=u.previous;
- d.undo=null;settle(d);lock=0;save();render();toast('已撤销本组')
+ d.undo=null;d.allDonePrompted=false;settle(d);lock=0;save();render();toast('已撤销本组')
+}
+function findIndexSafe(list,id){
+ for(let i=0;i<list.length;i++)if(list[i]&&list[i].id===id)return i;
+ return -1
 }
 function openBackfillSheet(date){
  let d=S().draft;
@@ -6971,11 +7060,19 @@ function mergePhotosList(remotePhotos,localPhotos){
 }
 function mergeDraftState(localDraft,remoteDraft,localNewer){
  if(!localDraft&&!remoteDraft)return null;
- if(!localDraft)return structuredClone(remoteDraft);
- if(!remoteDraft)return structuredClone(localDraft);
+ if(!localDraft)return filterRemovedDraftEntries(structuredClone(remoteDraft));
+ if(!remoteDraft)return filterRemovedDraftEntries(structuredClone(localDraft));
  if(localDraft.startedAt!=null&&remoteDraft.startedAt!=null&&localDraft.startedAt===remoteDraft.startedAt){
-  const primary=structuredClone(localNewer?localDraft:remoteDraft);
-  const secondary=localNewer?remoteDraft:localDraft;
+  const lStamp=draftStamp(localDraft),rStamp=draftStamp(remoteDraft);
+  const preferLocal=lStamp&&rStamp&&lStamp!==rStamp?lStamp>rStamp:localNewer;
+  const primary=structuredClone(preferLocal?localDraft:remoteDraft);
+  const secondary=preferLocal?remoteDraft:localDraft;
+  const removedIds=[];
+  for(const id of [...removedDraftEntryIds(localDraft),...removedDraftEntryIds(remoteDraft)]){
+   if(!removedIds.includes(id))removedIds.push(id);
+  }
+  const dead=new Set(removedIds);
+  if(removedIds.length)primary.removedEntryIds=removedIds;else delete primary.removedEntryIds;
   const ex=Array.isArray(primary.ex)?primary.ex.slice():[];
   const seenEx=new Set(ex.map(row=>row?.[5]));
   for(const row of (Array.isArray(secondary.ex)?secondary.ex:[])){
@@ -6991,6 +7088,9 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
    const ids=new Set(cur.map(s=>s?.id).filter(Boolean));
    primary.entries[slotId]=[...cur,...sets.filter(s=>s&&(!s.id||!ids.has(s.id))).map(s=>structuredClone(s))]
     .sort((a,b)=>(a?.loggedAt||0)-(b?.loggedAt||0));
+  }
+  for(const [slotId,sets] of Object.entries(primary.entries)){
+   if(Array.isArray(sets)&&dead.size)primary.entries[slotId]=sets.filter(s=>s&&!dead.has(s.id));
   }
   primary.inputs=primary.inputs&&typeof primary.inputs==='object'?primary.inputs:{};
   const secInputs=secondary.inputs&&typeof secondary.inputs==='object'?secondary.inputs:{};
@@ -7013,9 +7113,13 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
   const secSetRows=secondary.setRows&&typeof secondary.setRows==='object'?secondary.setRows:{};
   for(const [slotId,rows] of Object.entries(secSetRows)){
    if(!Array.isArray(rows))continue;
-   if(!Array.isArray(primary.setRows[slotId])){primary.setRows[slotId]=structuredClone(rows);continue}
+   if(!Array.isArray(primary.setRows[slotId])){primary.setRows[slotId]=structuredClone(rows.filter(r=>!r||!r.loggedSetId||!dead.has(r.loggedSetId)));continue}
    const cur=primary.setRows[slotId],ids=new Set(cur.map(r=>r?.id).filter(Boolean));
-   for(const r of rows){if(!r||!r.id||ids.has(r.id))continue;cur.push(structuredClone(r));ids.add(r.id)}
+   for(const r of rows){
+    if(!r||!r.id||ids.has(r.id))continue;
+    if(r.loggedSetId&&dead.has(r.loggedSetId))continue;
+    cur.push(structuredClone(r));ids.add(r.id)
+   }
   }
   primary.activeRowIdx=primary.activeRowIdx&&typeof primary.activeRowIdx==='object'?primary.activeRowIdx:{};
   const secActive=secondary.activeRowIdx&&typeof secondary.activeRowIdx==='object'?secondary.activeRowIdx:{};
@@ -7023,7 +7127,6 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
    if(primary.activeRowIdx[slotId]==null&&Number.isInteger(idx))primary.activeRowIdx[slotId]=idx;
   }
   if(primary.warmupSlot==null&&secondary.warmupSlot)primary.warmupSlot=secondary.warmupSlot;
-  if(secondary.allDonePrompted)primary.allDonePrompted=true;
   const mergedEntries=primary.entries||{};
   for(const [slotId,rows] of Object.entries(primary.setRows)){
    if(!Array.isArray(rows))continue;
@@ -7032,6 +7135,10 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
    const linked=new Set();
    for(const r of rows){
     if(!r)continue;
+    if(r.loggedSetId&&dead.has(r.loggedSetId)){
+     r.done=false;r.loggedSetId=null;r.skipped=false;
+     continue;
+    }
     const e=r.loggedSetId?entryById.get(r.loggedSetId):null;
     if(e){
      r.done=true;r.warmup=!!e.warmup;r.w=e.w??r.w;r.r=e.r??r.r;r.lb=e.lb??r.lb??null;r.pinLevel=e.pin?.level??r.pinLevel??null;r.feel=e.feel||r.feel||'';r.skipped=false;
@@ -7052,9 +7159,13 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
     linked.add(e.id);
    }
   }
+  if(primary.undo&&!draftUndoLinked(primary,primary.undo))primary.undo=null;
+  const mergedAllDone=allFormalSetsDone(primary);
+  const prompted=!!(primary.allDonePrompted||secondary.allDonePrompted);
+  primary.allDonePrompted=mergedAllDone&&prompted;
   return primary;
  }
- return structuredClone(localNewer?localDraft:remoteDraft);
+ return filterRemovedDraftEntries(structuredClone(localNewer?localDraft:remoteDraft));
 }
 function mergeRealSpaces(localRaw,remoteRaw,opts={}){
  const localNorm=stripDemoFromSpace(normalizeSpace(localRaw,false));
