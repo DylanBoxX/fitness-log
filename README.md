@@ -64,6 +64,8 @@ node qa/ux-round2/run.mjs       # 第 2 轮审计逻辑回归：历史删除墓�
 node qa/ux-round2/browser.mjs   # 360×475/360×764/390×844 与 360×300 真实浏览器回归 + 临时假后端同步：分享页照片操作与保存/分享不遮挡、真实同步删除/撤销、冲突 DA↔DB 多次同步、离线历史编辑合并、连点结束弹窗守卫与替换休息归属
 node qa/ux-round3/run.mjs       # 第 3 轮复审逻辑回归：并发删组后保留行新记组不被旧墓碑误删、同步应用保留收尾/分享瞬态、覆盖导入空间重置语义、轮换快照恢复 pos/override
 node qa/ux-round3/browser.mjs   # 360×475 真实浏览器 + 临时假后端：双端并发删组后记组跨 A/B/远端/刷新保留、收尾与分享卡片换照等同步不丢状态、覆盖导入同步清除旧数据/第二设备拉取、末位轮换移除撤销回休息日 04/04
+node qa/ux-round4/run.mjs       # 第 4 轮收尾逻辑回归：照片操作写入单调 photoEditedAt/同步时间并纳入 sessionLatestTs、pickBetterSession 按 photoEditedAt 决定照片字段（显式空值胜出、仅旧数据兼容回填）
+node qa/ux-round4/browser.mjs   # 360×475 真实浏览器 + 临时假后端：分享卡片选照→换照→还原默认视觉后等待同步、刷新与第二设备均保持无照默认图/远端 samplePhotoId 为空/按钮全 hit；收尾页照片选择器选照→还原默认视觉同步同样保持清空
 ```
 
 ### 练中删组不自动复活
@@ -94,6 +96,12 @@ node qa/ux-round3/browser.mjs   # 360×475 真实浏览器 + 临时假后端：�
 - 覆盖导入同步重置（R3-NEW-P1-3）：顶层新增 `spaceResetAt` 世代时间戳；覆盖导入清空旧草稿/冲突/墓碑/今日临时计划并完整替换备份字段，写入晚于旧更新/同步时间的 `spaceResetAt`。`mergeRealSpaces` 在仅一端拥有晚于另一端全部更新/重置时间的重置世代时直接采用该端完整空间，不再并集复活旧日期/旧自定义动作；普通合并导入与日常增量合并保持无损。浏览器验证同步开启覆盖导入后本地、远端、刷新及第二设备均仅保留备份数据，同步关闭同样正常。
 - 轮换位置快照（R3-NEW-P2-1）：轮换排序/移除/添加的撤销/重做快照保存完整 `{order:[...], pos, override}`，恢复时同时还原并按新长度安全 clamp `pos` 与 `override`；浏览器验证停留在休息日 04/04 时移除拉日后点“撤销排序”，退出计划页首页仍回到休息日 04/04。
 - 第 3 轮自动化回归：`qa/ux-round3/run.mjs` 5/5，`qa/ux-round3/browser.mjs` 通过全部 4 项真实浏览器/假后端场景；证据截图保存在 `qa/ux-round3/evidence/`；Service Worker 缓存保持 `fitness-log-v21`。
+
+### 第 4 轮收尾修复（R4-NEW-P1-1）
+
+- 照片编辑时间戳：session 新增 `photoEditedAt`，分享卡片选照/换照/清空（`attachSamplePhoto`、`clearSharePhoto`）与收尾页照片选择器选照/还原默认视觉统一通过 `updateSessionPhoto` 写入 `photoEditedAt = Math.max(Date.now(), (session.photoEditedAt||0)+1)` 并推进 `editedAt`，`sessionLatestTs` 纳入 `photoEditedAt`。
+- 照片字段合并：`pickBetterSession` 按双方 `photoEditedAt` 较新者决定 `samplePhotoId`（显式空字符串清空必须胜出，不再从 loser 回填）；仅在双方均无 `photoEditedAt` 的旧数据场景保留缺省 loser 照片兼容回填，并将照片编辑时间纳入合并后的 `editedAt`。
+- 同步回归：`qa/ux-round4/run.mjs` 验证时间戳单调/同步时间/合并规则与旧数据兼容；`qa/ux-round4/browser.mjs` 在 360×475 开启同步与临时假后端下验证分享卡片「选照→同步→换照→同步→还原默认视觉→等待≥1.5s 同步」后本地、远端、刷新与第二设备均保持无照默认图/`samplePhotoId=''`/全部按钮命中，且收尾页照片选择器「选照→还原默认视觉→同步」同样保持清空；证据截图保存在 `qa/ux-round4/evidence/`；Service Worker 缓存保持 `fitness-log-v21`。
 
 ### 手机 PWA 开练防息屏（Screen Wake Lock）
 

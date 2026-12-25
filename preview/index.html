@@ -4968,13 +4968,21 @@ function applyPendingImport(mode){
  migrate(sp);pendingImport=null;save();render();
  toast('已合并导入：新增 '+st.newSess+' 条，更新 '+st.conflictSess+' 条')
 }
+function updateSessionPhoto(sess,sceneId){
+ if(!sess)return 0;
+ sess.samplePhotoId=sceneId||'';
+ const editedAt=Math.max(Date.now(),(Number(sess.photoEditedAt)||0)+1);
+ sess.photoEditedAt=editedAt;
+ sess.editedAt=Math.max(Number(sess.editedAt)||0,editedAt);
+ return editedAt;
+}
 function step2Action(a,v){
  switch(a){
  case 'finishReview':go('home');return true;
  case 'pickSamplePhoto':{let [d,sid]=String(v||'').split('|');openSamplePhotoPicker(d,sid);return true}
  case 'attachSamplePhoto':{
   let [d,sid,sceneId]=String(v||'').split('|'),sess=findSession(d,sid);
-   if(sess){sess.samplePhotoId=sceneId||'';save();if(shareState)shareState.statusNote='';render();toast(sceneId?'已叠加练后照片':'已还原默认视觉')}
+   if(sess){updateSessionPhoto(sess,sceneId);save();if(shareState)shareState.statusNote='';render();toast(sceneId?'已叠加练后照片':'已还原默认视觉')}
   return true
  }
  case 'openShareCard':{let [ori,d,sid]=String(v||'').split('|');openShareCard(ori,d,sid);return true}
@@ -4991,7 +4999,7 @@ function step2Action(a,v){
  }
  case 'clearSharePhoto':{
   let sess=shareState?findSession(shareState.date,shareState.sessionId):null;
-  if(sess){sess.samplePhotoId='';save();if(shareState)shareState.statusNote='';render();toast('已还原默认视觉')}
+  if(sess){updateSessionPhoto(sess,'');save();if(shareState)shareState.statusNote='';render();toast('已还原默认视觉')}
   return true
  }
  case 'saveShareCard':case 'downloadShareCard':downloadShareCardPng();return true;
@@ -7729,6 +7737,7 @@ function sessionLatestTs(sess){
  const c=Number(sess.completedAt)||0;
  const s=Number(sess.startedAt)||0;
  const edited=Number(sess.editedAt)||0;
+ const photoEdited=Number(sess.photoEditedAt)||0;
  let maxSet=0;
  if(Array.isArray(sess.sets)){
   for(const st of sess.sets){
@@ -7738,7 +7747,7 @@ function sessionLatestTs(sess){
    if(et>maxSet)maxSet=et;
   }
  }
- return Math.max(c,s,edited,maxSet);
+ return Math.max(c,s,edited,photoEdited,maxSet);
 }
 function spaceLatestTs(sp,fallbackMs=0){
  let best=Number(fallbackMs)||0;
@@ -7801,13 +7810,27 @@ function pickBetterSession(localSess,remoteSess,localNewer,deletedSetTombstoneMa
  }
  mergedSets.sort((a,b)=>(a?.loggedAt||0)-(b?.loggedAt||0));
  merged.sets=mergedSets;
- const editStamps=[Number(winner.editedAt)||0,Number(loser.editedAt)||0,...mergedSets.map(s=>Number(s?.editedAt)||0)];
- const maxEdit=Math.max(...editStamps);
- if(maxEdit>0)merged.editedAt=maxEdit;else delete merged.editedAt;
  if(loser.notes&&typeof loser.notes==='object'){
   merged.notes={...structuredClone(loser.notes),...(merged.notes&&typeof merged.notes==='object'?merged.notes:{})};
  }
- if(!merged.samplePhotoId&&loser.samplePhotoId)merged.samplePhotoId=loser.samplePhotoId;
+ const lPhotoTs=Number(localSess.photoEditedAt)||0,rPhotoTs=Number(remoteSess.photoEditedAt)||0;
+ if(lPhotoTs>0||rPhotoTs>0){
+  if(lPhotoTs>rPhotoTs){
+   merged.samplePhotoId=localSess.samplePhotoId||'';
+   merged.photoEditedAt=lPhotoTs;
+  }else if(rPhotoTs>lPhotoTs){
+   merged.samplePhotoId=remoteSess.samplePhotoId||'';
+   merged.photoEditedAt=rPhotoTs;
+  }else{
+   merged.samplePhotoId=winner.samplePhotoId||'';
+   merged.photoEditedAt=Math.max(lPhotoTs,rPhotoTs);
+  }
+ }else if(!merged.samplePhotoId&&loser.samplePhotoId){
+  merged.samplePhotoId=loser.samplePhotoId;
+ }
+ const editStamps=[Number(winner.editedAt)||0,Number(loser.editedAt)||0,Number(merged.photoEditedAt)||0,...mergedSets.map(s=>Number(s?.editedAt)||0)];
+ const maxEdit=Math.max(...editStamps);
+ if(maxEdit>0)merged.editedAt=maxEdit;else delete merged.editedAt;
  return merged;
 }
 function mergePhotosList(remotePhotos,localPhotos){
