@@ -370,7 +370,7 @@ test('旧记录与旧休息设置兼容，同步合并保留按动作休息设�
   useBlankSpace(app);
   // 旧数据：没有 seconds/warmupSeconds 的 preferences 与旧 session rest 记录
   run(app, `
-    let dOld=day(-2),at=dateObj(dOld).getTime()+18*3600000;
+    let dOld=day(-2),at=dateObj(dOld).getTime()+6*3600000;
     rec(dOld).sessions.push({id:'old-rest',kind:0,startedAt:at-1800000,completedAt:at,durationSeconds:1800,
       sets:[{id:'or-1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:40,r:8,loggedAt:at-1700000,
         rest:{startedAt:at-1700000,plannedSeconds:90,addedSeconds:0,actualSeconds:85,skipped:false,reason:'natural',endedAt:at-1615000}}],

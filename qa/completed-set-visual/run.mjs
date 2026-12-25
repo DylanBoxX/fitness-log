@@ -310,7 +310,7 @@ try {
       sp.todayPlans={};
       sp.preferences={barbell_bench_press:{mode:'raw',unit:'kg',stepKg:2.5,stepLb:5,seconds:90,warmupSeconds:45}};
       sp.draft=null;
-      let prev=day(-1),prevDone=dateObj(prev).getTime()+18*3600000;
+      let prev=day(-1),prevDone=dateObj(prev).getTime()+6*3600000;
       sp.days[prev]={sessions:[{id:'seed-prev-pull',kind:1,startedAt:prevDone-1800000,completedAt:prevDone,durationSeconds:1800,
         sets:[{id:'seed-bench',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:50,r:8,loggedAt:prevDone-1700000}],
         notes:{},samplePhotoId:''}],photos:[]};

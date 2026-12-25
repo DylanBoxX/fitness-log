@@ -299,7 +299,7 @@ async function main() {
           naturalWidth:img.naturalWidth,
           naturalHeight:img.naturalHeight,
           plan:{height:plan.height,empty:plan.empty,count:plan.exercises.length,lastSummaryY:plan.exercises.length?plan.exercises.at(-1).summaryY:null,
-            exercises:plan.exercises.map(ex=>({id:ex.id,name:ex.name,warmupCount:ex.warmupCount,formalCount:ex.formalCount,avgWeight:ex.avgWeight,avgWeightUnit:ex.avgWeightUnit,avgReps:ex.avgReps}))},
+            exercises:plan.exercises.map(ex=>({id:ex.id,name:ex.name,warmupCount:ex.warmupCount,formalCount:ex.formalCount,avgWeight:ex.avgWeight,avgWeightUnit:ex.avgWeightUnit,avgReps:ex.avgReps,scopeLabel:ex.scopeLabel}))},
           metrics:{setCount:metrics.setCount,warmupSets:metrics.warmupSets,totalVolume:metrics.totalVolume},
           texts:[...new Set(window.__cardTexts)],
           errors:window.__pageErrors||[]
@@ -343,12 +343,12 @@ async function main() {
     assert.equal(few.previewMatchesExport, true, 'mobile preview must use the exact exported PNG data URL');
     assert.equal(few.metrics.setCount, 7);
     assert.equal(few.metrics.warmupSets, 1);
-    assert.deepEqual(few.plan.exercises.map(ex => [ex.id, ex.formalCount, ex.warmupCount, ex.avgWeight, ex.avgWeightUnit, ex.avgReps]), [
-      ['plate_iso_shoulder_press', 4, 1, 26.25, 'kg', 9.5],
-      ['cable_pushdown', 3, 0, 36.67, 'lb', 11.33]
+    assert.deepEqual(few.plan.exercises.map(ex => [ex.id, ex.formalCount, ex.warmupCount, ex.avgWeight, ex.avgWeightUnit, ex.avgReps, ex.scopeLabel]), [
+      ['plate_iso_shoulder_press', 4, 1, 22.5, 'kg', 9.5, '单侧/总重'],
+      ['cable_pushdown', 3, 0, 36.67, 'lb', 11.33, '']
     ]);
     const fewJoined = few.texts.join('|');
-    assert.ok(fewJoined.includes('平均重量 26.25 kg · 平均次数 9.5 次'));
+    assert.ok(fewJoined.includes('单侧/总重 · 平均重量 22.5 kg · 平均次数 9.5 次'));
     assert.ok(fewJoined.includes('平均重量 36.67 lb · 平均次数 11.33 次'));
     assert.ok(!fewJoined.includes('× 10 次') && !fewJoined.includes('× 12 次'), 'real poster must not show per-set rows');
     for (const label of ['总训练量','完成组数','训练时长','平均休息','平均重量','平均次数','练后海报']) assert.ok(fewJoined.includes(label), 'real poster label ' + label);

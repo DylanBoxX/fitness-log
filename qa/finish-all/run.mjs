@@ -239,24 +239,25 @@ test('继续训练保留同一草稿，可改组和再加组，关闭后刷新�
   assert.equal(edited.w, 37.5);
   assert.equal(edited.flag, true);
 
-  // Continue exercising: add a set row, then log it; still no second automatic prompt.
+  // Continue exercising: add a set row, then log it; completing the newly added last set prompts again.
   run(app2, `handle('addSetRow');`);
-  const added = json(app2, `(()=>{let d=S().draft,row=d.ex[currentIndex(d)],rows=ensureSetRows(d,row);return {open:$('#dlg').open,rows:rows.length,startedAt:d.startedAt,allDone:allFormalSetsDone(d),pending:completedExercisesInfo(d).pending.length}})()`);
+  const added = json(app2, `(()=>{let d=S().draft,row=d.ex[currentIndex(d)],rows=ensureSetRows(d,row);return {open:$('#dlg').open,rows:rows.length,startedAt:d.startedAt,allDone:allFormalSetsDone(d),pending:completedExercisesInfo(d).pending.length,flag:d.allDonePrompted}})()`);
   assert.equal(added.open, false);
   assert.equal(added.rows, 2);
   assert.equal(added.startedAt, startedAt);
   assert.equal(added.allDone, false);
   assert.equal(added.pending, 1);
+  assert.equal(added.flag, false, 'adding a pending formal set resets the finish prompt trigger');
   logCurrent(app2, { w: 32.5 });
   const relogged = json(app2, `(()=>{let d=S().draft,e=d.entries[${JSON.stringify(slotB)}];return {open:$('#dlg').open,startedAt:d.startedAt,entries:e.length,allDone:allFormalSetsDone(d),flag:d.allDonePrompted}})()`);
-  assert.equal(relogged.open, false, 'all-done prompt triggers only once per draft');
+  assert.equal(relogged.open, true, 'completing the newly added final formal set opens finish confirmation again');
   assert.equal(relogged.startedAt, startedAt);
   assert.equal(relogged.entries, 2);
   assert.equal(relogged.allDone, true);
   assert.equal(relogged.flag, true);
 
   // Manual finish still works and saves the same draft exactly once.
-  run(app2, `handle('finish');`);
+  run(app2, `handle('close');handle('finish');`);
   assert.equal(dialog(app2).open, true);
   run(app2, `handle('done');handle('done');`);
   const finished = json(app2, `(()=>({draft:S().draft,page,sessions:sessions(today()).length,sets:sessions(today())[0]?.sets?.length||0}))()`);

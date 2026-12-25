@@ -232,7 +232,7 @@ test('每个动作只汇总体数、平均重量和平均次数，保留原顺�
   assert.equal(result.metrics.exerciseCount, 3);
 });
 
-test('真实负重：旧记录按单侧计重乘二，已是总重不乘，左右不同求和，单边/不明不臆算', () => {
+test('真实负重：单侧按填入重量记录不翻倍，总重不乘，左右不同求和，单边/不明不臆算', () => {
   const ctx = newCtx();
   const result = json(ctx, `(()=>{
     const load=s=>shareCardSetLoad(s);
@@ -256,9 +256,9 @@ test('真实负重：旧记录按单侧计重乘二，已是总重不乘，左�
       pin:load({w:45.5,pin:{level:7,kg:45.5,lb:100},r:10})
     };
   })()`);
-  assert.deepEqual([result.legacyKg.value, result.legacyKg.unit], [30, 'kg']);
-  assert.deepEqual([result.legacySideOnlyKg.value, result.legacySideOnlyKg.unit], [25, 'kg']);
-  assert.deepEqual([result.legacyLb.value, result.legacyLb.unit], [50, 'lb']);
+  assert.deepEqual([result.legacyKg.value, result.legacyKg.unit], [15, 'kg']);
+  assert.deepEqual([result.legacySideOnlyKg.value, result.legacySideOnlyKg.unit], [12.5, 'kg']);
+  assert.deepEqual([result.legacyLb.value, result.legacyLb.unit], [25, 'lb']);
   assert.deepEqual([result.totalKg.value, result.totalKg.unit], [30, 'kg']);
   assert.deepEqual([result.totalScopeOnly.value, result.totalScopeOnly.unit], [30, 'kg']);
   assert.deepEqual([result.totalLb.value, result.totalLb.unit], [50, 'lb']);
@@ -286,9 +286,10 @@ test('真实负重：旧记录按单侧计重乘二，已是总重不乘，左�
   })()`);
   assert.equal('lines' in grouped[0], false);
   assert.equal(grouped[0].formalCount, 5);
-  assert.equal(grouped[0].avgWeight, 26);
+  assert.equal(grouped[0].avgWeight, 20.5);
   assert.equal(grouped[0].avgWeightUnit, 'kg');
   assert.equal(grouped[0].avgReps, 9.6);
+  assert.equal(grouped[0].scopeLabel, '单侧/总重');
 });
 
 test('平均重量与平均次数：重量次数分别算术平均，混合单位统一，热身排除，自重为0，缺失不填0', () => {
@@ -340,7 +341,7 @@ test('平均重量与平均次数：重量次数分别算术平均，混合单�
   const joined = result.texts.join('|');
   assert.ok(joined.includes('平均重量 48.45 kg · 平均次数 8.33 次'));
   assert.ok(joined.includes('平均重量 37.5 lb · 平均次数 11 次'));
-  assert.ok(joined.includes('平均重量 0 kg · 平均次数 11 次'), 'bodyweight zero is a real value, not missing');
+  assert.ok(joined.includes('平均重量 自重 · 平均次数 11 次'), 'bodyweight row should render as 自重 instead of 0 kg');
   assert.ok(joined.includes('平均重量 50 kg · 平均次数 9 次'));
   assert.ok(joined.includes('平均重量 — · 平均次数 —'), 'warmup-only exercise must show missing averages, not zeros');
   assert.ok(!result.texts.some(t => t.includes('× 10 次') || t.includes('× 8 次')), 'poster must not draw per-set detail rows');

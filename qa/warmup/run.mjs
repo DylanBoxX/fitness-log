@@ -161,7 +161,7 @@ test('首动作：新训练只在首个动作预置 1 组热身，重量次数�
   useBlankSpace(ctx);
   // 昨天完成一次正式训练（旧数据格式，无 warmup 字段）
   run(ctx, `
-    let d1=day(-1),doneAt=dateObj(d1).getTime()+18*3600000;
+    let d1=day(-1),doneAt=dateObj(d1).getTime()+6*3600000;
     rec(d1).sessions.push({id:'old-formal',kind:0,startedAt:doneAt-1800000,completedAt:doneAt,durationSeconds:1800,
       sets:[
         {id:'old-a',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:40,r:8,loggedAt:doneAt-1700000},
@@ -269,7 +269,7 @@ test('正式组计数/进度/PR/训练量/上次预填只读正式组，保存�
   useBlankSpace(ctx);
   // 先完成一次正式基线 40x8 × 4 组
   run(ctx, `
-    let d1=day(-1),doneAt=dateObj(d1).getTime()+18*3600000;
+    let d1=day(-1),doneAt=dateObj(d1).getTime()+6*3600000;
     rec(d1).sessions.push({id:'base',kind:0,startedAt:doneAt-1800000,completedAt:doneAt,durationSeconds:1800,
       sets:[
         {id:'base-1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:40,r:8,loggedAt:doneAt-1700000},
@@ -366,8 +366,8 @@ test('旧训练、旧进行中训练与旧热身标记保持兼容，补录也�
   // 写入旧版结构：旧训练无 warmup 字段；旧草稿无 warmupSlot 且 setRows 为旧格式
   run(ctx, `
     db.mode='blank';db.blank=normalizeSpace(null,false);db.demo=null;db.guided=true;db.realStarted=true;
-    let sp=db.blank,d1=day(-1),doneAt=dateObj(d1).getTime()+18*3600000;
-    let dOld=day(-4),oldDone=dateObj(dOld).getTime()+18*3600000;
+    let sp=db.blank,d1=day(-1),doneAt=dateObj(d1).getTime()+6*3600000;
+    let dOld=day(-4),oldDone=dateObj(dOld).getTime()+6*3600000;
     sp.days[dOld]={sessions:[
       {id:'old-older',kind:0,startedAt:oldDone-1800000,completedAt:oldDone,durationSeconds:1800,
        sets:[{id:'old-older-1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:42.5,r:8,loggedAt:oldDone-1700000}],notes:{},samplePhotoId:''}
@@ -453,7 +453,7 @@ test('同步合并兼容：旧数据、热身训练与进行中草稿不丢数�
   useBlankSpace(ctx);
   const result = json(ctx, `(()=>{
     const d0=day(-3),d1=day(-2);
-    const at=dateObj(d1).getTime()+18*3600000;
+    const at=dateObj(d1).getTime()+6*3600000;
     const base=normalizeSpace(null,false);
     const local=structuredClone(base),remote=structuredClone(base);
     local.days[d1]={sessions:[{id:'local-warm',kind:0,startedAt:at-1800000,completedAt:at,durationSeconds:1800,
@@ -461,8 +461,8 @@ test('同步合并兼容：旧数据、热身训练与进行中草稿不丢数�
         {id:'lw-1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:20,r:10,warmup:true,loggedAt:at-1700000},
         {id:'lw-2',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:45,r:8,loggedAt:at-1600000}
       ],notes:{},samplePhotoId:''}],photos:[]};
-    remote.days[d0]={sessions:[{id:'remote-old',kind:1,startedAt:dateObj(d0).getTime()+18*3600000-1000000,completedAt:dateObj(d0).getTime()+18*3600000,durationSeconds:1000,
-      sets:[{id:'ro-1',exerciseId:'selector_lat_pulldown',name:'插销高位下拉',muscle:'背',mode:'raw',w:60,r:10,loggedAt:dateObj(d0).getTime()+17*3600000}],notes:{},samplePhotoId:''}],photos:[]};
+    remote.days[d0]={sessions:[{id:'remote-old',kind:1,startedAt:dateObj(d0).getTime()+6*3600000-1000000,completedAt:dateObj(d0).getTime()+6*3600000,durationSeconds:1000,
+      sets:[{id:'ro-1',exerciseId:'selector_lat_pulldown',name:'插销高位下拉',muscle:'背',mode:'raw',w:60,r:10,loggedAt:dateObj(d0).getTime()+5*3600000}],notes:{},samplePhotoId:''}],photos:[]};
     let merged=mergeRealSpaces(local,remote,{localTs:at,remoteTs:at-100000});
     let sess=merged.days[d1].sessions[0],m=sessionMetrics(sess);
     let okSessions=!!(merged.days[d0]&&merged.days[d0].sessions.some(s=>s.id==='remote-old'))&&merged.days[d1].sessions.some(s=>s.id==='local-warm');
@@ -547,7 +547,7 @@ test('与最新 main 预填整合：沿用上次正式组计划，但只在首�
   const ctx = createApp(storage);
   useBlankSpace(ctx);
   run(ctx, `
-    let dOld=day(-1),oldAt=dateObj(dOld).getTime()+18*3600000;
+    let dOld=day(-1),oldAt=dateObj(dOld).getTime()+6*3600000;
     rec(dOld).sessions.push({id:'formal-baseline',kind:0,startedAt:oldAt-1800000,completedAt:oldAt,durationSeconds:1800,
       sets:[
         {id:'fb-1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:40,r:8,loggedAt:oldAt-1700000},

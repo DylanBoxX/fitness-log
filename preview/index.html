@@ -287,6 +287,22 @@ body.cleanHead header.pageHead{display:none!important}
  max-width:min(92vw,420px);width:max-content;text-align:center;
  pointer-events:none;
 }
+.toast.hasAction{pointer-events:auto;display:flex;align-items:center;gap:10px;padding-right:8px}
+.toastAct{min-height:34px;min-inline-size:46px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.18);color:inherit;font-size:12.5px;font-weight:750;flex:none}
+.toastAct:hover{background:rgba(255,255,255,.28)}
+.draftConflictCard{display:grid;gap:8px;padding:10px 12px;border-radius:16px;background:var(--surface);border:1px solid var(--hairline);box-shadow:0 4px 14px rgba(17,19,21,.06)}
+body.training .draftConflictCard{background:#171D22;border-color:rgba(255,255,255,.1);box-shadow:none;color:var(--ink)}
+.draftConflictRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.draftConflictRow .grow{min-width:150px;flex:1}
+.draftConflictRow b{display:block;font-size:13px;line-height:1.35}
+.draftConflictRow small{display:block;font-size:11.5px;color:var(--muted);line-height:1.35;margin-top:2px}
+.draftConflictActions{display:flex;gap:6px;flex-wrap:wrap}
+.draftConflictActions button{min-height:36px;padding:5px 10px;font-size:12px;white-space:nowrap}
+.planDiffNotice{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:var(--accent-soft);color:var(--accent-ink);font-size:12px;line-height:1.35;flex-wrap:wrap}
+body.training .planDiffNotice{background:rgba(255,255,255,.07);color:#DCE4E8}
+.planDiffNotice .grow{min-width:150px;flex:1}
+.planDiffNotice button{min-height:34px;padding:4px 10px;font-size:12px;white-space:nowrap}
+.warmupPrefillHint{font-size:12px;color:var(--accent-sub);line-height:1.35;padding:0 8px;text-align:center}
 body.training .toast{
  top:max(12px,env(safe-area-inset-top));bottom:auto;
  background:var(--accent);color:var(--lime-ink);
@@ -739,6 +755,9 @@ body.training #app{flex:1;display:flex;flex-direction:column;min-height:0}
 .quickNumInput:focus{background:transparent;box-shadow:none;outline:none}
 .quickNumInput::-webkit-inner-spin-button{appearance:none;margin:0}
 .quickNumUnit{font-size:16px;font-weight:650;color:var(--muted)}
+.quickNumForm{display:flex;flex-direction:column;gap:8px;min-height:0}
+.quickNumStepScroll{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:2px}
+.quickNumActions{flex:none}
 .quickStepGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .quickStepGrid button{
  min-height:42px;min-inline-size:0;padding:4px 2px;border-radius:12px;
@@ -756,6 +775,9 @@ body.training #app{flex:1;display:flex;flex-direction:column;min-height:0}
 .pinQuickForm input{width:92px;flex:none;text-align:center;font-size:20px;font-weight:750;min-height:46px}
 .pinQuickPreview{flex:1;min-width:0;font-size:13.5px;font-weight:650;color:var(--accent)}
 
+.restOriginSwitch{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;max-width:100%;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.07);color:var(--muted);font-size:12px;line-height:1.35;text-align:center}
+.restOriginSwitch .grow{min-width:140px;flex:1}
+.restOriginBtn{min-height:36px;padding:5px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:12.5px;font-weight:700;white-space:nowrap}
 /* Breathing Rest State (Inside Hero Stage) */
 .restHero{
  width:100%;display:grid;justify-items:center;gap:clamp(8px,1.8dvh,14px);
@@ -1178,6 +1200,11 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
  padding:8px 6px;border-radius:10px;text-align:left;background:transparent;
 }
 .rotRowItem:hover{background:rgba(17,19,21,.03)}
+.swipeRow.justAdded .swipeForeground{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent);border-radius:14px}
+body.training .swipeRow.justAdded .swipeForeground{box-shadow:inset 0 0 0 2px var(--accent)}
+.histSetRowMain{align-items:center}
+.histEditBtn{background:var(--accent-soft);color:var(--accent-ink);flex:none}
+body.training .histEditBtn{background:var(--accent-soft);color:var(--accent)}
 .rotAddRow{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px}
 .rotAddRow button{min-height:36px;padding:4px 12px;font-size:12.5px}
 .setManageRow{
@@ -1472,11 +1499,12 @@ body.training .pinGrid button.selected{background:var(--accent-soft);color:var(-
 @media(max-height:680px){
  body.training main{
   padding-top:calc(6px + env(safe-area-inset-top));
-  padding-bottom:calc(84px + env(safe-area-inset-bottom));
+  padding-bottom:calc(76px + env(safe-area-inset-bottom));
  }
- .trainStage{gap:5px;min-height:calc(100vh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(var(--app-vh,100dvh) - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
- .trainTopBar{min-height:40px}
- .trainExTitleBtn,.trainExSubBtn{min-height:44px}
+ .trainStage{gap:4px;min-height:calc(100vh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(var(--app-vh,100dvh) - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ .trainTopBar{min-height:38px}
+ .trainTopBar .quiet,.trainExTitleBtn,.trainExSubBtn{min-height:38px}
+ .trainProgressBtn{min-height:34px}
  .heroStage{padding:4px 0;gap:5px}
  .heroAuxStrip{gap:3px 6px;min-height:67px}
  .heroRefBtn,.progChip{min-height:32px;padding:3px 8px}
@@ -1497,14 +1525,46 @@ body.training .pinGrid button.selected{background:var(--accent-soft);color:var(-
  .restFeelGuide{font-size:12px;line-height:1.3}
  .feelPill{min-height:44px;padding:8px 6px;font-size:13.5px}
  .microGuide{display:none}
- .setRailWrap{gap:3px;padding-top:4px;min-height:82px}
+ .setRailWrap{gap:2px;padding-top:3px;min-height:0}
  .setRailHead{min-height:22px}
- .setChip,.setAddChip{min-height:44px}
- .setRail{padding:1px 0}
+ .setRailManageBtn{min-height:22px;padding:1px 8px}
+ .setChip,.setAddChip{min-height:40px;padding:4px 8px}
+ .setRail{padding:0}
  .trainCtaBar{padding-top:8px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
  .trainCtaInner .undoBtn{min-height:50px;padding:0 12px}
  .trainPrimaryBtn{min-height:52px;font-size:16px}
  .trainRestPreviewBtn{min-height:50px;padding:4px 10px;font-size:12.5px}
+ .summaryFlow{gap:9px;padding:2px 0 122px}
+ .summaryMast h1{font-size:26px}
+ .summaryHeroVol{padding:2px 0 0;gap:2px}
+ .summaryHeroNum{font-size:44px}
+ .summaryRow3{padding:8px 0;gap:8px}
+ .summaryStat strong{font-size:19px}
+ .pacingQuote{font-size:12.5px;line-height:1.45;padding-left:10px}
+ .photoToggleRow{padding:8px 10px}
+ .summaryActions{position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:640px;margin:0 auto;padding:8px 16px calc(10px + env(safe-area-inset-bottom));gap:7px;background:linear-gradient(180deg,rgba(246,247,245,0) 0%,rgba(246,247,245,.94) 30%,#F6F7F5 100%)}
+ .summaryActions .prime{min-height:48px;font-size:15px}
+ .summarySecondaryRow button{min-height:40px;font-size:13px}
+ .shareShell{padding:2px 0 126px;gap:9px}
+ .shareStage{padding:0}
+ .sharePreviewImg{max-height:calc(var(--app-vh,100dvh) - 220px);width:auto;max-width:100%;object-fit:contain}
+ .shareActions{position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:560px;margin:0 auto;padding:8px 16px calc(10px + env(safe-area-inset-bottom));gap:6px;background:linear-gradient(180deg,rgba(246,247,245,0) 0%,rgba(246,247,245,.94) 30%,#F6F7F5 100%)}
+ .shareActionPair button{min-height:48px}
+ .shareDoneBtn{min-height:38px;font-size:13px}
+}
+@media(max-height:420px){
+ dialog.actionSheet{padding:8px 16px calc(10px + env(safe-area-inset-bottom))}
+ dialog.actionSheet>.spread{margin-bottom:4px!important}
+ dialog.actionSheet>.spread h2{font-size:17px;line-height:1.25}
+ dialog.actionSheet .sheetHandle{margin:0 auto 4px}
+ dialog.actionSheet .quickNumForm{max-height:calc(var(--app-vh,100dvh) - 100px);gap:6px}
+ dialog.actionSheet .quickNumInputWrap{padding:4px 12px;border-radius:12px}
+ dialog.actionSheet .quickNumInput{font-size:36px;min-height:44px;padding:0}
+ dialog.actionSheet .quickNumStepScroll{gap:6px}
+ dialog.actionSheet .quickStepGrid button{min-height:36px;padding:2px}
+ dialog.actionSheet .quickPresetGrid button{min-height:34px}
+ dialog.actionSheet .quickNumActions{gap:6px}
+ dialog.actionSheet .quickNumActions button{min-height:42px}
 }
 /* =========================================================
    FLOATING FEEDBACK BALL & MINIMAL FEEDBACK DRAWER
@@ -1870,7 +1930,7 @@ try{
  }
  rawDb=JSON.parse(rawStr||'null');
 }catch{warning='当前为沙盒预览环境，本地存储不可用，记录暂存在本页。'}
-let S=()=>db[(isSelfHostOnly()||isDesktopSandbox())?'blank':db.mode],page='home',selected=today(),trendName='',range=30,editing=0,summaryInfo=null,shareState=null,pendingExport=null,pendingImport=null,lock=0,toastTimer,pendingReplace=null,datePickerFocus=today();
+let S=()=>db[(isSelfHostOnly()||isDesktopSandbox())?'blank':db.mode],page='home',selected=today(),trendName='',range=30,editing=0,summaryInfo=null,shareState=null,pendingExport=null,pendingImport=null,lock=0,toastTimer,pendingHistoryUndo=null,pendingReplace=null,datePickerFocus=today();
 let syncInitialized=false;
 function saveLocalOnly(){
  db.schemaVersion=SCHEMA_VERSION;
@@ -1893,6 +1953,7 @@ function save(){
   draft.updatedAt=Math.max(Date.now(),(Number(draft.updatedAt)||0)+1);
   pruneDraftRemovedEntryIds(draft);
   pruneDraftRemovedSetRowIds(draft);
+  pruneDraftSlotTombstones(draft);
  }
  syncTrainingWakeLock('save');
  if(isDesktopSandbox()){const ok=saveLocalOnly();scheduleDesktopSandboxStateSave();if(ok){try{window.__fitnessPwaMaybeUpdate?.()}catch{}}return}
@@ -1901,14 +1962,20 @@ function save(){
 }
 function notice(){$('#notice').className=warning?'error':'';$('#notice').textContent=warning}
 function toast(s){$('#live').innerHTML='<div class="toast">'+esc(s)+'</div>';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#live').innerHTML='',1800)}
+function toastUndo(message){
+ $('#live').innerHTML='<div class="toast hasAction"><span>'+esc(message)+'</span><button type="button" class="toastAct" data-a="undoHistorySetDelete">撤销</button></div>';
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>{$('#live').innerHTML='';pendingHistoryUndo=null},7000)
+}
 function rec(d){return S().days[d]??={sessions:[],photos:[]}}
 const sessions=d=>S().days[d]?.sessions||[], sets=d=>sessions(d).flatMap(s=>s.sets),allDates=()=>Object.keys(S().days).sort(),current=()=>{let ord=S().order?.length?S().order:[0];return S().override?.date===today()?S().override.kind:ord[(S().pos||0)%ord.length]??ord[0]??0},tag=()=>isDesktopSandbox()?'桌面测试空间':isSelfHostOnly()?'我的记录':db.mode!=='blank'?'示例空间':isolatedPreview?'私有预览':'我的记录';
-function go(p){if(p!=='library'&&p!=='planEditor'){managed=null;listEdit=false;listOpen=false}closeAllSwipes();swipeDrag=null;clearTimeout(toastTimer);$('#live').innerHTML='';page=p;render();window.scrollTo(0,0)}
+function go(p){if(p!=='library'&&p!=='planEditor'){managed=null;listEdit=false;listOpen=false}closeAllSwipes();swipeDrag=null;clearTimeout(toastTimer);$('#live').innerHTML='';pendingHistoryUndo=null;page=p;render();window.scrollTo(0,0)}
 function modal(title,body,extraCls=''){
  const dlg=$('#dlg');dlg.classList.remove('actionSheet','historySheet','settingsSheet');dlg.style.transform='';
  if(extraCls)extraCls.split(/\s+/).filter(Boolean).forEach(c=>dlg.classList.add(c));
  dlg.innerHTML=(extraCls.includes('actionSheet')?'<div class="sheetHandle" aria-hidden="true"></div>':'')+'<div class="spread" style="margin-bottom:10px"><h2>'+title+'</h2>'+btn('close','关闭','quiet')+'</div><div class="stackSm">'+body+'</div>';
  if(!dlg.open)dlg.showModal();
+ checklistSheetOpen=false;
  if(typeof syncVisualViewport==='function')syncVisualViewport();
 }
 const block=(title,body)=>'<section class="stackSm"><h2>'+title+'</h2>'+body+'</section>', stats=arr=>'<div class="stats">'+arr.map(([n,t])=>'<div><div class="metric mono">'+n+'</div><small>'+t+'</small></div>').join('')+'</div>';
@@ -2196,21 +2263,83 @@ document.addEventListener('touchmove',e=>{if(!calTouch)return;let t=e.touches[0]
 document.addEventListener('touchend',e=>{if(!calTouch)return;let [x,,horizontal]=calTouch;calTouch=null;if(horizontal){if(e.cancelable)e.preventDefault();let dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>36)calendarAction(dx<0?'calNext':'calPrev')}},{passive:false});
 document.addEventListener('touchcancel',()=>calTouch=null);
 
+function draftCommonPlanDiff(d){
+ if(!d||!Array.isArray(d.ex)||d.k===3||!d.seededFrom)return null;
+ let common=S().plans?.[d.k];if(!Array.isArray(common)||!common.length)return null;
+ let commonIds=common.map(r=>r?.[4]).filter(Boolean);if(!commonIds.length)return null;
+ let have=new Set(d.ex.map(r=>r?.[4]));
+ let missing=common.filter(r=>r&&r[4]&&!have.has(r[4]));
+ let extraIds=d.ex.filter(r=>r&&!commonIds.includes(r[4])).map(r=>r[4]);
+ if(!missing.length&&!extraIds.length&&d.ex.length===common.length)return null;
+ return {missing,extraIds,commonCount:common.length,draftCount:d.ex.length};
+}
+function draftPlanNotice(d){
+ let diff=draftCommonPlanDiff(d);if(!diff)return '';
+ let missing=diff.missing.slice(0,3).map(r=>displayLabel(r[4],r[0])).join('、');
+ let extraNames=diff.extraIds.slice(0,2).map(id=>displayLabel(id,'')).join('、');
+ let bits=['已沿用上次训练动作，与常用计划不同'];
+ if(diff.missing.length)bits.push('缺少 '+missing+(diff.missing.length>3?' 等':''));
+ if(diff.extraIds.length)bits.push('额外 '+extraNames+(diff.extraIds.length>2?' 等':''));
+ return '<div class="planDiffNotice" id="draftPlanNotice"><span class="grow">'+esc(bits.join(' · '))+'</span>'+btn('restoreCommonPlanActions','恢复常用计划动作','pillSoft','draft')+'</div>';
+}
+function draftConflictBanner(){
+ let list=Array.isArray(S().draftConflicts)?S().draftConflicts:[];
+ if(!list.length)return '';
+ let rows=list.map((d,i)=>{
+  let count=draftLoggedSetCount(d);
+  let exNames=(d.ex||[]).slice(0,2).map(r=>displayLabel(r[4],r[0])).join('、')+((d.ex||[]).length>2?' 等':'');
+  return '<div class="draftConflictRow"><div class="grow"><b>发现另一设备的未完成训练草稿</b><small>'+esc(d.date||'日期未知')+' · '+esc(exNames||'暂无动作')+' · 已记 '+count+' 组，已安全保留</small></div><div class="draftConflictActions">'+btn('restoreDraftConflict','恢复该草稿','pillSoft',i)+btn('discardDraftConflict','忽略','quiet',i)+'</div></div>';
+ }).join('');
+ return '<div class="draftConflictCard" id="draftConflictCard">'+rows+'</div>';
+}
+function dismissDraftConflictId(id){
+ if(!id)return;
+ if(!Array.isArray(S().dismissedDraftConflictIds))S().dismissedDraftConflictIds=[];
+ if(!S().dismissedDraftConflictIds.includes(id))S().dismissedDraftConflictIds.push(id);
+}
+function restoreDraftConflict(index){
+ let list=Array.isArray(S().draftConflicts)?S().draftConflicts:[];
+ let chosen=list[index];if(!chosen)return;
+ let remaining=list.filter((_,i)=>i!==index);
+ if(S().draft&&draftHasConflictContent(S().draft)){
+  let cur=structuredClone(S().draft);
+  cur.conflictId=draftConflictId(cur);
+  remaining.push(cur);
+ }
+ let chosenId=chosen.conflictId||draftConflictId(chosen);
+ dismissDraftConflictId(chosenId);
+ let restored=structuredClone(chosen);delete restored.conflictId;delete restored.conflictDrafts;
+ remaining=normalizeDraftConflicts(remaining);
+ if(remaining.length)S().draftConflicts=remaining;else delete S().draftConflicts;
+ S().draft=restored;
+ selected=restored.date||today();
+ save();go('train');toast('已恢复另一设备的未完成训练草稿');
+}
+function discardDraftConflict(index){
+ let list=Array.isArray(S().draftConflicts)?S().draftConflicts:[];
+ let chosen=list[index];if(!chosen)return;
+ dismissDraftConflictId(chosen.conflictId||draftConflictId(chosen));
+ let remaining=list.filter((_,i)=>i!==index);
+ if(remaining.length)S().draftConflicts=remaining;else delete S().draftConflicts;
+ save();render();toast('已忽略该冲突草稿');
+}
 function home(){
  let k=S().draft?.k??current(),ex=S().draft?.ex??todayRows(k),total=sum(ex,x=>x[2]),ref=previousSession(k);
  let guide=(isSelfHostOnly()||isDesktopSandbox())
   ?(typeof renderSelfHostUnlockCard==='function'?renderSelfHostUnlockCard():'')
   :(db.guided?'':'<div class="onboardStrip"><div class="spread"><h3>开启你的训练日志</h3>'+btn('mode','跳过','quiet','blank')+'</div><div class="btns">'+btn('mode','体验示例数据','prime','demo')+btn('mode','从空白开始','pillSoft','blank')+'</div></div>');
- const draftDone=S().draft?recorded(S().draft).length:0;
- const draftTotal=S().draft?sum(S().draft.ex,row=>S().draft.setRows?.[row[5]]?.length||row[2]||0):0;
- const subInfo=k===3?'<span>主动恢复 · 完成后推进轮换</span>':S().draft?('<span><b>训练进行中</b> · 已记录 '+draftDone+' / '+draftTotal+' 组</span>'):'<span><b>'+ex.length+'</b> 个动作 · <b>'+total+'</b> 组</span>';
+ const draftFormalDone=S().draft?sum(S().draft.ex,row=>formalEntryCount(S().draft.entries?.[row[5]]||[])):0;
+ const draftFormalTotal=S().draft?sum(S().draft.ex,row=>{let rows=S().draft.setRows?.[row[5]];return rows&&rows.length?formalRowCount(rows):(row[2]||0)}):0;
+ const draftWarmDone=S().draft?sum(S().draft.ex,row=>warmupEntryCount(S().draft.entries?.[row[5]]||[])):0;
+ const draftWarmTotal=S().draft?sum(S().draft.ex,row=>{let rows=S().draft.setRows?.[row[5]];return rows?rows.filter(x=>x.warmup).length:0}):0;
+ const subInfo=k===3?'<span>主动恢复 · 完成后推进轮换</span>':S().draft?('<span><b>训练进行中</b> · 正式已记 '+draftFormalDone+' / '+draftFormalTotal+' 组'+(draftWarmTotal?' · 热身 '+draftWarmDone+' / '+draftWarmTotal+' 组':'')+'</span>'):'<span><b>'+ex.length+'</b> 个动作 · <b>'+total+'</b> 组</span>';
  let ord=S().order?.length?S().order:[0],rotIdx=ord.indexOf(k);
  const rotLabel=rotIdx>=0?('轮换 '+pad(rotIdx+1)+' / '+pad(ord.length)):'临时计划';
  const mast='<div class="homeHero"><div class="homeMeta"><div class="row" style="gap:8px;min-width:0;flex-wrap:wrap"><span class="splitBadge" id="homeSplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[k]+'</span> · '+splitFull[k]+'</span><small class="eyebrow">'+dateText(today())+' · '+rotLabel+'</small></div>'+(S().draft?'':btn('swap','换计划','quiet'))+'</div><div class="homeTitleRow"><div class="homeTitleLeft"><h1 class="homeSplitTitle">'+splitFull[k]+'</h1><div class="homeSplitSub">'+subInfo+'</div></div><span class="eyebrow mono" style="color:var(--accent);opacity:.82">'+eng[k]+'</span></div></div>';
  let ctaLabel=S().draft?('继续训练<span class="ctaSplitTag"> · '+splitFull[k]+'</span>'):k===3?'完成今日休息':('开始今日<span class="ctaSplitTag">'+splitFull[k]+'</span>训练');
  let ctaAria=S().draft?('继续训练 '+splitFull[k]):k===3?'完成今日休息':('开始今日'+splitFull[k]+'训练');
  let cta='<div class="homeCtaWrap"><div class="homeCtaInner"><button class="homeStartBtn'+(S().draft?' isResume':'')+'" data-a="start" aria-label="'+esc(ctaAria)+'">'+icon(S().draft?'arrow':k===3?'check':'play')+'<span>'+ctaLabel+'</span></button></div></div>';
- return '<div class="homeFlow">'+guide+mast+calendarCard()+previousStrip(k,ex,ref)+sharedList()+'</div>'+cta
+ return '<div class="homeFlow">'+guide+draftConflictBanner()+(S().draft?draftPlanNotice(S().draft):'')+mast+calendarCard()+previousStrip(k,ex,ref)+sharedList()+'</div>'+cta
 }
 
 // Built-in Exercise Catalog
@@ -2588,7 +2717,16 @@ function normalizeSpace(rawSpace,isDemo=false){
  sp.displayNames=sp.displayNames&&typeof sp.displayNames==='object'?sp.displayNames:{};
  sp.preferences=sp.preferences&&typeof sp.preferences==='object'?sp.preferences:{};
  sp.settings=sp.settings&&typeof sp.settings==='object'&&!Array.isArray(sp.settings)?sp.settings:{};
- sp.todayPlans=sp.todayPlans&&typeof sp.todayPlans==='object'?sp.todayPlans:{};
+ if(sp.todayPlans&&typeof sp.todayPlans!=='object')sp.todayPlans={};
+ if(!sp.todayPlans)sp.todayPlans={};
+ if(Array.isArray(sp.draftConflicts)){
+  const list=normalizeDraftConflicts(sp.draftConflicts);
+  if(list.length)sp.draftConflicts=list;else delete sp.draftConflicts;
+ }else delete sp.draftConflicts;
+ if(Array.isArray(sp.dismissedDraftConflictIds)){
+  const ids=[];for(const id of sp.dismissedDraftConflictIds)if(typeof id==='string'&&id&&!ids.includes(id))ids.push(id);
+  if(ids.length)sp.dismissedDraftConflictIds=ids;else delete sp.dismissedDraftConflictIds;
+ }else delete sp.dismissedDraftConflictIds;
  if(sp.override===undefined)sp.override=null;
  if(sp.draft===undefined)sp.draft=null;
  migrate(sp);
@@ -2640,6 +2778,38 @@ function removedDraftEntryIds(d){
 }
 function removedDraftSetRowIds(d){
  return Array.isArray(d?.removedSetRowIds)?d.removedSetRowIds.filter(id=>typeof id==='string'&&id):[]
+}
+function removedDraftSlots(d){
+ return Array.isArray(d?.removedSlots)?d.removedSlots.filter(id=>typeof id==='string'&&id):[]
+}
+function archivedDraftSlots(d){
+ return Array.isArray(d?.archivedSlots)?d.archivedSlots.filter(id=>typeof id==='string'&&id):[]
+}
+function clearDraftSlotTombstones(d,slot){
+ if(!d||!slot)return;
+ if(Array.isArray(d.removedSlots)){d.removedSlots=d.removedSlots.filter(x=>x!==slot);if(!d.removedSlots.length)delete d.removedSlots;}
+ if(Array.isArray(d.archivedSlots)){d.archivedSlots=d.archivedSlots.filter(x=>x!==slot);if(!d.archivedSlots.length)delete d.archivedSlots;}
+}
+function markDraftSlotState(d,slot,{archived=false}={}){
+ if(!d||!slot)return;
+ if(archived){
+  if(Array.isArray(d.removedSlots)){d.removedSlots=d.removedSlots.filter(x=>x!==slot);if(!d.removedSlots.length)delete d.removedSlots;}
+  if(!Array.isArray(d.archivedSlots))d.archivedSlots=[];
+  if(!d.archivedSlots.includes(slot))d.archivedSlots.push(slot);
+ }else{
+  if(!Array.isArray(d.removedSlots))d.removedSlots=[];
+  if(!d.removedSlots.includes(slot))d.removedSlots.push(slot);
+  if(Array.isArray(d.archivedSlots)){d.archivedSlots=d.archivedSlots.filter(x=>x!==slot);if(!d.archivedSlots.length)delete d.archivedSlots;}
+ }
+}
+function pruneDraftSlotTombstones(d){
+ if(!d)return;
+ for(const key of ['removedSlots','archivedSlots']){
+  if(!Array.isArray(d[key])){delete d[key];continue;}
+  const ids=[];
+  for(const id of d[key])if(typeof id==='string'&&id&&!ids.includes(id))ids.push(id);
+  if(ids.length)d[key]=ids;else delete d[key];
+ }
 }
 function markDraftEntriesRemoved(d,entries){
  if(!d||!entries)return;
@@ -2705,7 +2875,9 @@ function filterRemovedDraftEntries(d){
  if(!d||typeof d!=='object')return d;
  const dead=new Set(removedDraftEntryIds(d));
  const deadRows=new Set(removedDraftSetRowIds(d));
- if(!dead.size&&!deadRows.size)return d;
+ const deadSlots=new Set(removedDraftSlots(d));
+ const archivedSlots=new Set(archivedDraftSlots(d));
+ if(!dead.size&&!deadRows.size&&!deadSlots.size&&!archivedSlots.size)return d;
  if(d.setRows&&typeof d.setRows==='object'){
   for(const [slotId,rows] of Object.entries(d.setRows)){
    if(!Array.isArray(rows))continue;
@@ -2733,6 +2905,15 @@ function filterRemovedDraftEntries(d){
    }
   }
  }
+ if(Array.isArray(d.ex))d.ex=d.ex.filter(row=>row&&!deadSlots.has(row[5])&&!archivedSlots.has(row[5]));
+ if(Array.isArray(d.archived))d.archived=d.archived.filter(row=>row&&!deadSlots.has(row[5]));
+ if(Array.isArray(d.ex)){
+  const allowed=new Set([...(d.ex||[]).map(r=>r?.[5]),...(d.archived||[]).map(r=>r?.[5])].filter(Boolean));
+  for(const key of ['entries','inputs','setRows','activeRowIdx']){
+   const map=d[key];if(!map||typeof map!=='object')continue;
+   for(const slotId of Object.keys(map))if(!allowed.has(slotId))delete map[slotId];
+  }
+ }
  if(Array.isArray(d.ex)&&d.setRows&&typeof d.setRows==='object'){
   for(const row of d.ex){
    if(row&&Array.isArray(d.setRows[row[5]]))syncDraftTargetFromSetRows(d,row,d.setRows[row[5]]);
@@ -2742,7 +2923,7 @@ function filterRemovedDraftEntries(d){
  return d;
 }
 const sideLabels={both:'单侧挂片',total:'挂片总重',left:'左侧',right:'右侧'};
-let armedSheetConfirm='';
+let armedSheetConfirm='',checklistSheetOpen=false;
 const DEFAULT_PREF=Object.freeze({mode:'raw',unit:'kg',level:null,stepKg:2.5,stepLb:5,plateScope:'perSide',plateUnit:'kg'});
 const DEFAULT_REST_SECONDS=90,DEFAULT_WARMUP_REST_SECONDS=45;
 function parseRestSeconds(raw){
@@ -3099,6 +3280,55 @@ function computePR(exerciseId,cand,excludeSetId){
  if(sameW.length&&cand.r>Math.max(...sameW.map(x=>x.r)))return 'reps';
  return null
 }
+function computePRFromPrior(cand,priorRows){
+ if(!cand||cand.warmup||!cand.r||cand.r<=0)return null;
+ let basis=trendBasis(cand);
+ let prior=priorRows.filter(s=>s!==cand&&s.exerciseId===cand.exerciseId&&!s.warmup&&trendBasis(s)===basis);
+ if(!prior.length)return null;
+ let w=effectiveKg(cand),maxW=Math.max(...prior.map(effectiveKg));
+ if(w>maxW+1e-6&&w>0)return 'weight';
+ let sameW=prior.filter(x=>Math.abs(effectiveKg(x)-w)<0.05);
+ if(sameW.length&&cand.r>Math.max(...sameW.map(x=>x.r)))return 'reps';
+ return null
+}
+function recomputeAllPrs(){
+ let prior=[];
+ for(const dt of allDates().sort()){
+  if(dt>today())continue;
+  let list=sessions(dt).filter(completed).slice().sort((a,b)=>(Number(a.startedAt||a.completedAt)||0)-(Number(b.startedAt||b.completedAt)||0));
+  for(const sess of list){
+   let sets=(sess.sets||[]).filter(s=>validSet(s)&&!s.warmup).slice().sort((a,b)=>(a.loggedAt||0)-(b.loggedAt||0));
+   for(const s of sets){s.pr=computePRFromPrior(s,prior);prior.push(s)}
+  }
+ }
+}
+function openEditHistorySet(date,sid,idx){
+ let sess=sessions(date).find(s=>s.id===sid);let set=sess?.sets?.[idx];if(!set)return;
+ let pin=!!(set.pin&&Number.isInteger(set.pin.level));
+ let useLb=!pin&&(set.loadUnit==='lb'||set.lb!=null);
+ let wLabel=pin?'插销档位（1–19）':useLb?'重量（lb）':'重量（kg）';
+ let wVal=pin?set.pin.level:(useLb?(set.lb??kgToLb(set.w)):set.w);
+ let feel=set.feel||'';
+ let options=[['','无体感'],['easy','轻松'],['just','刚好'],['fail','力竭']].map(([v,l])=>'<option value="'+v+'"'+(v===feel?' selected':'')+'>'+l+'</option>').join('');
+ modal('编辑历史单组','<form id="histSetForm" data-date="'+esc(date)+'" data-sid="'+esc(sid)+'" data-idx="'+idx+'" class="stackSm"><p class="note">'+esc(displayLabel(set.exerciseId,set.name))+' · 保留原记录时间与组间休息，仅更新重量、次数与体感并重算统计/PR。</p><div class="pair">'+formInput('histEditW',wLabel,wVal,'number','required min="'+(pin?1:0)+'" max="'+(pin?19:(useLb?2200:1000))+'" step="'+(pin||useLb?1:0.5)+'"')+formInput('histEditR','次数',set.r,'number','required min="1" max="999"')+'</div><label class="field">体感<select id="histEditFeel">'+options+'</select></label><button class="prime">保存并重算</button></form>','actionSheet settingsSheet');
+}
+function undoHistorySetDelete(){
+ let u=pendingHistoryUndo;if(!u)return;
+ let day=rec(u.date);
+ if(u.sessionRemoved){
+  let list=sessions(u.date);
+  let sess=structuredClone(u.session||{id:u.sid,kind:0,sets:[],notes:{},samplePhotoId:''});
+  sess.sets=Array.isArray(sess.sets)?sess.sets:[];
+  let at=Math.max(0,Math.min(Number.isInteger(u.setIndex)?u.setIndex:sess.sets.length,sess.sets.length));
+  sess.sets.splice(at,0,structuredClone(u.set));
+  let sAt=Math.max(0,Math.min(Number.isInteger(u.sessionIndex)?u.sessionIndex:list.length,list.length));
+  if(!list.some(s=>s.id===u.sid))list.splice(sAt,0,sess);
+ }else{
+  let sess=sessions(u.date).find(s=>s.id===u.sid);
+  if(sess){sess.sets=Array.isArray(sess.sets)?sess.sets:[];let at=Math.max(0,Math.min(u.setIndex,sess.sets.length));sess.sets.splice(at,0,structuredClone(u.set))}
+ }
+ recomputeAllPrs();pendingHistoryUndo=null;save();render();toast('已撤销删除该组记录');
+}
 function recentExerciseHistory(id,limit=5){
  let out=[];
  for(const dt of allDates().reverse()){
@@ -3263,7 +3493,7 @@ function train(){
  let activeSetObj=activeRest(d);
  let hasRest=!!(d.deadline&&activeSetObj);
  let isCrossRest=hasRest&&activeSetObj.slotId!==d.currentSlot;
- let isBreathingRest=hasRest&&!isCrossRest&&!d.restCollapsed;
+ let isBreathingRest=hasRest&&!d.restCollapsed;
  let isBetweenRest=hasRest&&d.restKind==='exercise';
  let betweenTarget=isBetweenRest?nextExerciseAfter(d,activeSetObj.slotId):null;
 
@@ -3307,7 +3537,10 @@ function train(){
   let nextUpHint=isBetweenRest&&betweenTarget
    ?'<div class="restNextUp">接下来 · <b>'+esc(displayLabel(betweenTarget[4],betweenTarget[0]))+'</b></div>'
    :'';
-  heroContent='<div class="restHero'+(isBetweenRest?' betweenRestHero':'')+'" id="restbox"><div class="restEyebrow">'+restEyebrow+prTag+'</div><div class="restBigClock num" id="clock">--:--</div><progress class="restTrack" id="restProgress" max="1" value="1" aria-label="剩余休息时间"></progress>'+nextUpHint+'<div class="restControlRow">'+btn('shorten','−15s','restCtrlBtn')+btn('extend','+15s','restCtrlBtn')+btn('skip','跳过','restCtrlBtn skipBtn')+'</div><div class="restFeelBlock"><div class="restFeelGuide" id="restFeelGuide">'+feelGuideTxt+'</div><div class="restFeelRow" role="group" aria-label="记录刚完成组体感">'+feelHtml+'</div></div></div>';
+  let crossOriginNote=isCrossRest
+   ?'<div class="restOriginSwitch"><span class="grow">当前留在「'+esc(displayLabel(id,name))+'」 · 来源「'+esc(displayLabel(activeSetObj.exerciseId,activeSetObj.name))+'」</span>'+btn('returnRestOrigin','回到原动作','restOriginBtn')+'</div>'
+   :'';
+  heroContent='<div class="restHero'+(isBetweenRest?' betweenRestHero':'')+'" id="restbox"><div class="restEyebrow">'+restEyebrow+prTag+'</div>'+crossOriginNote+'<div class="restBigClock num" id="clock">--:--</div><progress class="restTrack" id="restProgress" max="1" value="1" aria-label="剩余休息时间"></progress>'+nextUpHint+'<div class="restControlRow">'+btn('shorten','−15s','restCtrlBtn')+btn('extend','+15s','restCtrlBtn')+btn('skip','跳过','restCtrlBtn skipBtn')+'</div><div class="restFeelBlock"><div class="restFeelGuide" id="restFeelGuide">'+feelGuideTxt+'</div><div class="restFeelRow" role="group" aria-label="记录刚完成组体感">'+feelHtml+'</div></div></div>';
  }else{
   let {src:curSrc}=refForRow(d,row,actIdx),prog=progAnalysis(row,curSrc,p);
   let refLineHtml='';
@@ -3373,11 +3606,20 @@ function train(){
 
   let weightBlock='<div class="heroReadoutBlock"><div class="heroMetricRow">'+minusBtn+weightCenter+plusBtn+'</div><div class="heroWeightSub num" id="heroWeightSub">'+esc(weightSub)+'</div></div>';
   let repsBlock='<div class="heroMetricRow"><button class="stepCircle" data-a="adjust" data-v="r-" aria-label="减次数">−</button><div class="heroValueWrap"><button class="heroNumTrigger heroRepsTrigger" id="heroRepsTrigger" data-a="quickNum" data-v="r" aria-label="点击直接输入次数"><span class="heroRepsNum num">'+esc(curRow.r===''?'—':curRow.r)+'</span><span class="heroRepsUnit">次</span></button></div><button class="stepCircle" data-a="adjust" data-v="r+" aria-label="加次数">＋</button></div>';
+  let warmupPrefillHtml='';
+  if(curRow.warmup&&!curRow.done){
+   let prevFormal=actualRows(previousSession(d.k,d.date),id).filter(x=>!x.warmup);
+   let formalRows=rows.filter(x=>!x.warmup);
+   let pf=formalRows[0],src=prevFormal[0];
+   if(pf&&src&&!pf.touched&&Math.abs(effectiveKg(pf)-effectiveKg(src))<0.05&&Number(pf.r)===Number(src.r)){
+    warmupPrefillHtml='<div class="warmupPrefillHint">正式组已沿用上次成绩：'+esc(compactWeight(src,p.unit))+' × '+src.r+' 次'+(formalRows.length>1?'（共 '+formalRows.length+' 组）':'')+'</div>';
+   }
+  }
   let doneFeelBlock=curRow.done
    ?('<div class="doneFeelRow" id="doneSetFeelRow" role="group" aria-label="修改本组体感">'+['easy','just','fail'].map(fk=>btn('setRowFeel',feelMeta[fk][0],'doneFeelPill'+(curRow.feel===fk?' on':''),fk)).join('')+'</div>')
    :'';
 
-  heroContent='<div class="heroAuxStrip"><div class="heroRefLine">'+refLineHtml+'</div>'+progStrip+'</div>'+weightBlock+'<div class="heroDivider" aria-hidden="true"></div>'+repsBlock+doneFeelBlock;
+  heroContent='<div class="heroAuxStrip"><div class="heroRefLine">'+refLineHtml+'</div>'+progStrip+'</div>'+warmupPrefillHtml+weightBlock+'<div class="heroDivider" aria-hidden="true"></div>'+repsBlock+doneFeelBlock;
  }
 
  // Background Recessed Set Rail
@@ -3428,7 +3670,7 @@ function train(){
   ctaBar='<div class="trainCtaBar"><div class="trainCtaInner">'+leftAction+'<button class="trainPrimaryBtn" data-a="log">'+icon('check')+'<span>'+btnLabel+'</span></button></div></div>';
  }
 
- return '<div class="trainStage">'+topBar+floatRest+exHead+'<div class="heroStage">'+heroContent+'</div>'+setRailSection+'</div>'+ctaBar
+ return '<div class="trainStage">'+topBar+draftConflictBanner()+draftPlanNotice(d)+floatRest+exHead+'<div class="heroStage">'+heroContent+'</div>'+setRailSection+'</div>'+ctaBar
 }
 
 function renderEquipmentConfigHTML(opts){
@@ -3545,7 +3787,7 @@ function openSetListSheet(){
   let sub=(rObj.done?'已完成':(rObj.skipped?'已跳过':'待记录'))+(logged?.feel&&feelMeta[logged.feel]?' · '+feelMeta[logged.feel][0]:'')+(!rObj.warmup&&logged?.pr?' · 纪录':'');
   let inner='<div class="setManageWrap"><button type="button" class="setManageRow'+(isCurrent?' isCurrent':'')+'" data-a="selectRowClose" data-v="'+idx+'">'+
    '<span class="grow"><b>'+esc(tagLabel)+' · <span class="mono">'+esc(wTxt)+' × '+esc(rObj.r)+'</span></b><small>'+esc(sub)+'</small></span>'+
-   (isCurrent?'<span class="prBadge">当前</span>':(!canRemoveRow&&!rObj.done?'<span class="protectedTag">保底 1 组</span>':''))+
+   (isCurrent?'<span class="prBadge">当前</span>':'')+(!canRemoveRow?'<span class="protectedTag">保底 1 组</span>':'')+
   '</button>'+(rObj.done?btn('uncheckSetInSheet','撤销完成','miniInlineBtn',idx):'')+'</div>';
   return renderSwipeRow({
    key:rObj.id,
@@ -3557,7 +3799,7 @@ function openSetListSheet(){
    body:inner
   });
  }).join('');
- let hint='<div class="listGestureHint">'+(formalCount>1||warmupCount>1?'点「撤销完成」可回退误记组 · 左滑移除多余组（至少保留 1 组正式组）':'点「撤销完成」可回退误记组（当前仅剩 1 组正式组，保底不可移除）')+'</div>';
+ let hint='<div class="listGestureHint">'+(formalCount<=1?'当前仅剩 1 组正式组，已保底不可移除；可点「撤销完成」回退误记组':'点「撤销完成」可回退误记组 · 左滑移除多余组（至少保留 1 组正式组）')+'</div>';
  let body=hint+'<div class="editlist" id="trainSetList">'+items+'</div><div class="pair" style="margin-top:8px">'+btn('addSetRowInSheet','＋ 增加一组','pillSoft')+btn('close','完成','prime')+'</div>';
  modal(esc(displayLabel(id,row[0]))+' · 组列表（正式 '+formalCount+' 组'+(warmupCount?' · 热身 '+warmupCount+' 组':'')+'）',body,'actionSheet settingsSheet')
 }
@@ -3566,12 +3808,14 @@ function openSetListSheet(){
 function openTrainChecklist(){
  let d=S().draft;if(!d)return;
  listScope();
+ let newly=highlightChecklistSlots.slice();highlightChecklistSlots=[];
  let items=d.ex.map((row,i)=>{
   let [name,m,g,r,id,slot]=row;
   let entries=d.entries[slot]||[],n=formalEntryCount(entries),logged=entries.length,active=d.currentSlot===slot,done=isExerciseDone(d,row),title=displayLabel(id,name);
   let totalRows=d.setRows?.[slot]?.length?formalRowCount(d.setRows[slot]):g;
   let armKey='chkClear:'+slot,isArmed=armedSheetConfirm===armKey;
-  let badgeHtml=done?'<span class="doneBadge">已完成</span>':active?'<span class="prBadge">正在练</span>':'';
+  let isNew=newly.includes(slot);
+  let badgeHtml=(isNew?'<span class="prBadge">新增</span>':'')+(done?'<span class="doneBadge">已完成</span>':active?'<span class="prBadge">正在练</span>':'');
   let inner='<div class="setManageWrap"><button type="button" class="checkExRow'+(active?' isCurrent':'')+'" data-a="jump" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">已完成 '+n+' / '+totalRows+' 组 · 目标 '+r+' 次</small></span>'+badgeHtml+'</button>'+(logged>0?btn('checklistClearEx',isArmed?'确认清空 '+logged+' 组':'清空进度','miniInlineBtn danger'+(isArmed?' isArmed':''),slot):'')+'</div>';
   return renderSwipeRow({
    key:slot,
@@ -3579,12 +3823,20 @@ function openTrainChecklist(){
    action:'trainMove',
    label:'移除',
    confirmLabel:logged>0?'含已记组，确认移除':'确认移除',
+   cls:isNew?'justAdded':'',
    body:inner
   });
  }).join('');
  let hint=d.ex.length?'<div class="listGestureHint">左滑移除 · 长按拖动排序 · 误选可点「清空进度」回退</div>':'';
- let body=hint+'<div class="editlist" id="trainChecklistList" data-sort="trainChecklist">'+(items||'<p class="note">本次训练暂无待练动作</p>')+'</div>'+undoLink('trainChecklist')+archivedHTML(d)+'<div class="pair" style="margin-top:8px">'+btn('library','＋ 从动作库添加','pillSoft')+btn('newHere','新建动作','pillSoft')+'</div><div class="pair" style="margin-top:4px">'+btn('planHome','暂回开练首页','quiet')+btn('finish','结束训练','prime')+'</div>';
- modal('本次训练清单（'+d.ex.length+' 项）',body,'actionSheet settingsSheet')
+ let body=draftPlanNotice(d)+hint+'<div class="editlist" id="trainChecklistList" data-sort="trainChecklist">'+(items||'<p class="note">本次训练暂无待练动作</p>')+'</div>'+undoLink('trainChecklist')+archivedHTML(d)+'<div class="pair" style="margin-top:8px">'+btn('library','＋ 从动作库添加','pillSoft')+btn('newHere','新建动作','pillSoft')+'</div><div class="pair" style="margin-top:4px">'+btn('planHome','暂回开练首页','quiet')+btn('finish','结束训练','prime')+'</div>';
+ modal('本次训练清单（'+d.ex.length+' 项）',body,'actionSheet settingsSheet');
+ checklistSheetOpen=true;
+ if(newly.length)setTimeout(()=>{
+  for(const slot of newly){
+   const el=document.querySelector('#trainChecklistList [data-key="'+slot+'"]');
+   if(el){el.scrollIntoView?.({block:'center'});el.classList.add('justAdded')}
+  }
+ },40);
 }
 
 function formInput(id,label,val,type='text',attrs=''){return '<label class="field">'+label+'<input id="'+id+'" type="'+type+'" value="'+esc(val)+'" '+attrs+'></label>'}
@@ -3685,9 +3937,7 @@ function sessionMetrics(session){
  let setCount=rows.length,workingSets=rows.length,warmupSets=warmupRows.length,totalReps=sum(rows,s=>s.r);
  let exIds=[...new Set(rows.map(s=>s.exerciseId))];
  let durationSeconds=sessionDurationSeconds(session);
- let nonFinishRests=rows.map(s=>s.rest).filter(r=>r&&r.reason&&r.reason!=='finish'&&Number.isFinite(r.actualSeconds));
- let allRests=rows.map(s=>s.rest).filter(r=>r&&r.reason&&Number.isFinite(r.actualSeconds));
- let restPool=nonFinishRests.length?nonFinishRests:allRests;
+ let restPool=rows.map(s=>s.rest).filter(r=>r&&r.reason&&r.reason!=='finish'&&Number.isFinite(r.actualSeconds)&&r.actualSeconds>0);
  let avgRestSeconds=restPool.length?Math.round(sum(restPool,r=>r.actualSeconds)/restPool.length):null;
  let prMap=new Map();
  for(let s of rows){
@@ -3715,7 +3965,7 @@ function metricDiff(cur,prev,unit,opts={}){
  return {text:'较上次 '+sign+(opts.fmt?opts.fmt(abs):abs+unit)+pct,cls}
 }
 function restPacingNote(curM,prevM){
- if(curM.avgRestSeconds==null)return '本次未记录组间休息时长；下一次按休息计时完成组，可对照增重与休息节奏。';
+ if(curM.avgRestSeconds==null)return '本次未记录有效休息时长；下一次按休息计时完成组，可对照增重与休息节奏。';
  if(!prevM||prevM.avgRestSeconds==null)return '平均组间休息 '+curM.avgRestSeconds+' 秒（共 '+curM.restSampleCount+' 段），已建立节奏基线。';
  let diff=curM.avgRestSeconds-prevM.avgRestSeconds,volDiff=curM.totalVolume-prevM.totalVolume;
  if(volDiff>0&&diff>=15)return '总训练量提升，平均休息较上次拉长 +'+diff+' 秒（上次 '+prevM.avgRestSeconds+' 秒），留意负荷与恢复平衡。';
@@ -3728,7 +3978,8 @@ function summaryView(){
  let info=summaryInfo,date=info?.date||selected,sess=findSession(date,info?.sessionId);
  if(!sess)return '<div class="summaryFlow"><div class="summaryMast"><small class="eyebrow">练后收尾</small><h1>暂无可复盘的训练</h1></div><p class="note">完成一次训练后，这里会呈现舒展清爽的本次对照与分享卡片入口。</p>'+btn('nav','返回开练','prime','home')+'</div>';
  if(sess.kind===3){
-  return '<div class="summaryFlow"><div class="summaryMast"><span class="splitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">REST</span> · 休息日</span><small class="eyebrow">恢复日完成 · '+dateText(date)+'</small><h1>今日休息已记录</h1></div><p class="note">主动恢复也是渐进的一部分，四日训练轮换已推进至下一步。</p><div class="summaryActions">'+btn('nav','完成并返回','prime','home')+'</div></div>'
+  let past=!!sess.backfill;
+  return '<div class="summaryFlow"><div class="summaryMast"><span class="splitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">REST</span> · 休息日</span><small class="eyebrow">'+(past?'补记休息 · ':'恢复日完成 · ')+dateText(date)+'</small><h1>'+(past?'已标为休息日':'今日休息已记录')+'</h1></div><p class="note">'+(past?('已将 '+dateText(date)+' 标为休息，不影响今日轮换；可返回日历或历史继续查看。'):'主动恢复也是渐进的一部分，四日训练轮换已推进至下一步。')+'</p><div class="summaryActions">'+btn('nav',past?'返回':'完成并返回','prime',past?'history':'home')+'</div></div>'
  }
  let prev=info?.prevSessionId&&info?.prevDate?{date:info.prevDate,session:findSession(info.prevDate,info.prevSessionId)}:previousSession(sess.kind,date,sess.id);
  let prevSess=prev?.session||null;
@@ -3736,7 +3987,7 @@ function summaryView(){
  let volD=metricDiff(curM.totalVolume,prevM?.totalVolume,' kg',{pct:true,fmt:n=>n.toLocaleString('zh-CN')+' kg'});
  let setD=metricDiff(curM.setCount,prevM?.setCount,' 组');
  let durD=!curM.durationSeconds?{text:'本次未记时长',cls:''}:prevM?.durationSeconds?metricDiff(Math.round(curM.durationSeconds/60),Math.round(prevM.durationSeconds/60),' 分钟'):{text:prevM?'上次未记时长':'首次基线',cls:''};
- let restD=metricDiff(curM.avgRestSeconds,prevM?.avgRestSeconds,' 秒',{rest:true});
+ let restD=curM.avgRestSeconds==null?{text:'本次未记录有效休息时长',cls:''}:metricDiff(curM.avgRestSeconds,prevM?.avgRestSeconds,' 秒',{rest:true});
  let prHtml=curM.prs.length?'<div class="prEditorial"><small class="eyebrow">本次刷新个人纪录 · '+curM.prs.length+' 项</small>'+curM.prs.map(s=>'<div class="prItemRow"><div class="grow"><b>'+esc(displayLabel(s.exerciseId,s.name))+'</b><small style="display:block;margin-top:2px" class="mono">'+esc(weightText(s))+'</small></div><span class="prBadge">'+(s.pr==='weight'?'最重纪录':'最多次纪录')+'</span></div>').join('')+'</div>':'';
  let scene=sampleScenes.find(x=>x.id===sess.samplePhotoId);
  let photoRow=scene
@@ -3953,7 +4204,6 @@ function shareCardSetLoad(s){
  let explicit=shareCardExplicitSideLoad(s,base.unit);
  if(explicit)return explicit;
  let scope=shareCardPlateScope(s),value=base.value;
- if(scope==='perSide')value*=2;
  return {value:shareCardRound(value),unit:base.unit,basis:scope};
 }
 function shareCardFormatNum(n){
@@ -3981,8 +4231,12 @@ function shareCardExerciseList(session){
   let ex=byId.get(id),formal=ex.rows.filter(s=>!s.warmup),warmupCount=ex.rows.length-formal.length;
   let avgWeight=shareCardAverageWeight(formal.map(s=>shareCardSetLoad(s)));
   let avgReps=formal.length?shareCardRound(sum(formal,s=>s.r)/formal.length):null;
+  let bodyweightOnly=formal.length>0&&formal.every(s=>effectiveKg(s)===0);
+  let hasPer=formal.some(s=>shareCardPlateScope(s)==='perSide'||s.side==='both');
+  let hasTotal=formal.some(s=>shareCardPlateScope(s)==='total'||s.side==='total');
+  let scopeLabel=bodyweightOnly?'':(hasPer&&!hasTotal?'单侧':hasPer&&hasTotal?'单侧/总重':hasTotal?'总重':'');
   return {id,name:ex.name,warmupCount,formalCount:formal.length,
-   avgWeight:avgWeight?avgWeight.value:null,avgWeightUnit:avgWeight?avgWeight.unit:null,avgReps};
+   avgWeight:avgWeight?avgWeight.value:null,avgWeightUnit:avgWeight?avgWeight.unit:null,avgReps,scopeLabel,bodyweightOnly};
  });
 }
 function shareCardMetrics(session){
@@ -3991,13 +4245,13 @@ function shareCardMetrics(session){
   let load=shareCardSetLoad(s),kg=load.unit==='lb'?load.value*0.45359237:load.value;
   return kg*s.r;
  })*10)/10;
+ let totalReps=sum(formalRows,s=>s.r);
+ let bodyweightOnly=formalRows.length>0&&formalRows.every(s=>effectiveKg(s)===0);
  let setCount=formalRows.length,warmupSets=warmupRows.length,exIds=[...new Set(allRows.map(s=>s.exerciseId))];
  let durationSeconds=sessionDurationSeconds(session);
- let nonFinishRests=formalRows.map(s=>s.rest).filter(r=>r&&r.reason&&r.reason!=='finish'&&Number.isFinite(r.actualSeconds));
- let allRests=formalRows.map(s=>s.rest).filter(r=>r&&r.reason&&Number.isFinite(r.actualSeconds));
- let restPool=nonFinishRests.length?nonFinishRests:allRests;
+ let restPool=formalRows.map(s=>s.rest).filter(r=>r&&r.reason&&r.reason!=='finish'&&Number.isFinite(r.actualSeconds)&&r.actualSeconds>0);
  let avgRestSeconds=restPool.length?Math.round(sum(restPool,r=>r.actualSeconds)/restPool.length):null;
- return {allRows,formalRows,warmupRows,totalVolume,setCount,workingSets:setCount,warmupSets,exerciseCount:exIds.length,durationSeconds,avgRestSeconds};
+ return {allRows,formalRows,warmupRows,totalVolume,totalReps,bodyweightOnly,setCount,workingSets:setCount,warmupSets,exerciseCount:exIds.length,durationSeconds,avgRestSeconds,restSampleCount:restPool.length};
 }
 function shareCardPlan(session){
  let exercises=shareCardExerciseList(session),blocks=[],cursor=SHARE_CARD_LIST_TOP,contentBottom=cursor;
@@ -4079,15 +4333,18 @@ function buildShareCardDataUrl(session,date,sceneId){
  ctx.fillStyle='rgba(255,255,255,0.13)';ctx.fillRect(M,684,W-2*M,1.4);
  ctx.fillStyle=acc;ctx.fillRect(M,682,64,4);
 
- ctx.fillStyle='#8A949D';ctx.font='700 16px '+mono;ctx.fillText('总训练量',M,728);
- const volStr=m.totalVolume.toLocaleString('zh-CN');
+ ctx.fillStyle='#8A949D';ctx.font='700 16px '+mono;ctx.fillText(m.bodyweightOnly?'自重训练':'总训练量',M,728);
+ const volStr=m.bodyweightOnly?String(m.setCount):m.totalVolume.toLocaleString('zh-CN');
  let numSize=112;ctx.font='800 '+numSize+'px '+sans;
  while(ctx.measureText(volStr).width>W-2*M-104&&numSize>58){numSize-=2;ctx.font='800 '+numSize+'px '+sans}
  ctx.fillStyle='#FFFFFF';ctx.fillText(volStr,M,844);
  let vw=ctx.measureText(volStr).width;
- ctx.fillStyle=acc;ctx.font='800 34px '+sans;ctx.fillText('kg',M+vw+16,840);
- ctx.fillStyle=volDiff.cls==='up'?acc:'#9BA5AE';ctx.font='600 20px '+sans;
- ctx.fillText(volDiff.text+(prev?'  ·  对照 '+prev.date.slice(5):''),M,890);
+ ctx.fillStyle=acc;ctx.font='800 34px '+sans;ctx.fillText(m.bodyweightOnly?'组':'kg',M+vw+16,840);
+ ctx.fillStyle=m.bodyweightOnly?acc:(volDiff.cls==='up'?acc:'#9BA5AE');ctx.font='600 20px '+sans;
+ let heroDelta=m.bodyweightOnly
+  ?('完成 '+m.totalReps+' 次'+(m.warmupSets?' · 热身 '+m.warmupSets+' 组':'')+(prev?'  ·  对照 '+prev.date.slice(5):''))
+  :(volDiff.text+(prev?'  ·  对照 '+prev.date.slice(5):''));
+ ctx.fillText(heroDelta,M,890);
 
  ctx.fillStyle='rgba(255,255,255,0.13)';ctx.fillRect(M,926,W-2*M,1.4);
  const colW=(W-2*M)/3;
@@ -4124,9 +4381,10 @@ function buildShareCardDataUrl(session,date,sceneId){
    ctx.fillStyle='#F7F8F6';ctx.font='700 26px '+sans;
    let nameMax=Math.max(120,W-M-(M+48)-countW-24);
    ctx.fillText(canvasEllipsis(ctx,ex.name,nameMax),M+48,hy);
-   let avgWeightTxt=ex.avgWeight!=null?shareCardFormatNum(ex.avgWeight)+' '+ex.avgWeightUnit:'—';
+   let avgWeightTxt=ex.avgWeight!=null?(ex.bodyweightOnly?'自重':shareCardFormatNum(ex.avgWeight)+' '+ex.avgWeightUnit):'—';
    let avgRepsTxt=ex.avgReps!=null?shareCardFormatNum(ex.avgReps)+' 次':'—';
-   let summaryTxt='平均重量 '+avgWeightTxt+' · 平均次数 '+avgRepsTxt;
+   let scopePrefix=ex.scopeLabel?ex.scopeLabel+' · ':'';
+   let summaryTxt=(ex.bodyweightOnly?'平均重量 自重':scopePrefix+'平均重量 '+avgWeightTxt)+' · 平均次数 '+avgRepsTxt;
    let summaryMax=Math.max(140,W-M-(M+48)),summarySize=22;
    ctx.font='600 '+summarySize+'px '+sans;
    while(ctx.measureText(summaryTxt).width>summaryMax&&summarySize>17){summarySize--;ctx.font='600 '+summarySize+'px '+sans}
@@ -4615,7 +4873,7 @@ function history(){
    body:headInner
   });
   let setRows=(s.sets||[]).map((x,setIdx)=>{
-   let setInner='<div class="splitrow"><div class="grow"><b>'+(x.warmup?'<span class="warmBadge">热身</span> ':'')+esc(displayLabel(x.exerciseId,x.name))+'</b><p class="mono" style="font-size:13.5px">'+weightText(x)+(x.feel&&feelMeta[x.feel]?' · '+feelMeta[x.feel][0]:'')+'</p>'+restDetail(x)+'</div></div>';
+   let setInner='<div class="splitrow histSetRowMain"><div class="grow"><b>'+(x.warmup?'<span class="warmBadge">热身</span> ':'')+esc(displayLabel(x.exerciseId,x.name))+'</b><p class="mono" style="font-size:13.5px">'+weightText(x)+(x.feel&&feelMeta[x.feel]?' · '+feelMeta[x.feel][0]:'')+'</p>'+restDetail(x)+'</div>'+btn('editHistorySet','编辑','miniInlineBtn histEditBtn',d+'::'+sid+'::'+setIdx)+'</div>';
    return renderSwipeRow({
     key:d+'::'+sid+'::'+setIdx,
     list:'history-sets-'+sid,
@@ -4723,12 +4981,17 @@ function trendCandidateItems(){
 function renderTrendExerciseList(){
  let box=$('#trendExerciseList');if(!box)return;
  let items=trendCandidateItems();
- let clearBtn=$('#clearTrendSearchBtn');if(clearBtn)clearBtn.hidden=!trendSearchQ;
+ let q=String(trendSearchQ||'').trim();
+ let clearBtn=$('#clearTrendSearchBtn');if(clearBtn)clearBtn.hidden=!q;
  let ranked=fuzzySearchExercises(items,trendSearchQ);
  let countEl=$('#trendMatchCount');
- if(countEl)countEl.textContent=trendSearchQ?(ranked.length+' 个匹配'):(items.length+' 个有记录动作');
+ if(countEl)countEl.textContent=q?(ranked.length+' 个匹配'):(items.length+' 个有记录动作');
+ if(!items.length&&!q){
+  box.innerHTML='<p class="note" style="padding:8px 4px">完成训练后，这里会按动作展示重量、组数与次数趋势。</p>';
+  return;
+ }
  if(!ranked.length){
-  box.innerHTML='<p class="note" style="padding:8px 4px">未找到包含「'+esc(trendSearchQ.trim())+'」的历史训练动作，可清除搜索查看全部。</p>';
+  box.innerHTML='<p class="note" style="padding:8px 4px">未找到包含「'+esc(q)+'」的历史训练动作，可清除搜索查看全部。</p>';
   return;
  }
  box.innerHTML=ranked.map(({item,titleIndices,metaIndices,matchTag})=>{
@@ -4745,22 +5008,42 @@ function trend(){
  let r=route(),[a,b]=limits(periodKind(page,r),r.date),annual=r.level===2,all=allDates().filter(d=>d<=today()).map(date=>({date,sets:recordedRows(date)})),names=new Map();
  for(let d of all)for(let s of d.sets)names.set(s.exerciseId,displayLabel(s.exerciseId,s.name));
  if(!names.has(trendName))trendName=names.keys().next().value||'';
- let basis=[...new Set(all.flatMap(d=>d.sets.filter(s=>s.exerciseId===trendName).map(trendBasis)))];
- if(!basis.includes(r.basis))r.basis=basis[0]||'';
+ let rowsForEx=all.flatMap(d=>d.sets.filter(s=>s.exerciseId===trendName).map(s=>({date:d.date,set:s,basis:trendBasis(s)})));
+ let basis=[...new Set(rowsForEx.map(x=>x.basis))];
+ let basisStats=basis.map(name=>{
+  let allB=rowsForEx.filter(x=>x.basis===name),inB=allB.filter(x=>within(x.date,[a,b]));
+  let latestAll=allB.reduce((m,x)=>x.date>m?x.date:m,''),latestIn=inB.reduce((m,x)=>x.date>m?x.date:m,'');
+  return {name,allCount:allB.length,rangeCount:inB.length,latestAll,latestIn};
+ });
+ let pickTrendDefaultBasis=()=>{
+  let candidates=basisStats.filter(x=>x.rangeCount>0);
+  if(!candidates.length)candidates=basisStats.slice();
+  candidates.sort((x,y)=>y.latestIn.localeCompare(x.latestIn)||y.rangeCount-x.rangeCount||y.latestAll.localeCompare(x.latestAll)||y.allCount-x.allCount||basis.indexOf(x.name)-basis.indexOf(y.name));
+  return candidates[0]?.name||'';
+ };
+ if(!basis.includes(r.basis))r.basis=pickTrendDefaultBasis();
  let groups=new Map(),days=new Map();
  for(let row of all.filter(d=>within(d.date,[a,b]))){let rows=row.sets.filter(s=>s.exerciseId===trendName&&trendBasis(s)===r.basis);if(!rows.length)continue;days.set(row.date,rows);let key=annual?row.date.slice(0,7)+'-01':row.date;groups.set(key,(groups.get(key)||[]).concat(rows))}
  let dates=[...days.keys()],focus=dates.includes(r.pick)?r.pick:dates.filter(d=>d<=r.date).at(-1)||dates[0],key=annual&&focus?focus.slice(0,7)+'-01':focus;
  let curLabel=trendName?(names.get(trendName)||displayLabel(trendName)):'暂无训练动作';
+ let basisButtons=basisStats.map(b=>btn('routeBasis',b.name+' · '+(b.rangeCount?('当前 '+b.rangeCount+' 组'):('历史 '+b.allCount+' 组')),b.name===r.basis?'pillAccent':'pillSoft',b.name)).join('');
  let controls='<section class="stackSm" id="trendExerciseSelector">'+
   '<div class="spread"><div><small class="eyebrow">训练动作</small><h3 id="trendSelectedLabel" style="margin-top:2px">'+esc(curLabel)+'</h3></div><small class="mono muted" id="trendMatchCount">'+names.size+' 个有记录动作</small></div>'+
-  '<div class="searchBarWrap">'+icon('search')+'<input id="trendSearchMoves" class="searchInput" type="text" inputmode="search" autocomplete="off" placeholder="搜动作、简拼(wt/tj)、跳字或同义词…" aria-label="模糊搜索训练动作趋势" value="'+esc(trendSearchQ)+'"><button type="button" id="clearTrendSearchBtn" class="searchClearBtn" data-a="clearTrendSearch" aria-label="清空搜索" '+(trendSearchQ?'':'hidden')+'>×</button></div>'+
+  '<div class="searchBarWrap">'+icon('search')+'<input id="trendSearchMoves" class="searchInput" type="text" inputmode="search" autocomplete="off" placeholder="搜动作、简拼(wt/tj)、跳字或同义词…" aria-label="模糊搜索训练动作趋势" value="'+esc(trendSearchQ)+'"><button type="button" id="clearTrendSearchBtn" class="searchClearBtn" data-a="clearTrendSearch" aria-label="清空搜索" '+(String(trendSearchQ||'').trim()?'':'hidden')+'>×</button></div>'+
   '<div class="trendPickerList" id="trendExerciseList" role="listbox" aria-label="动作趋势列表"></div>'+
-  (basis.length>1?'<div class="btns">'+basis.map(n=>btn('routeBasis',n,n===r.basis?'pillAccent':'pillSoft',n)).join('')+'</div>':'<small>'+esc(r.basis)+'</small>')+
+  (basisStats.length>1?'<div class="btns">'+basisButtons+'</div>':(basisStats.length?'<small>'+esc(basisStats[0].name)+' · '+basisStats[0].allCount+' 组</small>':''))+
   (r.level===0?'<div class="btns">'+[7,30,90].map(n=>btn('range',n+' 天',range===n?'prime':'pillSoft',n)).join('')+'</div>':'')+
  '</section>';
  let metrics=[['最重重量','kg',rows=>Math.max(...rows.map(s=>s.pin?.kg??s.w))],['完成组数','组',rows=>rows.length],['总次数','次',rows=>sum(rows,s=>s.r)]];
  let charts=metrics.map(([title,unit,calc])=>seriesChart(title,unit,[...groups].map(([date,rows])=>({date,value:calc(rows)})),key,a,annual?b.slice(0,4)+'-12-01':b,annual,annual?'routeDrill':'routePoint',d=>annual?'1|'+(d===key?focus:[...days.keys()].find(z=>z.startsWith(d.slice(0,7)))):d)).join('');
- return '<div class="stack">'+routeHeader(page)+controls+(focus?'<small class="mono">'+esc(r.basis)+' · '+(annual?key.slice(0,7)+' · 按月汇总':('按日统计 · '+focus))+'</small><div class="charts">'+charts+'</div>'+block('逐组详情','<label class="field">记录日期<select id="pointdate">'+dates.map(d=>'<option '+(d===focus?'selected':'')+'>'+d+'</option>').join('')+'</select></label>'+days.get(focus).map((s,i)=>'<div class="splitrow"><span class="serial mono">'+pad(i+1)+'</span><span class="mono grow">'+weightText(s)+'</span></div>').join('')+btn('routeRaw','查看当日记录 →','quiet',focus)):block('当前范围暂无记录','<p class="note">可浏览其他周期或切换动作。</p>'))+'</div>'
+ let emptyHtml='';
+ if(!names.size){
+  emptyHtml=block('暂无训练记录','<p class="note">完成首次训练后，这里会按动作展示重量、组数与次数趋势。</p>');
+ }else{
+  let otherBases=basisStats.filter(b=>b.allCount>0);
+  emptyHtml=block('当前范围暂无记录','<p class="note">「'+esc(r.basis||'当前口径')+'」在当前范围暂无记录'+(otherBases.length?'；可切换其他历史口径查看：':'。')+'</p>'+(otherBases.length?'<div class="btns">'+otherBases.map(b=>btn('routeBasis',b.name+'（'+(b.rangeCount?'当前范围 '+b.rangeCount+' 组':'历史 '+b.allCount+' 组')+'）',b.rangeCount?'pillAccent':'pillSoft',b.name)).join('')+'</div>':''));
+ }
+ return '<div class="stack">'+routeHeader(page)+controls+(focus?'<small class="mono">'+esc(r.basis)+' · '+(annual?key.slice(0,7)+' · 按月汇总':('按日统计 · '+focus))+'</small><div class="charts">'+charts+'</div>'+block('逐组详情','<label class="field">记录日期<select id="pointdate">'+dates.map(d=>'<option '+(d===focus?'selected':'')+'>'+d+'</option>').join('')+'</select></label>'+days.get(focus).map((s,i)=>'<div class="splitrow"><span class="serial mono">'+pad(i+1)+'</span><span class="mono grow">'+weightText(s)+'</span></div>').join('')+btn('routeRaw','查看当日记录 →','quiet',focus)):emptyHtml)+'</div>'
 }
 const measurements={kg:['体重','kg'],cm:['腰围','cm']};
 function measure(date,key){let raw=S().days[date]?.[key];return raw!=null&&raw!==''&&Number.isFinite(+raw)&&+raw>0?+raw:null}
@@ -4840,7 +5123,7 @@ function render(){
 /* =========================================================
    PLAN LIST, SINGLE-DAY PLAN EDITOR & EXERCISE LIBRARY
    ========================================================= */
-let editScope='today',editKind=0,origin='home',picker=null;
+let editScope='today',editKind=0,origin='home',picker=null,pendingChecklistPicker=false,highlightChecklistSlots=[];
 let listEdit=false,listOpen=false,managed=null;
 let planEditorKind=0,swipeOpenRow=null,swipeDrag=null,ignoreClickTimer=null;
 function listScope(){
@@ -5004,15 +5287,12 @@ function executeUnifiedSwipeRemove(action,key){
  if(action==='trainMove'){
   let d=S().draft;if(!d)return;
   let idx=d.ex.findIndex(r=>r[5]===key);if(idx<0)return;
-  let hadLogged=(d.entries[key]?.length||0)>0;
   let old=d.ex.splice(idx,1)[0],title=displayLabel(old[4],old[0]);
-  if(hadLogged)d.archived.push(old);else delete d.entries[key];
-  delete d.inputs[key];if(d.setRows)delete d.setRows[key];if(d.activeRowIdx)delete d.activeRowIdx[key];
-  if(d.undo?.slot===key)d.undo=null;
+  let detached=detachDraftExerciseRow(d,old,{archiveIfLogged:true});
   if(!d.ex.some(r=>r[5]===d.currentSlot))d.currentSlot=d.ex[Math.min(idx,d.ex.length-1)]?.[5]??null;
   save();render();
   if($('#dlg').open){if(d.ex.length)openTrainChecklist();else $('#dlg').close()}
-  toast(hadLogged?('已移除「'+title+'」（已记组已保留）'):('已从本次训练移除「'+title+'」'));
+  toast(detached.hadLogged?('已移除「'+title+'」（已记组已保留）'):('已从本次训练移除「'+title+'」'));
   return;
  }
  if(action==='trainSet'){
@@ -5060,9 +5340,12 @@ function executeUnifiedSwipeRemove(action,key){
   if(!Array.isArray(sess.sets)||setIdx<0||setIdx>=sess.sets.length)return;
   let removed=sess.sets.splice(setIdx,1)[0];
   let title=displayLabel(removed.exerciseId,removed.name);
-  if(!sess.sets.length&&sess.kind!==3)recDay.sessions.splice(sIdx,1);
-  save();render();
-  toast('已删除「'+title+'」记录');
+  let sessionRemoved=false;
+  let sessionCopy=structuredClone(sess);sessionCopy.sets=[];
+  if(!sess.sets.length&&sess.kind!==3){recDay.sessions.splice(sIdx,1);sessionRemoved=true}
+  pendingHistoryUndo={date,sid,setIndex:setIdx,set:structuredClone(removed),sessionRemoved,session:sessionRemoved?sessionCopy:null,sessionIndex:sIdx};
+  recomputeAllPrs();save();render();
+  toastUndo('已删除「'+title+'」记录');
   return;
  }
  if(action==='customMove'){
@@ -5133,7 +5416,7 @@ function openReplaceScopeModal(removedSlot,newId){
   btn('replaceScope','<b>同步更新常用计划</b><small>替换本次训练并同步更新「'+splitFull[editKind]+'」常用计划；不打乱循环，不污染历史。</small>','choiceCard pillSoft','sync')+
   '</div>'+btn('close','返回重选','quiet'));
 }
-function openPicker(replace=''){listScope();picker={replace,q:'',muscle:'',gear:'',selected:new Set()};go('library')}
+function openPicker(replace=''){listScope();picker={replace,q:'',muscle:'',gear:'',selected:new Set(),fromChecklist:pendingChecklistPicker};pendingChecklistPicker=false;go('library')}
 function filterOptions(label,id,values,current){return '<select id="'+id+'" aria-label="按'+label+'筛选"><option value="">全部'+label+'</option>'+values.map(x=>'<option '+(x===current?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'}
 function library(){
  const all=catalog().map(withEffectiveGear),unique=key=>[...new Set(all.map(x=>x[key]))];
@@ -5232,10 +5515,12 @@ function changeRows(removed,ids=[],syncCommon=false){
  if(index<0)return;
  let added=ids.filter(id=>!rows.some(r=>r[4]===id)).map(id=>{let x=spec(id);return [x.name,x.muscle,3,10,id,uid()]});
  let old=rows.splice(index,removed?1:0,...added)[0];
+ let fromChecklist=!!(editScope==='train'&&(picker?.fromChecklist||pendingChecklistPicker));
+ pendingChecklistPicker=false;if(picker)picker.fromChecklist=false;
  if(editScope==='train'){
   let d=S().draft;
-  if(old){if(d.entries[removed]?.length)d.archived.push(old);else delete d.entries[removed];delete d.inputs[removed];if(d.setRows)delete d.setRows[removed];if(d.activeRowIdx)delete d.activeRowIdx[removed];if(d.undo?.slot===removed)d.undo=null}
-  for(let r of added){d.entries[r[5]]=[];d.inputs[r[5]]=inputFor(r,d.date)}
+  if(old)detachDraftExerciseRow(d,old,{archiveIfLogged:true});
+  for(let r of added){clearDraftSlotTombstones(d,r[5]);d.entries[r[5]]=[];d.inputs[r[5]]=inputFor(r,d.date)}
   if(!rows.some(r=>r[5]===d.currentSlot))d.currentSlot=rows[Math.min(index,rows.length-1)]?.[5]??null;
   if(syncCommon&&old&&added.length===1){
    let plan=S().plans[d.k],pi=plan.findIndex(r=>r[5]===old[5]||r[4]===old[4]);
@@ -5243,7 +5528,30 @@ function changeRows(removed,ids=[],syncCommon=false){
    if(pi>=0)plan[pi]=copy;else plan.push(copy);
   }
  }
- planWrite(rows);returnList()
+ planWrite(rows);
+ if(fromChecklist){
+  closeAllSwipes();page='train';highlightChecklistSlots=added.map(r=>r[5]);render();openTrainChecklist();
+ }else returnList()
+}
+function restoreCommonPlanActions(){
+ let d=S().draft;if(!d||d.k===3)return false;
+ let common=S().plans[d.k]||[];
+ let oldById=new Map(),keptSlots=new Set(),newEx=[];
+ for(const r of d.ex)if(r&&!oldById.has(r[4]))oldById.set(r[4],r);
+ for(const cr of common){
+  let old=oldById.get(cr[4]);
+  if(old){oldById.delete(cr[4]);keptSlots.add(old[5]);newEx.push(old);continue;}
+  let row=structuredClone(cr);row[5]=uid();
+  clearDraftSlotTombstones(d,row[5]);
+  d.entries[row[5]]=[];d.inputs[row[5]]=inputFor(row,d.date);
+  newEx.push(row);
+ }
+ for(const old of [...oldById.values()])detachDraftExerciseRow(d,old,{archiveIfLogged:true});
+ d.ex=newEx;
+ if(!d.ex.some(r=>r[5]===d.currentSlot))d.currentSlot=d.ex[0]?.[5]??null;
+ d.allDonePrompted=false;d.undo=null;
+ save();render();if($('#dlg').open&&checklistSheetOpen)openTrainChecklist();toast('已恢复常用计划动作');
+ return true;
 }
 function editAction(a,v){
  switch(a){
@@ -5288,7 +5596,7 @@ function editAction(a,v){
    return true;
   }
   changeRows('',[x.id]);
-  toast('已新建「'+rawQ+'」并加入'+splitFull[editKind]);
+  toast(editScope==='train'?'已加入本次训练（不影响常用计划）':('已新建「'+rawQ+'」并加入'+splitFull[editKind]));
   return true;
  }
  case 'applyMoves':
@@ -5297,7 +5605,7 @@ function editAction(a,v){
    openReplaceScopeModal(picker.replace,[...picker.selected][0]);
    return true
   }
-  {let cnt=picker.selected.size;changeRows(picker.replace,[...picker.selected]);toast(picker.replace?'已替换动作':'已添加 '+cnt+' 个动作到'+splitFull[editKind])}
+  {let cnt=picker.selected.size;changeRows(picker.replace,[...picker.selected]);toast(editScope==='train'?(picker.replace?'已替换本次训练动作（不影响常用计划）':'已加入本次训练（不影响常用计划）'):(picker.replace?'已替换动作':'已添加 '+cnt+' 个动作到'+splitFull[editKind]))}
   return true;
  case 'replaceScope':
   if(!pendingReplace)return true;
@@ -5358,9 +5666,28 @@ document.addEventListener('submit',e=>{
   p.stepKg=cfg.stepKg||2.5;p.stepLb=cfg.stepLb||5;
   applyRestPrefs(p,formalRestRaw,warmupRestRaw);
   customDraftCfg=null;
-  if(e.target.dataset.direct==='true'){$('#dlg').close();changeRows('',[x.id]);return}
+  if(e.target.dataset.direct==='true'){let fromChecklist=pendingChecklistPicker;$('#dlg').close();pendingChecklistPicker=fromChecklist;changeRows('',[x.id]);if(editScope==='train')toast('已加入本次训练（不影响常用计划）');return}
   if(e.target.dataset.direct==='records'){$('#dlg').close();save();render();toast('已新建自定义动作「'+name+'」');return}
   if(picker.replace)picker.selected.clear();picker.selected.add(x.id);picker.q=name;picker.muscle=picker.gear='';$('#dlg').close();save();render()
+ }else if(e.target.id==='histSetForm'){
+  let date=e.target.dataset.date,sid=e.target.dataset.sid,idx=Number(e.target.dataset.idx);
+  let sess=sessions(date).find(s=>s.id===sid),set=sess?.sets?.[idx];if(!set)return;
+  let wEl=$('#histEditW'),rEl=$('#histEditR'),feelEl=$('#histEditFeel');
+  let r=Math.round(Number(rEl.value));if(!Number.isInteger(r)||r<1||r>999){toast('请输入 1–999 的有效次数');return}
+  let wRaw=String(wEl.value??'').trim();
+  if(set.pin&&Number.isInteger(set.pin.level)){
+   let lv=Number(wRaw);if(!Number.isInteger(lv)||lv<1||lv>19){toast('请输入 1–19 的有效插销档位');return}
+   set.pin={level:lv,kg:lv*6.5,lb:platePounds[lv-1]};set.w=lv*6.5;set.lb=null;delete set.loadUnit;delete set.unitDefault;
+  }else if(set.loadUnit==='lb'||set.lb!=null){
+   let lb=Number(wRaw);if(wRaw===''||!Number.isFinite(lb)||lb<0||lb>2200){toast('请输入有效磅数');return}
+   set.lb=Math.round(lb*10)/10;set.w=lbToKg(set.lb);set.loadUnit='lb';
+  }else{
+   let w=Number(wRaw);if(wRaw===''||!Number.isFinite(w)||w<0||w>1000){toast('请输入 0–1000 的有效重量');return}
+   set.w=Math.round(w*100)/100;set.lb=null;
+  }
+  set.r=r;
+  let feel=feelEl?feelEl.value:'';set.feel=['easy','just','fail'].includes(feel)?feel:'';
+  recomputeAllPrs();save();$('#dlg').close();render();toast('已保存该组并重算统计与 PR');
  }else if(e.target.id==='targetForm'){
   listScope();
   let rows=structuredClone(planRows()),slot=e.target.dataset.slot,r=rows.find(x=>x[5]===slot);
@@ -5411,6 +5738,7 @@ document.addEventListener('submit',e=>{
      let last=formalCur.pop();let lastIdx=cur.lastIndexOf(last);if(lastIdx>=0)cur.splice(lastIdx,1);
      if(last)markDraftSetRowsRemoved(d,last);
     }
+    d.allDonePrompted=false;
    }
    applyModeToSetRows(d,r,preferences(id),activeLoadMode(id));
   }
@@ -5453,7 +5781,7 @@ function storeInfo(){
 /* =========================================================
    REST TIMER & TRAINING ACTIONS
    ========================================================= */
-const reasons={natural:'自然到点',skip:'手动跳过',next:'提前记下一组',finish:'结束训练'};
+const reasons={natural:'自然到点',skip:'手动跳过',shorten:'手动减时',next:'提前记下一组',finish:'结束训练'};
 function preferences(id){
  let dp=draftScopedPref(id);
  if(dp)return dp;
@@ -5493,12 +5821,13 @@ function nextSetPreview(d,row){
 }
 function endRest(d,reason,now=Date.now(),opts={}){
  if(!d?.deadline)return;
- let set=activeRest(d),end=Math.min(now,d.deadline);
- if(now>=d.deadline)reason='natural';
- if(set?.rest){let r=set.rest;r.endedAt=end;r.actualSeconds=Math.max(0,Math.floor((end-r.startedAt)/1000));r.reason=reason;r.skipped=reason==='skip'}
+ let set=activeRest(d),started=Number(set?.rest?.startedAt)||0;
+ let end=Math.max(started,Math.min(now,d.deadline));
+ if(now>=d.deadline&&reason!=='shorten'&&reason!=='skip')reason='natural';
+ if(set?.rest){let r=set.rest;r.endedAt=end;r.actualSeconds=Math.max(0,Math.floor((Math.max(end,started)-r.startedAt)/1000));r.reason=reason;r.skipped=reason==='skip'}
  let between=d.restKind==='exercise';
  d.deadline=0;d.activeSet=null;d.restCollapsed=false;d.restKind=null;
- if(between&&(reason==='natural'||reason==='skip')&&opts.autoAdvance!==false&&set&&d.currentSlot===set.slotId){
+ if(between&&(reason==='natural'||reason==='skip'||reason==='shorten')&&opts.autoAdvance!==false&&set&&d.currentSlot===set.slotId){
   let origin=d.ex.find(r=>r[5]===set.slotId);
   let next=origin&&isExerciseDone(d,origin)?nextExerciseAfter(d,set.slotId):null;
   if(next&&d.ex.some(r=>r[5]===next[5])){
@@ -5563,12 +5892,14 @@ function openQuickNumSheet(field){
  let deltas=field==='r'?[-5,-2,-1,1,2,5]:useLb?[-20,-10,-5,5,10,20]:[-10,-5,-2.5,2.5,5,10];
  let title=field==='r'?'输入次数':isPlate?('输入'+(view==='total'?'总重':'单侧')+'重量（'+unit+'）'):'输入重量（'+unit+'）';
  let presetsHtml=field==='r'?'<div class="quickPresetGrid">'+[5,8,10,12,15,20].map(n=>btn('quickNumSet',n+'次','',n)).join('')+'</div>':'';
- let body='<form id="quickNumForm" data-field="'+field+'" class="stackSm">'+
+ let body='<form id="quickNumForm" data-field="'+field+'" class="stackSm quickNumForm">'+
   '<div class="quickNumInputWrap"><input id="quickNumInput" class="quickNumInput num" type="number" inputmode="'+(field==='r'?'numeric':'decimal')+'" min="'+min+'" max="'+max+'" step="any" value="'+esc(initVal)+'"><span class="quickNumUnit">'+unit+'</span></div>'+
-  '<small id="quickNumPreview" class="note" style="text-align:center">'+esc(quickNumSubText(field,initVal,id,p,field==='w'&&useLb))+'</small>'+
-  '<div class="quickStepGrid">'+deltas.map(delta=>btn('quickNumDelta',(delta>0?'+':'')+delta,'',delta)).join('')+'</div>'+
-  presetsHtml+
-  '<div class="pair" style="margin-top:4px">'+btn('close','取消','quiet')+'<button class="prime" id="quickNumConfirm">确认</button></div>'+
+  '<div class="quickNumStepScroll">'+
+   '<small id="quickNumPreview" class="note" style="text-align:center">'+esc(quickNumSubText(field,initVal,id,p,field==='w'&&useLb))+'</small>'+
+   '<div class="quickStepGrid">'+deltas.map(delta=>btn('quickNumDelta',(delta>0?'+':'')+delta,'',delta)).join('')+'</div>'+
+   presetsHtml+
+  '</div>'+
+  '<div class="pair quickNumActions" style="margin-top:0">'+btn('close','取消','quiet')+'<button class="prime" id="quickNumConfirm">确认</button></div>'+
  '</form>';
  modal(title,body,'actionSheet');
  syncVisualViewport();
@@ -5699,16 +6030,30 @@ function clearExerciseProgressInDraft(d,slot){
  syncDraftInput(d,row,rows[0]);
  return count;
 }
-function discardExerciseFromDraft(d,slot){
- let idx=d?.ex.findIndex(r=>r[5]===slot);if(idx==null||idx<0)return null;
- let row=d.ex.splice(idx,1)[0],title=displayLabel(row[4],row[0]),count=(d.entries[slot]||[]).length;
- if(activeRest(d)?.slotId===slot)endRest(d,'skip',Date.now(),{autoAdvance:false});
- markDraftEntriesRemoved(d,d.entries[slot]||[]);
- delete d.entries[slot];delete d.inputs[slot];
+function detachDraftExerciseRow(d,row,{archiveIfLogged=false}={}){
+ if(!d||!row)return {hadLogged:false,count:0};
+ const slot=row[5],entries=Array.isArray(d.entries?.[slot])?d.entries[slot]:[],hadLogged=entries.length>0;
+ if(archiveIfLogged&&hadLogged){
+  if(!Array.isArray(d.archived))d.archived=[];
+  if(!d.archived.some(r=>r&&r[5]===slot))d.archived.push(row);
+  markDraftSlotState(d,slot,{archived:true});
+ }else{
+  if(hadLogged)markDraftEntriesRemoved(d,entries);
+  if(d.entries)delete d.entries[slot];
+  markDraftSlotState(d,slot,{archived:false});
+ }
+ if(d.inputs)delete d.inputs[slot];
  if(d.setRows)delete d.setRows[slot];
  if(d.activeRowIdx)delete d.activeRowIdx[slot];
  if(d.undo?.slot===slot)d.undo=null;
  d.allDonePrompted=false;
+ return {hadLogged,count:entries.length};
+}
+function discardExerciseFromDraft(d,slot){
+ let idx=d?.ex.findIndex(r=>r[5]===slot);if(idx==null||idx<0)return null;
+ let row=d.ex.splice(idx,1)[0],title=displayLabel(row[4],row[0]),count=(d.entries[slot]||[]).length;
+ if(activeRest(d)?.slotId===slot)endRest(d,'skip',Date.now(),{autoAdvance:false});
+ detachDraftExerciseRow(d,row,{archiveIfLogged:false});
  if(d.exNotes&&!d.ex.some(r=>r[4]===row[4]))delete d.exNotes[row[4]];
  if(!d.ex.some(r=>r[5]===d.currentSlot))d.currentSlot=d.ex[Math.min(idx,d.ex.length-1)]?.[5]??null;
  return {title,count};
@@ -5798,10 +6143,7 @@ function trainingAction(a,value){
   if(armedSheetConfirm!==armKey){armedSheetConfirm=armKey;openTrainChecklist();return true}
   armedSheetConfirm='';
   let row=d.archived.splice(idx,1)[0],cnt=(d.entries[slot]||[]).length;
-  markDraftEntriesRemoved(d,d.entries[slot]||[]);
-  delete d.entries[slot];
-  if(d.undo?.slot===slot)d.undo=null;
-  d.allDonePrompted=false;
+  detachDraftExerciseRow(d,row,{archiveIfLogged:false});
   save();render();
   if($('#dlg').open)openTrainChecklist();
   toast('已丢弃「'+displayLabel(row[4],row[0])+'」误记 '+cnt+' 组');return true;
@@ -5867,7 +6209,7 @@ function trainingAction(a,value){
  case 'addSetRowInSheet':{
   let prevR=rows.at(-1);
   rows.push({id:uid(),warmup:false,w:prevR?prevR.w:0,lb:prevR?prevR.lb:null,pinLevel:prevR?prevR.pinLevel:null,r:prevR?prevR.r:row[3],feel:'',done:false,loggedSetId:null,touched:false});
-  syncDraftTargetFromSetRows(d,row,rows);
+  syncDraftTargetFromSetRows(d,row,rows);d.allDonePrompted=false;
   let isRestingHere=!!(d.deadline&&activeRest(d)?.slotId===d.currentSlot&&!d.restCollapsed);
   if(!isRestingHere||curRow.done)d.activeRowIdx[row[5]]=rows.length-1;
   save();render();openSetListSheet();
@@ -5877,9 +6219,12 @@ function trainingAction(a,value){
  }
  case 'collapseRest':d.restCollapsed=true;save();render();return true;
  case 'expandRest':{
-  let act=activeRest(d);
-  if(act&&act.slotId!==d.currentSlot&&d.ex.some(r=>r[5]===act.slotId))d.currentSlot=act.slotId;
   d.restCollapsed=false;save();render();return true
+ }
+ case 'returnRestOrigin':{
+  let act=activeRest(d);
+  if(act&&d.ex.some(r=>r[5]===act.slotId)){d.currentSlot=act.slotId;d.restCollapsed=false;save();render()}
+  return true
  }
  case 'setLastFeel':{
   let act=activeRest(d);if(!act)return true;
@@ -5910,7 +6255,7 @@ function trainingAction(a,value){
  case 'addSetRow':{
   let prevR=rows.at(-1);
   rows.push({id:uid(),warmup:false,w:prevR?prevR.w:0,lb:prevR?prevR.lb:null,pinLevel:prevR?prevR.pinLevel:null,r:prevR?prevR.r:row[3],feel:'',done:false,loggedSetId:null,touched:false});
-  syncDraftTargetFromSetRows(d,row,rows);
+  syncDraftTargetFromSetRows(d,row,rows);d.allDonePrompted=false;
   let isRestingHere=!!(d.deadline&&activeRest(d)?.slotId===d.currentSlot&&!d.restCollapsed);
   if(!isRestingHere||curRow.done)d.activeRowIdx[row[5]]=rows.length-1;
   save();render();
@@ -5920,9 +6265,11 @@ function trainingAction(a,value){
  }
  // In-sheet settings actions (refresh sheet smoothly without closing!)
  case 'sheetWarmup':{
-  let want=value==='1';curRow.warmup=want;
+  let want=value==='1';
+  if(want&&!curRow.warmup&&formalRowCount(rows)<=1){toast('至少保留 1 组正式组');return true}
+  curRow.warmup=want;
   if(curRow.done&&curRow.loggedSetId){let lg=d.entries[row[5]].find(x=>x.id===curRow.loggedSetId);if(lg){lg.warmup=want;lg.pr=computePR(id,lg,lg.id)}}
-  syncDraftTargetFromSetRows(d,row,rows);
+  syncDraftTargetFromSetRows(d,row,rows);d.allDonePrompted=false;
   save();render();openSettingsSheet();return true
  }
  case 'sheetUncheck':uncheckRow(d,row,Number(value));$('#dlg').close();return true;
@@ -6059,7 +6406,7 @@ function logRow(d,row,idx){
  let promptFinish=!rObj.warmup&&!d.allDonePrompted&&allFormalSetsDone(d);
  if(promptFinish)d.allDonePrompted=true;
  let nextPending=rows.findIndex((x,k)=>k>idx&&!x.done&&!x.skipped);
- if(nextPending<0)nextPending=rows.findIndex(x=>!x.done&&!x.skipped);
+ if(nextPending<0)nextPending=rows.findIndex(x=>!x.warmup&&!x.done&&!x.skipped);
  if(nextPending>=0){
   d.activeRowIdx[slot]=nextPending;
   if(!rows[nextPending].touched&&!rows[nextPending].prefilled&&!rObj.warmup){
@@ -6137,13 +6484,23 @@ function complete(k,list,d,backfill){
  if(!backfill){if(S().todayPlans.date===d)delete S().todayPlans[k];let ord=S().order?.length?S().order:[0],oi=ord.indexOf(k);S().pos=((oi>=0?oi:(S().pos||0))+1)%ord.length;S().override=null}
  S().draft=null;
  summaryInfo={sessionId:sid,date:d,k,prevDate:prev?.date||null,prevSessionId:prev?.session?.id||null};
+ if(backfill&&k===3){
+  summaryInfo=null;startContext(d);
+  if(page==='summary')page='history';
+  save();render();
+  let dt=dateObj(d),md=(dt.getMonth()+1)+' 月 '+dt.getDate()+' 日';
+  toast('已将 '+md+'标为休息，不影响今日轮换');
+  return;
+ }
  startContext(d);save();go('summary')
 }
 
-const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','customMode','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
+const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','restoreCommonPlanActions','customMode','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
 function handle(a,v){
  let d=S().draft,k=current(),dlg=$('#dlg');
- if(!keepSheetActions.includes(a)&&dlg.open){armedSheetConfirm='';dlg.close()}
+ let fromChecklist=checklistSheetOpen||(dlg.open&&!!dlg.querySelector?.('#trainChecklistList'));
+ if(['library','replace','newHere'].includes(a))pendingChecklistPicker=fromChecklist;
+ if(!keepSheetActions.includes(a)&&dlg.open){armedSheetConfirm='';checklistSheetOpen=false;dlg.close()}
  settle(d);
  if(equipmentConfigAction(a,v)||calendarAction(a,v)||mobileAction(a,v)||trainingAction(a,v)||listAction(a,v)||editAction(a,v)||step2Action(a,v))return;
  switch(a){
@@ -6195,16 +6552,32 @@ function handle(a,v){
  }
  case 'log':logset();break;
  case 'undo':undoSet(d);break;
- case 'shorten':if(d.deadline){d.deadline-=15000;let s=activeRest(d);if(s?.rest)s.rest.addedSeconds-=15;if(d.deadline<=Date.now()){endRest(d,'natural');save();render()}else{save();render()}}break;
+ case 'shorten':if(d.deadline){
+  let now=Date.now(),s=activeRest(d),rest=s?.rest;
+  let nextDeadline=Math.max(now,d.deadline-15000);
+  d.deadline=nextDeadline;
+  if(rest){
+   let planned=Number(rest.plannedSeconds)||0;
+   let elapsedSec=Math.max(0,Math.round((nextDeadline-(Number(rest.startedAt)||now))/1000));
+   rest.addedSeconds=Math.max(-planned,elapsedSec-planned);
+  }
+  if(nextDeadline<=now){endRest(d,'shorten',now);save();render()}else{save();render()}
+ }break;
  case 'extend':if(d.deadline){d.deadline+=15000;let s=activeRest(d);if(s?.rest)s.rest.addedSeconds+=15;save();render()}break;
  case 'skip':endRest(d,'skip');save();render();break;
  case 'prev':case 'next':case 'jump':{
   let i=a==='jump'?d.ex.findIndex(row=>row[5]===v):currentIndex(d)+(a==='prev'?-1:1);
   if(i>=d.ex.length){openTrainChecklist();break}
   d.currentSlot=d.ex[Math.max(0,i)][5];
+  if(d.deadline&&activeRest(d)&&activeRest(d).slotId!==d.currentSlot)d.restCollapsed=true;
   save();go('train');break
  }
  case 'finish':if(d)openFinishConfirm(d);break;
+ case 'restoreDraftConflict':restoreDraftConflict(Number(v));break;
+ case 'discardDraftConflict':discardDraftConflict(Number(v));break;
+ case 'restoreCommonPlanActions':restoreCommonPlanActions();break;
+ case 'editHistorySet':{let [date,sid,idx]=String(v||'').split('::');openEditHistorySet(date,sid,Number(idx));break;}
+ case 'undoHistorySetDelete':undoHistorySetDelete();break;
  case 'discard':if(d&&!recorded(d).length){S().draft=null;save();go('home')}break;
  case 'done':if(!d)break;endRest(d,'finish');complete(d.k,recorded(d),d.date,d.backfill);break;
  case 'selectday':startContext(v);render();break;
@@ -6214,7 +6587,7 @@ function handle(a,v){
  case 'restDayPrompt':openMarkRestSheet(v);break;
  case 'restDayConfirm':markRestDay(v);break;
  case 'sample':if(isSelfHostOnly()||isDesktopSandbox())break;rec(selected).photos.push(samplePhoto);save();render();toast('已添加示例照片');break;
- case 'range':range=+v;render();break;
+ case 'range':if(page==='trend')route().basis='';range=+v;render();break;
  }
 }
 
@@ -6247,7 +6620,7 @@ document.addEventListener('input',e=>{
  }
 });
 
-$('#dlg').addEventListener('close',()=>{armedSheetConfirm='';targetSlotEditing=null});
+$('#dlg').addEventListener('close',()=>{armedSheetConfirm='';targetSlotEditing=null;checklistSheetOpen=false;pendingChecklistPicker=false});
 $('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
 $('#dlg').addEventListener('toggle',e=>{if(e.target?.id==='syncFoldDetails')syncFoldOpen=e.target.open},true);
 $('#dlg').addEventListener('keydown',e=>{if(e.target?.id==='syncKeyInput'&&e.key==='Enter'){e.preventDefault();handleSyncSaveKey()}});
@@ -7115,6 +7488,29 @@ function mergePhotosList(remotePhotos,localPhotos){
  add(localPhotos);
  return out;
 }
+function draftLoggedSetCount(d){
+ if(!d||typeof d!=='object'||!d.entries||typeof d.entries!=='object')return 0;
+ let n=0;for(const sets of Object.values(d.entries))if(Array.isArray(sets))n+=sets.length;
+ return n;
+}
+function draftHasConflictContent(d){
+ return !!(d&&typeof d==='object'&&(draftLoggedSetCount(d)>0||(Array.isArray(d.ex)&&d.ex.length>0)));
+}
+function draftConflictId(d){
+ const entryIds=d?Object.values(d.entries||{}).flat().map(s=>s?.id).filter(Boolean).sort().join(','):'';
+ const slotIds=d?(d.ex||[]).map(r=>r?.[5]).filter(Boolean).join(','):'';
+ return ['draft-conflict',String(d?.startedAt??''),String(d?.date??''),String(d?.k??''),(entryIds||slotIds||'empty').slice(0,160)].join('-');
+}
+function normalizeDraftConflicts(list){
+ const out=[],seen=new Set();
+ for(const raw of (Array.isArray(list)?list:[])){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||!Array.isArray(raw.ex))continue;
+  const copy=structuredClone(raw);delete copy.conflictDrafts;
+  const id=draftConflictId(copy);if(seen.has(id))continue;
+  copy.conflictId=id;seen.add(id);out.push(copy);
+ }
+ return out;
+}
 function mergeDraftState(localDraft,remoteDraft,localNewer){
  if(!localDraft&&!remoteDraft)return null;
  if(!localDraft)return filterRemovedDraftEntries(structuredClone(remoteDraft));
@@ -7132,6 +7528,18 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
   for(const id of [...removedDraftSetRowIds(localDraft),...removedDraftSetRowIds(remoteDraft)]){
    if(!removedRowIds.includes(id))removedRowIds.push(id);
   }
+  const removedSlotIds=[];
+  for(const id of [...removedDraftSlots(localDraft),...removedDraftSlots(remoteDraft)]){
+   if(!removedSlotIds.includes(id))removedSlotIds.push(id);
+  }
+  const archivedSlotIds=[];
+  for(const id of [...archivedDraftSlots(localDraft),...archivedDraftSlots(remoteDraft)]){
+   if(!archivedSlotIds.includes(id))archivedSlotIds.push(id);
+  }
+  const removedSlotSet=new Set(removedSlotIds),archivedSlotSet=new Set(archivedSlotIds);
+  const blockedExSlots=new Set([...removedSlotIds,...archivedSlotIds]);
+  const blockedArchivedSlots=new Set(removedSlotIds);
+  const retainedArchivedSlotIds=archivedSlotIds.filter(id=>!removedSlotSet.has(id));
   const deadRows=new Set(removedRowIds);
   if(deadRows.size){
    for(const draft of [localDraft,remoteDraft]){
@@ -7147,10 +7555,12 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
   const dead=new Set(removedIds);
   if(removedIds.length)primary.removedEntryIds=removedIds;else delete primary.removedEntryIds;
   if(removedRowIds.length)primary.removedSetRowIds=removedRowIds;else delete primary.removedSetRowIds;
-  const ex=Array.isArray(primary.ex)?primary.ex.slice():[];
+  if(removedSlotIds.length)primary.removedSlots=removedSlotIds;else delete primary.removedSlots;
+  if(retainedArchivedSlotIds.length)primary.archivedSlots=retainedArchivedSlotIds;else delete primary.archivedSlots;
+  const ex=Array.isArray(primary.ex)?primary.ex.filter(row=>row&&!blockedExSlots.has(row[5])).slice():[];
   const seenEx=new Set(ex.map(row=>row?.[5]));
   for(const row of (Array.isArray(secondary.ex)?secondary.ex:[])){
-   if(!row||seenEx.has(row[5]))continue;
+   if(!row||seenEx.has(row[5])||blockedExSlots.has(row[5]))continue;
    ex.push(structuredClone(row));seenEx.add(row[5]);
   }
   primary.ex=ex;
@@ -7174,14 +7584,20 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
   if(secondary.exNotes||primary.exNotes){
    primary.exNotes={...structuredClone(secondary.exNotes||{}),...structuredClone(primary.exNotes||{})};
   }
-  if(Array.isArray(secondary.archived)){
-   const arch=Array.isArray(primary.archived)?primary.archived.slice():[];
+  if(Array.isArray(secondary.archived)||Array.isArray(primary.archived)){
+   let arch=Array.isArray(primary.archived)?primary.archived.slice():[];
+   if(blockedArchivedSlots.size)arch=arch.filter(row=>row&&!blockedArchivedSlots.has(row[5]));
    const seenArch=new Set(arch.map(row=>row?.[5]));
-   for(const row of secondary.archived){
-    if(!row||seenArch.has(row[5]))continue;
+   for(const row of (Array.isArray(secondary.archived)?secondary.archived:[])){
+    if(!row||seenArch.has(row[5])||blockedArchivedSlots.has(row[5]))continue;
     arch.push(structuredClone(row));seenArch.add(row[5]);
    }
    primary.archived=arch;
+  }
+  const allowedSlots=new Set([...(primary.ex||[]).map(row=>row?.[5]),...(primary.archived||[]).map(row=>row?.[5])].filter(Boolean));
+  for(const key of ['entries','inputs','setRows','activeRowIdx']){
+   const map=primary[key];if(!map||typeof map!=='object')continue;
+   for(const slotId of Object.keys(map))if(!allowedSlots.has(slotId))delete map[slotId];
   }
   primary.setRows=primary.setRows&&typeof primary.setRows==='object'?primary.setRows:{};
   if(deadRows.size){
@@ -7192,7 +7608,7 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
   }
   const secSetRows=secondary.setRows&&typeof secondary.setRows==='object'?secondary.setRows:{};
   for(const [slotId,rows] of Object.entries(secSetRows)){
-   if(!Array.isArray(rows))continue;
+   if(!Array.isArray(rows)||!allowedSlots.has(slotId))continue;
    const liveRows=rows.filter(r=>r&&!(r.id&&deadRows.has(r.id))&&!(r.loggedSetId&&dead.has(r.loggedSetId)));
    if(!Array.isArray(primary.setRows[slotId])){primary.setRows[slotId]=structuredClone(liveRows);continue}
    const cur=primary.setRows[slotId],ids=new Set(cur.map(r=>r?.id).filter(Boolean));
@@ -7204,7 +7620,7 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
   primary.activeRowIdx=primary.activeRowIdx&&typeof primary.activeRowIdx==='object'?primary.activeRowIdx:{};
   const secActive=secondary.activeRowIdx&&typeof secondary.activeRowIdx==='object'?secondary.activeRowIdx:{};
   for(const [slotId,idx] of Object.entries(secActive)){
-   if(primary.activeRowIdx[slotId]==null&&Number.isInteger(idx))primary.activeRowIdx[slotId]=idx;
+   if(primary.activeRowIdx[slotId]==null&&Number.isInteger(idx)&&allowedSlots.has(slotId))primary.activeRowIdx[slotId]=idx;
   }
   if(primary.warmupSlot==null&&secondary.warmupSlot)primary.warmupSlot=secondary.warmupSlot;
   const mergedEntries=primary.entries||{};
@@ -7258,7 +7674,16 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
   primary.allDonePrompted=mergedAllDone&&prompted;
   return primary;
  }
- return filterRemovedDraftEntries(structuredClone(localNewer?localDraft:remoteDraft));
+ const winner=localNewer?localDraft:remoteDraft,loser=localNewer?remoteDraft:localDraft;
+ const out=filterRemovedDraftEntries(structuredClone(winner));
+ const conflicts=[];
+ for(const d of [winner,loser]){
+  if(Array.isArray(d?.conflictDrafts))for(const item of d.conflictDrafts)conflicts.push(structuredClone(item));
+ }
+ if(draftHasConflictContent(loser))conflicts.push(structuredClone(loser));
+ const normalized=normalizeDraftConflicts(conflicts);
+ if(normalized.length)out.conflictDrafts=normalized;else delete out.conflictDrafts;
+ return out;
 }
 function mergeRealSpaces(localRaw,remoteRaw,opts={}){
  const localNorm=stripDemoFromSpace(normalizeSpace(localRaw,false));
@@ -7414,6 +7839,13 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
  }
 
  let mergedDraft=mergeDraftState(localNorm.draft,remoteNorm.draft,localNewer);
+ const conflictCandidates=[];
+ for(const list of [localNorm.draftConflicts,remoteNorm.draftConflicts,mergedDraft?.conflictDrafts]){
+  if(Array.isArray(list))for(const item of list)conflictCandidates.push(item);
+ }
+ const dismissedSet=new Set([...(localNorm.dismissedDraftConflictIds||[]),...(remoteNorm.dismissedDraftConflictIds||[])]);
+ const mergedDraftConflicts=normalizeDraftConflicts(conflictCandidates).filter(c=>!dismissedSet.has(c.conflictId));
+ if(mergedDraft&&Array.isArray(mergedDraft.conflictDrafts))delete mergedDraft.conflictDrafts;
  if(mergedDraft&&mergedDraft.startedAt!=null){
   const draftStart=mergedDraft.startedAt;
   if(Object.values(mergedDays).some(day=>day.sessions.some(s=>s&&s.startedAt===draftStart)))mergedDraft=null;
@@ -7435,6 +7867,8 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
   version:4,
   schemaVersion:SCHEMA_VERSION
  };
+ if(mergedDraftConflicts.length)out.draftConflicts=mergedDraftConflicts;else delete out.draftConflicts;
+ if(dismissedSet.size)out.dismissedDraftConflictIds=[...dismissedSet];else delete out.dismissedDraftConflictIds;
  if(mergedHomeOrder)out.homeOrder=mergedHomeOrder;
  if(!out.commonWork&&(localNorm.commonWork||remoteNorm.commonWork))out.commonWork=structuredClone(localNorm.commonWork||remoteNorm.commonWork);
  if(localNorm.gestureLearned||remoteNorm.gestureLearned)out.gestureLearned=true;
@@ -8657,7 +9091,7 @@ function collectFeedbackContext(){
    const activeSetObj=activeRest(d);
    const hasRest=!!(d.deadline&&activeSetObj);
    const isCrossRest=hasRest&&activeSetObj.slotId!==d.currentSlot;
-   const isBreathingRest=hasRest&&!isCrossRest&&!d.restCollapsed;
+   const isBreathingRest=hasRest&&!d.restCollapsed;
    if(isBreathingRest){
     const doneTag=activeSetObj.warmup?'热身组':'第 '+formalSetOrdinal(d,activeSetObj)+' 组';
     pageContext='练中休息 · '+exName+' '+doneTag;
