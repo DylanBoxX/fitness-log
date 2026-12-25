@@ -377,12 +377,12 @@ test('N-P1-1 轮换排序快照撤销/重做与移除恢复，重复添加循环
   const old = json(app, `orderOf('rotation')`);
   assert.deepEqual(old, ['0', '1', '2', '3']);
   run(app, `orderCommit('rotation','0',['1','2','0','3']);`);
-  let st = json(app, `({order:S().order,undo:S().orderUndo?.rotation?.snapshot,redo:S().orderUndo?.rotation?.redo})`);
+  let st = json(app, `({order:S().order,undo:S().orderUndo?.rotation?.snapshot?.order,redo:S().orderUndo?.rotation?.redo?.order})`);
   assert.deepEqual(st.order, [1, 2, 0, 3]);
   assert.deepEqual(st.undo, [0, 1, 2, 3]);
   assert.deepEqual(st.redo, [1, 2, 0, 3]);
   run(app, `undoOrder('rotation');`);
-  st = json(app, `({order:S().order,redo:S().orderRedo?.rotation?.snapshot,undo:S().orderUndo?.rotation?.snapshot})`);
+  st = json(app, `({order:S().order,redo:S().orderRedo?.rotation?.snapshot?.order,undo:S().orderUndo?.rotation?.snapshot})`);
   assert.deepEqual(st.order, [0, 1, 2, 3]);
   assert.deepEqual(st.redo, [1, 2, 0, 3]);
   assert.equal(st.undo, undefined, 'undo stack is consumed until redo restores it');

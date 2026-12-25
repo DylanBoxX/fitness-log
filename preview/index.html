@@ -2065,30 +2065,53 @@ function putOrder(group,keys){
  }
 }
 function validOrder(keys,old){return keys.length===old.length&&new Set(keys).size===old.length&&keys.every(k=>old.includes(k))}
+function rotationOrderState(){
+ let arr=managed?managed.order:S().order;
+ return {order:Array.isArray(arr)?arr.slice():[],pos:Number.isInteger(S().pos)?S().pos:0,override:S().override&&typeof S().override==='object'?structuredClone(S().override):null};
+}
+function applyRotationOrderState(state){
+ if(!state||!Array.isArray(state.order))return;
+ let arr=managed?managed.order:S().order;
+ arr.splice(0,arr.length,...state.order.slice());
+ let len=arr.length,pos=Number.isInteger(state.pos)?state.pos:0;
+ if(len<=0)pos=0;else pos=Math.max(0,Math.min(len-1,pos));
+ S().pos=pos;
+ if(state.override&&typeof state.override==='object')S().override=structuredClone(state.override);else S().override=null;
+}
 function orderCommit(group,key,keys){
  let old=orderOf(group);if(!validOrder(keys,old)||old.join('|')===keys.join('|'))return;
  let scope=undoKey(group);
+ let rotationBefore=null;
  if(group==='rotation'){
   let arr=S().order;
   let next=keys.map(k=>arr[Number(k)]).filter(v=>Number.isInteger(v));
   if(next.length!==arr.length)return;
-  (S().orderUndo??={})[scope]={snapshot:arr.slice(),redo:next.slice(),key};
+  rotationBefore=rotationOrderState();
   if(S().orderRedo)delete S().orderRedo[scope];
  }else{
   let i=old.indexOf(key);(S().orderUndo??={})[scope]={key,next:old[i+1],prev:old[i-1]};
  }
  if(page==='train')S().trainGuideSeen=true;
- putOrder(group,keys);save();render();
+ putOrder(group,keys);
+ if(group==='rotation'){(S().orderUndo??={})[scope]={snapshot:rotationBefore,redo:rotationOrderState(),key};}
+ save();render();
  if(group==='rotation'&&$('#dlg').open)openRotationSheet();
  else if(group==='trainChecklist'&&$('#dlg').open)openTrainChecklist();
  toast('顺序已保存')
 }
 function undoOrder(group){let scope=undoKey(group),u=S().orderUndo?.[scope];if(!u)return;
- if(group==='rotation'&&Array.isArray(u.snapshot)){
-  let arr=S().order;
-  let beforeUndo=arr.slice();
-  arr.splice(0,arr.length,...u.snapshot);
-  (S().orderRedo??={})[scope]={snapshot:Array.isArray(u.redo)?u.redo.slice():beforeUndo,previous:u.snapshot.slice()};
+ if(group==='rotation'&&u.snapshot){
+  let beforeUndo=rotationOrderState();
+  if(Array.isArray(u.snapshot)){
+   let arr=managed?managed.order:S().order;
+   arr.splice(0,arr.length,...u.snapshot);
+   S().pos=Math.max(0,Math.min(Math.max(0,arr.length-1),Number.isInteger(S().pos)?S().pos:0));
+   (S().orderRedo??={})[scope]={snapshot:Array.isArray(u.redo)?u.redo.slice():beforeUndo.order,previous:beforeUndo};
+  }else{
+   applyRotationOrderState(u.snapshot);
+   const redoState=u.redo&&Array.isArray(u.redo.order)?structuredClone(u.redo):beforeUndo;
+   (S().orderRedo??={})[scope]={snapshot:redoState,previous:structuredClone(u.snapshot)};
+  }
  }else{
   let keys=orderOf(group);if(keys.includes(u.key)){keys=keys.filter(k=>k!==u.key);let next=keys.indexOf(u.next),prev=keys.indexOf(u.prev);keys.splice(next>=0?next:prev>=0?prev+1:0,0,u.key);putOrder(group,keys)}
  }
@@ -2099,19 +2122,26 @@ function undoOrder(group){let scope=undoKey(group),u=S().orderUndo?.[scope];if(!
 }
 function redoOrder(group){
  if(group!=='rotation')return;
- let scope=undoKey(group),r=S().orderRedo?.[scope];if(!r||!Array.isArray(r.snapshot))return;
- let arr=S().order;
- let before=arr.slice();
- arr.splice(0,arr.length,...r.snapshot);
- (S().orderUndo??={})[scope]={snapshot:Array.isArray(r.previous)?r.previous.slice():before,redo:r.snapshot.slice(),key:'rotation'};
+ let scope=undoKey(group),r=S().orderRedo?.[scope];if(!r||(!Array.isArray(r.snapshot)&&!Array.isArray(r.snapshot?.order)))return;
+ if(Array.isArray(r.snapshot)){
+  let arr=managed?managed.order:S().order,before=arr.slice();
+  arr.splice(0,arr.length,...r.snapshot);
+  S().pos=Math.max(0,Math.min(Math.max(0,arr.length-1),Number.isInteger(S().pos)?S().pos:0));
+  (S().orderUndo??={})[scope]={snapshot:Array.isArray(r.previous)?r.previous:before,redo:r.snapshot.slice(),key:'rotation'};
+ }else{
+  const beforeState=rotationOrderState();
+  applyRotationOrderState(r.snapshot);
+  const previous=r.previous&&Array.isArray(r.previous.order)?structuredClone(r.previous):beforeState;
+  (S().orderUndo??={})[scope]={snapshot:previous,redo:structuredClone(r.snapshot),key:'rotation'};
+ }
  delete S().orderRedo[scope];
  save();render();
  if($('#dlg').open)openRotationSheet();
  toast('已恢复排序')
 }
 function rememberRotationOrderSnapshot(before,key='rotation'){
- let scope='rotation',arr=S().order;
- (S().orderUndo??={})[scope]={snapshot:before.slice(),redo:arr.slice(),key};
+ let scope='rotation',beforeState=before&&Array.isArray(before.order)?structuredClone(before):rotationOrderState();
+ (S().orderUndo??={})[scope]={snapshot:beforeState,redo:rotationOrderState(),key};
  if(S().orderRedo)delete S().orderRedo[scope];
 }
 function rowTitle(group,key){
@@ -2793,6 +2823,7 @@ function normalizeSpace(rawSpace,isDemo=false){
   const list=normalizeHistoryTombstones(sp.deletedSetKeys,'key');
   if(list.length)sp.deletedSetKeys=list;else delete sp.deletedSetKeys;
  }else delete sp.deletedSetKeys;
+ {const reset=Number(sp.spaceResetAt);if(Number.isFinite(reset)&&reset>0)sp.spaceResetAt=reset;else delete sp.spaceResetAt;}
  if(sp.override===undefined)sp.override=null;
  if(sp.draft===undefined)sp.draft=null;
  migrate(sp);
@@ -4889,6 +4920,7 @@ function applyPendingImport(mode){
  let incoming=structuredClone(pendingImport.data),st=pendingImport.stats,sp=S();
  if(isSelfHostOnly()||isDesktopSandbox())stripDemoFromSpace(incoming);
  if(mode==='overwrite'){
+  const oldLatest=spaceLatestTs(sp,0),oldSynced=Date.parse(syncMeta?.lastSyncedAt||'')||0,oldReset=Number(sp.spaceResetAt)||0;
   sp.plans=Array.isArray(incoming.plans)&&incoming.plans.length===4?incoming.plans:structuredClone(base);
   sp.order=Array.isArray(incoming.order)&&incoming.order.length&&incoming.order.every(x=>Number.isInteger(x)&&x>=0&&x<=3)?incoming.order:[0,1,2,3];
   sp.pos=Number.isInteger(incoming.pos)&&incoming.pos>=0&&incoming.pos<sp.order.length?incoming.pos:0;
@@ -4897,9 +4929,16 @@ function applyPendingImport(mode){
   sp.displayNames=incoming.displayNames||{};
   sp.preferences=incoming.preferences||{};
   sp.settings=incoming.settings&&typeof incoming.settings==='object'&&!Array.isArray(incoming.settings)?structuredClone(incoming.settings):{};
-  if(Array.isArray(incoming.homeOrder))sp.homeOrder=incoming.homeOrder;
+  if(Array.isArray(incoming.homeOrder))sp.homeOrder=structuredClone(incoming.homeOrder);else delete sp.homeOrder;
+  sp.todayPlans={};
   sp.draft=null;sp.override=null;
-  migrate(sp);pendingImport=null;save();render();toast('已完成覆盖导入（'+st.totalSess+' 条训练记录）');return
+  delete sp.draftConflicts;delete sp.dismissedDraftConflictIds;
+  delete sp.orderUndo;delete sp.orderRedo;
+  delete sp.deletedSessionIds;delete sp.deletedSetKeys;
+  if(sp.commonWork)delete sp.commonWork;
+  migrate(sp);
+  sp.spaceResetAt=Math.max(Date.now(),oldLatest,oldSynced,oldReset,spaceLatestTs(sp,0))+1;
+  pendingImport=null;save();render();toast('已完成覆盖导入（'+st.totalSess+' 条训练记录）');return
  }
  sp.custom??=[];
  let customMap=new Map(sp.custom.map(x=>[x.id,x]));
@@ -4939,7 +4978,17 @@ function step2Action(a,v){
   return true
  }
  case 'openShareCard':{let [ori,d,sid]=String(v||'').split('|');openShareCard(ori,d,sid);return true}
- case 'backFromShare':{let ori=shareState?.origin||'history';go(ori==='summary'&&summaryInfo?'summary':'history');return true}
+ case 'backFromShare':{
+  let ori=shareState?.origin||'history';
+  if(ori==='summary'){
+   let date=shareState?.date||selected,sid=shareState?.sessionId,sess=findSession(date,sid);
+   if(sess){
+    if(!summaryInfo||summaryInfo.date!==date||summaryInfo.sessionId!==sid)summaryInfo=buildSummaryInfo(date,sid);
+    selected=date;go('summary');return true
+   }
+  }
+  go('history');return true
+ }
  case 'clearSharePhoto':{
   let sess=shareState?findSession(shareState.date,shareState.sessionId):null;
   if(sess){sess.samplePhotoId='';save();if(shareState)shareState.statusNote='';render();toast('已还原默认视觉')}
@@ -5452,7 +5501,7 @@ function executeUnifiedSwipeRemove(action,key){
   if(!ord||ord.length<=1){toast('轮换至少保留 1 天');return}
   let idx=Number(key);
   if(idx<0||idx>=ord.length)return;
-  let before=ord.slice();
+  let before=rotationOrderState();
   let removedK=ord.splice(idx,1)[0];
   if(S().pos>=ord.length)S().pos=0;
   rememberRotationOrderSnapshot(before,String(idx));
@@ -5566,7 +5615,7 @@ function listAction(a,v){switch(a){
   let k=Number(v);
   if(k>=0&&k<=3){
    if(S().order.includes(k)){toast('「'+splitFull[k]+'」已在循环中，无需重复添加');return true}
-   let before=S().order.slice();
+   let before=rotationOrderState();
    S().order.push(k);rememberRotationOrderSnapshot(before,String(k));save();render();openRotationSheet();toast('已添加「'+splitFull[k]+'」到轮换')
   }
   return true;
@@ -6745,6 +6794,11 @@ function complete(k,list,d,backfill){
  startContext(d);save();go('summary')
 }
 
+function buildSummaryInfo(date,sessionId){
+ let sess=findSession(date,sessionId);if(!sess)return null;
+ let prev=previousSession(sess.kind,date,sess.id);
+ return {sessionId:sess.id,date,k:sess.kind,prevDate:prev?.date||null,prevSessionId:prev?.session?.id||null};
+}
 const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','redoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','restoreCommonPlanActions','customMode','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
 function handle(a,v){
  let d=S().draft,k=current(),dlg=$('#dlg');
@@ -7649,7 +7703,7 @@ function hasRealSpaceData(sp){
   if(recDay.body&&typeof recDay.body==='object'&&Object.keys(recDay.body).length>0)return true;
   if(Array.isArray(recDay.photos)&&recDay.photos.length>0)return true;
  }
- if(sp.draft||sp.todayPlans?.date||sp.homeOrder||sp.commonWork||sp.orderUndo||sp.trainGuideSeen||sp.gestureLearned)return true;
+ if(sp.draft||sp.todayPlans?.date||sp.homeOrder||sp.commonWork||sp.orderUndo||sp.trainGuideSeen||sp.gestureLearned||Number(sp.spaceResetAt)>0)return true;
  if(Array.isArray(sp.custom)&&sp.custom.some(c=>c&&!(typeof c.id==='string'&&c.id.startsWith('custom-sample-'))))return true;
  if(sp.displayNames&&Object.keys(sp.displayNames).length>0)return true;
  if(sp.preferences&&Object.keys(sp.preferences).length>0)return true;
@@ -7689,6 +7743,8 @@ function sessionLatestTs(sess){
 function spaceLatestTs(sp,fallbackMs=0){
  let best=Number(fallbackMs)||0;
  if(!sp||typeof sp!=='object')return best;
+ const reset=Number(sp.spaceResetAt)||0;
+ if(reset>best)best=reset;
  for(const recDay of Object.values(sp.days||{})){
   for(const sess of (recDay?.sessions||[])){
    if(isDemoSession(sess))continue;
@@ -7823,20 +7879,32 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
   const blockedArchivedSlots=new Set(removedSlotIds);
   const retainedArchivedSlotIds=archivedSlotIds.filter(id=>!removedSlotSet.has(id));
   const deadRows=new Set(removedRowIds);
+  // A stale row tombstone must not erase a live logged set that exists on the other side
+  // and was never explicitly deleted via removedEntryIds.
+  const explicitDeadEntrySet=new Set(removedIds);
   if(deadRows.size){
    for(const draft of [localDraft,remoteDraft]){
+    const entriesMap=draft?.entries&&typeof draft.entries==='object'?draft.entries:{};
+    const entryIds=new Set();
+    for(const sets of Object.values(entriesMap)){
+     if(!Array.isArray(sets))continue;
+     for(const e of sets)if(e&&e.id)entryIds.add(e.id);
+    }
     const rowMap=draft?.setRows&&typeof draft.setRows==='object'?draft.setRows:{};
     for(const rows of Object.values(rowMap)){
      if(!Array.isArray(rows))continue;
      for(const r of rows){
-      if(r&&r.id&&deadRows.has(r.id)&&r.loggedSetId&&!removedIds.includes(r.loggedSetId))removedIds.push(r.loggedSetId);
+      if(!r||!r.id||!deadRows.has(r.id))continue;
+      if(r.loggedSetId&&entryIds.has(r.loggedSetId)&&!explicitDeadEntrySet.has(r.loggedSetId))deadRows.delete(r.id);
      }
     }
    }
+   if(deadRows.size!==removedRowIds.length){
+    for(let i=removedRowIds.length-1;i>=0;i--)if(!deadRows.has(removedRowIds[i]))removedRowIds.splice(i,1);
+   }
   }
-  const dead=new Set(removedIds);
-  if(removedIds.length)primary.removedEntryIds=removedIds;else delete primary.removedEntryIds;
-  if(removedRowIds.length)primary.removedSetRowIds=removedRowIds;else delete primary.removedSetRowIds;
+  if(removedIds.length)primary.removedEntryIds=removedIds.slice();else delete primary.removedEntryIds;
+  if(removedRowIds.length)primary.removedSetRowIds=removedRowIds.slice();else delete primary.removedSetRowIds;
   if(removedSlotIds.length)primary.removedSlots=removedSlotIds;else delete primary.removedSlots;
   if(retainedArchivedSlotIds.length)primary.archivedSlots=retainedArchivedSlotIds;else delete primary.archivedSlots;
   const ex=Array.isArray(primary.ex)?primary.ex.filter(row=>row&&!blockedExSlots.has(row[5])).slice():[];
@@ -7846,18 +7914,6 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
    ex.push(structuredClone(row));seenEx.add(row[5]);
   }
   primary.ex=ex;
-  primary.entries=primary.entries&&typeof primary.entries==='object'?primary.entries:{};
-  const secEntries=secondary.entries&&typeof secondary.entries==='object'?secondary.entries:{};
-  for(const [slotId,sets] of Object.entries(secEntries)){
-   if(!Array.isArray(sets))continue;
-   const cur=Array.isArray(primary.entries[slotId])?primary.entries[slotId]:[];
-   const ids=new Set(cur.map(s=>s?.id).filter(Boolean));
-   primary.entries[slotId]=[...cur,...sets.filter(s=>s&&(!s.id||!ids.has(s.id))).map(s=>structuredClone(s))]
-    .sort((a,b)=>(a?.loggedAt||0)-(b?.loggedAt||0));
-  }
-  for(const [slotId,sets] of Object.entries(primary.entries)){
-   if(Array.isArray(sets)&&dead.size)primary.entries[slotId]=sets.filter(s=>s&&!dead.has(s.id));
-  }
   primary.inputs=primary.inputs&&typeof primary.inputs==='object'?primary.inputs:{};
   const secInputs=secondary.inputs&&typeof secondary.inputs==='object'?secondary.inputs:{};
   for(const [slotId,inp] of Object.entries(secInputs)){
@@ -7891,7 +7947,7 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
   const secSetRows=secondary.setRows&&typeof secondary.setRows==='object'?secondary.setRows:{};
   for(const [slotId,rows] of Object.entries(secSetRows)){
    if(!Array.isArray(rows)||!allowedSlots.has(slotId))continue;
-   const liveRows=rows.filter(r=>r&&!(r.id&&deadRows.has(r.id))&&!(r.loggedSetId&&dead.has(r.loggedSetId)));
+   const liveRows=rows.filter(r=>r&&!(r.id&&deadRows.has(r.id))&&!(r.loggedSetId&&explicitDeadEntrySet.has(r.loggedSetId)));
    if(!Array.isArray(primary.setRows[slotId])){primary.setRows[slotId]=structuredClone(liveRows);continue}
    const cur=primary.setRows[slotId],ids=new Set(cur.map(r=>r?.id).filter(Boolean));
    for(const r of liveRows){
@@ -7929,6 +7985,13 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
         if(!primary.removedSetRowIds.length)delete primary.removedSetRowIds;
        }
       }
+      if(candidate.loggedSetId){
+       const ei=removedIds.indexOf(candidate.loggedSetId);if(ei>=0)removedIds.splice(ei,1);
+       if(Array.isArray(primary.removedEntryIds)){
+        primary.removedEntryIds=primary.removedEntryIds.filter(id=>id!==candidate.loggedSetId);
+        if(!primary.removedEntryIds.length)delete primary.removedEntryIds;
+       }
+      }
       if(!candidate.id||!rows.some(r=>r&&r.id===candidate.id))rows.push(structuredClone(candidate));
      }else{
       const seed=rows.at(-1)||sourceRows.at(-1);
@@ -7940,6 +8003,21 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
      primary.setRows[slot]=rows;
     }
    }
+  }
+  if(removedIds.length)primary.removedEntryIds=removedIds;else delete primary.removedEntryIds;
+  if(removedRowIds.length)primary.removedSetRowIds=removedRowIds.slice();else delete primary.removedSetRowIds;
+  primary.entries=primary.entries&&typeof primary.entries==='object'?primary.entries:{};
+  const secEntries=secondary.entries&&typeof secondary.entries==='object'?secondary.entries:{};
+  for(const [slotId,sets] of Object.entries(secEntries)){
+   if(!Array.isArray(sets)||!allowedSlots.has(slotId))continue;
+   const cur=Array.isArray(primary.entries[slotId])?primary.entries[slotId]:[];
+   const ids=new Set(cur.map(s=>s?.id).filter(Boolean));
+   primary.entries[slotId]=[...cur,...sets.filter(s=>s&&(!s.id||!ids.has(s.id))).map(s=>structuredClone(s))]
+    .sort((a,b)=>(a?.loggedAt||0)-(b?.loggedAt||0));
+  }
+  const dead=new Set(removedIds);
+  for(const [slotId,sets] of Object.entries(primary.entries)){
+   if(Array.isArray(sets)&&dead.size)primary.entries[slotId]=sets.filter(s=>s&&!dead.has(s.id));
   }
   const mergedEntries=primary.entries||{};
   for(const [slotId,rows] of Object.entries(primary.setRows)){
@@ -8009,6 +8087,14 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
 function mergeRealSpaces(localRaw,remoteRaw,opts={}){
  const localNorm=stripDemoFromSpace(normalizeSpace(localRaw,false));
  const remoteNorm=stripDemoFromSpace(normalizeSpace(remoteRaw,false));
+ const localReset=Number(localNorm.spaceResetAt)||0;
+ const remoteReset=Number(remoteNorm.spaceResetAt)||0;
+ if(localReset||remoteReset){
+  const localOtherTs=Math.max(spaceLatestTs(localNorm,0),Number(opts.localTs)||0);
+  const remoteOtherTs=Math.max(spaceLatestTs(remoteNorm,0),Number(opts.remoteTs)||0);
+  if(localReset&&localReset>=remoteReset&&localReset>remoteOtherTs)return structuredClone(localNorm);
+  if(remoteReset&&remoteReset>=localReset&&remoteReset>localOtherTs)return structuredClone(remoteNorm);
+ }
  const localHasReal=opts.localHasReal!==undefined?!!opts.localHasReal:hasRealSpaceData(localNorm);
  const remoteHasReal=opts.remoteHasReal!==undefined?!!opts.remoteHasReal:hasRealSpaceData(remoteNorm);
  if(!localHasReal&&remoteHasReal)return remoteNorm;
@@ -8223,6 +8309,8 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
  if(!out.commonWork&&(localNorm.commonWork||remoteNorm.commonWork))out.commonWork=structuredClone(localNorm.commonWork||remoteNorm.commonWork);
  if(localNorm.gestureLearned||remoteNorm.gestureLearned)out.gestureLearned=true;
  if(localNorm.trainGuideSeen||remoteNorm.trainGuideSeen)out.trainGuideSeen=true;
+ const mergedResetAt=Math.max(localReset,remoteReset);
+ if(mergedResetAt>0)out.spaceResetAt=mergedResetAt;else delete out.spaceResetAt;
  return stripDemoFromSpace(normalizeSpace(out,false));
 }
 function canonicalJson(val){
@@ -8589,7 +8677,9 @@ async function probeSelfHostHealth(force=false){
 function applyRealSpaceSafely(realSpace,serverUpdatedAt,serverRev,opts={}){
  syncApplyingRemote=true;
  try{
-  const hadDraft=!!S().draft,priorPage=page;
+  const hadDraft=!!S().draft,priorPage=page,priorSelected=selected;
+  const priorSummary=summaryInfo?structuredClone(summaryInfo):null;
+  const priorShare=shareState?structuredClone(shareState):null;
   const cleanSpace=stripDemoFromSpace(normalizeSpace(realSpace,false));
   if(isSelfHostOnly()){
    db={
@@ -8630,12 +8720,31 @@ function applyRealSpaceSafely(realSpace,serverUpdatedAt,serverRev,opts={}){
   syncInitialPullDone=true;
   persistSyncState();
   summaryInfo=null;shareState=null;
-  const keepHistorySelection=priorPage==='history'&&!hadDraft&&selected&&selected<today();
-  if((!hadDraft||priorPage==='train')&&!keepHistorySelection)startContext(today());
+  if(priorSummary){
+   const summarySess=findSession(priorSummary.date,priorSummary.sessionId);
+   if(summarySess)summaryInfo=structuredClone(priorSummary);
+  }
+  if(priorShare){
+   const shareSess=findSession(priorShare.date,priorShare.sessionId);
+   if(shareSess)shareState=structuredClone(priorShare);
+  }
+  const keepHistorySelection=priorPage==='history'&&!hadDraft&&priorSelected&&priorSelected<today();
+  const keepSummarySelection=priorPage==='summary'&&!!summaryInfo;
+  const keepShareSelection=priorPage==='shareCard'&&!!shareState;
+  if((!hadDraft||priorPage==='train')&&!keepHistorySelection&&!keepSummarySelection&&!keepShareSelection)startContext(today());
+  else if(keepHistorySelection||keepSummarySelection||keepShareSelection){
+   if(keepSummarySelection&&summaryInfo?.date)selected=summaryInfo.date;
+   else if(keepShareSelection&&shareState?.date)selected=shareState.date;
+   else if(keepHistorySelection)selected=priorSelected;
+  }
   if(S().draft){
    if(!hadDraft||priorPage==='train'||priorPage==='summary'||priorPage==='shareCard')page='train';
    else page=priorPage;
-  }else if(page==='train')page='home';
+  }else{
+   if(page==='train')page='home';
+   if(priorPage==='summary'&&!summaryInfo){page='history';selected=priorSummary?.date||priorSelected||today();}
+   else if(priorPage==='shareCard'&&!shareState){page='history';selected=priorShare?.date||priorSelected||today();}
+  }
   render();
  }finally{
   syncApplyingRemote=false;
