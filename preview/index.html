@@ -1549,8 +1549,22 @@ body.training .pinGrid button.selected{background:var(--accent-soft);color:var(-
  .shareStage{padding:0}
  .sharePreviewImg{max-height:calc(var(--app-vh,100dvh) - 220px);width:auto;max-width:100%;object-fit:contain}
  .shareActions{position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:560px;margin:0 auto;padding:8px 16px calc(10px + env(safe-area-inset-bottom));gap:6px;background:linear-gradient(180deg,rgba(246,247,245,0) 0%,rgba(246,247,245,.94) 30%,#F6F7F5 100%)}
- .shareActionPair button{min-height:48px}
- .shareDoneBtn{min-height:38px;font-size:13px}
+  .shareActionPair button{min-height:48px}
+  .shareDoneBtn{min-height:38px;font-size:13px}
+}
+
+@media(max-height:520px){
+ body[data-page="shareCard"] .shareShell{padding:2px 0 112px;gap:6px}
+ body[data-page="shareCard"] .shareStage{gap:4px}
+ body[data-page="shareCard"] .sharePreviewImg{max-height:128px}
+ body[data-page="shareCard"] .sharePhotoBar{padding:8px 10px;gap:6px}
+ body[data-page="shareCard"] .sharePhotoMeta img{width:48px;height:36px}
+ body[data-page="shareCard"] .sharePhotoBar .pillSoft,
+ body[data-page="shareCard"] .sharePhotoOps button{min-height:36px}
+ body[data-page="shareCard"] .shareTip{font-size:11px;line-height:1.3}
+ body[data-page="shareCard"] .shareActions{padding-top:6px;padding-bottom:calc(8px + env(safe-area-inset-bottom));gap:4px}
+ body[data-page="shareCard"] .shareActionPair button{min-height:44px}
+ body[data-page="shareCard"] .shareDoneBtn{min-height:34px}
 }
 @media(max-height:420px){
  dialog.actionSheet{padding:8px 16px calc(10px + env(safe-area-inset-bottom))}
@@ -1970,11 +1984,13 @@ function toastUndo(message){
 function rec(d){return S().days[d]??={sessions:[],photos:[]}}
 const sessions=d=>S().days[d]?.sessions||[], sets=d=>sessions(d).flatMap(s=>s.sets),allDates=()=>Object.keys(S().days).sort(),current=()=>{let ord=S().order?.length?S().order:[0];return S().override?.date===today()?S().override.kind:ord[(S().pos||0)%ord.length]??ord[0]??0},tag=()=>isDesktopSandbox()?'桌面测试空间':isSelfHostOnly()?'我的记录':db.mode!=='blank'?'示例空间':isolatedPreview?'私有预览':'我的记录';
 function go(p){if(p!=='library'&&p!=='planEditor'){managed=null;listEdit=false;listOpen=false}closeAllSwipes();swipeDrag=null;clearTimeout(toastTimer);$('#live').innerHTML='';pendingHistoryUndo=null;page=p;render();window.scrollTo(0,0)}
+let dlgBackdropDownAt=0,dialogOpenedAt=0;
 function modal(title,body,extraCls=''){
  const dlg=$('#dlg');dlg.classList.remove('actionSheet','historySheet','settingsSheet');dlg.style.transform='';
  if(extraCls)extraCls.split(/\s+/).filter(Boolean).forEach(c=>dlg.classList.add(c));
  dlg.innerHTML=(extraCls.includes('actionSheet')?'<div class="sheetHandle" aria-hidden="true"></div>':'')+'<div class="spread" style="margin-bottom:10px"><h2>'+title+'</h2>'+btn('close','关闭','quiet')+'</div><div class="stackSm">'+body+'</div>';
  if(!dlg.open)dlg.showModal();
+ dialogOpenedAt=Date.now();dlgBackdropDownAt=0;
  checklistSheetOpen=false;
  if(typeof syncVisualViewport==='function')syncVisualViewport();
 }
@@ -2026,6 +2042,7 @@ function undoKey(group){
  return 'today-'+today()+'-'+current()
 }
 function undoLink(group){return S().orderUndo?.[undoKey(group)]?btn('undoOrder','撤销排序','undoOrder',group):''}
+function redoLink(group){return S().orderRedo?.[undoKey(group)]?btn('redoOrder','恢复排序','pillSoft',group):''}
 function orderOf(group){
  if(group==='home')return homeOrder();
  if(group==='rotation')return (managed?managed.order:S().order).map((_,i)=>String(i));
@@ -2050,7 +2067,16 @@ function putOrder(group,keys){
 function validOrder(keys,old){return keys.length===old.length&&new Set(keys).size===old.length&&keys.every(k=>old.includes(k))}
 function orderCommit(group,key,keys){
  let old=orderOf(group);if(!validOrder(keys,old)||old.join('|')===keys.join('|'))return;
- let i=old.indexOf(key);(S().orderUndo??={})[undoKey(group)]={key,next:old[i+1],prev:old[i-1]};
+ let scope=undoKey(group);
+ if(group==='rotation'){
+  let arr=S().order;
+  let next=keys.map(k=>arr[Number(k)]).filter(v=>Number.isInteger(v));
+  if(next.length!==arr.length)return;
+  (S().orderUndo??={})[scope]={snapshot:arr.slice(),redo:next.slice(),key};
+  if(S().orderRedo)delete S().orderRedo[scope];
+ }else{
+  let i=old.indexOf(key);(S().orderUndo??={})[scope]={key,next:old[i+1],prev:old[i-1]};
+ }
  if(page==='train')S().trainGuideSeen=true;
  putOrder(group,keys);save();render();
  if(group==='rotation'&&$('#dlg').open)openRotationSheet();
@@ -2058,11 +2084,35 @@ function orderCommit(group,key,keys){
  toast('顺序已保存')
 }
 function undoOrder(group){let scope=undoKey(group),u=S().orderUndo?.[scope];if(!u)return;
- let keys=orderOf(group);if(keys.includes(u.key)){keys=keys.filter(k=>k!==u.key);let next=keys.indexOf(u.next),prev=keys.indexOf(u.prev);keys.splice(next>=0?next:prev>=0?prev+1:0,0,u.key);putOrder(group,keys)}
+ if(group==='rotation'&&Array.isArray(u.snapshot)){
+  let arr=S().order;
+  let beforeUndo=arr.slice();
+  arr.splice(0,arr.length,...u.snapshot);
+  (S().orderRedo??={})[scope]={snapshot:Array.isArray(u.redo)?u.redo.slice():beforeUndo,previous:u.snapshot.slice()};
+ }else{
+  let keys=orderOf(group);if(keys.includes(u.key)){keys=keys.filter(k=>k!==u.key);let next=keys.indexOf(u.next),prev=keys.indexOf(u.prev);keys.splice(next>=0?next:prev>=0?prev+1:0,0,u.key);putOrder(group,keys)}
+ }
  delete S().orderUndo[scope];save();render();
  if(group==='rotation'&&$('#dlg').open)openRotationSheet();
  else if(group==='trainChecklist'&&$('#dlg').open)openTrainChecklist();
  toast('已撤销排序')
+}
+function redoOrder(group){
+ if(group!=='rotation')return;
+ let scope=undoKey(group),r=S().orderRedo?.[scope];if(!r||!Array.isArray(r.snapshot))return;
+ let arr=S().order;
+ let before=arr.slice();
+ arr.splice(0,arr.length,...r.snapshot);
+ (S().orderUndo??={})[scope]={snapshot:Array.isArray(r.previous)?r.previous.slice():before,redo:r.snapshot.slice(),key:'rotation'};
+ delete S().orderRedo[scope];
+ save();render();
+ if($('#dlg').open)openRotationSheet();
+ toast('已恢复排序')
+}
+function rememberRotationOrderSnapshot(before,key='rotation'){
+ let scope='rotation',arr=S().order;
+ (S().orderUndo??={})[scope]={snapshot:before.slice(),redo:arr.slice(),key};
+ if(S().orderRedo)delete S().orderRedo[scope];
 }
 function rowTitle(group,key){
  if(group==='home')return homeTitles[key];
@@ -2087,6 +2137,7 @@ function mobileAction(a,v){if(routeCommand(a,v))return true;let [group,key]=Stri
  case 'tools':openTools(group,key,'accessible');return true;
  case 'orderUp':case 'orderDown':{let arr=orderOf(group),i=arr.indexOf(key),j=i+(a==='orderUp'?-1:1);if(j>=0&&j<arr.length){[arr[i],arr[j]]=[arr[j],arr[i]];orderCommit(group,key,arr);focusItem(group,key)}return true}
  case 'undoOrder':undoOrder(v);return true;
+ case 'redoOrder':redoOrder(group||v);return true;
  case 'dismissHint':S().gestureLearned=true;save();render();return true;
  case 'dismissTrainGuide':S().trainGuideSeen=true;save();render();return true;
  case 'newHere':if(editKind===3){toast('休息日无需动作');return true}customForm(true);return true;
@@ -2270,8 +2321,15 @@ function draftCommonPlanDiff(d){
  let have=new Set(d.ex.map(r=>r?.[4]));
  let missing=common.filter(r=>r&&r[4]&&!have.has(r[4]));
  let extraIds=d.ex.filter(r=>r&&!commonIds.includes(r[4])).map(r=>r[4]);
- if(!missing.length&&!extraIds.length&&d.ex.length===common.length)return null;
- return {missing,extraIds,commonCount:common.length,draftCount:d.ex.length};
+ let targetDiffs=[];
+ for(const row of d.ex){
+  if(!row)continue;
+  let cr=common.find(c=>c&&c[4]===row[4]);if(!cr)continue;
+  if(Number(row[2])!==Number(cr[2])||Number(row[3])!==Number(cr[3]))targetDiffs.push({exerciseId:row[4],draftGroups:row[2],planGroups:cr[2],draftReps:row[3],planReps:cr[3]});
+ }
+ let orderMismatch=d.ex.length===common.length&&d.ex.some((row,i)=>row?.[4]!==common[i]?.[4]);
+ if(!missing.length&&!extraIds.length&&d.ex.length===common.length&&!targetDiffs.length&&!orderMismatch)return null;
+ return {missing,extraIds,targetDiffs,orderMismatch,commonCount:common.length,draftCount:d.ex.length};
 }
 function draftPlanNotice(d){
  let diff=draftCommonPlanDiff(d);if(!diff)return '';
@@ -2280,6 +2338,8 @@ function draftPlanNotice(d){
  let bits=['已沿用上次训练动作，与常用计划不同'];
  if(diff.missing.length)bits.push('缺少 '+missing+(diff.missing.length>3?' 等':''));
  if(diff.extraIds.length)bits.push('额外 '+extraNames+(diff.extraIds.length>2?' 等':''));
+ if(diff.targetDiffs?.length){let t=diff.targetDiffs[0];bits.push('目标组次不同（'+displayLabel(t.exerciseId,'')+' '+t.draftGroups+'/'+t.planGroups+' 组）');}
+ if(diff.orderMismatch)bits.push('动作顺序不同');
  return '<div class="planDiffNotice" id="draftPlanNotice"><span class="grow">'+esc(bits.join(' · '))+'</span>'+btn('restoreCommonPlanActions','恢复常用计划动作','pillSoft','draft')+'</div>';
 }
 function draftConflictBanner(){
@@ -2306,8 +2366,6 @@ function restoreDraftConflict(index){
   cur.conflictId=draftConflictId(cur);
   remaining.push(cur);
  }
- let chosenId=chosen.conflictId||draftConflictId(chosen);
- dismissDraftConflictId(chosenId);
  let restored=structuredClone(chosen);delete restored.conflictId;delete restored.conflictDrafts;
  remaining=normalizeDraftConflicts(remaining);
  if(remaining.length)S().draftConflicts=remaining;else delete S().draftConflicts;
@@ -2727,6 +2785,14 @@ function normalizeSpace(rawSpace,isDemo=false){
   const ids=[];for(const id of sp.dismissedDraftConflictIds)if(typeof id==='string'&&id&&!ids.includes(id))ids.push(id);
   if(ids.length)sp.dismissedDraftConflictIds=ids;else delete sp.dismissedDraftConflictIds;
  }else delete sp.dismissedDraftConflictIds;
+ if(Array.isArray(sp.deletedSessionIds)){
+  const list=normalizeHistoryTombstones(sp.deletedSessionIds,'id');
+  if(list.length)sp.deletedSessionIds=list;else delete sp.deletedSessionIds;
+ }else delete sp.deletedSessionIds;
+ if(Array.isArray(sp.deletedSetKeys)){
+  const list=normalizeHistoryTombstones(sp.deletedSetKeys,'key');
+  if(list.length)sp.deletedSetKeys=list;else delete sp.deletedSetKeys;
+ }else delete sp.deletedSetKeys;
  if(sp.override===undefined)sp.override=null;
  if(sp.draft===undefined)sp.draft=null;
  migrate(sp);
@@ -2846,6 +2912,53 @@ function pruneDraftRemovedSetRowIds(d){
  const ids=[];
  for(const id of d.removedSetRowIds)if(typeof id==='string'&&id&&!ids.includes(id))ids.push(id);
  if(ids.length)d.removedSetRowIds=ids;else delete d.removedSetRowIds;
+}
+function normalizeHistoryTombstones(list,keyName){
+ const map=new Map();
+ for(const item of (Array.isArray(list)?list:[])){
+  const key=typeof item==='string'?item:(item&&typeof item[keyName]==='string'?item[keyName]:'');
+  if(!key)continue;
+  const rawTs=item&&typeof item==='object'?Number(item.deletedAt):0;
+  const ts=Number.isFinite(rawTs)&&rawTs>0?rawTs:0;
+  const prev=map.get(key);
+  if(!prev||ts>=prev.deletedAt)map.set(key,{[keyName]:key,deletedAt:Math.max(ts,prev?.deletedAt||0)});
+ }
+ return [...map.values()];
+}
+function historyDeletedSetKey(sessionId,setId){return String(sessionId||'')+'::'+String(setId||'')}
+function markHistorySessionDeleted(space,sessionId,at=Date.now()){
+ if(!space||!sessionId)return;
+ const cur=normalizeHistoryTombstones(space.deletedSessionIds,'id');
+ cur.push({id:sessionId,deletedAt:at});
+ space.deletedSessionIds=normalizeHistoryTombstones(cur,'id');
+}
+function markHistorySetDeleted(space,sessionId,setId,at=Date.now()){
+ if(!space||!sessionId||!setId)return;
+ const key=historyDeletedSetKey(sessionId,setId);
+ const cur=normalizeHistoryTombstones(space.deletedSetKeys,'key');
+ cur.push({key,deletedAt:at});
+ space.deletedSetKeys=normalizeHistoryTombstones(cur,'key');
+}
+function clearHistorySessionTombstone(space,sessionId){
+ if(!space||!sessionId||!Array.isArray(space.deletedSessionIds))return;
+ const next=space.deletedSessionIds.filter(item=>{const id=typeof item==='string'?item:item?.id;return id!==sessionId});
+ if(next.length)space.deletedSessionIds=next;else delete space.deletedSessionIds;
+}
+function clearHistorySetTombstone(space,key){
+ if(!space||!key||!Array.isArray(space.deletedSetKeys))return;
+ const next=space.deletedSetKeys.filter(item=>{const k=typeof item==='string'?item:item?.key;return k!==key});
+ if(next.length)space.deletedSetKeys=next;else delete space.deletedSetKeys;
+}
+function historyTombstoneWins(tombstoneMap,key,editedAt){
+ if(!tombstoneMap||!tombstoneMap.has(key))return false;
+ const delAt=Number(tombstoneMap.get(key))||0,ed=Number(editedAt)||0;
+ return !ed||delAt>=ed
+}
+function applyDeletedSetTombstonesToSession(sess,deletedSetTombstoneMap){
+ if(!sess||!Array.isArray(sess.sets)||!deletedSetTombstoneMap||!deletedSetTombstoneMap.size)return 0;
+ const before=sess.sets.length,prefix=String(sess.id||'')+'::';
+ sess.sets=sess.sets.filter(set=>!set||!set.id||!historyTombstoneWins(deletedSetTombstoneMap,prefix+set.id,set.editedAt));
+ return before-sess.sets.length;
 }
 function syncDraftTargetFromSetRows(d,row,rows){
  if(!d||!row)return 0;
@@ -3143,16 +3256,19 @@ function weightText(s){
  let prefix=s.side==='both'||s.plateScope==='perSide'?'单侧 ':s.side==='left'?'左侧 ':s.side==='right'?'右侧 ':s.mode==='body'?'外加 ':spec(s.exerciseId)?.mode==='plateSide'?'侧别未记 ':'';
  return prefix+s.w+' kg × '+s.r+' 次'+style
 }
-function compactWeight(s,unit='kg'){
+function compactLoad(s,unit='kg'){
  if(!s)return '—';
- if(s.pin)return unit==='lb'?(s.pin.lb+' lb × '+s.r):(s.pin.kg+' kg × '+s.r);
+ if(s.pin)return unit==='lb'?(s.pin.lb+' lb'):(s.pin.kg+' kg');
  if(s.loadUnit==='lb'&&s.lb!=null){
   let pre=s.plateScope==='total'||s.side==='total'?'总重 ':s.side==='both'||s.plateScope==='perSide'?'单侧 ':'';
   if(!pre&&s.mode==='body')pre='+';
-  return pre+s.lb+' lb × '+s.r;
+  return pre+s.lb+' lb';
  }
  let pre=s.plateScope==='total'||s.side==='total'?'总重 ':s.side==='both'||s.plateScope==='perSide'?'单侧 ':s.mode==='body'?'+':'';
- return pre+s.w+' kg × '+s.r
+ return pre+s.w+' kg'
+}
+function compactWeight(s,unit='kg'){
+ return compactLoad(s,unit)+' × '+s.r
 }
 function weightMode(item){
  let m=item?.id?activeLoadMode(item.id):(item?.mode||'raw');
@@ -3219,7 +3335,7 @@ function ensureSetRows(d,row){
  let slot=row[5],id=row[4],p=preferences(id),mode=activeLoadMode(id,p),fixedLb=mode==='lbPlate'||isPlateLb(id,p);
  let defaultUnitLb=(mode==='raw'||mode==='body')&&defaultWeightUnit()==='lb';
  d.setRows??={};d.activeRowIdx??={};d.exNotes??={};
- if(!d.setRows[slot]){
+ if(!Array.isArray(d.setRows[slot])||!d.setRows[slot].length){
   let entries=d.entries[slot]||[];
   if(d.warmupSlot===slot){
    // New-version drafts pre-set exactly one warmup row before the working sets of the first exercise.
@@ -3314,19 +3430,66 @@ function openEditHistorySet(date,sid,idx){
 }
 function undoHistorySetDelete(){
  let u=pendingHistoryUndo;if(!u)return;
- let day=rec(u.date);
+ rec(u.date);
+ let setId=u.set?.id||u.setId||'';
+ let setKey=setId?historyDeletedSetKey(u.sid,setId):'';
+ const tombTs=[
+  ...normalizeHistoryTombstones(S().deletedSessionIds,'id').filter(t=>t.id===u.sid).map(t=>Number(t.deletedAt)||0),
+  ...(setKey?normalizeHistoryTombstones(S().deletedSetKeys,'key').filter(t=>t.key===setKey).map(t=>Number(t.deletedAt)||0):[])
+ ];
+ const restoredAt=Math.max(Date.now(),Number(u.deletedAt)||0,...tombTs)+1;
+ let already=false;
  if(u.sessionRemoved){
   let list=sessions(u.date);
-  let sess=structuredClone(u.session||{id:u.sid,kind:0,sets:[],notes:{},samplePhotoId:''});
-  sess.sets=Array.isArray(sess.sets)?sess.sets:[];
-  let at=Math.max(0,Math.min(Number.isInteger(u.setIndex)?u.setIndex:sess.sets.length,sess.sets.length));
-  sess.sets.splice(at,0,structuredClone(u.set));
-  let sAt=Math.max(0,Math.min(Number.isInteger(u.sessionIndex)?u.sessionIndex:list.length,list.length));
-  if(!list.some(s=>s.id===u.sid))list.splice(sAt,0,sess);
+  let existing=list.find(s=>s.id===u.sid);
+  if(existing){
+   existing.sets=Array.isArray(existing.sets)?existing.sets:[];
+   if(setId&&existing.sets.some(s=>s&&s.id===setId)){
+    already=true;
+    existing.editedAt=Math.max(Number(existing.editedAt)||0,restoredAt);
+    const hit=existing.sets.find(s=>s&&s.id===setId);if(hit)hit.editedAt=Math.max(Number(hit.editedAt)||0,restoredAt);
+   }else{
+    existing.editedAt=Math.max(Number(existing.editedAt)||0,restoredAt);
+    let at=Math.max(0,Math.min(Number.isInteger(u.setIndex)?u.setIndex:existing.sets.length,existing.sets.length));
+    let restored=structuredClone(u.set);restored.editedAt=restoredAt;
+    existing.sets.splice(at,0,restored);
+   }
+  }else{
+   let sess=structuredClone(u.session||{id:u.sid,kind:0,sets:[],notes:{},samplePhotoId:''});
+   sess.sets=Array.isArray(sess.sets)?sess.sets:[];
+   sess.editedAt=restoredAt;
+   let at=Math.max(0,Math.min(Number.isInteger(u.setIndex)?u.setIndex:sess.sets.length,sess.sets.length));
+   let restored=structuredClone(u.set);restored.editedAt=restoredAt;
+   sess.sets.splice(at,0,restored);
+   let sAt=Math.max(0,Math.min(Number.isInteger(u.sessionIndex)?u.sessionIndex:list.length,list.length));
+   list.splice(sAt,0,sess);
+  }
  }else{
   let sess=sessions(u.date).find(s=>s.id===u.sid);
-  if(sess){sess.sets=Array.isArray(sess.sets)?sess.sets:[];let at=Math.max(0,Math.min(u.setIndex,sess.sets.length));sess.sets.splice(at,0,structuredClone(u.set))}
+  if(!sess){
+   already=true;
+  }else{
+   sess.sets=Array.isArray(sess.sets)?sess.sets:[];
+   if(setId&&sess.sets.some(s=>s&&s.id===setId)){
+    already=true;
+    sess.editedAt=Math.max(Number(sess.editedAt)||0,restoredAt);
+    const hit=sess.sets.find(s=>s&&s.id===setId);if(hit)hit.editedAt=Math.max(Number(hit.editedAt)||0,restoredAt);
+   }else{
+    sess.editedAt=Math.max(Number(sess.editedAt)||0,restoredAt);
+    let at=Math.max(0,Math.min(u.setIndex,sess.sets.length));
+    let restored=structuredClone(u.set);restored.editedAt=restoredAt;
+    sess.sets.splice(at,0,restored);
+   }
+  }
  }
+ if(already){
+  clearHistorySessionTombstone(S(),u.sid);
+  if(setKey)clearHistorySetTombstone(S(),setKey);
+  pendingHistoryUndo=null;save();render();toast('该组记录已存在，无需重复撤销');
+  return;
+ }
+ clearHistorySessionTombstone(S(),u.sid);
+ if(setKey)clearHistorySetTombstone(S(),setKey);
  recomputeAllPrs();pendingHistoryUndo=null;save();render();toast('已撤销删除该组记录');
 }
 function recentExerciseHistory(id,limit=5){
@@ -3361,7 +3524,8 @@ function openHistoryDrawer(id,fallback){
  }).join(''):'<p class="note">暂无「'+esc(title)+'」的历史记录。完成训练后，近 5 次逐组实录与备注会展示在这里。</p>';
  dlg.innerHTML='<div class="sheetHandle" aria-hidden="true"></div><div class="spread" style="margin-bottom:4px"><div><small class="eyebrow">近 5 次历史</small><h2>'+esc(title)+'</h2></div>'+btn('close','关闭','quiet')+'</div><div class="sheetBody">'+body+'</div>';
  dlg.classList.add('actionSheet','historySheet');
- if(!dlg.open)dlg.showModal()
+ if(!dlg.open)dlg.showModal();
+ dialogOpenedAt=Date.now();dlgBackdropDownAt=0
 }
 function draftPrefFromHistorySets(id,sets){
  let base={...DEFAULT_PREF,unit:defaultWeightUnit(),plateUnit:defaultWeightUnit(),...(S().preferences?.[id]||{})};
@@ -3487,10 +3651,24 @@ function train(){
  let i=currentIndex(d);if(i<0){i=0;d.currentSlot=d.ex[0][5]}
  let row=d.ex[i],[name,muscle,g,,id,slot]=row,a=d.entries[slot],p=preferences(id);
  let mode=activeLoadMode(id,p),isPin=mode==='pin',isLb=mode==='lbPlate',isPlate=mode==='plateSide',plateLb=isPlateLb(id,p);
- let rows=ensureSetRows(d,row),actIdx=activeRowIndex(d,row),curRow=rows[actIdx],rowLb=rowUsesLb(id,p,curRow,mode);
+ let rows=ensureSetRows(d,row);
+ if(!Array.isArray(rows)||!rows.length){
+  rows=[seededSetRow(d,row,null,p,mode,false,slot,false)];d.setRows[slot]=rows;
+ }
+ let actIdx=activeRowIndex(d,row);
+ if(!rows[actIdx]){actIdx=Math.max(0,Math.min(actIdx,rows.length-1));d.activeRowIdx[slot]=actIdx}
+ let curRow=rows[actIdx],rowLb=rowUsesLb(id,p,curRow,mode);
 
  // Check active rest timer
  let activeSetObj=activeRest(d);
+ if(d.deadline){
+  if(!activeSetObj||!d.ex.some(r=>r[5]===activeSetObj.slotId)){
+   if(activeSetObj)endRest(d,'skip',Date.now(),{autoAdvance:false});
+   else{d.deadline=0;d.activeSet=null;d.restCollapsed=false;d.restKind=null}
+   save();
+   activeSetObj=activeRest(d);
+  }
+ }
  let hasRest=!!(d.deadline&&activeSetObj);
  let isCrossRest=hasRest&&activeSetObj.slotId!==d.currentSlot;
  let isBreathingRest=hasRest&&!d.restCollapsed;
@@ -3537,7 +3715,7 @@ function train(){
   let nextUpHint=isBetweenRest&&betweenTarget
    ?'<div class="restNextUp">接下来 · <b>'+esc(displayLabel(betweenTarget[4],betweenTarget[0]))+'</b></div>'
    :'';
-  let crossOriginNote=isCrossRest
+  let crossOriginNote=isCrossRest&&d.ex.some(r=>r[5]===activeSetObj.slotId)
    ?'<div class="restOriginSwitch"><span class="grow">当前留在「'+esc(displayLabel(id,name))+'」 · 来源「'+esc(displayLabel(activeSetObj.exerciseId,activeSetObj.name))+'」</span>'+btn('returnRestOrigin','回到原动作','restOriginBtn')+'</div>'
    :'';
   heroContent='<div class="restHero'+(isBetweenRest?' betweenRestHero':'')+'" id="restbox"><div class="restEyebrow">'+restEyebrow+prTag+'</div>'+crossOriginNote+'<div class="restBigClock num" id="clock">--:--</div><progress class="restTrack" id="restProgress" max="1" value="1" aria-label="剩余休息时间"></progress>'+nextUpHint+'<div class="restControlRow">'+btn('shorten','−15s','restCtrlBtn')+btn('extend','+15s','restCtrlBtn')+btn('skip','跳过','restCtrlBtn skipBtn')+'</div><div class="restFeelBlock"><div class="restFeelGuide" id="restFeelGuide">'+feelGuideTxt+'</div><div class="restFeelRow" role="group" aria-label="记录刚完成组体感">'+feelHtml+'</div></div></div>';
@@ -3612,7 +3790,7 @@ function train(){
    let formalRows=rows.filter(x=>!x.warmup);
    let pf=formalRows[0],src=prevFormal[0];
    if(pf&&src&&!pf.touched&&Math.abs(effectiveKg(pf)-effectiveKg(src))<0.05&&Number(pf.r)===Number(src.r)){
-    warmupPrefillHtml='<div class="warmupPrefillHint">正式组已沿用上次成绩：'+esc(compactWeight(src,p.unit))+' × '+src.r+' 次'+(formalRows.length>1?'（共 '+formalRows.length+' 组）':'')+'</div>';
+    warmupPrefillHtml='<div class="warmupPrefillHint">正式组已沿用上次成绩：'+esc(compactLoad(src,p.unit))+' × '+src.r+' 次'+(formalRows.length>1?'（共 '+formalRows.length+' 组）':'')+'</div>';
    }
   }
   let doneFeelBlock=curRow.done
@@ -4241,10 +4419,7 @@ function shareCardExerciseList(session){
 }
 function shareCardMetrics(session){
  let allRows=(session?.sets||[]).filter(validSet),formalRows=allRows.filter(s=>!s.warmup),warmupRows=allRows.filter(s=>s.warmup);
- let totalVolume=Math.round(sum(formalRows,s=>{
-  let load=shareCardSetLoad(s),kg=load.unit==='lb'?load.value*0.45359237:load.value;
-  return kg*s.r;
- })*10)/10;
+ let totalVolume=Math.round(sum(formalRows,s=>effectiveKg(s)*s.r)*10)/10;
  let totalReps=sum(formalRows,s=>s.r);
  let bodyweightOnly=formalRows.length>0&&formalRows.every(s=>effectiveKg(s)===0);
  let setCount=formalRows.length,warmupSets=warmupRows.length,exIds=[...new Set(allRows.map(s=>s.exerciseId))];
@@ -5175,9 +5350,9 @@ function openRotationSheet(){
    body:inner
   });
  }).join('');
- let addRow='<div class="settingsGroup"><small class="eyebrow">添加循环日</small><div class="rotAddRow">'+splitFull.map((name,k)=>btn('rotAdd','＋ '+name,'pillSoft',k)).join('')+'</div></div>';
- let hint='<div class="listGestureHint">'+(canRemove?'左滑移除 · 长按拖动排序':'长按拖动排序（至少保留 1 天）')+'</div>';
- modal('循环轮换顺序（共 '+ord.length+' 天）',hint+'<div class="editlist" id="rotationSortList" data-sort="rotation">'+rowsHtml+'</div>'+undoLink('rotation')+addRow+btn('close','完成','prime'),'actionSheet settingsSheet')
+ let addRow='<div class="settingsGroup"><small class="eyebrow">添加循环日（已存在的不重复添加）</small><div class="rotAddRow">'+splitFull.map((name,k)=>ord.includes(k)?'<button type="button" class="pillSoft" disabled>已含 '+name+'</button>':btn('rotAdd','＋ '+name,'pillSoft',k)).join('')+'</div>'+(ord.length>=4?'<p class="note">推/拉/腿/休四日循环已完整，可拖动排序或左滑移除。</p>':'')+'</div>';
+ let hint='<div class="listGestureHint">'+(canRemove?'左滑移除 · 长按拖动排序；改错可点下方「撤销排序」恢复':'长按拖动排序（至少保留 1 天）')+'</div>';
+ modal('循环轮换顺序（共 '+ord.length+' 天）',hint+'<div class="editlist" id="rotationSortList" data-sort="rotation">'+rowsHtml+'</div><div class="pair">'+undoLink('rotation')+redoLink('rotation')+'</div>'+addRow+btn('close','完成','prime'),'actionSheet settingsSheet')
 }
 function planEditor(){
  listScope();
@@ -5277,8 +5452,10 @@ function executeUnifiedSwipeRemove(action,key){
   if(!ord||ord.length<=1){toast('轮换至少保留 1 天');return}
   let idx=Number(key);
   if(idx<0||idx>=ord.length)return;
+  let before=ord.slice();
   let removedK=ord.splice(idx,1)[0];
   if(S().pos>=ord.length)S().pos=0;
+  rememberRotationOrderSnapshot(before,String(idx));
   save();render();
   if($('#dlg').open)openRotationSheet();
   toast('已从轮换移除「'+splitFull[removedK]+'」');
@@ -5328,6 +5505,9 @@ function executeUnifiedSwipeRemove(action,key){
   let recDay=S().days[date];if(!recDay?.sessions)return;
   let idx=recDay.sessions.findIndex(s=>s.id===sid);if(idx<0)return;
   let removed=recDay.sessions.splice(idx,1)[0];
+  markHistorySessionDeleted(S(),sid,Date.now());
+  pendingHistoryUndo=null;
+  if(!recDay.sessions.length&&!(recDay.kg!=null&&recDay.kg!=='')&&!(recDay.cm!=null&&recDay.cm!=='')&&!(recDay.body&&Object.keys(recDay.body).length)&&!(recDay.photos&&recDay.photos.length))delete S().days[date];
   save();render();
   toast('已删除「'+splitFull[removed.kind]+'」训练记录');
   return;
@@ -5338,12 +5518,15 @@ function executeUnifiedSwipeRemove(action,key){
   let sIdx=recDay.sessions.findIndex(s=>s.id===sid);if(sIdx<0)return;
   let sess=recDay.sessions[sIdx];
   if(!Array.isArray(sess.sets)||setIdx<0||setIdx>=sess.sets.length)return;
+  let deletedAt=Date.now();
   let removed=sess.sets.splice(setIdx,1)[0];
   let title=displayLabel(removed.exerciseId,removed.name);
+  markHistorySetDeleted(S(),sid,removed.id,deletedAt);
   let sessionRemoved=false;
   let sessionCopy=structuredClone(sess);sessionCopy.sets=[];
-  if(!sess.sets.length&&sess.kind!==3){recDay.sessions.splice(sIdx,1);sessionRemoved=true}
-  pendingHistoryUndo={date,sid,setIndex:setIdx,set:structuredClone(removed),sessionRemoved,session:sessionRemoved?sessionCopy:null,sessionIndex:sIdx};
+  if(!sess.sets.length&&sess.kind!==3){recDay.sessions.splice(sIdx,1);sessionRemoved=true;markHistorySessionDeleted(S(),sid,deletedAt)}
+  if(!recDay.sessions.length&&sess.kind!==3&&!(recDay.kg!=null&&recDay.kg!=='')&&!(recDay.cm!=null&&recDay.cm!=='')&&!(recDay.body&&Object.keys(recDay.body).length)&&!(recDay.photos&&recDay.photos.length))delete S().days[date];
+  pendingHistoryUndo={date,sid,setId:removed.id,setIndex:setIdx,set:structuredClone(removed),sessionRemoved,session:sessionRemoved?sessionCopy:null,sessionIndex:sIdx,deletedAt};
   recomputeAllPrs();save();render();
   toastUndo('已删除「'+title+'」记录');
   return;
@@ -5380,7 +5563,12 @@ function listAction(a,v){switch(a){
  case 'exitPlanEditor':case 'exitManage':go('home');return true;
  case 'openRotationSheet':openRotationSheet();return true;
  case 'rotAdd':{
-  let k=Number(v);if(k>=0&&k<=3){S().order.push(k);save();render();openRotationSheet();toast('已添加「'+splitFull[k]+'」到轮换')}
+  let k=Number(v);
+  if(k>=0&&k<=3){
+   if(S().order.includes(k)){toast('「'+splitFull[k]+'」已在循环中，无需重复添加');return true}
+   let before=S().order.slice();
+   S().order.push(k);rememberRotationOrderSnapshot(before,String(k));save();render();openRotationSheet();toast('已添加「'+splitFull[k]+'」到轮换')
+  }
   return true;
  }
  case 'unifiedSwipeRemove':{
@@ -5512,26 +5700,72 @@ function targetForm(slot,opts={}){
 }
 function changeRows(removed,ids=[],syncCommon=false){
  let rows=[...planRows()],index=removed?rows.findIndex(r=>r[5]===removed):rows.length;
- if(index<0)return;
+ if(index<0)return {planSynced:false};
  let added=ids.filter(id=>!rows.some(r=>r[4]===id)).map(id=>{let x=spec(id);return [x.name,x.muscle,3,10,id,uid()]});
  let old=rows.splice(index,removed?1:0,...added)[0];
  let fromChecklist=!!(editScope==='train'&&(picker?.fromChecklist||pendingChecklistPicker));
  pendingChecklistPicker=false;if(picker)picker.fromChecklist=false;
+ let planSynced=false;
  if(editScope==='train'){
   let d=S().draft;
+  let previousMap=removed&&d.replacedFrom?.[removed]?{...d.replacedFrom[removed]}:null;
+  if(removed&&d.replacedFrom)delete d.replacedFrom[removed];
   if(old)detachDraftExerciseRow(d,old,{archiveIfLogged:true});
   for(let r of added){clearDraftSlotTombstones(d,r[5]);d.entries[r[5]]=[];d.inputs[r[5]]=inputFor(r,d.date)}
   if(!rows.some(r=>r[5]===d.currentSlot))d.currentSlot=rows[Math.min(index,rows.length-1)]?.[5]??null;
-  if(syncCommon&&old&&added.length===1){
-   let plan=S().plans[d.k],pi=plan.findIndex(r=>r[5]===old[5]||r[4]===old[4]);
-   let copy=[added[0][0],added[0][1],old[2]||3,old[3]||10,added[0][4],uid()];
-   if(pi>=0)plan[pi]=copy;else plan.push(copy);
+  if(old&&added.length===1){
+   let plan=S().plans[d.k]||[];
+   let directIndex=plan.findIndex(r=>r&&(r[5]===old[5]||r[4]===old[4]));
+   let mapping=previousMap||(directIndex>=0?{planSlot:plan[directIndex][5],exerciseId:plan[directIndex][4]}:{planSlot:old[5],exerciseId:old[4]});
+   (d.replacedFrom??={})[added[0][5]]=mapping;
+   if(syncCommon){
+    let pi=-1;
+    if(mapping.planSlot)pi=plan.findIndex(r=>r&&r[5]===mapping.planSlot);
+    if(pi<0&&mapping.exerciseId)pi=plan.findIndex(r=>r&&r[4]===mapping.exerciseId);
+    if(pi<0)pi=plan.findIndex(r=>r&&(r[5]===old[5]||r[4]===old[4]));
+    if(pi>=0){
+     let base=plan[pi];
+     let copy=[added[0][0],added[0][1],base[2]||old[2]||3,base[3]||old[3]||10,added[0][4],base[5]||mapping.planSlot||uid()];
+     plan[pi]=copy;
+     mapping.planSlot=copy[5];mapping.exerciseId=copy[4];
+     planSynced=true;
+    }
+   }
   }
  }
  planWrite(rows);
  if(fromChecklist){
   closeAllSwipes();page='train';highlightChecklistSlots=added.map(r=>r[5]);render();openTrainChecklist();
- }else returnList()
+ }else returnList();
+ return {planSynced};
+}
+function alignDraftRowToCommonPlan(d,old,cr){
+ let target=Math.max(1,Number(cr[2])||Number(old[2])||1);
+ let reps=Math.max(1,Number(cr[3])||Number(old[3])||10);
+ let rows=ensureSetRows(d,old);
+ let formal=rows.filter(r=>!r.warmup);
+ let logged=formal.filter(r=>r.done||r.loggedSetId).length;
+ let desired=Math.max(target,logged,1);
+ old[2]=desired;old[3]=reps;
+ if(d.inputs?.[old[5]])d.inputs[old[5]].r=reps;
+ while(formal.length>desired){
+  let last=formal[formal.length-1];
+  if(last.done||last.loggedSetId)break;
+  formal.pop();
+  let idx=rows.lastIndexOf(last);if(idx>=0)rows.splice(idx,1);
+  markDraftSetRowsRemoved(d,last);
+ }
+ let seed=formal.at(-1)||rows.at(-1);
+ while(formal.length<desired){
+  let nr={id:uid(),warmup:false,w:seed?.w??0,lb:seed?.lb??null,pinLevel:seed?.pinLevel??null,r:reps,feel:'',done:false,loggedSetId:null,touched:false};
+  rows.push(nr);formal.push(nr);seed=nr;
+ }
+ syncDraftTargetFromSetRows(d,old,rows);
+ let actIdx=d.activeRowIdx?.[old[5]];
+ if(!Number.isInteger(actIdx)||actIdx<0||actIdx>=rows.length){
+  let firstPending=rows.findIndex(r=>!r.warmup&&!r.done&&!r.skipped);
+  d.activeRowIdx??={};d.activeRowIdx[old[5]]=firstPending>=0?firstPending:Math.max(0,rows.length-1);
+ }
 }
 function restoreCommonPlanActions(){
  let d=S().draft;if(!d||d.k===3)return false;
@@ -5540,13 +5774,22 @@ function restoreCommonPlanActions(){
  for(const r of d.ex)if(r&&!oldById.has(r[4]))oldById.set(r[4],r);
  for(const cr of common){
   let old=oldById.get(cr[4]);
-  if(old){oldById.delete(cr[4]);keptSlots.add(old[5]);newEx.push(old);continue;}
+  if(old){oldById.delete(cr[4]);keptSlots.add(old[5]);alignDraftRowToCommonPlan(d,old,cr);newEx.push(old);continue;}
   let row=structuredClone(cr);row[5]=uid();
   clearDraftSlotTombstones(d,row[5]);
   d.entries[row[5]]=[];d.inputs[row[5]]=inputFor(row,d.date);
+  ensureSetRows(d,row);
   newEx.push(row);
  }
- for(const old of [...oldById.values()])detachDraftExerciseRow(d,old,{archiveIfLogged:true});
+ for(const old of [...oldById.values()]){
+  if(d.replacedFrom)delete d.replacedFrom[old[5]];
+  detachDraftExerciseRow(d,old,{archiveIfLogged:true});
+ }
+ if(d.replacedFrom){
+  const keep=new Set(newEx.map(r=>r[5]));
+  for(const slot of Object.keys(d.replacedFrom))if(!keep.has(slot))delete d.replacedFrom[slot];
+  if(!Object.keys(d.replacedFrom).length)delete d.replacedFrom;
+ }
  d.ex=newEx;
  if(!d.ex.some(r=>r[5]===d.currentSlot))d.currentSlot=d.ex[0]?.[5]??null;
  d.allDonePrompted=false;d.undo=null;
@@ -5609,7 +5852,7 @@ function editAction(a,v){
   return true;
  case 'replaceScope':
   if(!pendingReplace)return true;
-  {let {removed,newId}=pendingReplace;pendingReplace=null;changeRows(removed,[newId],v==='sync');toast(v==='sync'?'已替换并同步更新常用计划':'已仅在本次训练中替换')}
+  {let {removed,newId}=pendingReplace;pendingReplace=null;let res=changeRows(removed,[newId],v==='sync');toast(v==='sync'?(res&&res.planSynced?'已替换并同步更新常用计划':'已替换本次训练，但未找到常用计划对应动作，未改动计划'):'已仅在本次训练中替换')}
   return true;
  case 'customMove':customForm();return true;
  case 'promptTemplate':modal('保存到常用计划？','<p>未来轮换到「'+splitFull[editKind]+'」时将使用这 '+planRows().length+' 个动作及目标组次。</p><p class="note">已记组和历史保留原样。</p>'+btn('confirmTemplate','确认保存模板','prime')+btn('close','返回','quiet'));return true;
@@ -5687,6 +5930,7 @@ document.addEventListener('submit',e=>{
   }
   set.r=r;
   let feel=feelEl?feelEl.value:'';set.feel=['easy','just','fail'].includes(feel)?feel:'';
+  let editAt=Date.now();set.editedAt=editAt;sess.editedAt=editAt;
   recomputeAllPrs();save();$('#dlg').close();render();toast('已保存该组并重算统计与 PR');
  }else if(e.target.id==='targetForm'){
   listScope();
@@ -6033,6 +6277,7 @@ function clearExerciseProgressInDraft(d,slot){
 function detachDraftExerciseRow(d,row,{archiveIfLogged=false}={}){
  if(!d||!row)return {hadLogged:false,count:0};
  const slot=row[5],entries=Array.isArray(d.entries?.[slot])?d.entries[slot]:[],hadLogged=entries.length>0;
+ if(activeRest(d)?.slotId===slot)endRest(d,'skip',Date.now(),{autoAdvance:false});
  if(archiveIfLogged&&hadLogged){
   if(!Array.isArray(d.archived))d.archived=[];
   if(!d.archived.some(r=>r&&r[5]===slot))d.archived.push(row);
@@ -6224,6 +6469,11 @@ function trainingAction(a,value){
  case 'returnRestOrigin':{
   let act=activeRest(d);
   if(act&&d.ex.some(r=>r[5]===act.slotId)){d.currentSlot=act.slotId;d.restCollapsed=false;save();render()}
+  else if(d.deadline||d.activeSet){
+   if(act)endRest(d,'skip',Date.now(),{autoAdvance:false});
+   else{d.deadline=0;d.activeSet=null;d.restCollapsed=false;d.restKind=null}
+   save();render();toast('原动作已不在本次训练中，已结束休息')
+  }
   return true
  }
  case 'setLastFeel':{
@@ -6397,7 +6647,7 @@ function logRow(d,row,idx){
  let loadMode=activeLoadMode(row[4],p);
  let setMode=loadMode==='plateSide'?'plateSide':loadMode==='body'?'body':'raw';
  let groupNumber=rObj.warmup?0:formalEntryCount(d.entries[slot])+1;
- let set={id:uid(),slotId:slot,exerciseId:row[4],name:row[0],muscle:row[1],mode:setMode,loggedAt:now,groupNumber,warmup:!!rObj.warmup,feel:rObj.feel||'',...next.values,rest:{startedAt:now,plannedSeconds:planRest,addedSeconds:0,actualSeconds:null,skipped:false,reason:null,endedAt:null}};
+ let set={id:uid(),rowId:rObj.id,slotId:slot,exerciseId:row[4],name:row[0],muscle:row[1],mode:setMode,loggedAt:now,groupNumber,warmup:!!rObj.warmup,feel:rObj.feel||'',...next.values,rest:{startedAt:now,plannedSeconds:planRest,addedSeconds:0,actualSeconds:null,skipped:false,reason:null,endedAt:null}};
  if(d.undo)d.undo.entryId=set.id;
  set.pr=computePR(row[4],set,set.id);
  d.entries[slot].push(set);
@@ -6495,7 +6745,7 @@ function complete(k,list,d,backfill){
  startContext(d);save();go('summary')
 }
 
-const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','restoreCommonPlanActions','customMode','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
+const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','redoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','restoreCommonPlanActions','customMode','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
 function handle(a,v){
  let d=S().draft,k=current(),dlg=$('#dlg');
  let fromChecklist=checklistSheetOpen||(dlg.open&&!!dlg.querySelector?.('#trainChecklistList'));
@@ -6620,8 +6870,18 @@ document.addEventListener('input',e=>{
  }
 });
 
-$('#dlg').addEventListener('close',()=>{armedSheetConfirm='';targetSlotEditing=null;checklistSheetOpen=false;pendingChecklistPicker=false});
-$('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
+$('#dlg').addEventListener('close',()=>{armedSheetConfirm='';targetSlotEditing=null;checklistSheetOpen=false;pendingChecklistPicker=false;dlgBackdropDownAt=0});
+const markDlgBackdropDown=e=>{dlgBackdropDownAt=e.target===$('#dlg')?Date.now():0};
+$('#dlg').addEventListener('pointerdown',markDlgBackdropDown);
+$('#dlg').addEventListener('mousedown',markDlgBackdropDown);
+$('#dlg').addEventListener('click',e=>{
+ if(e.target!==$('#dlg'))return;
+ const now=Date.now();
+ if(now-dialogOpenedAt<320)return;
+ if(!dlgBackdropDownAt||now-dlgBackdropDownAt>1200)return;
+ dlgBackdropDownAt=0;
+ $('#dlg').close()
+});
 $('#dlg').addEventListener('toggle',e=>{if(e.target?.id==='syncFoldDetails')syncFoldOpen=e.target.open},true);
 $('#dlg').addEventListener('keydown',e=>{if(e.target?.id==='syncKeyInput'&&e.key==='Enter'){e.preventDefault();handleSyncSaveKey()}});
 let sheetTouch=null;
@@ -7414,14 +7674,17 @@ function sessionLatestTs(sess){
  if(!sess||typeof sess!=='object')return 0;
  const c=Number(sess.completedAt)||0;
  const s=Number(sess.startedAt)||0;
+ const edited=Number(sess.editedAt)||0;
  let maxSet=0;
  if(Array.isArray(sess.sets)){
   for(const st of sess.sets){
    const t=Number(st?.loggedAt)||0;
    if(t>maxSet)maxSet=t;
+   const et=Number(st?.editedAt)||0;
+   if(et>maxSet)maxSet=et;
   }
  }
- return Math.max(c,s,maxSet);
+ return Math.max(c,s,edited,maxSet);
 }
 function spaceLatestTs(sp,fallbackMs=0){
  let best=Number(fallbackMs)||0;
@@ -7435,7 +7698,7 @@ function spaceLatestTs(sp,fallbackMs=0){
  }
  return best;
 }
-function pickBetterSession(localSess,remoteSess,localNewer){
+function pickBetterSession(localSess,remoteSess,localNewer,deletedSetTombstoneMap){
  const lSets=Array.isArray(localSess.sets)?localSess.sets.length:0;
  const rSets=Array.isArray(remoteSess.sets)?remoteSess.sets.length:0;
  const lTs=sessionLatestTs(localSess);
@@ -7462,10 +7725,29 @@ function pickBetterSession(localSess,remoteSess,localNewer){
   }
  }
  const merged=structuredClone(winner);
- const winningSets=Array.isArray(merged.sets)?merged.sets:[];
- const setIds=new Set(winningSets.map(set=>set&&set.id).filter(Boolean));
- merged.sets=[...winningSets,...((Array.isArray(loser.sets)?loser.sets:[]).filter(set=>set&&(!set.id||!setIds.has(set.id))).map(set=>structuredClone(set)))]
-  .sort((a,b)=>(a?.loggedAt||0)-(b?.loggedAt||0));
+ const winningSets=Array.isArray(winner.sets)?winner.sets:[];
+ const losingSets=Array.isArray(loser.sets)?loser.sets:[];
+ const byId=new Map(),unkeyed=[];
+ const addSet=(set,isWinnerSide)=>{
+  if(!set)return;
+  if(!set.id){unkeyed.push(structuredClone(set));return;}
+  const prev=byId.get(set.id);
+  if(!prev){byId.set(set.id,structuredClone(set));return;}
+  const prevEdit=Number(prev.editedAt)||0,nextEdit=Number(set.editedAt)||0;
+  if(nextEdit>prevEdit)byId.set(set.id,structuredClone(set));
+ };
+ winningSets.forEach(set=>addSet(set,true));
+ losingSets.forEach(set=>addSet(set,false));
+ let mergedSets=[...byId.values(),...unkeyed];
+ if(deletedSetTombstoneMap&&deletedSetTombstoneMap.size){
+  const prefix=String(merged.id||winner.id||localSess.id||remoteSess.id||'')+'::';
+  mergedSets=mergedSets.filter(set=>!set||!set.id||!historyTombstoneWins(deletedSetTombstoneMap,prefix+set.id,set.editedAt));
+ }
+ mergedSets.sort((a,b)=>(a?.loggedAt||0)-(b?.loggedAt||0));
+ merged.sets=mergedSets;
+ const editStamps=[Number(winner.editedAt)||0,Number(loser.editedAt)||0,...mergedSets.map(s=>Number(s?.editedAt)||0)];
+ const maxEdit=Math.max(...editStamps);
+ if(maxEdit>0)merged.editedAt=maxEdit;else delete merged.editedAt;
  if(loser.notes&&typeof loser.notes==='object'){
   merged.notes={...structuredClone(loser.notes),...(merged.notes&&typeof merged.notes==='object'?merged.notes:{})};
  }
@@ -7623,6 +7905,42 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
    if(primary.activeRowIdx[slotId]==null&&Number.isInteger(idx)&&allowedSlots.has(slotId))primary.activeRowIdx[slotId]=idx;
   }
   if(primary.warmupSlot==null&&secondary.warmupSlot)primary.warmupSlot=secondary.warmupSlot;
+  if(Array.isArray(primary.ex)){
+   const primarySource=preferLocal?localDraft:remoteDraft;
+   const primaryOwnDead=new Set(removedDraftSetRowIds(primarySource));
+   for(const exRow of primary.ex){
+    if(!exRow)continue;
+    const slot=exRow[5];
+    if(!slot||!Object.prototype.hasOwnProperty.call(primary.setRows||{},slot))continue;
+    let rows=Array.isArray(primary.setRows[slot])?primary.setRows[slot]:[];
+    if(formalRowCount(rows)<=0){
+     const sourceRows=Array.isArray(primarySource?.setRows?.[slot])?primarySource.setRows[slot]:[];
+     let candidate=null;
+     for(let i=sourceRows.length-1;i>=0;i--){
+      const r=sourceRows[i];
+      if(r&&!r.warmup&&!(r.id&&primaryOwnDead.has(r.id))){candidate=r;break}
+     }
+     if(candidate){
+      if(candidate.id&&deadRows.has(candidate.id)){
+       deadRows.delete(candidate.id);
+       const ri=removedRowIds.indexOf(candidate.id);if(ri>=0)removedRowIds.splice(ri,1);
+       if(Array.isArray(primary.removedSetRowIds)){
+        primary.removedSetRowIds=primary.removedSetRowIds.filter(id=>id!==candidate.id);
+        if(!primary.removedSetRowIds.length)delete primary.removedSetRowIds;
+       }
+      }
+      if(!candidate.id||!rows.some(r=>r&&r.id===candidate.id))rows.push(structuredClone(candidate));
+     }else{
+      const seed=rows.at(-1)||sourceRows.at(-1);
+      const need=Math.max(1,Number(exRow[2])||1);
+      while(rows.filter(r=>r&&!r.warmup).length<need){
+       rows.push({id:uid(),warmup:false,w:seed?.w??0,lb:seed?.lb??null,pinLevel:seed?.pinLevel??null,r:Number(exRow[3])||Number(seed?.r)||10,feel:'',done:false,loggedSetId:null,touched:false});
+      }
+     }
+     primary.setRows[slot]=rows;
+    }
+   }
+  }
   const mergedEntries=primary.entries||{};
   for(const [slotId,rows] of Object.entries(primary.setRows)){
    if(!Array.isArray(rows))continue;
@@ -7645,11 +7963,14 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
    }
    for(const e of slotEntries){
     if(!e||!e.id||linked.has(e.id))continue;
-    let target=rows.find(r=>r&&!r.done&&!r.loggedSetId&&!!r.warmup===!!e.warmup);
+    let target=null;
+    if(e.rowId)target=rows.find(r=>r&&r.id===e.rowId&&!r.done&&!r.loggedSetId);
+    if(!target)target=rows.find(r=>r&&!r.done&&!r.loggedSetId&&!!r.warmup===!!e.warmup);
     if(target){
      target.done=true;target.loggedSetId=e.id;target.warmup=!!e.warmup;target.w=e.w??target.w;target.r=e.r??target.r;target.lb=e.lb??target.lb??null;target.pinLevel=e.pin?.level??target.pinLevel??null;target.feel=e.feel||target.feel||'';target.skipped=false;
     }else{
-     target={id:uid(),warmup:!!e.warmup,w:e.w??0,lb:e.lb??null,pinLevel:e.pin?.level??null,r:e.r??1,feel:e.feel||'',done:true,loggedSetId:e.id,touched:true};
+     const newId=e.rowId&&!rows.some(r=>r&&r.id===e.rowId)?e.rowId:uid();
+     target={id:newId,warmup:!!e.warmup,w:e.w??0,lb:e.lb??null,pinLevel:e.pin?.level??null,r:e.r??1,feel:e.feel||'',done:true,loggedSetId:e.id,touched:true};
      if(e.warmup)rows.unshift(target);else rows.push(target);
     }
     linked.add(e.id);
@@ -7700,6 +8021,11 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
   ?(opts.localTs>opts.remoteTs)
   :(lTs>rTs);
 
+ const deletedSessionTombstones=normalizeHistoryTombstones([...(localNorm.deletedSessionIds||[]),...(remoteNorm.deletedSessionIds||[])],'id');
+ const deletedSetTombstones=normalizeHistoryTombstones([...(localNorm.deletedSetKeys||[]),...(remoteNorm.deletedSetKeys||[])],'key');
+ const deletedSessionTombstoneMap=new Map(deletedSessionTombstones.map(x=>[x.id,x.deletedAt]));
+ const deletedSetTombstoneMap=new Map(deletedSetTombstones.map(x=>[x.key,x.deletedAt]));
+
  // 1. Days union by date, sessions union by session.id
  const allDayKeys=[...new Set([...Object.keys(remoteNorm.days||{}),...Object.keys(localNorm.days||{})])].sort();
  const mergedDays={};
@@ -7712,14 +8038,24 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
   rSessions.forEach((s,idx)=>{
    const copy=structuredClone(s);
    copy.id=copy.id||('sess-'+dt+'-'+copy.kind+'-'+idx);
+   if(historyTombstoneWins(deletedSessionTombstoneMap,copy.id,copy.editedAt))return;
+   const removedSets=applyDeletedSetTombstonesToSession(copy,deletedSetTombstoneMap);
+   if(copy.kind!==3&&removedSets>0&&!copy.sets.length)return;
    sessMap.set(copy.id,copy);
   });
   lSessions.forEach((s,idx)=>{
    const copy=structuredClone(s);
    copy.id=copy.id||('sess-'+dt+'-'+copy.kind+'-'+idx);
+   if(historyTombstoneWins(deletedSessionTombstoneMap,copy.id,copy.editedAt))return;
    if(sessMap.has(copy.id)){
-    sessMap.set(copy.id,pickBetterSession(copy,sessMap.get(copy.id),localNewer));
+    const existing=sessMap.get(copy.id);
+    const hadSets=!!((Array.isArray(copy.sets)&&copy.sets.length)||(Array.isArray(existing.sets)&&existing.sets.length));
+    const merged=pickBetterSession(copy,existing,localNewer,deletedSetTombstoneMap);
+    if(merged.kind!==3&&hadSets&&(!Array.isArray(merged.sets)||!merged.sets.length))sessMap.delete(copy.id);
+    else sessMap.set(copy.id,merged);
    }else{
+    const removedSets=applyDeletedSetTombstonesToSession(copy,deletedSetTombstoneMap);
+    if(copy.kind!==3&&removedSets>0&&!copy.sets.length)return;
     sessMap.set(copy.id,copy);
    }
   });
@@ -7844,7 +8180,9 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
   if(Array.isArray(list))for(const item of list)conflictCandidates.push(item);
  }
  const dismissedSet=new Set([...(localNorm.dismissedDraftConflictIds||[]),...(remoteNorm.dismissedDraftConflictIds||[])]);
- const mergedDraftConflicts=normalizeDraftConflicts(conflictCandidates).filter(c=>!dismissedSet.has(c.conflictId));
+ const activeDraftConflictId=mergedDraft?draftConflictId(mergedDraft):'';
+ const activeDraftStart=mergedDraft?.startedAt;
+ const mergedDraftConflicts=normalizeDraftConflicts(conflictCandidates).filter(c=>!dismissedSet.has(c.conflictId)&&(!mergedDraft||(c.conflictId!==activeDraftConflictId&&(activeDraftStart==null||c.startedAt!==activeDraftStart))));
  if(mergedDraft&&Array.isArray(mergedDraft.conflictDrafts))delete mergedDraft.conflictDrafts;
  if(mergedDraft&&mergedDraft.startedAt!=null){
   const draftStart=mergedDraft.startedAt;
@@ -7867,8 +8205,20 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
   version:4,
   schemaVersion:SCHEMA_VERSION
  };
+ const survivingSessionIds=new Set(),survivingSetKeys=new Set();
+ for(const recDay of Object.values(mergedDays)){
+  for(const sess of (recDay?.sessions||[])){
+   if(!sess?.id)continue;
+   survivingSessionIds.add(sess.id);
+   for(const set of (sess.sets||[]))if(set?.id)survivingSetKeys.add(sess.id+'::'+set.id);
+  }
+ }
+ const keptSessionTombstones=deletedSessionTombstones.filter(item=>!survivingSessionIds.has(item.id));
+ const keptSetTombstones=deletedSetTombstones.filter(item=>!survivingSetKeys.has(item.key));
  if(mergedDraftConflicts.length)out.draftConflicts=mergedDraftConflicts;else delete out.draftConflicts;
  if(dismissedSet.size)out.dismissedDraftConflictIds=[...dismissedSet];else delete out.dismissedDraftConflictIds;
+ if(keptSessionTombstones.length)out.deletedSessionIds=keptSessionTombstones;else delete out.deletedSessionIds;
+ if(keptSetTombstones.length)out.deletedSetKeys=keptSetTombstones;else delete out.deletedSetKeys;
  if(mergedHomeOrder)out.homeOrder=mergedHomeOrder;
  if(!out.commonWork&&(localNorm.commonWork||remoteNorm.commonWork))out.commonWork=structuredClone(localNorm.commonWork||remoteNorm.commonWork);
  if(localNorm.gestureLearned||remoteNorm.gestureLearned)out.gestureLearned=true;
@@ -8280,7 +8630,8 @@ function applyRealSpaceSafely(realSpace,serverUpdatedAt,serverRev,opts={}){
   syncInitialPullDone=true;
   persistSyncState();
   summaryInfo=null;shareState=null;
-  if(!hadDraft||priorPage==='train')startContext(today());
+  const keepHistorySelection=priorPage==='history'&&!hadDraft&&selected&&selected<today();
+  if((!hadDraft||priorPage==='train')&&!keepHistorySelection)startContext(today());
   if(S().draft){
    if(!hadDraft||priorPage==='train'||priorPage==='summary'||priorPage==='shareCard')page='train';
    else page=priorPage;

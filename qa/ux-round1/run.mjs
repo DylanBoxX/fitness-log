@@ -356,18 +356,21 @@ test('H-1 双端不同 startedAt 草稿不静默丢失：保留冲突草稿、�
   const ui = createApp(new MemoryStorage());
   seedWorkout(ui);
   logCurrent(ui, { w: 21, r: 12 });
+  const uiLocalId = json(ui, `Object.values(S().draft.entries).flat()[0].id`);
   run(ui, `S().draftConflicts=normalizeDraftConflicts([${JSON.stringify(remote)}]);render();`);
   assert.ok(json(ui, `home().includes('发现另一设备的未完成训练草稿')`));
   run(ui, `restoreDraftConflict(0);`);
   let state = json(ui, `(()=>{let d=S().draft;return {startedAt:d.startedAt,remoteEntry:d.entries['remote-bench']?.[0]?.id||null,conflicts:(S().draftConflicts||[]).map(c=>c.startedAt),dismissed:S().dismissedDraftConflictIds||[]}})()`);
   assert.equal(state.remoteEntry, 'remote-set', 'restored conflict becomes active draft with its logged set');
   assert.equal(state.conflicts.length, 1, 'previous active draft is preserved as conflict');
-  assert.ok(state.dismissed.length >= 1);
+  assert.equal(state.dismissed.length, 0, 'restoring a conflict must not mark it permanently dismissed');
   run(ui, `restoreDraftConflict(0);`);
-  state = json(ui, `(()=>{let d=S().draft;return {startedAt:d.startedAt,entries:Object.values(d.entries).flat().map(s=>s.id),conflicts:(S().draftConflicts||[]).length,dismissed:S().dismissedDraftConflictIds||[]}})()`);
+  state = json(ui, `(()=>{let d=S().draft;return {startedAt:d.startedAt,entries:Object.values(d.entries).flat().map(s=>s.id),conflicts:(S().draftConflicts||[]).map(c=>({start:c.startedAt,entries:Object.values(c.entries).flat().map(s=>s.id)})),dismissed:S().dismissedDraftConflictIds||[]}})()`);
   assert.equal(state.entries.length, 1);
-  assert.equal(state.conflicts, 1);
-  assert.ok(state.dismissed.includes('draft-conflict-' + remote.startedAt + '-' + remote.date + '-0-remote-set'));
+  assert.equal(state.entries[0], uiLocalId);
+  assert.equal(state.conflicts.length, 1, 'first conflict draft remains preserved after switching back');
+  assert.equal(state.conflicts[0].start, remote.startedAt);
+  assert.equal(state.dismissed.length, 0, 'switching conflict drafts twice must not add dismissed tombstones');
   run(ui, `discardDraftConflict(0);`);
   assert.equal(json(ui, `(S().draftConflicts||[]).length`), 0);
   const lateMerge = json(ui, `(()=>{

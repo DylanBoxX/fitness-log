@@ -501,10 +501,13 @@ async function main() {
     const swapped = JSON.parse(await evalJS(`JSON.stringify({conflicts:(S().draftConflicts||[]).map(c=>({start:c.startedAt,entries:Object.values(c.entries).flat().map(s=>s.id)})),dismissed:S().dismissedDraftConflictIds||[],title:document.querySelector('.trainExTitle')?.textContent.trim()})`));
     assert.equal(swapped.conflicts.length, 1);
     assert.ok(swapped.conflicts[0].entries.includes(await evalJS(`window.__localEntry`)), 'previous local draft preserved in conflict list');
-    assert.ok(swapped.dismissed.length >= 1);
+    assert.equal(swapped.dismissed.length, 0, 'restore must not permanently dismiss a conflict draft');
     assert.equal(swapped.title, '卧推 · 杠铃');
     await clickAny('#draftConflictCard [data-a="restoreDraftConflict"]', 'restore previous draft back');
     await waitExpr(`Object.values(S().draft.entries).flat().some(s=>s.id===window.__localEntry)`, 'previous draft restored');
+    const switchedBack = JSON.parse(await evalJS(`JSON.stringify({conflicts:(S().draftConflicts||[]).map(c=>({start:c.startedAt,entries:Object.values(c.entries).flat().map(s=>s.id)})),dismissed:S().dismissedDraftConflictIds||[]})`));
+    assert.ok(switchedBack.conflicts.some(c => c.entries.includes('remote-set')), 'remote conflict draft remains preserved after switching back');
+    assert.equal(switchedBack.dismissed.length, 0, 'switching back must not add dismissed tombstones');
     console.log(`ok - ${vp.name} cross-device draft conflict preserved and recoverable from UI`);
   }
 
