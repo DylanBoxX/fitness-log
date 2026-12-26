@@ -421,6 +421,18 @@ async function main() {
         checkChildren(document.querySelector('.restHero'),'restHero');
         checkChildren(hero,'heroStage');
         const ps=getComputedStyle(perch||document.body);
+        const copy=document.querySelector('.fei-perch-copy');
+        const copyStyle=copy?getComputedStyle(copy):null;
+        const copyTextEls=[...document.querySelectorAll('.fei-perch-copy .fei-whisper-tag, .fei-perch-copy .fei-whisper-line')];
+        let copyText=null;
+        if(copyTextEls.length){
+          const rs=copyTextEls.map(e=>e.getBoundingClientRect());
+          const l=Math.min(...rs.map(r=>r.left)),t=Math.min(...rs.map(r=>r.top)),r=Math.max(...rs.map(r=>r.right)),b=Math.max(...rs.map(r=>r.bottom));
+          copyText={t:+t.toFixed(1),b:+b.toFixed(1),l:+l.toFixed(1),r:+r.toFixed(1),w:+(r-l).toFixed(1),h:+(b-t).toFixed(1)};
+        }
+        const fab=document.querySelector('#feedbackFab');
+        const fabRect=rect(fab),fabStyle=fab?getComputedStyle(fab):null;
+        const fabVisible=!!(fab&&fabRect&&fabRect.w>1&&fabRect.h>1&&fabStyle.display!=='none'&&fabStyle.visibility!=='hidden'&&Number(fabStyle.opacity)>0.05);
         const restIns=restDepth?{state:restDepth.dataset.feiRest,cls:restDepth.className,pr:restDepth.dataset.feiPr||'',rect:rect(restDepth),whisper:restDepth.querySelector('.fei-rest-whisper')?.textContent||'',meta:restDepth.querySelector('.fei-rest-meta')?.textContent||'',clock:restDepth.querySelector('#clock')?.textContent||'',prBadge:restDepth.querySelector('.prBadge')?.textContent||'',halo:!!restDepth.querySelector('.fei-rest-halo'),haloPR:!!restDepth.querySelector('.fei-rest-halo.is-pr')}:null;
         const legacyRest={has:!!document.querySelector('.restBigClock'),clock:document.querySelector('.restBigClock')?.textContent||'',eyebrow:document.querySelector('.restHero>.restEyebrow')?.textContent||''};
         return {
@@ -435,6 +447,9 @@ async function main() {
           decline:hero&&perch?+(hero.getBoundingClientRect().bottom-perch.getBoundingClientRect().bottom).toFixed(1):null,
           perchImg:img?{src:img.getAttribute('src')||'',nw:img.naturalWidth,nh:img.naturalHeight,h:+img.getBoundingClientRect().height.toFixed(1),anim:getComputedStyle(img).animationName,display:getComputedStyle(img).display,visibility:getComputedStyle(img).visibility}:null,
           actor:actor?{anim:getComputedStyle(actor).animationName,display:getComputedStyle(actor).display,w:+actor.getBoundingClientRect().width.toFixed(1),h:+actor.getBoundingClientRect().height.toFixed(1),bgImage:getComputedStyle(actor).backgroundImage}:null,
+          perchActorBox:rect(document.querySelector('.fei-perch-actor')),
+          copy:copy?{box:rect(copy),text:copyText,textAlign:copyStyle.textAlign,alignItems:copyStyle.alignItems,paddingRight:copyStyle.paddingRight,paddingLeft:copyStyle.paddingLeft,paddingBottom:copyStyle.paddingBottom}:null,
+          fab:{rect:fabRect,visible:fabVisible,cls:fab?.className||'',opacity:fabStyle?fabStyle.opacity:''},
           rest:restIns,legacyRest,
           blocks:{hero:rect(hero),perch:rect(perch),railWrap:rect(railWrap),rail:rect(rail),cta:rect(cta),restHero:rect(document.querySelector('.restHero')),floatBar:rect(floatBar)},
           railBottom:railWrap?+(railWrap.getBoundingClientRect().bottom.toFixed(1)):null,
@@ -468,6 +483,19 @@ async function main() {
     assert.ok(['borderTop', 'borderRight', 'borderBottom', 'borderLeft'].every(k => Math.abs(parseFloat(geo.perchStyle[k]) || 0) === 0), `${label}: perch frameless border`);
     assert.equal(geo.perchStyle.shadow, 'none', `${label}: perch no box shadow`);
     assert.ok(['rgba(0, 0, 0, 0)', 'transparent'].includes(geo.perchStyle.bg), `${label}: perch transparent background (${geo.perchStyle.bg})`);
+  };
+  const assertPerchCopyClearsFeedback = (geo, label) => {
+    assert.ok(geo.copy && geo.copy.text && geo.copy.text.w > 0 && geo.copy.text.h > 0, `${label}: .fei-perch-copy has visible text region`);
+    assert.equal(geo.copy.textAlign, 'left', `${label}: .fei-perch-copy text-align left`);
+    assert.equal(geo.copy.alignItems, 'flex-start', `${label}: .fei-perch-copy align-items flex-start`);
+    assert.ok(Math.abs(parseFloat(geo.copy.paddingRight) - 54) <= 0.6, `${label}: .fei-perch-copy padding-right 54px safe channel (${geo.copy.paddingRight})`);
+    assert.ok(parseFloat(geo.copy.paddingLeft) >= 11.5 && parseFloat(geo.copy.paddingLeft) <= 14.5, `${label}: .fei-perch-copy padding-left 12-14px breathing gap (${geo.copy.paddingLeft})`);
+    assert.ok(geo.perchActorBox && geo.copy.text.l - geo.perchActorBox.r >= 11 && geo.copy.text.l - geo.perchActorBox.r <= 15, `${label}: copy sits 12-14px beside Fei (${geo.copy.text.l - geo.perchActorBox.r})`);
+    assert.ok(geo.fab && geo.fab.rect && geo.fab.visible && geo.fab.rect.w >= 43 && geo.fab.rect.h >= 43, `${label}: #feedbackFab visible 44px bubble`);
+    const c = geo.copy.text, f = geo.fab.rect;
+    const ox = Math.min(c.r, f.r) - Math.max(c.l, f.l);
+    const oy = Math.min(c.b, f.b) - Math.max(c.t, f.t);
+    assert.ok(!(ox > 0.5 && oy > 0.5), `${label}: .fei-perch-copy text region must not overlap #feedbackFab (copy ${JSON.stringify(c)}, fab ${JSON.stringify(f)})`);
   };
 
   // -------------------------------------------------------------------------
@@ -535,6 +563,7 @@ async function main() {
     assert.ok(geo.decline >= -1 && geo.decline <= 12, vp.name + ' perch sits at hero bottom (decline ' + geo.decline + ')');
     assert.equal(geo.restDepthCount, 0);
     assertPerchHeight(geo, vp.height <= 540 ? 76 : 82, vp.name + ' warmup');
+    assertPerchCopyClearsFeedback(geo, vp.name + ' warmup');
     assert.equal(geo.actor.anim, 'fei3dZenSway', vp.name + ' warmup 3D sway animation');
     assert.ok(geo.actor.bgImage.includes('fei-3d-spin-4x4.webp'), vp.name + ' warmup uses spin spritesheet');
     assert.equal(geo.perchImg, null, vp.name + ' warmup uses 3D sprite not img');
@@ -554,6 +583,7 @@ async function main() {
   assert.equal(active375.perchInHero, true);
   assert.equal(active375.heroLastPerch, true);
   assertPerchHeight(active375, 76, '360x475 active');
+  assertPerchCopyClearsFeedback(active375, '360x475 active');
   assert.equal(active375.perchImg.src, './assets/fei/fei-front-sit.webp');
   assert.equal(active375.perchImg.nw, 432);
   assert.equal(active375.perchImg.nh, 560);
@@ -569,6 +599,7 @@ async function main() {
     assertGeoFits(geo, name + ' active', { requirePerch: true });
     assert.equal(geo.perchMode, 'active');
     assertPerchHeight(geo, 82, name + ' active');
+    assertPerchCopyClearsFeedback(geo, name + ' active');
     assert.equal(geo.perchImg.nw, 432);
     assert.equal(geo.perchInHero && geo.heroLastPerch, true, name + ' perch mounted in heroStage bottom');
   }
@@ -769,6 +800,7 @@ async function main() {
   assert.equal(celCollapsed.sprite, true);
   assert.equal(celCollapsed.tag, '★ 新纪录达成');
   assertPerchHeight(celCollapsed.geo, 68, '360x475 collapsed rest perch');
+  assertPerchCopyClearsFeedback(celCollapsed.geo, '360x475 collapsed celebrate');
   const av = celCollapsed.geo.avatar;
   assert.ok(av, 'float avatar present');
   assert.equal(av.src, './assets/fei/fei-avatar-128.webp');

@@ -552,12 +552,13 @@ test('分享卡 V2：WebP 预加载映射、PR 箔印 (442,214)、腿日柔光�
   assert.ok(posterBlock.includes("? { cx: 644, bottomY: 536, height: 356, rimDirX: 6, rimDirY: -5, bottomFade: 0.06 }"), 'bodyweight sideRight composition');
   assert.ok(posterBlock.includes("? { cx: 668, bottomY: 544, height: 404, rimDirX: 6, rimDirY: -5, bottomFade: 0.05 }"), 'legs zen hero composition');
   assert.ok(posterBlock.includes(": { cx: 664, bottomY: 544, height: 406, rimDirX: 6, rimDirY: -5, bottomFade: 0.05 }"), 'push frontSit composition');
-  assert.ok(posterBlock.includes('const rimSoft = isZenHero ? 0.65 : 1;'), 'legs rim alpha softened to 65% (~35% less)');
+  assert.ok(posterBlock.includes("const isSoftRim = isZenHero || (bodyweightOnly && split.key === 'legs');"), 'legs zen hero and bodyweight legs share soft rim branch');
+  assert.ok(posterBlock.includes('const rimSoft = isSoftRim ? 0.65 : 1;'), 'legs/bodyweight-legs rim alpha softened to 65% (~35% less)');
   assert.ok(posterBlock.includes('rimStrength: (isPR ? 0.78 : 0.70) * rimSoft,'), 'rim strength multiplied by rimSoft');
-  assert.ok(posterBlock.includes('rimBloom: isZenHero ? 0.13 : 0.20,'), 'legs rim bloom softened to 0.13 from 0.20');
-  assert.ok(posterBlock.includes('rimBlur: isZenHero ? 2.2 : 3.2,'), 'legs rim blur softened to 2.2 from 3.2');
-  assert.ok(posterBlock.includes('bloomBlur: isZenHero ? 3.6 : 5.5,'), 'legs bloom blur softened to 3.6 from 5.5');
-  assert.ok(posterBlock.includes('backGlowAlpha: isZenHero ? 0.17 : 0.26,'), 'legs back glow alpha softened to 0.17 from 0.26');
+  assert.ok(posterBlock.includes('rimBloom: isSoftRim ? 0.13 : 0.20,'), 'legs/bodyweight-legs rim bloom softened to 0.13 from 0.20');
+  assert.ok(posterBlock.includes('rimBlur: isSoftRim ? 2.2 : 3.2,'), 'legs/bodyweight-legs rim blur softened to 2.2 from 3.2');
+  assert.ok(posterBlock.includes('bloomBlur: isSoftRim ? 3.6 : 5.5,'), 'legs/bodyweight-legs bloom blur softened to 3.6 from 5.5');
+  assert.ok(posterBlock.includes('backGlowAlpha: isSoftRim ? 0.17 : 0.26,'), 'legs/bodyweight-legs back glow alpha softened to 0.17 from 0.26');
   assert.ok(html.includes("const sealX = heroKey === 'sideLeft' ? 442 : (W - M - 48);") && html.includes("const sealY = heroKey === 'sideLeft' ? 214 : 212;"), 'PR seal pulled to (442,214) avoiding tail');
   assert.ok(html.includes("drawEditorialPrSeal(ctx, sealX, sealY, '新纪录');"), 'PR seal label 新纪录');
   assert.ok(html.includes('const px = W - M - 96; // 740') && html.includes('const py = 582;') && html.includes('const rad = 82;'), 'photo mode dark glass medallion at (740,582) r=82');

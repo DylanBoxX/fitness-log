@@ -1896,11 +1896,11 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  min-width:0;
  display:flex;
  flex-direction:column;
- align-items:flex-end;
+ align-items:flex-start;
  justify-content:flex-end;
  gap:2px;
- padding-bottom:6px;
- text-align:right;
+ padding:0 54px 6px 12px;
+ text-align:left;
 }
 .fei-whisper-tag{
  display:inline-flex;
@@ -2545,11 +2545,11 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
  min-width:0;
  display:flex;
  flex-direction:column;
- align-items:flex-end;
+ align-items:flex-start;
  justify-content:flex-end;
  gap:2px;
- padding-bottom:6px;
- text-align:right;
+ padding:0 54px 6px 12px;
+ text-align:left;
 }
 .fei-whisper-tag{
  display:inline-flex;
@@ -3336,14 +3336,15 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
             : { cx: 664, bottomY: 544, height: 406, rimDirX: 6, rimDirY: -5, bottomFade: 0.05 };
 
       const isZenHero = heroKey === 'zen3dHero';
-      const rimSoft = isZenHero ? 0.65 : 1;
+      const isSoftRim = isZenHero || (bodyweightOnly && split.key === 'legs');
+      const rimSoft = isSoftRim ? 0.65 : 1;
       drawStudioLitFei(ctx, feiImg, Object.assign({
         split: split.key,
         rimStrength: (isPR ? 0.78 : 0.70) * rimSoft,
-        rimBloom: isZenHero ? 0.13 : 0.20,
-        rimBlur: isZenHero ? 2.2 : 3.2,
-        bloomBlur: isZenHero ? 3.6 : 5.5,
-        backGlowAlpha: isZenHero ? 0.17 : 0.26,
+        rimBloom: isSoftRim ? 0.13 : 0.20,
+        rimBlur: isSoftRim ? 2.2 : 3.2,
+        bloomBlur: isSoftRim ? 3.6 : 5.5,
+        backGlowAlpha: isSoftRim ? 0.17 : 0.26,
         rimColor: isPR ? '#F2CF88' : split.bright,
         rimRgb: isPR ? '235,194,118' : split.brightRgb
       }, heroCfg));
