@@ -6,7 +6,7 @@
 
 手机 PWA 仍使用原安装入口 `/preview/index.html`（`manifest.webmanifest` 的 `start_url` 未改）、原访问口令、原待同步队列和原反馈接口 `/api/feedback`。手机离线记录、待提交反馈和恢复补传保持原工作流。
 
-电脑端默认进入**独立桌面测试空间**，用于以最新版 HTML 和最新真实数据快照做试练验收：试练记组、设置、删除、导入、图片、导出与测试反馈只写入测试空间，不会写入真实状态。当前构建标识：`pwa-2026-12-21-action-name.1`；Service Worker 缓存：`fitness-log-v21`。
+电脑端默认进入**独立桌面测试空间**，用于以最新版 HTML 和最新真实数据快照做试练验收：试练记组、设置、删除、导入、图片、导出与测试反馈只写入测试空间，不会写入真实状态。当前构建标识：`pwa-2026-12-21-action-name.1`；Service Worker 缓存：`fitness-log-v22`。
 
 ### 入口
 
@@ -26,7 +26,7 @@
 - **服务端强制隔离**：桌面测试模式只调用 `/api/desktop/snapshot`、`/api/desktop/snapshot/refresh`、`/api/desktop/state`、`/api/desktop/feedback`；生产接口 `/api/state`、`/api/feedback` 只接受原生产口令并拒绝桌面测试令牌，沙箱接口也拒绝生产口令。限制不依赖隐藏按钮或仅靠设备检测。
 - **旧桌面数据不动**：旧桌面 `training.journal.v1`、`training.selfhost.key.v1`、`training.selfhost.meta.v1`、`training.feedback.queue.v1` 等键不被桌面测试模式读取、修改或上传；待提交旧反馈不会误发。
 - **本地未发布改动 vs 线上最新构建**：`server/start-desktop.ps1` 与 `file://` 显示“本地未发布改动”；线上 `/desktop` 显示当前 `APP_BUILD`。两者使用同一份只读快照协议，可分别验证本地代码和线上构建。
-- **手机 PWA 更新**：在线打开时检查并预缓存新版本（`fitness-log-v21` 不再自动 `skipWaiting`）；旧缓存保留到新版本完整安装后由页面安全切换。若手机正在训练或有未完成草稿，会保留新版本并提示“新版本已下载，不会打断当前训练”，结束或保存当前训练后再自动切换并保留记录；离线继续使用上次缓存。
+- **手机 PWA 更新**：在线打开时检查并预缓存新版本（`fitness-log-v22` 不再自动 `skipWaiting`）；旧缓存保留到新版本完整安装后由页面安全切换。若手机正在训练或有未完成草稿，会保留新版本并提示“新版本已下载，不会打断当前训练”，结束或保存当前训练后再自动切换并保留记录；离线继续使用上次缓存。
 
 ### 动作名称与器材类型
 
@@ -86,7 +86,7 @@ node qa/ux-round4/browser.mjs   # 360×475 真实浏览器 + 临时假后端：�
 - 历史删除同步（N-P0-1）：历史单组/整场删除写入顶层 `deletedSessionIds` / `deletedSetKeys` 墓碑（带 `deletedAt`），合并时优先过滤旧远端副本；`undoHistorySetDelete` 幂等检查已有同 ID 组/场，避免重复插入；撤销恢复会写入较新 `editedAt` 清理本机墓碑并在合并中覆盖旧墓碑；同步应用远端状态时历史页保持已选过去日期。
 - 草稿与历史合并（N-P1-2、N-P1-3、N-P1-5、N-P1-4）：恢复冲突草稿不再写永久 `dismissedDraftConflictIds`，仅“忽略”写入且当前草稿副本去重；历史编辑写入组/会话 `editedAt` 并纳入 `sessionLatestTs`，会话内按组 ID 和编辑时间字段级合并；双端删组墓碑合并后保证至少保留 1 个正式行并同步目标组数，`ensureSetRows`/`train()` 对空行组兜底，未绑定记录优先按 `rowId` 绑定；仅本次替换记录 `replacedFrom` 映射，后续“同步更新常用计划”替换原计划槽位而不追加第 5 项，找不到映射时不静默改计划。
 - 轮换与计划恢复（N-P1-1、N-P2-5、N-P2-7）：轮换排序/移除/添加使用完整 `order` 快照撤销并可重做，弹层内“撤销排序/恢复排序”可用；重复添加已存在循环日被拦截并提示，仍在循环中的日期在添加区禁用显示“已含”；恢复常用计划动作同步保留动作的目标组次与次数（保住已记组进度），提示纳入目标组次与动作顺序差异。
-- 交互与口径（N-P2-1、N-P2-2、N-P2-3、N-P2-4、N-P2-6）：360×475 分享页压缩预览高度，照片操作条与保存/分享互不遮挡且首屏可点（截图见 `qa/ux-round2/evidence/`）；热身预填提示只输出一次重量×次数；分享卡总训练量改用与历史一致的有效公斤口径，lb 混合训练不再舍入偏差；替换/移除正在休息的动作会结束其活动休息，悬空来源不再显示无效“回到原动作”；弹窗打开后 320ms 内及缺少遮罩按下起点的点击不误关确认弹窗。Service Worker 缓存保持 `fitness-log-v21`。
+- 交互与口径（N-P2-1、N-P2-2、N-P2-3、N-P2-4、N-P2-6）：360×475 分享页压缩预览高度，照片操作条与保存/分享互不遮挡且首屏可点（截图见 `qa/ux-round2/evidence/`）；热身预填提示只输出一次重量×次数；分享卡总训练量改用与历史一致的有效公斤口径，lb 混合训练不再舍入偏差；替换/移除正在休息的动作会结束其活动休息，悬空来源不再显示无效“回到原动作”；弹窗打开后 320ms 内及缺少遮罩按下起点的点击不误关确认弹窗。Service Worker 缓存保持 `fitness-log-v22`。
 - 第 2 轮自动化回归：`qa/ux-round2/run.mjs` 12 项逻辑测试、`qa/ux-round2/browser.mjs` 覆盖 360×475/360×764/390×844 与 360×300 的真实浏览器断言，并启动本地临时假后端验证真实同步删除/撤销、冲突 DA↔DB 多次切换同步与离线历史编辑合并。
 
 ### 第 3 轮复审精准修复（2026-12-26）
@@ -95,13 +95,13 @@ node qa/ux-round4/browser.mjs   # 360×475 真实浏览器 + 临时假后端：�
 - 收尾/分享瞬态状态（R3-NEW-P1-2）：`applyRealSpaceSafely` 在同步应用前保存 `summaryInfo`/`shareState` 并在对应 session 仍存在时恢复（保留 origin/dataUrl/prev 比较信息，分享页按最新 session/照片重绘），仅目标 session 删除时清理并回退历史页；`backFromShare` 在 `origin==='summary'` 时可从 `shareState.date/sessionId` 重建收尾信息。浏览器验证 360×475 完成训练后等待同步仍停留收尾、分享页返回收尾页正确、连续更换照片等待同步后卡片/按钮/图片仍完整且可点。
 - 覆盖导入同步重置（R3-NEW-P1-3）：顶层新增 `spaceResetAt` 世代时间戳；覆盖导入清空旧草稿/冲突/墓碑/今日临时计划并完整替换备份字段，写入晚于旧更新/同步时间的 `spaceResetAt`。`mergeRealSpaces` 在仅一端拥有晚于另一端全部更新/重置时间的重置世代时直接采用该端完整空间，不再并集复活旧日期/旧自定义动作；普通合并导入与日常增量合并保持无损。浏览器验证同步开启覆盖导入后本地、远端、刷新及第二设备均仅保留备份数据，同步关闭同样正常。
 - 轮换位置快照（R3-NEW-P2-1）：轮换排序/移除/添加的撤销/重做快照保存完整 `{order:[...], pos, override}`，恢复时同时还原并按新长度安全 clamp `pos` 与 `override`；浏览器验证停留在休息日 04/04 时移除拉日后点“撤销排序”，退出计划页首页仍回到休息日 04/04。
-- 第 3 轮自动化回归：`qa/ux-round3/run.mjs` 5/5，`qa/ux-round3/browser.mjs` 通过全部 4 项真实浏览器/假后端场景；证据截图保存在 `qa/ux-round3/evidence/`；Service Worker 缓存保持 `fitness-log-v21`。
+- 第 3 轮自动化回归：`qa/ux-round3/run.mjs` 5/5，`qa/ux-round3/browser.mjs` 通过全部 4 项真实浏览器/假后端场景；证据截图保存在 `qa/ux-round3/evidence/`；Service Worker 缓存保持 `fitness-log-v22`。
 
 ### 第 4 轮收尾修复（R4-NEW-P1-1）
 
 - 照片编辑时间戳：session 新增 `photoEditedAt`，分享卡片选照/换照/清空（`attachSamplePhoto`、`clearSharePhoto`）与收尾页照片选择器选照/还原默认视觉统一通过 `updateSessionPhoto` 写入 `photoEditedAt = Math.max(Date.now(), (session.photoEditedAt||0)+1)` 并推进 `editedAt`，`sessionLatestTs` 纳入 `photoEditedAt`。
 - 照片字段合并：`pickBetterSession` 按双方 `photoEditedAt` 较新者决定 `samplePhotoId`（显式空字符串清空必须胜出，不再从 loser 回填）；仅在双方均无 `photoEditedAt` 的旧数据场景保留缺省 loser 照片兼容回填，并将照片编辑时间纳入合并后的 `editedAt`。
-- 同步回归：`qa/ux-round4/run.mjs` 验证时间戳单调/同步时间/合并规则与旧数据兼容；`qa/ux-round4/browser.mjs` 在 360×475 开启同步与临时假后端下验证分享卡片「选照→同步→换照→同步→还原默认视觉→等待≥1.5s 同步」后本地、远端、刷新与第二设备均保持无照默认图/`samplePhotoId=''`/全部按钮命中，且收尾页照片选择器「选照→还原默认视觉→同步」同样保持清空；证据截图保存在 `qa/ux-round4/evidence/`；Service Worker 缓存保持 `fitness-log-v21`。
+- 同步回归：`qa/ux-round4/run.mjs` 验证时间戳单调/同步时间/合并规则与旧数据兼容；`qa/ux-round4/browser.mjs` 在 360×475 开启同步与临时假后端下验证分享卡片「选照→同步→换照→同步→还原默认视觉→等待≥1.5s 同步」后本地、远端、刷新与第二设备均保持无照默认图/`samplePhotoId=''`/全部按钮命中，且收尾页照片选择器「选照→还原默认视觉→同步」同样保持清空；证据截图保存在 `qa/ux-round4/evidence/`；Service Worker 缓存保持 `fitness-log-v22`。
 
 ### 手机 PWA 开练防息屏（Screen Wake Lock）
 
@@ -109,7 +109,7 @@ node qa/ux-round4/browser.mjs   # 360×475 真实浏览器 + 临时假后端：�
 
 **安卓安装版适用条件**：本功能只作用于手机 PWA 入口 `/preview/index.html`（浏览器标签或添加到主屏幕的安装版 PWA）。安卓 Chrome/Edge 84+ 等 Chromium 浏览器在 HTTPS 安全上下文、页面前台可见时支持标准 Screen Wake Lock；安卓主屏幕安装版 PWA 复用同一浏览器引擎，不需要额外 Android 权限，但省电模式、低电量或浏览器/系统策略仍可能拒绝，此时按上述降级处理。原生 Android 安装包 `local.training.log` 是独立的 Kotlin/Compose 应用，不加载本 PWA，本次未修改也未验证该 APK 的防息屏行为。
 
-**自动化与真机边界**：`qa/wake-lock/browser.mjs` 在临时目录、全新临时浏览器配置和移动 UA 的 headless Chromium 中，使用隔离的 Wake Lock 替身与可见性模拟验证申请/释放、前后台与 `pageshow` 恢复、事件去重、活动草稿重载、热身/正式组/休息计时保留、离线状态、结束/放弃释放、拒绝冷却与同步抛错、不支持 API 降级、以及桌面测试空间排除；它不能验证真实手机的物理息屏策略。**尚未进行真实 Android 真机测试**（当前环境无连接设备）：真机需用 HTTPS 打开并安装 PWA，将系统自动锁屏设为 15/30 秒，在热身、正式组和休息时分别超过该时间确认不息屏，再检查手动锁屏、切后台返回、结束/放弃后的释放；同一轮整合时按当时线上版本统一递增 Service Worker 缓存并重新验收发布入口。整合候选已统一将 Service Worker 缓存递增为 `fitness-log-v21` 并重新验收发布入口；当前仍无真实 Android 真机连接，真机物理息屏与升级路径待在真机补验。
+**自动化与真机边界**：`qa/wake-lock/browser.mjs` 在临时目录、全新临时浏览器配置和移动 UA 的 headless Chromium 中，使用隔离的 Wake Lock 替身与可见性模拟验证申请/释放、前后台与 `pageshow` 恢复、事件去重、活动草稿重载、热身/正式组/休息计时保留、离线状态、结束/放弃释放、拒绝冷却与同步抛错、不支持 API 降级、以及桌面测试空间排除；它不能验证真实手机的物理息屏策略。**尚未进行真实 Android 真机测试**（当前环境无连接设备）：真机需用 HTTPS 打开并安装 PWA，将系统自动锁屏设为 15/30 秒，在热身、正式组和休息时分别超过该时间确认不息屏，再检查手动锁屏、切后台返回、结束/放弃后的释放；同一轮整合时按当时线上版本统一递增 Service Worker 缓存并重新验收发布入口。整合候选已统一将 Service Worker 缓存递增为 `fitness-log-v22` 并重新验收发布入口；当前仍无真实 Android 真机连接，真机物理息屏与升级路径待在真机补验。
 
 
 ## 1.4 版

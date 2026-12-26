@@ -1774,6 +1774,375 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
 .pwaUpdateBar[hidden]{display:none}
 .pwaUpdateBar button{flex:none;min-height:34px;border:0;border-radius:999px;padding:6px 12px;background:#f2a365;color:#1a1008;font-weight:700;font-size:12px}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+/* === fei-companion-assets-inline === */
+/* === Fei Companion Motion & Stage System (Direction C Editorial) === */
+.fei-train-stage{
+ position:relative;
+ width:100%;
+ height:44px;
+ max-height:48px;
+ display:flex;
+ align-items:flex-end;
+ justify-content:space-between;
+ gap:8px;
+ padding:0 10px 4px;
+ border-radius:12px;
+ background:linear-gradient(180deg,rgba(255,255,255,.028) 0%,rgba(255,255,255,.012) 100%);
+ border:1px solid rgba(255,255,255,.065);
+ overflow:hidden;
+ flex:none;
+ box-sizing:border-box;
+}
+.fei-train-stage::after{
+ content:"";
+ position:absolute;
+ left:10px;right:10px;bottom:4px;
+ height:1px;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.12) 18%,rgba(255,255,255,.12) 82%,transparent);
+ pointer-events:none;
+}
+.fei-train-stage.is-pr{
+ border-color:rgba(244,194,116,.34);
+ background:linear-gradient(180deg,rgba(244,194,116,.10) 0%,rgba(244,194,116,.02) 100%);
+}
+.fei-train-runway{
+ position:relative;
+ flex:1;
+ height:38px;
+ min-width:0;
+ overflow:hidden;
+ background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.11) 0 1px,transparent 1px 18px);
+ background-size:100% 4px;
+ background-position:left bottom;
+ background-repeat:no-repeat;
+}
+.fei-train-caption{
+ flex:none;
+ font-size:11px;
+ font-weight:600;
+ letter-spacing:.02em;
+ color:rgba(245,246,242,.56);
+ padding-bottom:4px;
+ white-space:nowrap;
+ max-width:44%;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+.fei-train-stage.is-celebrate .fei-train-caption{color:var(--accent-sub,#F7C69C)}
+.fei-train-stage.is-pr .fei-train-caption{color:#F4C274;font-weight:700}
+
+/* Pacing walker: alternates true Right-facing and true Left-facing SVGs (NO scaleX flip!) */
+.fei-walker-track{
+ position:absolute;
+ left:0;
+ bottom:0;
+ width:46px;
+ height:36px;
+ animation:feiPatrolX 14s linear infinite;
+ will-change:transform;
+}
+.fei-walker-right,
+.fei-walker-left{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+}
+.fei-walker-right{animation:feiShowRight 14s steps(1,end) infinite}
+.fei-walker-left{animation:feiShowLeft 14s steps(1,end) infinite}
+
+.fei-stage-static{
+ position:relative;
+ width:46px;
+ height:38px;
+ display:flex;
+ align-items:flex-end;
+ justify-content:center;
+ margin-left:4px;
+}
+.fei-stage-static svg{width:46px;height:38px;display:block;overflow:visible}
+.fei-stage-static.is-celebrate svg{width:42px;height:38px}
+
+/* Compact 24px Mini Avatar for Collapsed .floatRestBar */
+.fei-mini-avatar{
+ width:24px;
+ height:24px;
+ flex:none;
+ display:inline-grid;
+ place-items:center;
+ border-radius:999px;
+ background:rgba(11,13,15,.46);
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);
+ overflow:hidden;
+}
+.fei-mini-avatar svg{width:24px;height:24px;display:block}
+
+/* Rest Countdown Companion Stage (fits 360x475 with zero obstruction) */
+.fei-rest-stage{
+ position:relative;
+ width:100%;
+ max-width:256px;
+ height:62px;
+ display:flex;
+ align-items:flex-end;
+ justify-content:center;
+ gap:8px;
+ padding:2px 10px 4px;
+ margin:0 auto;
+ box-sizing:border-box;
+}
+.fei-rest-stage::after{
+ content:"";
+ position:absolute;
+ left:18px;right:18px;bottom:3px;
+ height:1px;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.14) 24%,rgba(255,255,255,.14) 76%,transparent);
+ pointer-events:none;
+}
+.fei-rest-stage.is-ready::after{
+ background:linear-gradient(90deg,transparent,var(--accent,#F2A365) 50%,transparent);
+ opacity:.55;
+}
+.fei-rest-stage svg{
+ height:56px;
+ width:auto;
+ display:block;
+ overflow:visible;
+}
+.fei-rest-lead-track{
+ position:relative;
+ width:100%;
+ height:56px;
+ display:flex;
+ align-items:flex-end;
+ justify-content:center;
+ overflow:hidden;
+}
+.fei-rest-lead-chevrons{
+ position:absolute;
+ right:6px;
+ bottom:14px;
+ font-size:13px;
+ font-weight:800;
+ letter-spacing:2px;
+ color:var(--accent,#6BB8F7);
+ opacity:.55;
+ pointer-events:none;
+}
+.fei-rest-lead-mover{
+ animation:feiLeadGlide 3.4s ease-in-out infinite;
+ will-change:transform;
+}
+.fei-rest-tag{
+ position:absolute;
+ right:6px;
+ top:2px;
+ font-size:10.5px;
+ font-weight:650;
+ letter-spacing:.03em;
+ color:rgba(245,246,242,.52);
+ white-space:nowrap;
+}
+.fei-rest-stage.is-ready .fei-rest-tag{color:var(--accent,#F2A365)}
+
+/* Sub-part SVG animations */
+.fei-anim-body{transform-box:fill-box;transform-origin:50% 85%;animation:feiBreathe 3.2s ease-in-out infinite}
+.fei-anim-waddle{transform-box:fill-box;transform-origin:50% 90%;animation:feiWalkBounce .92s ease-in-out infinite}
+.fei-anim-trot{transform-box:fill-box;transform-origin:50% 90%;animation:feiTrotBounce .56s ease-in-out infinite}
+.fei-anim-leg-a{transform-box:fill-box;transform-origin:50% 15%;animation:feiLegSwingA .92s ease-in-out infinite}
+.fei-anim-leg-b{transform-box:fill-box;transform-origin:50% 15%;animation:feiLegSwingB .92s ease-in-out infinite}
+.fei-anim-leg-fast-a{transform-box:fill-box;transform-origin:50% 15%;animation:feiLegSwingA .56s ease-in-out infinite}
+.fei-anim-leg-fast-b{transform-box:fill-box;transform-origin:50% 15%;animation:feiLegSwingB .56s ease-in-out infinite}
+.fei-anim-tail{transform-box:fill-box;transform-origin:18% 84%;animation:feiTailSway 2.8s ease-in-out infinite}
+.fei-anim-tail-left{transform-box:fill-box;transform-origin:82% 84%;animation:feiTailSway 2.8s ease-in-out infinite}
+.fei-anim-tail-fast{transform-box:fill-box;transform-origin:20% 85%;animation:feiTailWagFast 1.05s ease-in-out infinite}
+.fei-anim-blink{transform-box:fill-box;transform-origin:50% 50%;animation:feiBlink 4.6s ease-in-out infinite}
+.fei-anim-stretch{transform-box:fill-box;transform-origin:50% 88%;animation:feiStretch 3.6s ease-in-out infinite}
+.fei-anim-cheer{transform-box:fill-box;transform-origin:50% 92%;animation:feiCheerPop 1.8s ease-in-out infinite}
+.fei-anim-paw-wave{transform-box:fill-box;transform-origin:35% 85%;animation:feiPawWave 1.8s ease-in-out infinite}
+.fei-anim-ready-pulse{transform-box:fill-box;transform-origin:50% 90%;animation:feiReadyPulse 1.1s ease-in-out infinite}
+.fei-anim-z1{animation:feiFloatZ 2.8s ease-in-out infinite}
+.fei-anim-z2{animation:feiFloatZ 2.8s ease-in-out 1.2s infinite}
+.fei-anim-sparkle-1{transform-box:fill-box;transform-origin:50% 50%;animation:feiSparkle 1.8s ease-in-out infinite}
+.fei-anim-sparkle-2{transform-box:fill-box;transform-origin:50% 50%;animation:feiSparkle 1.8s ease-in-out .6s infinite}
+
+@keyframes feiPatrolX{
+ 0%{transform:translateX(4px)}
+ 47%{transform:translateX(118px)}
+ 50%{transform:translateX(118px)}
+ 97%{transform:translateX(4px)}
+ 100%{transform:translateX(4px)}
+}
+@keyframes feiShowRight{
+ 0%,49.9%{opacity:1}
+ 50%,100%{opacity:0}
+}
+@keyframes feiShowLeft{
+ 0%,49.9%{opacity:0}
+ 50%,100%{opacity:1}
+}
+@keyframes feiBreathe{
+ 0%,100%{transform:scaleY(1) scaleX(1)}
+ 50%{transform:scaleY(1.032) scaleX(0.992)}
+}
+@keyframes feiWalkBounce{
+ 0%,100%{transform:translateY(0) rotate(0deg)}
+ 25%{transform:translateY(-1.6px) rotate(-1.2deg)}
+ 50%{transform:translateY(0) rotate(0deg)}
+ 75%{transform:translateY(-1.6px) rotate(1.2deg)}
+}
+@keyframes feiTrotBounce{
+ 0%,100%{transform:translateY(0) rotate(0deg)}
+ 50%{transform:translateY(-3.2px) rotate(-2deg)}
+}
+@keyframes feiLegSwingA{
+ 0%,100%{transform:rotate(-10deg)}
+ 50%{transform:rotate(11deg)}
+}
+@keyframes feiLegSwingB{
+ 0%,100%{transform:rotate(11deg)}
+ 50%{transform:rotate(-10deg)}
+}
+@keyframes feiTailSway{
+ 0%,100%{transform:rotate(-6deg)}
+ 50%{transform:rotate(7deg)}
+}
+@keyframes feiTailWagFast{
+ 0%,100%{transform:rotate(-11deg)}
+ 50%{transform:rotate(12deg)}
+}
+@keyframes feiBlink{
+ 0%,44%,48%,94%,100%{transform:scaleY(1)}
+ 46%{transform:scaleY(0.08)}
+ 96%{transform:scaleY(0.1)}
+}
+@keyframes feiStretch{
+ 0%,100%{transform:scaleX(1) scaleY(1)}
+ 38%,58%{transform:scaleX(1.05) scaleY(0.95) translateY(1px)}
+}
+@keyframes feiCheerPop{
+ 0%,100%{transform:translateY(0) scale(1)}
+ 35%{transform:translateY(-2.5px) scale(1.025)}
+ 65%{transform:translateY(0) scale(1)}
+}
+@keyframes feiPawWave{
+ 0%,100%{transform:rotate(0deg)}
+ 35%{transform:rotate(-9deg) translateY(-1.2px)}
+ 65%{transform:rotate(4deg)}
+}
+@keyframes feiReadyPulse{
+ 0%,100%{transform:translateY(0) scale(1)}
+ 50%{transform:translateY(-1.8px) scale(1.02)}
+}
+@keyframes feiFloatZ{
+ 0%{opacity:0;transform:translate(0,4px) scale(.82)}
+ 25%{opacity:.85}
+ 80%{opacity:.55;transform:translate(4px,-9px) scale(1.02)}
+ 100%{opacity:0;transform:translate(6px,-13px) scale(1.08)}
+}
+@keyframes feiSparkle{
+ 0%,100%{opacity:.45;transform:scale(.82) rotate(0deg)}
+ 50%{opacity:1;transform:scale(1.16) rotate(12deg)}
+}
+@keyframes feiLeadGlide{
+ 0%{transform:translateX(-28px)}
+ 50%{transform:translateX(28px)}
+ 100%{transform:translateX(-28px)}
+}
+
+/* Compact 360x475 Viewport Safeguards */
+@media(max-height:540px){
+ .fei-train-stage{height:38px;max-height:40px;padding:0 8px 3px;border-radius:10px}
+ .fei-train-runway{height:33px}
+ .fei-walker-track{width:40px;height:32px}
+ .fei-stage-static{width:40px;height:33px}
+ .fei-stage-static svg{width:40px;height:33px}
+ .fei-stage-static.is-celebrate svg{width:37px;height:33px}
+ .fei-rest-stage{height:48px;padding:0 8px 2px}
+ .fei-rest-stage svg{height:45px}
+ .fei-rest-lead-track{height:45px}
+}
+@media(prefers-reduced-motion:reduce){
+ .fei-walker-track,.fei-anim-body,.fei-anim-waddle,.fei-anim-trot,
+ .fei-anim-leg-a,.fei-anim-leg-b,.fei-anim-leg-fast-a,.fei-anim-leg-fast-b,
+ .fei-anim-tail,.fei-anim-tail-left,.fei-anim-tail-fast,.fei-anim-blink,
+ .fei-anim-stretch,.fei-anim-cheer,.fei-anim-paw-wave,.fei-anim-ready-pulse,
+ .fei-anim-z1,.fei-anim-z2,.fei-anim-sparkle-1,.fei-anim-sparkle-2,.fei-rest-lead-mover{
+  animation:none!important;
+ }
+}
+/* === Fei Companion app integration overrides === */
+.feiSettingRow{gap:10px;align-items:center}
+.feiSettingHint{display:block;margin-top:3px;color:var(--muted);line-height:1.45}
+.feiToggleBtn{display:inline-flex;align-items:center;gap:8px;min-height:38px;min-inline-size:50px;padding:5px 12px 5px 6px;border-radius:999px;background:var(--surface-soft);color:var(--muted);font-size:12.5px;font-weight:700;flex:none;white-space:nowrap}
+.feiToggleBtn:hover{background:var(--surface-hover);color:var(--ink)}
+.feiToggleBtn.isOn{background:var(--accent);color:var(--lime-ink)}
+.feiToggleBtn.isOn:hover{background:var(--accent-hover);color:var(--lime-ink)}
+.feiToggleKnob{width:24px;height:24px;border-radius:999px;background:var(--surface);box-shadow:0 1px 3px rgba(17,19,21,.25);flex:none;display:block}
+.feiToggleBtn.isOn .feiToggleKnob{background:#FFFFFF}
+.feiToggleText{line-height:1}
+.floatRestMain .floatRestLabel{flex:1;min-width:0}
+.fei-train-runway[data-a="feiTap"],.fei-stage-static[data-a="feiTap"]{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.fei-train-runway[data-a="feiTap"]{border-radius:8px}
+@keyframes feiTapBounce{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-3px) scale(1.045)}70%{transform:translateY(1px) scale(.99)}100%{transform:translateY(0) scale(1)}}
+.fei-train-stage.is-tapped .fei-train-runway,.fei-train-stage.is-tapped .fei-stage-static{animation:feiTapBounce .42s cubic-bezier(.34,1.56,.64,1)}
+@media(max-height:540px){
+ .restBigClock{font-size:46px}
+ .restHero{gap:4px}
+}
+@media(min-height:681px) and (max-height:800px){
+ .restHero{gap:8px}
+ .restBigClock{font-size:60px}
+ .restControlRow{padding-top:2px}
+ .restFeelBlock{gap:6px;padding-top:4px}
+ .setRailWrap{min-height:104px}
+ .trainStage.has-float-rest.has-fei .nextExHint{display:none}
+}
+/* Keep weight/reps cluster centered when the Fei train stage is present without covering the stage */
+.heroStage.has-fei-stage{transform:translateY(calc(-22px - clamp(3px,0.6dvh,5px)))}
+@media(max-height:680px){
+ .heroStage.has-fei-stage{transform:translateY(-24px)}
+}
+@media(max-height:540px){
+ .trainStage{gap:2px}
+ .heroStage{padding:2px 0;gap:2px}
+ .heroStage.has-fei-stage{transform:none;padding-bottom:calc(2px + 38px + 2px)}
+ .trainStage.has-float-rest .heroStage{gap:1px;padding-top:1px}
+ .trainStage.has-float-rest .heroStage.has-fei-stage{padding-bottom:4px}
+ .heroAuxStrip{gap:2px 5px;min-height:0}
+ .heroRefBtn,.progChip{min-height:26px;padding:2px 7px;font-size:11.5px}
+ .heroPinBtn,.heroNumTrigger{min-height:44px;padding:1px 8px}
+ .heroWeightNum{font-size:44px}
+ .heroRepsNum{font-size:38px}
+ .heroWeightSub{font-size:13.5px;min-height:16px;line-height:1.2}
+ .stepCircle{width:42px;height:42px;min-height:42px;min-inline-size:42px;font-size:22px}
+ .heroMetricRow{grid-template-columns:42px minmax(0,1fr) 42px}
+ .heroRepsTrigger{min-height:40px}
+ .heroReadoutBlock{gap:1px}
+ .doneFeelPill{min-height:24px}
+ .floatRestBar{min-height:40px;padding:3px 4px 3px 10px}
+ .floatRestMain{min-height:32px;padding:2px 0}
+ .floatRestSkip{min-height:34px}
+ .restHero{gap:1px}
+ .trainStage.is-breathing-rest .heroStage{padding:1px 0}
+ .betweenRestHero .restBigClock{font-size:38px}
+ .restEyebrow{font-size:11.5px;line-height:1.15}
+ .restBigClock{font-size:42px}
+ .restNextUp{font-size:11.5px;line-height:1.1}
+ .restControlRow{gap:6px}
+ .restCtrlBtn{min-height:36px;min-inline-size:62px;padding:4px 12px;font-size:13.5px}
+ .restFeelBlock{gap:2px}
+ .restFeelGuide{font-size:11px;line-height:1.2}
+ .feelPill{min-height:34px;padding:5px 6px;font-size:12.5px}
+ .trainStage.has-fei .nextExHint{display:none}
+ .setRailWrap{padding-top:2px;gap:1px}
+ .setRailHead{min-height:19px}
+ .setRailHead small{font-size:11px}
+ .setRailManageBtn{min-height:20px;padding:1px 6px}
+ .setChip,.setAddChip{min-height:36px;padding:3px 8px}
+ .setChipVal{font-size:12px}
+ .setChipTop{font-size:10px}
+}
 </style>
 </head>
 <body>
@@ -1801,6 +2170,2881 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
 <div id="pwaUpdateBar" class="pwaUpdateBar" role="status" aria-live="polite" hidden></div>
 <div id="live" role="status" aria-live="polite"></div>
 <script>
+/* === fei-companion-assets-inline === */
+/* ============================================================================
+ * 「菲陪你练」 Visual & Motion Design Asset Library (fei-assets.js)
+ * ----------------------------------------------------------------------------
+ * Zero-dependency, 100% offline, Canvas-CORS-safe procedural SVG & 2D Canvas
+ * design system for the chubby calico cat "Fei (菲)" tailored to the
+ * Minimalist Sports Magazine ("Direction C") fitness PWA.
+ *
+ * Strictly adheres to Fei's official character sheets:
+ *  - Pear-shaped short-legged chubby calico silhouette (wide torso, plush white
+ *    chest, virtually no thin neck, stubby limbs)
+ *  - Official 9-color palette (#FAF6EE, #C97E3B/#E79D4B, #DFA05A, #231E1C,
+ *    #2D2624 outline, #C79A2C amber eyes, #262322 PURE BLACK HEART NOSE,
+ *    #CFA098 inner ear, #DFA7A3+#2A2524 mottled paw pads, #8B6D4E ringed tail)
+ *  - Strictly non-mirrored front, left-facing, and right-facing coat markings
+ * ============================================================================ */
+(function (root) {
+  'use strict';
+
+  const PALETTE = Object.freeze({
+    cream: '#FAF6EE',
+    creamShade: '#EAE2D4',
+    creamWarm: '#F3ECDF',
+    orange: '#DF9142',
+    orangeRich: '#C97E3B',
+    orangeLight: '#E79D4B',
+    chinSpot: '#DFA05A',
+    charcoal: '#231E1C',
+    charcoalSoft: '#302926',
+    stroke: '#2D2624',
+    amberEye: '#C79A2C',
+    amberBright: '#E5BE4E',
+    pupil: '#1B1715',
+    nose: '#262322', // STRICT: pure deep black heart nose, never pink
+    innerEar: '#CFA098',
+    padPink: '#DFA7A3',
+    padBlack: '#2A2524',
+    tailBase: '#8B6D4E',
+    prGold: '#F4C274',
+    prGoldDeep: '#C79A2C',
+    darkRim: 'rgba(250,246,238,0.22)'
+  });
+
+  const SPLITS = Object.freeze({
+    push: {
+      kind: 0, key: 'push', code: 'PUSH', name: '推日',
+      accent: '#F2A365', lightAccent: '#B54B26', deepAccent: '#8C3618',
+      accentRgb: '242,163,101', deepRgb: '181,75,38',
+      gearFill: '#C4572F', gearLight: '#F2A365', gearDark: '#7C2F14',
+      sub: '推日训练 // 胸 · 前束 · 三头',
+      title: '推日训练实录',
+      captionMain: '推完收工 · 撑过来了',
+      captionSub: '稳推每一组，胸肩在线',
+      badgeCaption: '推完收工'
+    },
+    pull: {
+      kind: 1, key: 'pull', code: 'PULL', name: '拉日',
+      accent: '#6BB8F7', lightAccent: '#1F5689', deepAccent: '#163F66',
+      accentRgb: '107,184,247', deepRgb: '31,86,137',
+      gearFill: '#1F5689', gearLight: '#6BB8F7', gearDark: '#123657',
+      sub: '拉日训练 // 背阔 · 斜方 · 二头',
+      title: '拉日训练实录',
+      captionMain: '拉背很稳 · 全拿捏了',
+      captionSub: '背阔锁死，节奏利落',
+      badgeCaption: '拉背很稳'
+    },
+    legs: {
+      kind: 2, key: 'legs', code: 'LEGS', name: '腿日',
+      accent: '#52D1A8', lightAccent: '#1B6E59', deepAccent: '#124E3F',
+      accentRgb: '82,209,168', deepRgb: '27,110,89',
+      gearFill: '#1B6E59', gearLight: '#52D1A8', gearDark: '#0F4638',
+      sub: '腿日训练 // 股四 · 臀腿 · 后链',
+      title: '腿日训练实录',
+      captionMain: '腿日幸存 · 今天没逃腿',
+      captionSub: '蹲完还在，值得纪念',
+      badgeCaption: '今天没逃腿'
+    },
+    rest: {
+      kind: 3, key: 'rest', code: 'REST', name: '休息日',
+      accent: '#9BA5B0', lightAccent: '#525B65', deepAccent: '#384048',
+      accentRgb: '155,165,176', deepRgb: '82,91,101',
+      gearFill: '#525B65', gearLight: '#9BA5B0', gearDark: '#313840',
+      sub: '休息日记录 // 恢复 · 拉伸 · 睡眠',
+      title: '休息日记录',
+      captionMain: '好好恢复 · 下次更稳',
+      captionSub: '吃睡拉满，蓄力中',
+      badgeCaption: '恢复蓄力'
+    }
+  });
+
+  function resolveSplit(split) {
+    if (typeof split === 'number') {
+      return [SPLITS.push, SPLITS.pull, SPLITS.legs, SPLITS.rest][split] || SPLITS.push;
+    }
+    if (typeof split === 'string') {
+      const k = split.toLowerCase();
+      if (SPLITS[k]) return SPLITS[k];
+    }
+    return SPLITS.push;
+  }
+
+  let _uidSeq = 1;
+  function nextUid(prefix) {
+    return (prefix || 'fei') + '_' + (_uidSeq++);
+  }
+
+  /* ==========================================================================
+   * PART 1 · CSS STYLES & KEYFRAME MOTION SYSTEM
+   * ========================================================================== */
+  function getStyles() {
+    return `
+/* === Fei Companion Motion & Stage System (Direction C Editorial) === */
+.fei-train-stage{
+ position:relative;
+ width:100%;
+ height:44px;
+ max-height:48px;
+ display:flex;
+ align-items:flex-end;
+ justify-content:space-between;
+ gap:8px;
+ padding:0 10px 4px;
+ border-radius:12px;
+ background:linear-gradient(180deg,rgba(255,255,255,.028) 0%,rgba(255,255,255,.012) 100%);
+ border:1px solid rgba(255,255,255,.065);
+ overflow:hidden;
+ flex:none;
+ box-sizing:border-box;
+}
+.fei-train-stage::after{
+ content:"";
+ position:absolute;
+ left:10px;right:10px;bottom:4px;
+ height:1px;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.12) 18%,rgba(255,255,255,.12) 82%,transparent);
+ pointer-events:none;
+}
+.fei-train-stage.is-pr{
+ border-color:rgba(244,194,116,.34);
+ background:linear-gradient(180deg,rgba(244,194,116,.10) 0%,rgba(244,194,116,.02) 100%);
+}
+.fei-train-runway{
+ position:relative;
+ flex:1;
+ height:38px;
+ min-width:0;
+ overflow:hidden;
+ background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.11) 0 1px,transparent 1px 18px);
+ background-size:100% 4px;
+ background-position:left bottom;
+ background-repeat:no-repeat;
+}
+.fei-train-caption{
+ flex:none;
+ font-size:11px;
+ font-weight:600;
+ letter-spacing:.02em;
+ color:rgba(245,246,242,.56);
+ padding-bottom:4px;
+ white-space:nowrap;
+ max-width:44%;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+.fei-train-stage.is-celebrate .fei-train-caption{color:var(--accent-sub,#F7C69C)}
+.fei-train-stage.is-pr .fei-train-caption{color:#F4C274;font-weight:700}
+
+/* Pacing walker: alternates true Right-facing and true Left-facing SVGs (NO scaleX flip!) */
+.fei-walker-track{
+ position:absolute;
+ left:0;
+ bottom:0;
+ width:46px;
+ height:36px;
+ animation:feiPatrolX 14s linear infinite;
+ will-change:transform;
+}
+.fei-walker-right,
+.fei-walker-left{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+}
+.fei-walker-right{animation:feiShowRight 14s steps(1,end) infinite}
+.fei-walker-left{animation:feiShowLeft 14s steps(1,end) infinite}
+
+.fei-stage-static{
+ position:relative;
+ width:46px;
+ height:38px;
+ display:flex;
+ align-items:flex-end;
+ justify-content:center;
+ margin-left:4px;
+}
+.fei-stage-static svg{width:46px;height:38px;display:block;overflow:visible}
+.fei-stage-static.is-celebrate svg{width:42px;height:38px}
+
+/* Compact 24px Mini Avatar for Collapsed .floatRestBar */
+.fei-mini-avatar{
+ width:24px;
+ height:24px;
+ flex:none;
+ display:inline-grid;
+ place-items:center;
+ border-radius:999px;
+ background:rgba(11,13,15,.46);
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);
+ overflow:hidden;
+}
+.fei-mini-avatar svg{width:24px;height:24px;display:block}
+
+/* Rest Countdown Companion Stage (fits 360x475 with zero obstruction) */
+.fei-rest-stage{
+ position:relative;
+ width:100%;
+ max-width:256px;
+ height:62px;
+ display:flex;
+ align-items:flex-end;
+ justify-content:center;
+ gap:8px;
+ padding:2px 10px 4px;
+ margin:0 auto;
+ box-sizing:border-box;
+}
+.fei-rest-stage::after{
+ content:"";
+ position:absolute;
+ left:18px;right:18px;bottom:3px;
+ height:1px;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.14) 24%,rgba(255,255,255,.14) 76%,transparent);
+ pointer-events:none;
+}
+.fei-rest-stage.is-ready::after{
+ background:linear-gradient(90deg,transparent,var(--accent,#F2A365) 50%,transparent);
+ opacity:.55;
+}
+.fei-rest-stage svg{
+ height:56px;
+ width:auto;
+ display:block;
+ overflow:visible;
+}
+.fei-rest-lead-track{
+ position:relative;
+ width:100%;
+ height:56px;
+ display:flex;
+ align-items:flex-end;
+ justify-content:center;
+ overflow:hidden;
+}
+.fei-rest-lead-chevrons{
+ position:absolute;
+ right:6px;
+ bottom:14px;
+ font-size:13px;
+ font-weight:800;
+ letter-spacing:2px;
+ color:var(--accent,#6BB8F7);
+ opacity:.55;
+ pointer-events:none;
+}
+.fei-rest-lead-mover{
+ animation:feiLeadGlide 3.4s ease-in-out infinite;
+ will-change:transform;
+}
+.fei-rest-tag{
+ position:absolute;
+ right:6px;
+ top:2px;
+ font-size:10.5px;
+ font-weight:650;
+ letter-spacing:.03em;
+ color:rgba(245,246,242,.52);
+ white-space:nowrap;
+}
+.fei-rest-stage.is-ready .fei-rest-tag{color:var(--accent,#F2A365)}
+
+/* Sub-part SVG animations */
+.fei-anim-body{transform-box:fill-box;transform-origin:50% 85%;animation:feiBreathe 3.2s ease-in-out infinite}
+.fei-anim-waddle{transform-box:fill-box;transform-origin:50% 90%;animation:feiWalkBounce .92s ease-in-out infinite}
+.fei-anim-trot{transform-box:fill-box;transform-origin:50% 90%;animation:feiTrotBounce .56s ease-in-out infinite}
+.fei-anim-leg-a{transform-box:fill-box;transform-origin:50% 15%;animation:feiLegSwingA .92s ease-in-out infinite}
+.fei-anim-leg-b{transform-box:fill-box;transform-origin:50% 15%;animation:feiLegSwingB .92s ease-in-out infinite}
+.fei-anim-leg-fast-a{transform-box:fill-box;transform-origin:50% 15%;animation:feiLegSwingA .56s ease-in-out infinite}
+.fei-anim-leg-fast-b{transform-box:fill-box;transform-origin:50% 15%;animation:feiLegSwingB .56s ease-in-out infinite}
+.fei-anim-tail{transform-box:fill-box;transform-origin:18% 84%;animation:feiTailSway 2.8s ease-in-out infinite}
+.fei-anim-tail-left{transform-box:fill-box;transform-origin:82% 84%;animation:feiTailSway 2.8s ease-in-out infinite}
+.fei-anim-tail-fast{transform-box:fill-box;transform-origin:20% 85%;animation:feiTailWagFast 1.05s ease-in-out infinite}
+.fei-anim-blink{transform-box:fill-box;transform-origin:50% 50%;animation:feiBlink 4.6s ease-in-out infinite}
+.fei-anim-stretch{transform-box:fill-box;transform-origin:50% 88%;animation:feiStretch 3.6s ease-in-out infinite}
+.fei-anim-cheer{transform-box:fill-box;transform-origin:50% 92%;animation:feiCheerPop 1.8s ease-in-out infinite}
+.fei-anim-paw-wave{transform-box:fill-box;transform-origin:35% 85%;animation:feiPawWave 1.8s ease-in-out infinite}
+.fei-anim-ready-pulse{transform-box:fill-box;transform-origin:50% 90%;animation:feiReadyPulse 1.1s ease-in-out infinite}
+.fei-anim-z1{animation:feiFloatZ 2.8s ease-in-out infinite}
+.fei-anim-z2{animation:feiFloatZ 2.8s ease-in-out 1.2s infinite}
+.fei-anim-sparkle-1{transform-box:fill-box;transform-origin:50% 50%;animation:feiSparkle 1.8s ease-in-out infinite}
+.fei-anim-sparkle-2{transform-box:fill-box;transform-origin:50% 50%;animation:feiSparkle 1.8s ease-in-out .6s infinite}
+
+@keyframes feiPatrolX{
+ 0%{transform:translateX(4px)}
+ 47%{transform:translateX(118px)}
+ 50%{transform:translateX(118px)}
+ 97%{transform:translateX(4px)}
+ 100%{transform:translateX(4px)}
+}
+@keyframes feiShowRight{
+ 0%,49.9%{opacity:1}
+ 50%,100%{opacity:0}
+}
+@keyframes feiShowLeft{
+ 0%,49.9%{opacity:0}
+ 50%,100%{opacity:1}
+}
+@keyframes feiBreathe{
+ 0%,100%{transform:scaleY(1) scaleX(1)}
+ 50%{transform:scaleY(1.032) scaleX(0.992)}
+}
+@keyframes feiWalkBounce{
+ 0%,100%{transform:translateY(0) rotate(0deg)}
+ 25%{transform:translateY(-1.6px) rotate(-1.2deg)}
+ 50%{transform:translateY(0) rotate(0deg)}
+ 75%{transform:translateY(-1.6px) rotate(1.2deg)}
+}
+@keyframes feiTrotBounce{
+ 0%,100%{transform:translateY(0) rotate(0deg)}
+ 50%{transform:translateY(-3.2px) rotate(-2deg)}
+}
+@keyframes feiLegSwingA{
+ 0%,100%{transform:rotate(-10deg)}
+ 50%{transform:rotate(11deg)}
+}
+@keyframes feiLegSwingB{
+ 0%,100%{transform:rotate(11deg)}
+ 50%{transform:rotate(-10deg)}
+}
+@keyframes feiTailSway{
+ 0%,100%{transform:rotate(-6deg)}
+ 50%{transform:rotate(7deg)}
+}
+@keyframes feiTailWagFast{
+ 0%,100%{transform:rotate(-11deg)}
+ 50%{transform:rotate(12deg)}
+}
+@keyframes feiBlink{
+ 0%,44%,48%,94%,100%{transform:scaleY(1)}
+ 46%{transform:scaleY(0.08)}
+ 96%{transform:scaleY(0.1)}
+}
+@keyframes feiStretch{
+ 0%,100%{transform:scaleX(1) scaleY(1)}
+ 38%,58%{transform:scaleX(1.05) scaleY(0.95) translateY(1px)}
+}
+@keyframes feiCheerPop{
+ 0%,100%{transform:translateY(0) scale(1)}
+ 35%{transform:translateY(-2.5px) scale(1.025)}
+ 65%{transform:translateY(0) scale(1)}
+}
+@keyframes feiPawWave{
+ 0%,100%{transform:rotate(0deg)}
+ 35%{transform:rotate(-9deg) translateY(-1.2px)}
+ 65%{transform:rotate(4deg)}
+}
+@keyframes feiReadyPulse{
+ 0%,100%{transform:translateY(0) scale(1)}
+ 50%{transform:translateY(-1.8px) scale(1.02)}
+}
+@keyframes feiFloatZ{
+ 0%{opacity:0;transform:translate(0,4px) scale(.82)}
+ 25%{opacity:.85}
+ 80%{opacity:.55;transform:translate(4px,-9px) scale(1.02)}
+ 100%{opacity:0;transform:translate(6px,-13px) scale(1.08)}
+}
+@keyframes feiSparkle{
+ 0%,100%{opacity:.45;transform:scale(.82) rotate(0deg)}
+ 50%{opacity:1;transform:scale(1.16) rotate(12deg)}
+}
+@keyframes feiLeadGlide{
+ 0%{transform:translateX(-28px)}
+ 50%{transform:translateX(28px)}
+ 100%{transform:translateX(-28px)}
+}
+
+/* Compact 360x475 Viewport Safeguards */
+@media(max-height:540px){
+ .fei-train-stage{height:38px;max-height:40px;padding:0 8px 3px;border-radius:10px}
+ .fei-train-runway{height:33px}
+ .fei-walker-track{width:40px;height:32px}
+ .fei-stage-static{width:40px;height:33px}
+ .fei-stage-static svg{width:40px;height:33px}
+ .fei-stage-static.is-celebrate svg{width:37px;height:33px}
+ .fei-rest-stage{height:48px;padding:0 8px 2px}
+ .fei-rest-stage svg{height:45px}
+ .fei-rest-lead-track{height:45px}
+}
+@media(prefers-reduced-motion:reduce){
+ .fei-walker-track,.fei-anim-body,.fei-anim-waddle,.fei-anim-trot,
+ .fei-anim-leg-a,.fei-anim-leg-b,.fei-anim-leg-fast-a,.fei-anim-leg-fast-b,
+ .fei-anim-tail,.fei-anim-tail-left,.fei-anim-tail-fast,.fei-anim-blink,
+ .fei-anim-stretch,.fei-anim-cheer,.fei-anim-paw-wave,.fei-anim-ready-pulse,
+ .fei-anim-z1,.fei-anim-z2,.fei-anim-sparkle-1,.fei-anim-sparkle-2,.fei-rest-lead-mover{
+  animation:none!important;
+ }
+}
+`;
+  }
+
+  function injectStyles(doc) {
+    const d = doc || (typeof document !== 'undefined' ? document : null);
+    if (!d) return;
+    if (d.getElementById('fei-companion-styles')) return;
+    const style = d.createElement('style');
+    style.id = 'fei-companion-styles';
+    style.textContent = getStyles();
+    d.head.appendChild(style);
+  }
+
+  /* ==========================================================================
+   * PART 2 · SHARED SVG FRAGMENTS (Strict Fei Identity Anchors)
+   * ========================================================================== */
+
+  // Mottled pink + charcoal-black paw pad cluster (canonical Fei paw print)
+  function svgMottledPads(cx, cy, s, rot) {
+    const P = PALETTE;
+    const tr = `translate(${cx},${cy}) rotate(${rot || 0}) scale(${s || 1})`;
+    return `<g transform="${tr}">
+      <!-- Main metacarpal pad: pink base + charcoal mottled lobe -->
+      <path d="M-7,2 C-9,-2 -4,-6 0,-5 C4,-6 9,-2 7,2 C6,6 3,7 0,6.2 C-3,7 -6,6 -7,2 Z" fill="${P.padPink}"/>
+      <path d="M-1,-5 C3.5,-6 8.5,-2 7,2 C6,5.5 3.5,6.6 0.6,6.1 C1.8,2.5 1,-1.5 -1,-5 Z" fill="${P.padBlack}"/>
+      <!-- 4 mottled toe beans -->
+      <ellipse cx="-8.2" cy="-5.8" rx="2.7" ry="3.4" transform="rotate(-18 -8.2 -5.8)" fill="${P.padBlack}"/>
+      <ellipse cx="-3.1" cy="-9.4" rx="2.7" ry="3.5" transform="rotate(-6 -3.1 -9.4)" fill="${P.padPink}"/>
+      <ellipse cx="3.1" cy="-9.4" rx="2.7" ry="3.5" transform="rotate(6 3.1 -9.4)" fill="${P.padBlack}"/>
+      <ellipse cx="8.2" cy="-5.8" rx="2.7" ry="3.4" transform="rotate(18 8.2 -5.8)" fill="${P.padPink}"/>
+      <path d="M-4.4,-11.5 A2.6,3.4 0 0,1 -1.2,-7.6 C-2.6,-8.6 -3.8,-9.8 -4.4,-11.5 Z" fill="${P.padBlack}" opacity=".85"/>
+    </g>`;
+  }
+
+  // Pure deep-black heart nose + soft cat mouth + centered warm orange chin smudge
+  function svgFrontMuzzle(cx, cy, scale) {
+    const P = PALETTE;
+    const s = scale || 1;
+    return `<g transform="translate(${cx},${cy}) scale(${s})">
+      <!-- Centered warm orange chin smudge -->
+      <ellipse cx="0" cy="11.2" rx="4.8" ry="3.1" fill="${P.chinSpot}"/>
+      <!-- Pure black heart-shaped nose (NEVER pink) -->
+      <path d="M0,2.5 C-1.4,0.6 -4.6,-0.6 -4.4,-2.5 C-4.2,-4.0 -2.1,-4.4 0,-3.1 C2.1,-4.4 4.2,-4.0 4.4,-2.5 C4.6,-0.6 1.4,0.6 0,2.5 Z" fill="${P.nose}"/>
+      <ellipse cx="-1.3" cy="-2.5" rx="1.1" ry="0.55" fill="#FFFFFF" opacity=".24"/>
+      <!-- Soft cat ω mouth -->
+      <path d="M0,2.2 L0,4.2 M-4.8,4.6 C-3.3,6.6 -1.1,6.2 0,4.2 C1.1,6.2 3.3,6.6 4.8,4.6" fill="none" stroke="${P.stroke}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>`;
+  }
+
+  // Golden-amber round eye
+  function svgAmberEye(cx, cy, r, wide) {
+    const P = PALETTE;
+    const pr = wide ? r * 0.56 : r * 0.48;
+    const py = wide ? r * 0.62 : r * 0.58;
+    return `<g>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="${P.amberEye}" stroke="${P.stroke}" stroke-width="1.6"/>
+      <path d="M${(cx - r * 0.68).toFixed(1)},${(cy + r * 0.25).toFixed(1)} A${(r * 0.72).toFixed(1)},${(r * 0.72).toFixed(1)} 0 0,0 ${(cx + r * 0.68).toFixed(1)},${(cy + r * 0.25).toFixed(1)}" fill="${P.amberBright}" opacity=".68"/>
+      <ellipse cx="${cx}" cy="${cy}" rx="${pr.toFixed(1)}" ry="${py.toFixed(1)}" fill="${P.pupil}"/>
+      <circle cx="${(cx - r * 0.34).toFixed(1)}" cy="${(cy - r * 0.34).toFixed(1)}" r="${(r * 0.27).toFixed(1)}" fill="#FFFFFF"/>
+      <circle cx="${(cx + r * 0.32).toFixed(1)}" cy="${(cy + r * 0.28).toFixed(1)}" r="${(r * 0.12).toFixed(1)}" fill="#FFFFFF" opacity=".78"/>
+    </g>`;
+  }
+
+  // Thick short ringed tail (base taupe-brown + 3-4 charcoal rings + solid black tip)
+  function svgRingedTail(id, dPath, bands, animClass) {
+    const P = PALETTE;
+    const cid = nextUid(id || 'tail');
+    const bandMarkup = bands.map(b =>
+      `<path d="${b.d}" fill="${b.c || P.charcoal}"/>`
+    ).join('');
+    return `<g class="${animClass || 'fei-anim-tail'}">
+      <defs><clipPath id="${cid}"><path d="${dPath}"/></clipPath></defs>
+      <path d="${dPath}" fill="${P.tailBase}"/>
+      <g clip-path="url(#${cid})">${bandMarkup}</g>
+      <path d="${dPath}" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>`;
+  }
+
+  // Minimalist PR amber sparkles & editorial crown
+  function svgPrAccent(cx, cy, includeCrown) {
+    const P = PALETTE;
+    let crown = '';
+    if (includeCrown) {
+      crown = `<g transform="translate(${cx},${cy}) rotate(-8)">
+        <path d="M-11,4 L-13,-6 L-5,-1 L0,-9 L5,-1 L13,-6 L11,4 Z" fill="${P.prGold}" stroke="${P.stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="0" cy="-9" r="1.8" fill="#FFF7DF"/>
+      </g>`;
+    }
+    return `${crown}
+      <path class="fei-anim-sparkle-1" d="M${cx - 34},${cy + 8} L${cx - 31.5},${cy + 2} L${cx - 29},${cy + 8} L${cx - 23},${cy + 10.5} L${cx - 29},${cy + 13} L${cx - 31.5},${cy + 19} L${cx - 34},${cy + 13} L${cx - 40},${cy + 10.5} Z" fill="${P.prGold}"/>
+      <path class="fei-anim-sparkle-2" d="M${cx + 35},${cy + 2} L${cx + 37},${cy - 3} L${cx + 39},${cy + 2} L${cx + 44},${cy + 4} L${cx + 39},${cy + 6} L${cx + 37},${cy + 11} L${cx + 35},${cy + 6} L${cx + 30},${cy + 4} Z" fill="${P.prGold}"/>`;
+  }
+
+  /* ==========================================================================
+   * PART 3 · PROCEDURAL SVG POSE GENERATORS (All 8 Required Poses)
+   * ========================================================================== */
+
+  function svgDarkFilter(onDark) {
+    return onDark !== false ? ' filter="drop-shadow(0 0 2.2px rgba(250,246,238,0.28))"' : '';
+  }
+
+  // 1) TRUE LEFT-FACING WALK (Shows cat's LEFT side: continuous warm orange back,
+  //    left-shoulder charcoal teardrop, orange left forearm sleeve, rear hip black dot)
+  function buildSvgWalkLeft(opts) {
+    const P = PALETTE;
+    const o = opts || {};
+    const bodyClip = nextUid('wl_b');
+    const headClip = nextUid('wl_h');
+    const darkRim = svgDarkFilter(o.onDark);
+    const legA = o.fast ? 'fei-anim-leg-fast-a' : 'fei-anim-leg-a';
+    const legB = o.fast ? 'fei-anim-leg-fast-b' : 'fei-anim-leg-b';
+    const bodyAnim = o.fast ? 'fei-anim-trot' : 'fei-anim-waddle';
+
+    const tailPath = 'M116,66 C128,60 137,45 135,28 C134,19 124,18 122,26 C120,38 116,49 107,54 Z';
+    const tailBands = [
+      { d: 'M113,47 L133,44 L132,52 L111,55 Z', c: P.orange },
+      { d: 'M117,36 L137,35 L136,43 L115,44 Z', c: P.charcoal },
+      { d: 'M119,27 L137,26 L137,33 L119,34 Z', c: P.orange },
+      { d: 'M118,16 L138,16 L138,27 L118,27 Z', c: P.charcoal }
+    ];
+
+    const bodyPath = 'M42,51 C54,39 95,38 113,49 C124,57 126,75 117,86 C109,95 90,97 70,96 C51,95 36,89 32,76 C29,66 34,57 42,51 Z';
+    const headPath = 'M13,44 C13,25 27,16 44,17 C61,18 71,30 69,46 C67,62 54,69 38,68 C21,67 13,58 13,44 Z';
+
+    return `<svg viewBox="0 0 148 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="菲朝左慢步"${darkRim}>
+      <defs>
+        <clipPath id="${bodyClip}"><path d="${bodyPath}"/></clipPath>
+        <clipPath id="${headClip}"><path d="${headPath}"/></clipPath>
+      </defs>
+      <!-- Soft ground shadow -->
+      <ellipse cx="74" cy="105" rx="44" ry="5" fill="rgba(0,0,0,.22)"/>
+
+      <g class="${bodyAnim}">
+        <!-- Ringed tail -->
+        ${svgRingedTail('wl_t', tailPath, tailBands, 'fei-anim-tail')}
+
+        <!-- Far legs (behind torso) -->
+        <g class="${legB}">
+          <path d="M55,83 L55,99 C55,103 45,103 44,99 L44,83 Z" fill="${P.creamShade}" stroke="${P.stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        </g>
+        <g class="${legA}">
+          <path d="M98,82 L98,99 C98,103 87,103 86,99 L86,82 Z" fill="${P.creamShade}" stroke="${P.stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        </g>
+
+        <!-- Chubby pear torso (Cat's LEFT side) -->
+        <path d="${bodyPath}" fill="${P.cream}"/>
+        <g clip-path="url(#${bodyClip})">
+          <!-- Large continuous warm orange back & left flank -->
+          <path d="M56,36 C85,34 119,40 124,62 C125,74 113,80 100,81 C86,82 77,74 64,74 C53,74 48,60 56,36 Z" fill="${P.orange}"/>
+          <path d="M68,40 C90,38 114,44 120,57 C110,55 92,53 72,56 Z" fill="${P.orangeRich}" opacity=".35"/>
+          <!-- Deep charcoal-black teardrop patch on LEFT shoulder front edge -->
+          <path d="M55,49 C62,53 66,64 62,72 C58,78 51,76 50,69 C48,61 51,52 55,49 Z" fill="${P.charcoal}"/>
+          <!-- Small crisp charcoal-black dot on rear hip edge (臀后小黑点) -->
+          <ellipse cx="118.5" cy="70.5" rx="3.8" ry="4.8" fill="${P.charcoal}"/>
+          <!-- Subtle belly shading -->
+          <path d="M38,85 C60,95 98,95 116,84 L120,99 L34,99 Z" fill="${P.creamShade}" opacity=".55"/>
+        </g>
+        <path d="${bodyPath}" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linejoin="round"/>
+
+        <!-- Near hind leg (pure cream white) -->
+        <g class="${legB}">
+          <path d="M111,76 C113,84 111,94 109,101 C107,104 96,104 95,100 C94,94 96,85 95,78" fill="${P.cream}" stroke="${P.stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+
+        <!-- Near front leg (Cat's LEFT forearm: FULL WARM ORANGE FUR SLEEVE!) -->
+        <g class="${legA}">
+          <path d="M63,76 C63,84 62,93 61,101 C59,104 48,104 47,100 C46,93 47,84 48,76" fill="${P.cream}"/>
+          <path d="M63,76 C63,83 62,89 61.5,94 L46.8,94 C46.8,88 47.4,82 48,76 Z" fill="${P.orange}"/>
+          <path d="M63,76 C63,84 62,93 61,101 C59,104 48,104 47,100 C46,93 47,84 48,76" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+
+        <!-- Head (facing LEFT, wide round cheeks) -->
+        <!-- Far ear (cat's right ear: charcoal) -->
+        <path d="M23,25 L21,9 C21,7 24,6 27,8 L37,19 Z" fill="${P.charcoal}" stroke="${P.stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        <!-- Head silhouette -->
+        <path d="${headPath}" fill="${P.cream}"/>
+        <g clip-path="url(#${headClip})">
+          <!-- Charcoal crown cap -->
+          <path d="M22,13 C38,12 54,17 62,28 C52,29 36,27 24,25 Z" fill="${P.charcoal}"/>
+          <!-- Warm orange LEFT cheek & temple patch -->
+          <path d="M28,23 C46,21 68,27 71,44 C71,55 62,60 50,59 C40,58 34,47 28,39 Z" fill="${P.orange}"/>
+          <!-- Cream-white neck ruff behind cheek -->
+          <path d="M56,52 C66,53 72,58 70,69 L48,69 Z" fill="${P.cream}"/>
+          <!-- Tiny chin orange smudge -->
+          <ellipse cx="22" cy="62" rx="4.2" ry="2.6" fill="${P.chinSpot}"/>
+        </g>
+        <path d="${headPath}" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linejoin="round"/>
+
+        <!-- Near ear (cat's left ear: orange base + charcoal tip + dusty pink inner, seamlessly blended at base) -->
+        <path d="M40,22 L48,6 C50,5 53,7 53.5,10 L55,27" fill="${P.orange}" stroke="${P.stroke}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M48,6 C50,5 53,7 53.5,10 L54,17 L44,14 Z" fill="${P.charcoal}"/>
+        <path d="M43,22 L49,11 L52,23 Z" fill="${P.innerEar}"/>
+
+        <!-- Face details (left profile) -->
+        <g class="fei-anim-blink">${svgAmberEye(28, 42, 6.6, false)}</g>
+        <!-- Pure black heart-profile nose (NEVER pink) -->
+        <path d="M12.5,47.5 C12.5,44.8 15.6,44.4 17.4,46.2 C18,47.8 15.6,50.2 14,49.8 C13,49.5 12.5,48.5 12.5,47.5 Z" fill="${P.nose}"/>
+        <!-- Cute profile mouth & whiskers -->
+        <path d="M15,50 C15.8,53.4 19.6,54.2 22.6,52.2" fill="none" stroke="${P.stroke}" stroke-width="1.75" stroke-linecap="round"/>
+        <path d="M10,50 L3,49 M10,53 L3,55 M35,51 L44,50 M35,54 L43,56" stroke="${P.stroke}" stroke-width="1.35" stroke-linecap="round" opacity=".68"/>
+      </g>
+    </svg>`;
+  }
+
+  // 2) TRUE RIGHT-FACING WALK (Shows cat's RIGHT side: charcoal right-face mask,
+  //    diagonal charcoal right shoulder bar, WIDE CREAM-WHITE BAND GAP,
+  //    orange flank patch WITH EMBEDDED CHARCOAL HOOK, pure white right forearm & hind legs!)
+  function buildSvgWalkRight(opts) {
+    const P = PALETTE;
+    const o = opts || {};
+    const bodyClip = nextUid('wr_b');
+    const headClip = nextUid('wr_h');
+    const darkRim = svgDarkFilter(o.onDark);
+    const legA = o.fast ? 'fei-anim-leg-fast-a' : 'fei-anim-leg-a';
+    const legB = o.fast ? 'fei-anim-leg-fast-b' : 'fei-anim-leg-b';
+    const bodyAnim = o.fast ? 'fei-anim-trot' : 'fei-anim-waddle';
+
+    const tailPath = 'M32,66 C20,60 11,45 13,28 C14,19 24,18 26,26 C28,38 32,49 41,54 Z';
+    const tailBands = [
+      { d: 'M15,44 L35,47 L37,55 L16,52 Z', c: P.orange },
+      { d: 'M11,35 L31,36 L33,44 L12,43 Z', c: P.charcoal },
+      { d: 'M11,26 L29,27 L29,34 L11,33 Z', c: P.orange },
+      { d: 'M10,16 L30,16 L30,27 L10,27 Z', c: P.charcoal }
+    ];
+
+    const bodyPath = 'M106,52 C94,40 54,39 36,50 C25,57 23,74 31,85 C39,94 58,96 77,95 C96,94 111,88 115,76 C118,66 114,58 106,52 Z';
+    const headPath = 'M134,44 C134,26 120,17 104,18 C88,19 78,30 80,46 C82,61 94,68 110,67 C126,66 134,57 134,44 Z';
+
+    const speedLines = o.lead
+      ? `<g stroke="var(--accent,#F2A365)" stroke-width="2.2" stroke-linecap="round" opacity=".75">
+          <line x1="2" y1="68" x2="14" y2="68"/>
+          <line x1="6" y1="77" x2="17" y2="77"/>
+        </g>`
+      : '';
+
+    return `<svg viewBox="0 0 148 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="菲朝右慢步"${darkRim}>
+      <defs>
+        <clipPath id="${bodyClip}"><path d="${bodyPath}"/></clipPath>
+        <clipPath id="${headClip}"><path d="${headPath}"/></clipPath>
+      </defs>
+      ${speedLines}
+      <ellipse cx="74" cy="105" rx="44" ry="5" fill="rgba(0,0,0,.22)"/>
+
+      <g class="${bodyAnim}">
+        <!-- Ringed tail on left -->
+        ${svgRingedTail('wr_t', tailPath, tailBands, o.fast ? 'fei-anim-tail-fast' : 'fei-anim-tail-left')}
+
+        <!-- Far legs (behind torso) -->
+        <g class="${legB}">
+          <path d="M93,83 L93,99 C93,103 103,103 104,99 L104,83 Z" fill="${P.creamShade}" stroke="${P.stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        </g>
+        <g class="${legA}">
+          <path d="M50,82 L50,99 C50,103 61,103 62,99 L62,82 Z" fill="${P.creamShade}" stroke="${P.stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        </g>
+
+        <!-- Chubby pear torso (Cat's RIGHT side: STRICT ASYMMETRY!) -->
+        <path d="${bodyPath}" fill="${P.cream}"/>
+        <g clip-path="url(#${bodyClip})">
+          <!-- 1) Diagonal-vertical deep charcoal-black RIGHT shoulder bar -->
+          <path d="M88,39 C95,43 96,57 90,71 C86,77 80,75 80,66 C80,55 82,44 88,39 Z" fill="${P.charcoal}"/>
+          <!-- 2) WIDE CREAM-WHITE SADDLE BAND GAP (x ~ 66..81 stays crisp cream!) -->
+          <!-- 3) Warm orange flank patch on rear/mid right side -->
+          <path d="M30,44 C46,38 66,41 69,56 C71,69 60,80 46,79 C34,78 24,68 26,54 Z" fill="${P.orange}"/>
+          <!-- 4) Embedded deep charcoal-black HOOK inside the orange flank patch! -->
+          <path d="M47,44 C56,45 63,53 60,64 C58,70 50,72 46,68 C44,65 48,62 51,62 C53,58 51,52 45,51 Z" fill="${P.charcoal}"/>
+          <!-- Subtle belly shading -->
+          <path d="M32,84 C54,94 92,94 110,85 L114,99 L28,99 Z" fill="${P.creamShade}" opacity=".55"/>
+        </g>
+        <path d="${bodyPath}" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linejoin="round"/>
+
+        <!-- Near hind leg (PURE CREAM WHITE) -->
+        <g class="${legB}">
+          <path d="M37,76 C35,84 37,94 39,101 C41,104 52,104 53,100 C54,94 52,85 53,78" fill="${P.cream}" stroke="${P.stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+
+        <!-- Near front leg (Cat's RIGHT forearm: PURE CREAM WHITE, NO orange sleeve!) -->
+        <g class="${legA}">
+          <path d="M85,76 C85,84 86,93 87,101 C89,104 100,104 101,100 C102,93 101,84 100,76" fill="${P.cream}" stroke="${P.stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+
+        <!-- Head (facing RIGHT) -->
+        <!-- Far ear (cat's left ear: orange) -->
+        <path d="M125,26 L127,9 C127,7 124,6 121,8 L111,20 Z" fill="${P.orange}" stroke="${P.stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        <!-- Head silhouette -->
+        <path d="${headPath}" fill="${P.cream}"/>
+        <g clip-path="url(#${headClip})">
+          <!-- Warm orange nape/crown accent behind right ear -->
+          <path d="M77,26 C84,18 96,17 104,22 L90,38 L77,36 Z" fill="${P.orange}"/>
+          <!-- Deep charcoal-black RIGHT face eye mask -->
+          <path d="M92,16 C112,15 130,23 135,38 C134,47 125,52 114,50 C103,48 93,42 90,31 Z" fill="${P.charcoal}"/>
+          <!-- Soft warm highlight on black mask for dark-bg legibility -->
+          <path d="M96,22 C108,20 120,24 126,31" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2" stroke-linecap="round"/>
+          <!-- Tiny chin orange smudge -->
+          <ellipse cx="126" cy="61.5" rx="4.2" ry="2.6" fill="${P.chinSpot}"/>
+        </g>
+        <path d="${headPath}" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linejoin="round"/>
+
+        <!-- Near ear (cat's right ear: charcoal + dusty pink inner) -->
+        <path d="M108,21 L99,6 C97,5 94,7 94,10 L93,27 Z" fill="${P.charcoal}" stroke="${P.stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M105,21 L98.5,11 L96,23 Z" fill="${P.innerEar}"/>
+
+        <!-- Face details (right profile) -->
+        <g class="fei-anim-blink">${svgAmberEye(119.5, 40.5, 6.2, !!o.lead)}</g>
+        <!-- Pure black heart-profile nose (NEVER pink) -->
+        <path d="M134.5,47.5 C134.5,44.8 131.5,44.4 129.8,46.2 C129.2,47.8 131.6,50.2 133.2,49.8 C134.2,49.5 134.5,48.5 134.5,47.5 Z" fill="${P.nose}"/>
+        <!-- Cute mouth & whiskers -->
+        <path d="M132.2,50 C131.4,53.2 128,54 125.2,52.2" fill="none" stroke="${P.stroke}" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M137,50 L144,49 M137,53 L144,55 M113,51 L104,50 M113,54 L105,56" stroke="${P.stroke}" stroke-width="1.35" stroke-linecap="round" opacity=".68"/>
+      </g>
+    </svg>`;
+  }
+
+  // 3) WARMUP STRETCH (Cozy left-facing playful bow stretch: front paws extended forward,
+  //    plump rump raised high, accurate left-side orange back + charcoal shoulder teardrop)
+  function buildSvgStretch(opts) {
+    const P = PALETTE;
+    const o = opts || {};
+    const bClip = nextUid('st_b');
+    const hClip = nextUid('st_h');
+    const darkRim = svgDarkFilter(o.onDark);
+
+    const tailPath = 'M116,44 C128,36 136,22 131,11 C128,5 120,7 120,14 C120,24 115,32 106,36 Z';
+    const tailBands = [
+      { d: 'M112,30 L132,26 L133,33 L113,37 Z', c: P.orange },
+      { d: 'M116,20 L136,18 L136,25 L116,27 Z', c: P.charcoal },
+      { d: 'M117,12 L135,12 L135,19 L117,19 Z', c: P.orange },
+      { d: 'M117,4 L135,4 L135,13 L117,13 Z', c: P.charcoal }
+    ];
+
+    const bodyPath = 'M48,74 C60,64 78,44 98,38 C113,34 123,46 121,62 C119,76 112,86 100,88 C86,90 74,95 52,95 C40,95 36,83 48,74 Z';
+    const headPath = 'M22,64 C22,49 34,42 48,43 C62,44 71,54 69,68 C67,81 55,87 41,86 C28,85 22,76 22,64 Z';
+
+    return `<svg viewBox="0 0 148 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="菲热身伸懒腰"${darkRim}>
+      <defs>
+        <clipPath id="${bClip}"><path d="${bodyPath}"/></clipPath>
+        <clipPath id="${hClip}"><path d="${headPath}"/></clipPath>
+      </defs>
+      <ellipse cx="74" cy="103" rx="52" ry="5" fill="rgba(0,0,0,.22)"/>
+
+      <g class="fei-anim-stretch">
+        ${svgRingedTail('st_t', tailPath, tailBands, 'fei-anim-tail')}
+
+        <!-- Extended front paws stretching forward (cat's left forearm has orange sleeve!) -->
+        <path d="M36,88 L12,92 C7,93 7,100 13,100 L42,98 Z" fill="${P.cream}" stroke="${P.stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M44,86 L18,93 C13,94 14,102 20,102 L50,97 Z" fill="${P.cream}"/>
+        <path d="M46,87 L30,91 L32,99 L49,96 Z" fill="${P.orange}"/>
+        <path d="M44,86 L18,93 C13,94 14,102 20,102 L50,97 Z" fill="none" stroke="${P.stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+
+        <!-- Elevated plump rear & arched back (Left side coat!) -->
+        <path d="${bodyPath}" fill="${P.cream}"/>
+        <g clip-path="url(#${bClip})">
+          <!-- Continuous warm orange back -->
+          <path d="M62,44 C82,34 116,32 124,52 C125,67 112,73 96,72 C80,71 69,68 62,62 Z" fill="${P.orange}"/>
+          <!-- Left shoulder charcoal teardrop -->
+          <path d="M63,56 C70,60 72,70 67,77 C63,81 56,79 56,72 C56,64 59,58 63,56 Z" fill="${P.charcoal}"/>
+          <!-- Rear hip charcoal dot -->
+          <ellipse cx="118" cy="60" rx="5" ry="6" fill="${P.charcoal}"/>
+        </g>
+        <path d="${bodyPath}" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linejoin="round"/>
+
+        <!-- Sturdy white hind legs planted upright -->
+        <path d="M111,72 L110,99 C109,103 97,103 96,99 L97,74" fill="${P.cream}" stroke="${P.stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Head lowered happily in stretch -->
+        <path d="M29,48 L26,33 C26,31 29,30 32,32 L41,43 Z" fill="${P.charcoal}" stroke="${P.stroke}" stroke-width="2.7" stroke-linejoin="round"/>
+        <path d="${headPath}" fill="${P.cream}"/>
+        <g clip-path="url(#${hClip})">
+          <path d="M28,40 C44,39 60,44 68,55 C57,54 41,51 28,49 Z" fill="${P.charcoal}"/>
+          <path d="M35,47 C51,45 70,51 71,67 C71,76 62,80 51,78 C43,76 38,67 35,58 Z" fill="${P.orange}"/>
+          <ellipse cx="30" cy="80.5" rx="3.8" ry="2.2" fill="${P.chinSpot}"/>
+        </g>
+        <path d="${headPath}" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M46,45 L54,31 C56,30 59,32 59,35 L60,50 Z" fill="${P.orange}" stroke="${P.stroke}" stroke-width="2.7" stroke-linejoin="round"/>
+        <path d="M54,31 C56,30 59,32 59,35 L59.5,41 L50,38 Z" fill="${P.charcoal}"/>
+        <path d="M49,45 L54.5,36 L57,47 Z" fill="${P.innerEar}"/>
+
+        <!-- Blissful curved happy eyes + pure black nose -->
+        <path d="M31,64 Q36,59 41,64" fill="none" stroke="${P.stroke}" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M21.5,68.5 C21.5,66 24.4,65.7 25.8,67.3 C26.2,68.8 24.1,71 22.6,70.5 C21.8,70.2 21.5,69.4 21.5,68.5 Z" fill="${P.nose}"/>
+        <path d="M23.5,71 C24.5,73.5 27.6,74 30,72.5" fill="none" stroke="${P.stroke}" stroke-width="1.6" stroke-linecap="round"/>
+
+        <!-- Tiny minimalist warmup motion lines -->
+        <path d="M12,78 C16,74 20,74 23,77" fill="none" stroke="var(--accent,#F2A365)" stroke-width="2" stroke-linecap="round" opacity=".82"/>
+      </g>
+    </svg>`;
+  }
+
+  // 4) FRONT CELEBRATION / HIGH-FIVE / THUMBS-UP (Completing a set + optional PR sparkles/crown)
+  //    Strict front asymmetry:
+  //    - Viewer-LEFT face = charcoal mask + charcoal ear
+  //    - Viewer-RIGHT face = warm orange cheek + orange ear
+  //    - Center forehead = crisp cream inverted-V
+  //    - Center chin = warm orange smudge
+  //    - Pure black heart nose
+  //    - Viewer-RIGHT forearm (cat's left!) = warm orange sleeve, raised high showing MOTTLED PINK+BLACK PAW PADS!
+  function buildSvgCelebrate(opts) {
+    const P = PALETTE;
+    const o = opts || {};
+    const split = resolveSplit(o.split);
+    const bClip = nextUid('ce_b');
+    const hClip = nextUid('ce_h');
+    const darkRim = svgDarkFilter(o.onDark);
+
+    const tailPath = 'M96,94 C112,92 121,78 119,61 C118,52 108,52 107,61 C106,72 101,80 92,83 Z';
+    const tailBands = [
+      { d: 'M98,74 L120,72 L120,80 L98,82 Z', c: P.orange },
+      { d: 'M103,64 L121,63 L121,71 L103,72 Z', c: P.charcoal },
+      { d: 'M104,57 L121,57 L121,63 L104,63 Z', c: P.orange },
+      { d: 'M104,50 L121,50 L121,58 L104,58 Z', c: P.charcoal }
+    ];
+
+    const bodyPath = 'M64,58 C88,58 104,76 102,96 C100,111 86,116 64,116 C42,116 28,111 26,96 C24,76 40,58 64,58 Z';
+    const headPath = 'M64,22 C85,22 97,35 96,52 C95,68 82,76 64,76 C46,76 33,68 32,52 C31,35 43,22 64,22 Z';
+
+    const prMarkup = o.isPR ? svgPrAccent(64, 10, true) : `
+      <path class="fei-anim-sparkle-1" d="M107,28 L109,23 L111,28 L116,30 L111,32 L109,37 L107,32 L102,30 Z" fill="${split.accent}"/>`;
+
+    const browMarkup = o.brows
+      ? `<path d="M44,39 L55,43 M84,39 L73,43" stroke="${P.stroke}" stroke-width="3.2" stroke-linecap="round"/>`
+      : '';
+
+    return `<svg viewBox="0 0 128 124" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="菲举爪击掌庆祝"${darkRim}>
+      <defs>
+        <clipPath id="${bClip}"><path d="${bodyPath}"/></clipPath>
+        <clipPath id="${hClip}"><path d="${headPath}"/></clipPath>
+      </defs>
+      <ellipse cx="64" cy="117" rx="38" ry="5" fill="rgba(0,0,0,.22)"/>
+
+      <g class="fei-anim-cheer">
+        ${prMarkup}
+        ${svgRingedTail('ce_t', tailPath, tailBands, 'fei-anim-tail-fast')}
+
+        <!-- Chubby pear torso (wider than head!) -->
+        <path d="${bodyPath}" fill="${P.cream}"/>
+        <g clip-path="url(#${bClip})">
+          <!-- Viewer-right (=cat's left) flank warm orange + small charcoal shoulder spot -->
+          <path d="M84,65 C98,68 106,84 103,104 C95,108 86,105 83,94 C81,84 82,72 84,65 Z" fill="${P.orange}"/>
+          <ellipse cx="95" cy="76" rx="6.5" ry="8" fill="${P.charcoal}"/>
+          <!-- Viewer-left subtle cream belly shadow -->
+          <path d="M24,98 C40,112 88,112 104,98 L104,118 L24,118 Z" fill="${P.creamShade}" opacity=".55"/>
+        </g>
+        <path d="${bodyPath}" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linejoin="round"/>
+
+        <!-- Viewer-left planted paw (pure cream white) -->
+        <path d="M35,88 C34,98 35,108 38,114 C41,117 51,117 53,113 C55,107 54,96 52,88" fill="${P.cream}" stroke="${P.stroke}" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- Viewer-right lower foot tuck -->
+        <ellipse cx="83" cy="112" rx="10" ry="5.5" fill="${P.cream}" stroke="${P.stroke}" stroke-width="2.8"/>
+
+        <!-- RAISED HIGH-FIVE PAW (Viewer's RIGHT = Cat's LEFT arm -> WARM ORANGE SLEEVE + MOTTLED PINK/BLACK PADS!) -->
+        <g class="fei-anim-paw-wave">
+          <path d="M84,82 C94,74 102,62 104,49 C106,39 118,41 117,52 C115,68 106,84 92,94" fill="${P.cream}"/>
+          <!-- Warm orange forearm sleeve -->
+          <path d="M88,76 C94,68 100,61 103,55 L116,58 C113,68 105,80 95,88 Z" fill="${P.orange}"/>
+          <!-- Sporty split-colored wristband -->
+          <path d="M100,59 L115.5,62 L114,68.5 L98.5,65.5 Z" fill="${split.gearFill}" stroke="${P.stroke}" stroke-width="1.6"/>
+          <path d="M84,82 C94,74 102,62 104,49 C106,39 118,41 117,52 C115,68 106,84 92,94" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Open high-five palm facing viewer with mottled pink+black pads -->
+          <circle cx="110.5" cy="46" r="11.5" fill="${P.cream}" stroke="${P.stroke}" stroke-width="2.8"/>
+          ${svgMottledPads(110.5, 48.2, 0.74, 8)}
+        </g>
+
+        <!-- Ears (Viewer-left: charcoal; Viewer-right: warm orange with charcoal top edge) -->
+        <path d="M36,36 L34,13 C34,10 38,9 41,11 L53,24 Z" fill="${P.charcoal}" stroke="${P.stroke}" stroke-width="2.9" stroke-linejoin="round"/>
+        <path d="M39,32 L38,17 L48,25 Z" fill="${P.innerEar}"/>
+
+        <path d="M92,36 L94,13 C94,10 90,9 87,11 L75,24 Z" fill="${P.orange}" stroke="${P.stroke}" stroke-width="2.9" stroke-linejoin="round"/>
+        <path d="M94,13 C94,10 90,9 87,11 L83,16 L93,20 Z" fill="${P.charcoal}"/>
+        <path d="M89,32 L90,17 L80,25 Z" fill="${P.innerEar}"/>
+
+        <!-- Wide round head -->
+        <path d="${headPath}" fill="${P.cream}"/>
+        <g clip-path="url(#${hClip})">
+          <!-- Viewer-LEFT deep charcoal-black eye mask (leaves center forehead inverted-V!) -->
+          <path d="M28,18 L63,18 L63,25 C58,34 55,44 52,51 C44,54 34,54 28,48 Z" fill="${P.charcoal}"/>
+          <!-- Tiny subtle orange smudge at outer viewer-left ear base -->
+          <ellipse cx="34" cy="30" rx="4" ry="3" fill="${P.orange}" opacity=".8"/>
+          <!-- Viewer-RIGHT warm orange cheek & temple patch -->
+          <path d="M65,18 L100,18 L100,56 C91,58 80,55 74,47 C71,40 69,31 65,25 Z" fill="${P.orange}"/>
+          <!-- Charcoal crown edge above viewer-right temple -->
+          <path d="M65,18 L92,18 L86,25 L68,25 Z" fill="${P.charcoal}"/>
+          <!-- Crisp center forehead inverted-V cream white peak -->
+          <path d="M64,25 L55,47 L73,47 Z" fill="${P.cream}"/>
+        </g>
+        <path d="${headPath}" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linejoin="round"/>
+
+        <!-- Big golden-amber eyes -->
+        <g class="fei-anim-blink">
+          ${svgAmberEye(49, 46, 6.4, true)}
+          ${svgAmberEye(79, 46, 6.4, true)}
+        </g>
+        ${browMarkup}
+
+        <!-- Pure black heart nose + mouth + centered orange chin dot -->
+        ${svgFrontMuzzle(64, 57.5, 1.05)}
+
+        <!-- Fine whiskers -->
+        <path d="M27,54 L39,55 M26,59 L38,59 M101,54 L89,55 M102,59 L90,59" stroke="${P.stroke}" stroke-width="1.35" stroke-linecap="round" opacity=".68"/>
+      </g>
+    </svg>`;
+  }
+
+  // 5) GROUP REST LOAF (>10s): Cozy curled pear-loaf, half-closed sleepy eyes,
+  //    ringed tail wrapped neatly around paws, floating z's
+  function buildSvgRestLoaf(opts) {
+    const P = PALETTE;
+    const o = opts || {};
+    const bClip = nextUid('rl_b');
+    const hClip = nextUid('rl_h');
+    const darkRim = svgDarkFilter(o.onDark);
+
+    const bodyPath = 'M28,74 C28,46 58,36 90,41 C116,45 129,61 127,79 C125,94 108,99 78,99 C48,99 28,94 28,74 Z';
+    const headPath = 'M48,46 C66,46 77,56 76,71 C75,85 63,92 48,92 C33,92 21,85 20,71 C19,56 30,46 48,46 Z';
+
+    const tailPath = 'M121,76 C128,82 126,95 113,98 C100,101 86,100 77,97 C71,95 73,88 80,88 C92,89 106,89 114,84 Z';
+    const tailBands = [
+      { d: 'M109,83 L123,86 L120,94 L106,91 Z', c: P.orange },
+      { d: 'M97,87 L107,87 L106,101 L96,101 Z', c: P.charcoal },
+      { d: 'M86,87 L95,87 L95,101 L86,101 Z', c: P.orange },
+      { d: 'M71,86 L85,86 L85,101 L71,101 Z', c: P.charcoal }
+    ];
+
+    return `<svg viewBox="0 0 148 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="菲团趴歇息"${darkRim}>
+      <defs>
+        <clipPath id="${bClip}"><path d="${bodyPath}"/></clipPath>
+        <clipPath id="${hClip}"><path d="${headPath}"/></clipPath>
+      </defs>
+      <ellipse cx="76" cy="101" rx="54" ry="5.5" fill="rgba(0,0,0,.22)"/>
+
+      <g class="fei-anim-body">
+        <!-- Cozy loaf torso -->
+        <path d="${bodyPath}" fill="${P.cream}"/>
+        <g clip-path="url(#${bClip})">
+          <!-- Warm orange back patch + charcoal patch matching View 05 loaf sheet -->
+          <path d="M58,36 C86,34 114,40 124,58 C114,68 96,67 84,60 C72,53 60,52 58,36 Z" fill="${P.orange}"/>
+          <path d="M84,38 C100,38 115,44 123,55 C115,57 104,54 94,49 C88,46 84,42 84,38 Z" fill="${P.charcoal}"/>
+          <path d="M68,66 C82,63 96,68 97,80 C98,90 88,96 76,94 C66,92 62,76 68,66 Z" fill="${P.orange}" opacity=".9"/>
+          <path d="M32,88 C58,96 100,96 124,86 L128,104 L26,104 Z" fill="${P.creamShade}" opacity=".55"/>
+        </g>
+        <path d="${bodyPath}" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linejoin="round"/>
+
+        <!-- Wrapped ringed tail gently swaying -->
+        ${svgRingedTail('rl_t', tailPath, tailBands, 'fei-anim-tail-left')}
+
+        <!-- Tucked front paws -->
+        <ellipse cx="36" cy="95" rx="11.5" ry="5.5" fill="${P.cream}" stroke="${P.stroke}" stroke-width="2.8"/>
+        <ellipse cx="59" cy="95" rx="11.5" ry="5.5" fill="${P.cream}" stroke="${P.stroke}" stroke-width="2.8"/>
+
+        <!-- Ears -->
+        <path d="M24,58 L22,38 C22,36 25,35 28,37 L38,48 Z" fill="${P.charcoal}" stroke="${P.stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M26,55 L25,42 L34,49 Z" fill="${P.innerEar}"/>
+        <path d="M72,58 L74,38 C74,36 71,35 68,37 L58,48 Z" fill="${P.orange}" stroke="${P.stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M74,38 C74,36 71,35 68,37 L64,42 L73,45 Z" fill="${P.charcoal}"/>
+        <path d="M70,55 L71,42 L62,49 Z" fill="${P.innerEar}"/>
+
+        <!-- Round sleepy head (Front asymmetry: viewer-left black mask, viewer-right orange cheek, center inverted-V) -->
+        <path d="${headPath}" fill="${P.cream}"/>
+        <g clip-path="url(#${hClip})">
+          <path d="M18,43 L47,43 L47,49 C43,56 41,65 38,71 C31,73 23,72 18,67 Z" fill="${P.charcoal}"/>
+          <path d="M49,43 L78,43 L78,73 C70,74 61,72 56,66 C53,60 51,53 49,49 Z" fill="${P.orange}"/>
+          <path d="M49,43 L71,43 L67,49 L51,49 Z" fill="${P.charcoal}"/>
+          <path d="M48,49 L41,67 L55,67 Z" fill="${P.cream}"/>
+        </g>
+        <path d="${headPath}" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linejoin="round"/>
+
+        <!-- Cozy half-closed/resting curved eyes -->
+        <path d="M30,68 Q36,72.5 42,68" fill="none" stroke="${P.stroke}" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M54,68 Q60,72.5 66,68" fill="none" stroke="${P.stroke}" stroke-width="2.5" stroke-linecap="round"/>
+
+        <!-- Pure black heart nose + soft mouth + orange chin dot -->
+        ${svgFrontMuzzle(48, 76.5, 0.9)}
+      </g>
+
+      <!-- Gentle floating z's -->
+      <g fill="var(--accent-sub,#F7C69C)" font-family="ui-monospace,Consolas,monospace" font-weight="800">
+        <text class="fei-anim-z1" x="84" y="34" font-size="15">z</text>
+        <text class="fei-anim-z2" x="98" y="23" font-size="11.5" opacity=".8">z</text>
+      </g>
+    </svg>`;
+  }
+
+  // 6) COUNTDOWN READY STANCE (<=10s): Ears perked, wide golden-amber round eyes,
+  //    front paws propped upright ready to start next set!
+  function buildSvgRestReady(opts) {
+    const P = PALETTE;
+    const o = opts || {};
+    const split = resolveSplit(o.split);
+    const bClip = nextUid('rr_b');
+    const hClip = nextUid('rr_h');
+    const darkRim = svgDarkFilter(o.onDark);
+
+    const tailPath = 'M98,86 C113,80 123,62 119,43 C117,34 107,35 107,44 C107,57 102,69 92,74 Z';
+    const tailBands = [
+      { d: 'M98,64 L120,62 L120,70 L98,72 Z', c: P.orange },
+      { d: 'M103,53 L121,52 L121,60 L103,61 Z', c: P.charcoal },
+      { d: 'M104,45 L121,45 L121,52 L104,52 Z', c: P.orange },
+      { d: 'M104,34 L121,34 L121,45 L104,45 Z', c: P.charcoal }
+    ];
+
+    const bodyPath = 'M64,56 C89,56 105,72 103,92 C101,106 87,112 64,112 C41,112 27,106 25,92 C23,72 39,56 64,56 Z';
+    const headPath = 'M64,21 C85,21 97,34 96,50 C95,65 82,73 64,73 C46,73 33,65 32,50 C31,34 43,21 64,21 Z';
+
+    return `<svg viewBox="0 0 132 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="菲竖耳准备下一组"${darkRim}>
+      <defs>
+        <clipPath id="${bClip}"><path d="${bodyPath}"/></clipPath>
+        <clipPath id="${hClip}"><path d="${headPath}"/></clipPath>
+      </defs>
+      <ellipse cx="64" cy="113" rx="40" ry="5" fill="rgba(0,0,0,.24)"/>
+
+      <!-- Subtle alert energy marks near perked ears -->
+      <g stroke="${split.accent}" stroke-width="2.6" stroke-linecap="round">
+        <line x1="22" y1="18" x2="15" y2="12"/>
+        <line x1="18" y1="28" x2="10" y2="27"/>
+        <line x1="106" y1="18" x2="113" y2="12"/>
+        <line x1="110" y1="28" x2="118" y2="27"/>
+      </g>
+
+      <g class="fei-anim-ready-pulse">
+        ${svgRingedTail('rr_t', tailPath, tailBands, 'fei-anim-tail-fast')}
+
+        <!-- Plump torso leaning slightly forward -->
+        <path d="${bodyPath}" fill="${P.cream}"/>
+        <g clip-path="url(#${bClip})">
+          <path d="M84,62 C98,66 106,82 103,100 C95,104 86,101 83,90 C81,80 82,69 84,62 Z" fill="${P.orange}"/>
+          <ellipse cx="95" cy="73" rx="6.2" ry="7.6" fill="${P.charcoal}"/>
+          <path d="M24,94 C40,108 88,108 104,94 L104,114 L24,114 Z" fill="${P.creamShade}" opacity=".5"/>
+        </g>
+        <path d="${bodyPath}" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linejoin="round"/>
+
+        <!-- Braced front legs pushing up ready (Viewer-left: pure white; Viewer-right: orange sleeve!) -->
+        <path d="M38,81 C36,92 36,103 38,111 C40,115 51,115 53,111 C55,103 54,91 52,81" fill="${P.cream}" stroke="${P.stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M76,81 C74,91 73,103 75,111 C77,115 88,115 90,111 C92,103 92,92 90,81" fill="${P.cream}"/>
+        <path d="M76,82 L90,82 L91,99 L74,99 Z" fill="${P.orange}"/>
+        <path d="M76,81 C74,91 73,103 75,111 C77,115 88,115 90,111 C92,103 92,92 90,81" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Perked upright ears -->
+        <path d="M35,34 L31,7 C31,4 35,3 38,6 L52,23 Z" fill="${P.charcoal}" stroke="${P.stroke}" stroke-width="2.9" stroke-linejoin="round"/>
+        <path d="M37,30 L35,12 L47,23 Z" fill="${P.innerEar}"/>
+
+        <path d="M93,34 L97,7 C97,4 93,3 90,6 L76,23 Z" fill="${P.orange}" stroke="${P.stroke}" stroke-width="2.9" stroke-linejoin="round"/>
+        <path d="M97,7 C97,4 93,3 90,6 L85,12 L96,16 Z" fill="${P.charcoal}"/>
+        <path d="M91,30 L93,12 L81,23 Z" fill="${P.innerEar}"/>
+
+        <!-- Round head (strict front asymmetry) -->
+        <path d="${headPath}" fill="${P.cream}"/>
+        <g clip-path="url(#${hClip})">
+          <path d="M28,16 L63,16 L63,24 C58,33 55,43 52,50 C44,53 34,53 28,47 Z" fill="${P.charcoal}"/>
+          <path d="M65,16 L100,16 L100,54 C91,56 80,53 74,45 C71,38 69,30 65,24 Z" fill="${P.orange}"/>
+          <path d="M65,16 L92,16 L86,24 L68,24 Z" fill="${P.charcoal}"/>
+          <path d="M64,24 L55,46 L73,46 Z" fill="${P.cream}"/>
+        </g>
+        <path d="${headPath}" fill="none" stroke="${P.stroke}" stroke-width="3" stroke-linejoin="round"/>
+
+        <!-- Wide alert golden-amber eyes -->
+        ${svgAmberEye(48.5, 44.5, 7.2, true)}
+        ${svgAmberEye(79.5, 44.5, 7.2, true)}
+
+        <!-- Pure black heart nose + mouth + orange chin smudge -->
+        ${svgFrontMuzzle(64, 56, 1.0)}
+        <path d="M26,52 L38,53 M25,57 L37,57 M102,52 L90,53 M103,57 L91,57" stroke="${P.stroke}" stroke-width="1.35" stroke-linecap="round" opacity=".68"/>
+      </g>
+    </svg>`;
+  }
+
+  // 7) BETWEEN-EXERCISE LEAD TROT (Brisk right-facing trot with directional chevrons)
+  function buildSvgRestLead(opts) {
+    return buildSvgWalkRight(Object.assign({}, opts, { fast: true, lead: true }));
+  }
+
+  // 8) 24px MINI AVATAR HEAD BADGE (For Collapsed .floatRestBar — ultra-crisp at 24x24)
+  function buildSvgMiniAvatar(opts) {
+    const P = PALETTE;
+    const split = resolveSplit(opts && opts.split);
+    const hClip = nextUid('av_h');
+    const headPath = 'M24,11 C35,11 42,18 41.5,27 C41,36 34,40.5 24,40.5 C14,40.5 7,36 6.5,27 C6,18 13,11 24,11 Z';
+
+    return `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="菲头像">
+      <defs><clipPath id="${hClip}"><path d="${headPath}"/></clipPath></defs>
+      <!-- Subtle dark badge backdrop -->
+      <circle cx="24" cy="24" r="23" fill="#181D22" stroke="${split.accent}" stroke-width="1.6" stroke-opacity=".55"/>
+      <!-- Ears -->
+      <path d="M10,19 L9,6.5 C9,5 11.5,4.5 13,6 L19,13 Z" fill="${P.charcoal}" stroke="${P.stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M38,19 L39,6.5 C39,5 36.5,4.5 35,6 L29,13 Z" fill="${P.orange}" stroke="${P.stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+      <!-- Round face -->
+      <path d="${headPath}" fill="${P.cream}"/>
+      <g clip-path="url(#${hClip})">
+        <!-- Viewer-left black eye mask -->
+        <path d="M5,9 L23.5,9 L23.5,13.5 C21,18.5 19.5,23.5 17.8,27.2 C13.5,28.8 8.5,28.4 5,25 Z" fill="${P.charcoal}"/>
+        <!-- Viewer-right warm orange cheek -->
+        <path d="M24.5,9 L43,9 L43,29 C38,30.2 32.5,28.8 29.5,24.8 C27.8,21.4 26.5,16.5 24.5,13.5 Z" fill="${P.orange}"/>
+        <!-- Center inverted-V peak -->
+        <path d="M24,13.5 L19.2,25.5 L28.8,25.5 Z" fill="${P.cream}"/>
+        <!-- Chin spot -->
+        <ellipse cx="24" cy="36.2" rx="3" ry="1.9" fill="${P.chinSpot}"/>
+      </g>
+      <path d="${headPath}" fill="none" stroke="${P.stroke}" stroke-width="2" stroke-linejoin="round"/>
+      <!-- Crisp amber eyes -->
+      <circle cx="16.2" cy="24.2" r="3.4" fill="${P.amberEye}" stroke="${P.stroke}" stroke-width="1.1"/>
+      <circle cx="16.2" cy="24.2" r="1.7" fill="${P.pupil}"/>
+      <circle cx="15.1" cy="23.1" r="0.95" fill="#FFFFFF"/>
+      <circle cx="31.8" cy="24.2" r="3.4" fill="${P.amberEye}" stroke="${P.stroke}" stroke-width="1.1"/>
+      <circle cx="31.8" cy="24.2" r="1.7" fill="${P.pupil}"/>
+      <circle cx="30.7" cy="23.1" r="0.95" fill="#FFFFFF"/>
+      <!-- Pure black heart nose -->
+      <path d="M24,30.5 C23.1,29.3 21.1,28.7 21.3,27.5 C21.5,26.6 22.8,26.4 24,27.2 C25.2,26.4 26.5,26.6 26.7,27.5 C26.9,28.7 24.9,29.3 24,30.5 Z" fill="${P.nose}"/>
+      <path d="M21.4,31.9 Q22.7,33.2 24,31.7 Q25.3,33.2 26.6,31.9" fill="none" stroke="${P.stroke}" stroke-width="1.3" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  function svgPose(pose, opts) {
+    switch (pose) {
+      case 'walk-left': return buildSvgWalkLeft(opts);
+      case 'walk-right': return buildSvgWalkRight(opts);
+      case 'stretch': return buildSvgStretch(opts);
+      case 'celebrate': return buildSvgCelebrate(opts);
+      case 'rest-loaf': return buildSvgRestLoaf(opts);
+      case 'rest-ready': return buildSvgRestReady(opts);
+      case 'rest-lead': return buildSvgRestLead(opts);
+      case 'avatar-mini': return buildSvgMiniAvatar(opts);
+      default: return buildSvgCelebrate(opts);
+    }
+  }
+
+  /* ==========================================================================
+   * PART 4 · READY-TO-MOUNT UI STAGE HTML HELPERS
+   * ========================================================================== */
+
+  function renderTrainStage(opts) {
+    const o = opts || {};
+    const mode = o.mode || 'pace'; // 'pace' | 'warmup' | 'celebrate'
+    const isPR = !!o.isPR;
+    const split = resolveSplit(o.split);
+
+    if (mode === 'warmup') {
+      const cap = o.caption || '热身先活动开 · 伸个懒腰';
+      return `<div class="fei-train-stage is-warmup" data-fei-mode="warmup" aria-label="菲正在陪你热身">
+        <div class="fei-stage-static">${svgPose('stretch', { split: split.key })}</div>
+        <span class="fei-train-caption">${cap}</span>
+      </div>`;
+    }
+    if (mode === 'celebrate') {
+      const cap = o.caption || (isPR ? '★ 新纪录达成 · 菲来击掌' : '本组拿下 · 菲来击掌');
+      return `<div class="fei-train-stage is-celebrate${isPR ? ' is-pr' : ''}" data-fei-mode="celebrate" aria-label="菲举爪庆祝完成本组">
+        <div class="fei-stage-static is-celebrate">${svgPose('celebrate', { split: split.key, isPR })}</div>
+        <span class="fei-train-caption">${cap}</span>
+      </div>`;
+    }
+    // Default: slow asymmetric pacing (Right-facing -> Left-facing, NEVER mirrored!)
+    const cap = o.caption || '菲在场边陪练 · 稳住节奏';
+    return `<div class="fei-train-stage is-pace" data-fei-mode="pace" aria-label="菲在场边踱步陪练">
+      <div class="fei-train-runway">
+        <div class="fei-walker-track">
+          <div class="fei-walker-right">${svgPose('walk-right', { split: split.key })}</div>
+          <div class="fei-walker-left">${svgPose('walk-left', { split: split.key })}</div>
+        </div>
+      </div>
+      <span class="fei-train-caption">${cap}</span>
+    </div>`;
+  }
+
+  function renderRestStage(opts) {
+    const o = opts || {};
+    const state = o.state || 'loaf'; // 'loaf' | 'ready' | 'lead'
+    const split = resolveSplit(o.split);
+
+    if (state === 'ready') {
+      const tag = o.tag || '准备上场';
+      return `<div class="fei-rest-stage is-ready" data-fei-rest="ready" aria-label="休息即将结束，菲已竖耳准备">
+        ${svgPose('rest-ready', { split: split.key })}
+        <span class="fei-rest-tag mono">${tag}</span>
+      </div>`;
+    }
+    if (state === 'lead') {
+      const tag = o.tag || '带路换项 ›';
+      return `<div class="fei-rest-stage is-lead" data-fei-rest="lead" aria-label="动作间休息，菲正在前方带路">
+        <div class="fei-rest-lead-track">
+          <div class="fei-rest-lead-mover">${svgPose('rest-lead', { split: split.key })}</div>
+          <span class="fei-rest-lead-chevrons mono" aria-hidden="true">››</span>
+        </div>
+        <span class="fei-rest-tag mono">${tag}</span>
+      </div>`;
+    }
+    const tag = o.tag || '歇一会儿';
+    return `<div class="fei-rest-stage is-loaf" data-fei-rest="loaf" aria-label="组间休息，菲团趴歇息">
+      ${svgPose('rest-loaf', { split: split.key })}
+      <span class="fei-rest-tag mono">${tag}</span>
+    </div>`;
+  }
+
+  function renderMiniAvatar(opts) {
+    return `<span class="fei-mini-avatar" aria-hidden="true">${svgPose('avatar-mini', opts)}</span>`;
+  }
+
+  /* ==========================================================================
+   * PART 5 · HIGH-PRECISION 2D CANVAS VECTOR ENGINE (900px Share Cards)
+   * Pure Canvas 2D bezier paths: 100% offline, crisp at any DPR, zero CORS taint.
+   * ========================================================================== */
+
+  function cRoundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function cEllipsis(ctx, text, maxW) {
+    const s = String(text || '');
+    if (ctx.measureText(s).width <= maxW) return s;
+    let out = s;
+    while (out.length > 1 && ctx.measureText(out + '…').width > maxW) out = out.slice(0, -1);
+    return out + '…';
+  }
+
+  // Draw mottled pink + charcoal paw pads in Canvas
+  function drawCanvasMottledPads(ctx, cx, cy, scale, rot) {
+    const P = PALETTE;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (rot) ctx.rotate(rot);
+    ctx.scale(scale, scale);
+
+    // Main metacarpal pad (pink + charcoal mottled)
+    ctx.beginPath();
+    ctx.moveTo(-7, 2);
+    ctx.bezierCurveTo(-9, -2, -4, -6, 0, -5);
+    ctx.bezierCurveTo(4, -6, 9, -2, 7, 2);
+    ctx.bezierCurveTo(6, 6, 3, 7, 0, 6.2);
+    ctx.bezierCurveTo(-3, 7, -6, 6, -7, 2);
+    ctx.closePath();
+    ctx.fillStyle = P.padPink;
+    ctx.fill();
+
+    ctx.save();
+    ctx.clip();
+    ctx.beginPath();
+    ctx.moveTo(-1, -7);
+    ctx.bezierCurveTo(5, -7, 10, -2, 9, 4);
+    ctx.bezierCurveTo(7, 8, 2, 8, 0.5, 6.5);
+    ctx.bezierCurveTo(2, 2.5, 1, -2, -1, -7);
+    ctx.closePath();
+    ctx.fillStyle = P.padBlack;
+    ctx.fill();
+    ctx.restore();
+
+    // 4 mottled toe beans
+    const beans = [
+      { x: -8.2, y: -5.8, r: -0.32, c: P.padBlack },
+      { x: -3.1, y: -9.5, r: -0.1, c: P.padPink, halfBlack: true },
+      { x: 3.1, y: -9.5, r: 0.1, c: P.padBlack },
+      { x: 8.2, y: -5.8, r: 0.32, c: P.padPink }
+    ];
+    beans.forEach(b => {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.r);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 2.75, 3.55, 0, 0, Math.PI * 2);
+      ctx.fillStyle = b.c;
+      ctx.fill();
+      if (b.halfBlack) {
+        ctx.clip();
+        ctx.beginPath();
+        ctx.ellipse(-1.4, -1.2, 2.3, 2.5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = P.padBlack;
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+
+  // Draw golden-amber round eye in Canvas
+  function drawCanvasAmberEye(ctx, cx, cy, r, opts) {
+    const P = PALETTE;
+    const o = opts || {};
+    ctx.save();
+    // Base amber iris
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = P.amberEye;
+    ctx.fill();
+
+    // Lower warm gold glow crescent
+    ctx.save();
+    ctx.clip();
+    ctx.beginPath();
+    ctx.arc(cx, cy + r * 0.28, r * 0.78, 0, Math.PI * 2);
+    ctx.fillStyle = P.amberBright;
+    ctx.globalAlpha = 0.65;
+    ctx.fill();
+    ctx.restore();
+
+    // Rim stroke
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = r * 0.24;
+    ctx.stroke();
+
+    // Pupil
+    ctx.beginPath();
+    ctx.ellipse(cx + (o.lookX || 0), cy + (o.lookY || 0), r * 0.50, r * 0.59, 0, 0, Math.PI * 2);
+    ctx.fillStyle = P.pupil;
+    ctx.fill();
+
+    // Crisp catchlights
+    ctx.beginPath();
+    ctx.arc(cx - r * 0.34, cy - r * 0.34, r * 0.27, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx + r * 0.31, cy + r * 0.27, r * 0.12, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    ctx.fill();
+
+    // Optional slightly proud/determined upper eyelid
+    if (o.determined) {
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 1.15, cy - r * 0.55);
+      ctx.quadraticCurveTo(cx, cy - r * 0.85, cx + r * 1.15, cy - r * 0.55);
+      ctx.strokeStyle = P.stroke;
+      ctx.lineWidth = r * 0.30;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Draw Fei's canonical front head (local coords centered at 0,0, width ~134, height ~108)
+  // Strictly enforces:
+  //  - Viewer-LEFT charcoal eye mask + charcoal ear
+  //  - Viewer-RIGHT warm orange cheek + orange ear
+  //  - Center forehead inverted-V cream white peak
+  //  - Pure deep black heart nose #262322
+  //  - Centered warm orange chin smudge #DFA05A
+  function drawCanvasFeiHead(ctx, opts) {
+    const P = PALETTE;
+    const o = opts || {};
+    ctx.save();
+
+    // Ears
+    // Viewer-left ear (cat's right ear: charcoal)
+    ctx.beginPath();
+    ctx.moveTo(-54, -22);
+    ctx.lineTo(-58, -66);
+    ctx.quadraticCurveTo(-58, -74, -49, -70);
+    ctx.lineTo(-22, -44);
+    ctx.closePath();
+    ctx.fillStyle = P.charcoal;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.6;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    // Subtle dark-bg rim light on charcoal ear
+    ctx.beginPath();
+    ctx.moveTo(-56, -34);
+    ctx.lineTo(-56, -65);
+    ctx.strokeStyle = 'rgba(250,246,238,0.16)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Inner ear dusty pink
+    ctx.beginPath();
+    ctx.moveTo(-48, -28);
+    ctx.lineTo(-50, -56);
+    ctx.lineTo(-31, -41);
+    ctx.closePath();
+    ctx.fillStyle = P.innerEar;
+    ctx.fill();
+
+    // Viewer-right ear (cat's left ear: warm orange + charcoal tip)
+    ctx.beginPath();
+    ctx.moveTo(54, -22);
+    ctx.lineTo(58, -66);
+    ctx.quadraticCurveTo(58, -74, 49, -70);
+    ctx.lineTo(22, -44);
+    ctx.closePath();
+    ctx.fillStyle = P.orange;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.beginPath();
+    ctx.moveTo(62, -74);
+    ctx.lineTo(42, -74);
+    ctx.lineTo(36, -54);
+    ctx.lineTo(62, -48);
+    ctx.closePath();
+    ctx.fillStyle = P.charcoal;
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.6;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    // Inner ear dusty pink
+    ctx.beginPath();
+    ctx.moveTo(48, -28);
+    ctx.lineTo(50, -56);
+    ctx.lineTo(31, -41);
+    ctx.closePath();
+    ctx.fillStyle = P.innerEar;
+    ctx.fill();
+
+    // Plump wide chubby head silhouette (wider across lower cheeks + subtle soft cheek fluff!)
+    function traceHead() {
+      ctx.beginPath();
+      ctx.moveTo(0, -49);
+      ctx.bezierCurveTo(38, -49, 64, -30, 67, -2);
+      ctx.bezierCurveTo(70, 26, 48, 51, 0, 51);
+      ctx.bezierCurveTo(-48, 51, -70, 26, -67, -2);
+      ctx.bezierCurveTo(-64, -30, -38, -49, 0, -49);
+      ctx.closePath();
+    }
+
+    traceHead();
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+
+    // Clipped calico face patches (STRICT ASYMMETRY)
+    ctx.save();
+    traceHead();
+    ctx.clip();
+
+    // 1) Viewer-LEFT deep charcoal-black eye mask (cat's right face)
+    ctx.beginPath();
+    ctx.moveTo(-72, -56);
+    ctx.lineTo(-2, -56);
+    ctx.lineTo(-2, -41);
+    ctx.bezierCurveTo(-11, -24, -16, -6, -21, 7);
+    ctx.bezierCurveTo(-36, 13, -55, 13, -72, 2);
+    ctx.closePath();
+    ctx.fillStyle = P.charcoal;
+    ctx.fill();
+    // Tiny warm orange speck at outer viewer-left ear base (from official sheet!)
+    ctx.beginPath();
+    ctx.ellipse(-55, -31, 7, 5, -0.3, 0, Math.PI * 2);
+    ctx.fillStyle = P.orangeRich;
+    ctx.fill();
+
+    // 2) Viewer-RIGHT warm orange cheek & temple patch (cat's left face)
+    ctx.beginPath();
+    ctx.moveTo(2, -56);
+    ctx.lineTo(72, -56);
+    ctx.lineTo(72, 16);
+    ctx.bezierCurveTo(55, 22, 34, 18, 22, 4);
+    ctx.bezierCurveTo(15, -10, 10, -27, 2, -41);
+    ctx.closePath();
+    ctx.fillStyle = P.orange;
+    ctx.fill();
+    // Warm orange shadow accent on outer cheek
+    ctx.beginPath();
+    ctx.ellipse(54, -2, 18, 24, 0.2, 0, Math.PI * 2);
+    ctx.fillStyle = P.orangeRich;
+    ctx.globalAlpha = 0.28;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // Charcoal crown rim at top of viewer-right head
+    ctx.beginPath();
+    ctx.moveTo(2, -56);
+    ctx.lineTo(50, -56);
+    ctx.lineTo(42, -39);
+    ctx.lineTo(6, -40);
+    ctx.closePath();
+    ctx.fillStyle = P.charcoal;
+    ctx.fill();
+
+    // 3) Crisp center forehead inverted-V cream white peak
+    ctx.beginPath();
+    ctx.moveTo(0, -40);
+    ctx.lineTo(-16, 4);
+    ctx.lineTo(16, 4);
+    ctx.closePath();
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+
+    // 4) Soft plush lower cheek shading
+    ctx.beginPath();
+    ctx.moveTo(-68, 28);
+    ctx.quadraticCurveTo(0, 52, 68, 28);
+    ctx.lineTo(68, 56);
+    ctx.lineTo(-68, 56);
+    ctx.closePath();
+    ctx.fillStyle = P.creamShade;
+    ctx.globalAlpha = 0.45;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // 5) Centered warm orange chin smudge (#DFA05A)
+    ctx.beginPath();
+    ctx.ellipse(0, 37.5, 10.5, 6.2, 0, 0, Math.PI * 2);
+    ctx.fillStyle = P.chinSpot;
+    ctx.fill();
+
+    // 6) Optional sport headband (for PULL day!)
+    if (o.headband) {
+      ctx.beginPath();
+      ctx.moveTo(-66, -26);
+      ctx.quadraticCurveTo(0, -39, 66, -26);
+      ctx.lineTo(66, -13);
+      ctx.quadraticCurveTo(0, -26, -66, -13);
+      ctx.closePath();
+      ctx.fillStyle = o.headband.fill;
+      ctx.fill();
+      // Crisp sport stripe
+      ctx.beginPath();
+      ctx.moveTo(-66, -19.5);
+      ctx.quadraticCurveTo(0, -32.5, 66, -19.5);
+      ctx.strokeStyle = o.headband.stripe;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      // Top & bottom borders
+      ctx.beginPath();
+      ctx.moveTo(-66, -26);
+      ctx.quadraticCurveTo(0, -39, 66, -26);
+      ctx.moveTo(-66, -13);
+      ctx.quadraticCurveTo(0, -26, 66, -13);
+      ctx.strokeStyle = P.stroke;
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Crisp head outline on top of patches
+    traceHead();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.6;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // Soft subtle rim light along viewer-left dark charcoal contour so Fei pops on dark obsidian
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-64, -8);
+    ctx.bezierCurveTo(-61, -30, -40, -47, -14, -48);
+    ctx.strokeStyle = 'rgba(250,246,238,0.22)';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.restore();
+
+    // Subtle headband knot fluttering on viewer-right if headband enabled
+    if (o.headband) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(61, -21);
+      ctx.quadraticCurveTo(79, -28, 86, -16);
+      ctx.quadraticCurveTo(76, -12, 62, -15);
+      ctx.closePath();
+      ctx.fillStyle = o.headband.fill;
+      ctx.fill();
+      ctx.strokeStyle = P.stroke;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Golden-amber big round eyes
+    drawCanvasAmberEye(ctx, -29.5, -4, 12.2, { determined: o.determined, lookX: o.lookX || 0 });
+    drawCanvasAmberEye(ctx, 29.5, -4, 12.2, { determined: o.determined, lookX: o.lookX || 0 });
+
+    // Optional cute expressive brows (like 皱眉点赞菲 / focused effort)
+    if (o.brows === 'focused') {
+      ctx.strokeStyle = P.stroke;
+      ctx.lineWidth = 5.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-43, -19); ctx.lineTo(-19, -13);
+      ctx.moveTo(43, -19); ctx.lineTo(19, -13);
+      ctx.stroke();
+    } else if (o.brows === 'relieved') {
+      ctx.strokeStyle = P.stroke;
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-40, -16); ctx.quadraticCurveTo(-29, -22, -19, -17);
+      ctx.moveTo(40, -16); ctx.quadraticCurveTo(29, -22, 19, -17);
+      ctx.stroke();
+    }
+
+    // Soft puffy muzzle pads
+    ctx.beginPath();
+    ctx.ellipse(-9, 19, 13, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(9, 19, 13, 10, 0, 0, Math.PI * 2);
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+
+    // PURE DEEP BLACK HEART-SHAPED NOSE (#262322, STRICTLY NEVER PINK!)
+    ctx.beginPath();
+    ctx.moveTo(0, 18.2);
+    ctx.bezierCurveTo(-3.2, 14.2, -9.8, 12.2, -9.2, 8.2);
+    ctx.bezierCurveTo(-8.8, 5.2, -4.4, 4.5, 0, 7.2);
+    ctx.bezierCurveTo(4.4, 4.5, 8.8, 5.2, 9.2, 8.2);
+    ctx.bezierCurveTo(9.8, 12.2, 3.2, 14.2, 0, 18.2);
+    ctx.closePath();
+    ctx.fillStyle = P.nose;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(-2.8, 8.6, 2.2, 1.1, -0.2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.24)';
+    ctx.fill();
+
+    // Mouth (cute ω or slight open panting smile for legs)
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 17.5);
+    ctx.lineTo(0, 21.5);
+    ctx.moveTo(-11, 22.8);
+    ctx.bezierCurveTo(-7.5, 27.2, -2.5, 26.2, 0, 21.5);
+    ctx.bezierCurveTo(2.5, 26.2, 7.5, 27.2, 11, 22.8);
+    ctx.stroke();
+
+    if (o.panting) {
+      // Cute tiny relieved puff mouth
+      ctx.beginPath();
+      ctx.ellipse(0, 26.5, 4.5, 3.2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#D98E88';
+      ctx.fill();
+      ctx.strokeStyle = P.stroke;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    }
+
+    // Crisp whiskers
+    ctx.strokeStyle = 'rgba(45,38,36,0.68)';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-42, 14); ctx.lineTo(-68, 11);
+    ctx.moveTo(-43, 21); ctx.lineTo(-70, 22);
+    ctx.moveTo(-40, 28); ctx.lineTo(-64, 33);
+    ctx.moveTo(42, 14); ctx.lineTo(68, 11);
+    ctx.moveTo(43, 21); ctx.lineTo(70, 22);
+    ctx.moveTo(40, 28); ctx.lineTo(64, 33);
+    ctx.stroke();
+
+    // Cute sweat drop (for LEGS day survivor!)
+    if (o.sweatDrop) {
+      ctx.save();
+      ctx.translate(-55, -24);
+      ctx.beginPath();
+      ctx.moveTo(0, -12);
+      ctx.bezierCurveTo(8, -2, 10, 6, 0, 10);
+      ctx.bezierCurveTo(-10, 6, -8, -2, 0, -12);
+      ctx.closePath();
+      ctx.fillStyle = '#9CE4FA';
+      ctx.fill();
+      ctx.strokeStyle = P.stroke;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(-2.5, 2, 1.8, 3.4, 0.25, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Minimalist PR Amber-Gold Editorial Crown
+    if (o.isPR) {
+      ctx.save();
+      ctx.translate(0, -56);
+      ctx.rotate(-0.08);
+      ctx.beginPath();
+      ctx.moveTo(-21, 9);
+      ctx.lineTo(-26, -12);
+      ctx.lineTo(-10, -2);
+      ctx.lineTo(0, -18);
+      ctx.lineTo(10, -2);
+      ctx.lineTo(26, -12);
+      ctx.lineTo(21, 9);
+      ctx.closePath();
+      ctx.fillStyle = P.prGold;
+      ctx.fill();
+      ctx.strokeStyle = P.stroke;
+      ctx.lineWidth = 3.6;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      // Subtle jewel dots
+      ctx.fillStyle = '#FFF9E6';
+      ctx.beginPath(); ctx.arc(0, -18, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-26, -12, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(26, -12, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // Draw Fei's canonical thick ringed tail in Canvas
+  function drawCanvasRingedTail(ctx, x0, y0, side) {
+    const P = PALETTE;
+    ctx.save();
+    ctx.translate(x0, y0);
+    if (side === 'left') ctx.scale(-1, 1);
+
+    function traceTail() {
+      ctx.beginPath();
+      ctx.moveTo(0, 14);
+      ctx.bezierCurveTo(38, 12, 62, -16, 56, -54);
+      ctx.bezierCurveTo(53, -72, 31, -72, 30, -52);
+      ctx.bezierCurveTo(30, -28, 18, -12, -4, -8);
+      ctx.closePath();
+    }
+
+    traceTail();
+    ctx.fillStyle = P.tailBase;
+    ctx.fill();
+
+    ctx.save();
+    traceTail();
+    ctx.clip();
+    const bands = [
+      { y: -14, h: 16, c: P.orange },
+      { y: -32, h: 16, c: P.charcoal },
+      { y: -48, h: 14, c: P.orange },
+      { y: -74, h: 24, c: P.charcoal }
+    ];
+    bands.forEach(b => {
+      ctx.fillStyle = b.c;
+      ctx.fillRect(-10, b.y, 74, b.h);
+    });
+    ctx.restore();
+
+    traceTail();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.6;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw Fei's canonical chubby pear body (local coords centered at 0,0, top ~ -56, bottom ~ +72)
+  function drawCanvasFeiPearBody(ctx, opts) {
+    const P = PALETTE;
+    const o = opts || {};
+    ctx.save();
+
+    function traceBody() {
+      ctx.beginPath();
+      ctx.moveTo(0, -56);
+      ctx.bezierCurveTo(54, -56, 86, -16, 84, 30);
+      ctx.bezierCurveTo(82, 62, 54, 72, 0, 72);
+      ctx.bezierCurveTo(-54, 72, -82, 62, -84, 30);
+      ctx.bezierCurveTo(-86, -16, -54, -56, 0, -56);
+      ctx.closePath();
+    }
+
+    traceBody();
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+
+    ctx.save();
+    traceBody();
+    ctx.clip();
+    // Viewer-right (=cat's left side): warm orange flank + small charcoal shoulder spot
+    ctx.beginPath();
+    ctx.moveTo(42, -48);
+    ctx.bezierCurveTo(78, -36, 94, 8, 86, 52);
+    ctx.bezierCurveTo(68, 60, 48, 52, 42, 26);
+    ctx.bezierCurveTo(36, 2, 36, -28, 42, -48);
+    ctx.closePath();
+    ctx.fillStyle = P.orange;
+    ctx.fill();
+    // Left-shoulder charcoal spot on viewer-right
+    ctx.beginPath();
+    ctx.ellipse(68, -16, 13, 18, 0.25, 0, Math.PI * 2);
+    ctx.fillStyle = P.charcoal;
+    ctx.fill();
+
+    // Viewer-left (=cat's right side): subtle charcoal shoulder edge
+    ctx.beginPath();
+    ctx.ellipse(-74, -14, 14, 20, -0.2, 0, Math.PI * 2);
+    ctx.fillStyle = P.charcoal;
+    ctx.fill();
+
+    // Soft round belly shading
+    ctx.beginPath();
+    ctx.moveTo(-88, 34);
+    ctx.quadraticCurveTo(0, 74, 88, 34);
+    ctx.lineTo(88, 80);
+    ctx.lineTo(-88, 80);
+    ctx.closePath();
+    ctx.fillStyle = P.creamShade;
+    ctx.globalAlpha = 0.55;
+    ctx.fill();
+    ctx.restore();
+
+    traceBody();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.8;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // Chubby short hind feet peeking out at base
+    if (!o.hideFeet) {
+      [-46, 46].forEach((fx, idx) => {
+        ctx.beginPath();
+        ctx.ellipse(fx, 68, 22, 12, idx === 0 ? -0.06 : 0.06, 0, Math.PI * 2);
+        ctx.fillStyle = P.cream;
+        ctx.fill();
+        ctx.strokeStyle = P.stroke;
+        ctx.lineWidth = 4.4;
+        ctx.stroke();
+      });
+    }
+
+    ctx.restore();
+  }
+
+  // Draw sleek exercise mat (when bodyweightOnly === true)
+  function drawCanvasMat(ctx, cx, cy, w, split) {
+    const P = PALETTE;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.52, 8);
+    ctx.lineTo(-w * 0.44, -14);
+    ctx.lineTo(w * 0.44, -14);
+    ctx.lineTo(w * 0.52, 8);
+    ctx.closePath();
+    ctx.fillStyle = '#1E242B';
+    ctx.fill();
+    ctx.strokeStyle = split.accent;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    // Subtle rolled edge on right
+    ctx.beginPath();
+    ctx.ellipse(w * 0.47, -2, 8, 12, 0.15, 0, Math.PI * 2);
+    ctx.fillStyle = '#2A323B';
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw 4-point PR geometric star in Canvas
+  function drawCanvasStar(ctx, x, y, r, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(0, 0, r, 0);
+    ctx.quadraticCurveTo(0, 0, 0, r);
+    ctx.quadraticCurveTo(0, 0, -r, 0);
+    ctx.quadraticCurveTo(0, 0, 0, -r);
+    ctx.closePath();
+    ctx.fillStyle = color || PALETTE.prGold;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // -------------------------------------------------------------------------
+  // Split-Specific Editorial Hero Illustrations (Drawn in local 280x280 space,
+  // centered at (0,0), scaled cleanly onto the 900px Direction C share card)
+  // -------------------------------------------------------------------------
+
+  // A) PUSH HERO: Warm terracotta wristbands, lifting a sleek mini dumbbell in
+  //    viewer-left paw while raising viewer-right paw (orange sleeve!) in a proud
+  //    mottled-pad high-five!
+  function drawCanvasPushHero(ctx, split, opts) {
+    const P = PALETTE;
+    const isBW = !!(opts && opts.bodyweightOnly);
+
+    // Ground shadow or bodyweight mat
+    if (isBW) {
+      drawCanvasMat(ctx, 0, 108, 236, split);
+    } else {
+      ctx.beginPath();
+      ctx.ellipse(0, 108, 94, 14, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.fill();
+    }
+
+    // Ringed tail
+    drawCanvasRingedTail(ctx, 64, 72, 'right');
+
+    // Chubby pear body
+    ctx.save();
+    ctx.translate(0, 34);
+    drawCanvasFeiPearBody(ctx);
+    ctx.restore();
+
+    // Viewer-LEFT arm (pure cream white) holding sleek minimalist terracotta-accent dumbbell!
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-54, 16);
+    ctx.bezierCurveTo(-84, 14, -108, -4, -108, -32);
+    ctx.bezierCurveTo(-108, -48, -86, -48, -82, -30);
+    ctx.bezierCurveTo(-78, -10, -66, -2, -46, 2);
+    ctx.closePath();
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.6;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // Terracotta wristband on viewer-left wrist
+    ctx.save();
+    ctx.translate(-96, -18);
+    ctx.rotate(-0.32);
+    cRoundRect(ctx, -14, -7.5, 28, 14, 5);
+    ctx.fillStyle = split.gearFill;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = split.gearLight;
+    ctx.fillRect(-11, -1.5, 22, 3);
+    ctx.restore();
+
+    // Sleek Mini Dumbbell positioned crisply outward/upward (unless pure bodyweight!)
+    if (!isBW) {
+      ctx.save();
+      ctx.translate(-100, -48);
+      ctx.rotate(-0.24);
+      // Chrome-matte handle
+      cRoundRect(ctx, -46, -5.5, 92, 11, 4.5);
+      ctx.fillStyle = '#B0BAC4';
+      ctx.fill();
+      ctx.strokeStyle = P.stroke;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      // Left & right matte plates with bright terracotta band + subtle bevel sheen
+      [-39, 25].forEach(px => {
+        cRoundRect(ctx, px, -24, 15, 48, 5.5);
+        ctx.fillStyle = '#252D35';
+        ctx.fill();
+        ctx.strokeStyle = P.stroke;
+        ctx.lineWidth = 3.4;
+        ctx.stroke();
+        ctx.fillStyle = split.gearLight;
+        ctx.fillRect(px + 4.5, -16, 6, 32);
+        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.fillRect(px + 2, -21, 3, 42);
+      });
+      // Outer end-caps
+      [-49, 40].forEach(px => {
+        cRoundRect(ctx, px, -16, 10, 32, 4.5);
+        ctx.fillStyle = '#38434E';
+        ctx.fill();
+        ctx.strokeStyle = P.stroke;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+    // Chubby gripping white paw cleanly wrapping over handle
+    ctx.beginPath();
+    ctx.ellipse(-98, -45, 16, 14.5, -0.2, 0, Math.PI * 2);
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.2;
+    ctx.stroke();
+    ctx.restore();
+
+    // Viewer-RIGHT arm (cat's LEFT forearm -> WARM ORANGE SLEEVE!) raised high-five showing MOTTLED PAW PADS!
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(54, 16);
+    ctx.bezierCurveTo(86, 8, 102, -16, 104, -44);
+    ctx.bezierCurveTo(106, -58, 128, -54, 124, -34);
+    ctx.bezierCurveTo(118, 0, 96, 28, 66, 40);
+    ctx.closePath();
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    // Warm orange forearm sleeve
+    ctx.beginPath();
+    ctx.rect(52, -28, 76, 48);
+    ctx.fillStyle = P.orange;
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.6;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // Terracotta wristband on viewer-right wrist
+    ctx.save();
+    ctx.translate(109, -27);
+    ctx.rotate(0.24);
+    cRoundRect(ctx, -13, -7, 26, 13, 5);
+    ctx.fillStyle = split.gearFill;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = split.gearLight;
+    ctx.fillRect(-10, -1.5, 20, 3);
+    ctx.restore();
+
+    // Open raised high-five palm with pink+black mottled pads!
+    ctx.beginPath();
+    ctx.arc(114, -50, 21, 0, Math.PI * 2);
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.5;
+    ctx.stroke();
+    drawCanvasMottledPads(ctx, 114, -46.5, 1.38, 0.14);
+    ctx.restore();
+
+    // Head on top (proud, upbeat expression)
+    ctx.save();
+    ctx.translate(0, -48);
+    drawCanvasFeiHead(ctx, { isPR: !!(opts && opts.isPR), determined: true });
+    ctx.restore();
+  }
+
+  // B) PULL HERO: Deep ocean blue sport headband + wristbands, BOTH chubby paws
+  //    (with pink+black mottled paw pads!) gripping & pulling a sleek mini lat bar!
+  function drawCanvasPullHero(ctx, split, opts) {
+    const P = PALETTE;
+    const isBW = !!(opts && opts.bodyweightOnly);
+
+    // Subtle tension cable lines above bar (clean Swiss graphic lines)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(' + split.accentRgb + ',0.50)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([7, 7]);
+    ctx.beginPath();
+    ctx.moveTo(0, -166);
+    ctx.lineTo(0, -124);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    if (isBW) {
+      drawCanvasMat(ctx, 0, 108, 236, split);
+    } else {
+      ctx.beginPath();
+      ctx.ellipse(0, 108, 92, 14, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.fill();
+    }
+
+    // Ringed tail
+    drawCanvasRingedTail(ctx, 64, 72, 'right');
+
+    // Chubby pear body
+    ctx.save();
+    ctx.translate(0, 36);
+    drawCanvasFeiPearBody(ctx);
+    ctx.restore();
+
+    // Sleek Lat-Pulldown Bar raised cleanly above ears & PR crown!
+    ctx.save();
+    ctx.strokeStyle = '#7E8C99';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-126, -90);
+    ctx.lineTo(-90, -118);
+    ctx.lineTo(90, -118);
+    ctx.lineTo(126, -90);
+    ctx.stroke();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+    // Center carabiner ring cleanly above PR crown
+    ctx.beginPath();
+    ctx.arc(0, -124, 9, 0, Math.PI * 2);
+    ctx.fillStyle = split.gearLight;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    // Deep ocean-blue angled grip sleeves
+    ctx.strokeStyle = split.gearFill;
+    ctx.lineWidth = 13;
+    ctx.beginPath();
+    ctx.moveTo(-120, -94.5); ctx.lineTo(-96, -113);
+    ctx.moveTo(120, -94.5); ctx.lineTo(96, -113);
+    ctx.stroke();
+    ctx.restore();
+
+    // Viewer-LEFT arm (pure cream white) reaching up smoothly to grip angled handle
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-54, 12);
+    ctx.bezierCurveTo(-86, -4, -104, -44, -106, -90);
+    ctx.bezierCurveTo(-106, -102, -84, -102, -82, -86);
+    ctx.bezierCurveTo(-78, -48, -68, -18, -44, -4);
+    ctx.closePath();
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.6;
+    ctx.stroke();
+    // Ocean-blue wristband
+    ctx.save();
+    ctx.translate(-94, -68);
+    ctx.rotate(-0.16);
+    cRoundRect(ctx, -13, -7, 26, 13, 5);
+    ctx.fillStyle = split.gearFill;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = split.gearLight;
+    ctx.fillRect(-10, -1.5, 20, 3);
+    ctx.restore();
+    // Gripping paw showing mottled pads right over handle!
+    ctx.beginPath();
+    ctx.arc(-100, -98, 19.5, 0, Math.PI * 2);
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.4;
+    ctx.stroke();
+    drawCanvasMottledPads(ctx, -100, -95, 1.26, -0.18);
+    ctx.restore();
+
+    // Viewer-RIGHT arm (cat's LEFT forearm -> WARM ORANGE SLEEVE!) reaching up to grip handle
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(54, 12);
+    ctx.bezierCurveTo(86, -4, 104, -44, 106, -90);
+    ctx.bezierCurveTo(106, -102, 84, -102, 82, -86);
+    ctx.bezierCurveTo(78, -48, 68, -18, 44, -4);
+    ctx.closePath();
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = P.orange;
+    ctx.fillRect(46, -68, 66, 56);
+    ctx.restore();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.6;
+    ctx.stroke();
+    // Ocean-blue wristband
+    ctx.save();
+    ctx.translate(94, -68);
+    ctx.rotate(0.16);
+    cRoundRect(ctx, -13, -7, 26, 13, 5);
+    ctx.fillStyle = split.gearFill;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = split.gearLight;
+    ctx.fillRect(-10, -1.5, 20, 3);
+    ctx.restore();
+    // Gripping paw showing mottled pads right over handle!
+    ctx.beginPath();
+    ctx.arc(100, -98, 19.5, 0, Math.PI * 2);
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.4;
+    ctx.stroke();
+    drawCanvasMottledPads(ctx, 100, -95, 1.26, 0.18);
+    ctx.restore();
+
+    // Head with ocean-blue headband & focused brows ("all under control")
+    ctx.save();
+    ctx.translate(0, -34);
+    drawCanvasFeiHead(ctx, {
+      isPR: !!(opts && opts.isPR),
+      headband: { fill: split.gearFill, stripe: split.gearLight },
+      brows: 'focused'
+    });
+    ctx.restore();
+  }
+
+  // C) LEGS HERO: Forest teal wristbands, chubby Fei leaning triumphantly beside
+  //    a sleek 20KG bumper plate catching her breath (tiny sweat drop + relieved
+  //    heroic smile + raised mottled-pad victory paw!)
+  function drawCanvasLegsHero(ctx, split, opts) {
+    const P = PALETTE;
+    const isBW = !!(opts && opts.bodyweightOnly);
+
+    if (isBW) {
+      drawCanvasMat(ctx, 0, 108, 244, split);
+    } else {
+      ctx.beginPath();
+      ctx.ellipse(-6, 108, 114, 15, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.36)';
+      ctx.fill();
+    }
+
+    // Sleek Minimalist 20KG Bumper Plate resting on viewer-left (unless bodyweightOnly)
+    if (!isBW) {
+      ctx.save();
+      ctx.translate(-86, 44);
+      // Outer matte rubber wheel
+      ctx.beginPath();
+      ctx.arc(0, 0, 62, 0, Math.PI * 2);
+      ctx.fillStyle = '#1E252B';
+      ctx.fill();
+      ctx.strokeStyle = P.stroke;
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+      // Forest-teal competition rim ring
+      ctx.beginPath();
+      ctx.arc(0, 0, 50, 0, Math.PI * 2);
+      ctx.strokeStyle = split.gearLight;
+      ctx.lineWidth = 4.2;
+      ctx.stroke();
+      // Inner steel hub
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fillStyle = '#36414A';
+      ctx.fill();
+      ctx.strokeStyle = '#6E7D88';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#0D1114';
+      ctx.fill();
+      // Crisp Swiss "20" stamp
+      ctx.fillStyle = split.gearLight;
+      ctx.font = '800 18px Consolas,monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('20', 0, -26);
+      ctx.fillStyle = 'rgba(245,246,242,0.55)';
+      ctx.font = '700 11px Consolas,monospace';
+      ctx.fillText('kg', 0, 39);
+      ctx.restore();
+    }
+
+    // Ringed tail
+    drawCanvasRingedTail(ctx, 76, 72, 'right');
+
+    // Chubby pear torso (wide sumo-squat / recovery sit)
+    ctx.save();
+    ctx.translate(16, 38);
+    drawCanvasFeiPearBody(ctx, { hideFeet: true });
+    // Wide sturdy sumo-stance / survivor legs
+    [-54, 54].forEach((lx, idx) => {
+      ctx.beginPath();
+      ctx.ellipse(lx, 62, 26, 15, idx === 0 ? -0.18 : 0.18, 0, Math.PI * 2);
+      ctx.fillStyle = P.cream;
+      ctx.fill();
+      ctx.strokeStyle = P.stroke;
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // Viewer-LEFT arm (pure cream white) draped comfortably over top of 20KG bumper plate
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-36, 16);
+    ctx.bezierCurveTo(-56, 12, -74, 0, -84, -14);
+    ctx.bezierCurveTo(-92, -26, -74, -36, -60, -22);
+    ctx.bezierCurveTo(-50, -12, -38, -6, -24, -2);
+    ctx.closePath();
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.6;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    // Forest-teal wristband
+    ctx.save();
+    ctx.translate(-68, -11);
+    ctx.rotate(0.68);
+    cRoundRect(ctx, -12.5, -6.5, 25, 13, 5);
+    ctx.fillStyle = split.gearFill;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+    ctx.fillStyle = split.gearLight;
+    ctx.fillRect(-9.5, -1.5, 19, 3);
+    ctx.restore();
+    // Soft resting paw perched snugly on bumper plate crown
+    ctx.beginPath();
+    ctx.ellipse(-83, -20, 16.5, 12.5, -0.12, 0, Math.PI * 2);
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.3;
+    ctx.stroke();
+    ctx.restore();
+
+    // Viewer-RIGHT arm (cat's LEFT forearm -> WARM ORANGE SLEEVE!) raised in "survived leg day!" paw
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(72, 20);
+    ctx.bezierCurveTo(96, 8, 112, -14, 114, -40);
+    ctx.bezierCurveTo(116, -54, 134, -50, 130, -32);
+    ctx.bezierCurveTo(124, -2, 106, 24, 82, 38);
+    ctx.closePath();
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = P.orange;
+    ctx.fillRect(68, -26, 68, 44);
+    ctx.restore();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.6;
+    ctx.stroke();
+    // Forest-teal wristband
+    ctx.save();
+    ctx.translate(119, -24);
+    ctx.rotate(0.24);
+    cRoundRect(ctx, -13, -7, 26, 13, 5);
+    ctx.fillStyle = split.gearFill;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = split.gearLight;
+    ctx.fillRect(-10, -1.5, 20, 3);
+    ctx.restore();
+    // Open victory paw showing pink+black mottled pads!
+    ctx.beginPath();
+    ctx.arc(124, -46, 20, 0, Math.PI * 2);
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+    ctx.strokeStyle = P.stroke;
+    ctx.lineWidth = 4.4;
+    ctx.stroke();
+    drawCanvasMottledPads(ctx, 124, -42.5, 1.32, 0.16);
+    ctx.restore();
+
+    // Head with cute sweat drop & relieved proud smile ("survived leg day!")
+    ctx.save();
+    ctx.translate(16, -44);
+    drawCanvasFeiHead(ctx, {
+      isPR: !!(opts && opts.isPR),
+      sweatDrop: true,
+      panting: true,
+      brows: 'relieved'
+    });
+    ctx.restore();
+  }
+
+  // D) REST DAY HERO: Cozy loafing Fei with warm recovery aura
+  function drawCanvasRestHero(ctx, split, opts) {
+    const P = PALETTE;
+    ctx.beginPath();
+    ctx.ellipse(0, 86, 108, 15, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.30)';
+    ctx.fill();
+
+    drawCanvasRingedTail(ctx, 70, 56, 'right');
+
+    ctx.save();
+    ctx.translate(0, 26);
+    drawCanvasFeiPearBody(ctx);
+    ctx.restore();
+
+    // Tucked paws
+    [-34, 34].forEach(px => {
+      ctx.beginPath();
+      ctx.ellipse(px, 84, 22, 11, 0, 0, Math.PI * 2);
+      ctx.fillStyle = P.cream;
+      ctx.fill();
+      ctx.strokeStyle = P.stroke;
+      ctx.lineWidth = 4.2;
+      ctx.stroke();
+    });
+
+    ctx.save();
+    ctx.translate(0, -44);
+    drawCanvasFeiHead(ctx, { isPR: !!(opts && opts.isPR) });
+    ctx.restore();
+  }
+
+  // Public Canvas entry: draws either 'hero' (default magazine cover) or 'badge' (photo overlay sticker)
+  function drawShareCardFei(ctx, opts) {
+    const o = opts || {};
+    const split = resolveSplit(o.split);
+    const mode = o.mode || 'hero'; // 'hero' | 'badge'
+    const isPR = !!o.isPR;
+    const x = o.x != null ? o.x : 660;
+    const y = o.y != null ? o.y : 340;
+    const scale = o.scale != null ? o.scale : (mode === 'badge' ? 0.50 : 1.0);
+
+    ctx.save();
+
+    if (mode === 'badge') {
+      // Compact Editorial Corner Stamp / Sticker for Photo Overlay Mode
+      // Perched cleanly above the title hairline (never blocks photo center or stats!)
+      const bw = 186, bh = 166;
+      const bx = x - bw / 2, by = y - bh / 2;
+
+      // Frosted obsidian editorial stamp card with Swiss hairline border
+      ctx.save();
+      cRoundRect(ctx, bx, by, bw, bh, 22);
+      ctx.fillStyle = 'rgba(13,16,20,0.78)';
+      ctx.fill();
+      ctx.strokeStyle = isPR ? 'rgba(244,194,116,0.62)' : 'rgba(' + split.accentRgb + ',0.52)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Subtle top-left editorial index tick
+      ctx.fillStyle = isPR ? PALETTE.prGold : split.accent;
+      ctx.fillRect(bx + 16, by + 13, 22, 3);
+      ctx.font = '700 12px Consolas,"Microsoft YaHei",monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(isPR ? '★ 新纪录' : '三花陪练 · ' + split.name, bx + bw - 14, by + 20);
+
+      // Draw compact Fei bust + raised mottled high-five paw inside sticker
+      ctx.save();
+      cRoundRect(ctx, bx + 4, by + 24, bw - 8, bh - 54, 14);
+      ctx.clip();
+      ctx.translate(x - 10, by + 112);
+      ctx.scale(scale * 1.14, scale * 1.14);
+
+      if (isPR) {
+        drawCanvasStar(ctx, -78, -98, 12, PALETTE.prGold);
+        drawCanvasStar(ctx, 118, -102, 10, PALETTE.prGold);
+      }
+
+      // Compact torso + raised mottled-pad paw
+      drawCanvasFeiPearBody(ctx, { hideFeet: true });
+      // Raised viewer-right arm (cat's left -> orange sleeve!) + split wristband + mottled pads
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(52, 6);
+      ctx.bezierCurveTo(80, -6, 96, -30, 98, -56);
+      ctx.bezierCurveTo(100, -70, 120, -66, 116, -48);
+      ctx.bezierCurveTo(110, -18, 92, 10, 64, 24);
+      ctx.closePath();
+      ctx.fillStyle = PALETTE.cream;
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = PALETTE.orange;
+      ctx.fillRect(50, -38, 70, 44);
+      ctx.restore();
+      ctx.strokeStyle = PALETTE.stroke;
+      ctx.lineWidth = 4.6;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(103, -38);
+      ctx.rotate(0.22);
+      cRoundRect(ctx, -13, -7, 26, 13, 5);
+      ctx.fillStyle = split.gearFill;
+      ctx.fill();
+      ctx.strokeStyle = PALETTE.stroke;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(108, -62, 20, 0, Math.PI * 2);
+      ctx.fillStyle = PALETTE.cream;
+      ctx.fill();
+      ctx.strokeStyle = PALETTE.stroke;
+      ctx.lineWidth = 4.4;
+      ctx.stroke();
+      drawCanvasMottledPads(ctx, 108, -58.5, 1.32, 0.15);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(0, -64);
+      drawCanvasFeiHead(ctx, {
+        isPR,
+        headband: split.key === 'pull' ? { fill: split.gearFill, stripe: split.gearLight } : null,
+        sweatDrop: split.key === 'legs',
+        determined: split.key === 'push'
+      });
+      ctx.restore();
+      ctx.restore();
+
+      // Bottom hairline & micro caption inside stamp
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(bx + 14, by + bh - 30, bw - 28, 1);
+      ctx.fillStyle = '#F5F6F2';
+      ctx.font = '700 14px "Microsoft YaHei UI","PingFang SC",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(o.caption || (isPR ? '新纪录 · 击掌！' : split.badgeCaption), x, by + bh - 10);
+      ctx.restore();
+
+      ctx.restore();
+      return;
+    }
+
+    // Default Magazine Hero Mode
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Subtle studio rim backlight so charcoal fur pops crisply against obsidian #0B0D10
+    const halo = ctx.createRadialGradient(0, -14, 18, 0, -10, 152);
+    halo.addColorStop(0, isPR ? 'rgba(244,194,116,0.22)' : 'rgba(' + split.accentRgb + ',0.20)');
+    halo.addColorStop(0.55, 'rgba(250,246,238,0.06)');
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, -10, 152, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle Swiss architectural registration ring behind Fei
+    ctx.strokeStyle = isPR ? 'rgba(244,194,116,0.22)' : 'rgba(' + split.accentRgb + ',0.20)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, -8, 126, -Math.PI * 0.85, Math.PI * 0.25);
+    ctx.stroke();
+
+    if (split.key === 'pull') {
+      drawCanvasPullHero(ctx, split, o);
+    } else if (split.key === 'legs') {
+      drawCanvasLegsHero(ctx, split, o);
+    } else if (split.key === 'rest') {
+      drawCanvasRestHero(ctx, split, o);
+    } else {
+      drawCanvasPushHero(ctx, split, o);
+    }
+
+    // Minimalist PR Amber-Gold Star Sparkles
+    if (isPR) {
+      drawCanvasStar(ctx, -112, -102, 16, PALETTE.prGold);
+      drawCanvasStar(ctx, 118, -112, 13, PALETTE.prGold);
+      drawCanvasStar(ctx, 132, -74, 8, '#FFF4D2');
+    }
+
+    ctx.restore();
+  }
+
+  function getShareCaption(opts) {
+    const o = opts || {};
+    const split = resolveSplit(o.split);
+    if (o.isPR) {
+      return {
+        eyebrow: '★ 新纪录达成',
+        main: split.captionMain,
+        sub: o.prDetail || '突破个人最佳，菲盖章认证'
+      };
+    }
+    if (o.bodyweightOnly) {
+      return {
+        eyebrow: '自重打卡 · 菲陪你练',
+        main: split.captionMain,
+        sub: '一张垫子就能开练'
+      };
+    }
+    return {
+      eyebrow: '菲陪你练',
+      main: split.captionMain,
+      sub: split.captionSub
+    };
+  }
+
+  /* ==========================================================================
+   * PART 6 · FULL 900px DIRECTION C SHARE CARD RENDERER (Reference Integration)
+   * Matches preview/index.html exact Swiss grid, colors, and typography.
+   * ========================================================================== */
+
+  function drawSampleGymPhoto(ctx, W, H, split) {
+    // Rich moody dark gym editorial background (zero external image, zero CORS!)
+    const bg = ctx.createLinearGradient(0, 0, W * 0.85, H);
+    bg.addColorStop(0, '#1B222A');
+    bg.addColorStop(0.45, '#12171D');
+    bg.addColorStop(1, '#0A0D10');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Overhead gym studio light cone
+    const cone = ctx.createRadialGradient(W * 0.42, 120, 30, W * 0.42, 240, 480);
+    cone.addColorStop(0, 'rgba(' + split.accentRgb + ',0.34)');
+    cone.addColorStop(0.45, 'rgba(255,255,255,0.08)');
+    cone.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = cone;
+    ctx.fillRect(0, 0, W, H);
+
+    // Moody rack & barbell plates silhouette on left/center (photo subject!)
+    ctx.save();
+    ctx.fillStyle = '#0F1419';
+    ctx.fillRect(88, 120, 26, 440);
+    ctx.fillRect(468, 120, 26, 440);
+    // Horizontal Olympic barbell across center-left
+    const barY = 342;
+    const barGrad = ctx.createLinearGradient(0, barY - 10, 0, barY + 10);
+    barGrad.addColorStop(0, '#8A96A2');
+    barGrad.addColorStop(0.5, '#4A545E');
+    barGrad.addColorStop(1, '#262E36');
+    ctx.fillStyle = barGrad;
+    cRoundRect(ctx, 24, barY - 10, 560, 20, 8);
+    ctx.fill();
+
+    // Stacked bumper plates with crisp rim highlight
+    const plates = [
+      { x: 132, w: 38, h: 214, accent: true },
+      { x: 176, w: 46, h: 262, accent: false },
+      { x: 406, w: 46, h: 262, accent: false },
+      { x: 458, w: 38, h: 214, accent: true }
+    ];
+    plates.forEach(p => {
+      cRoundRect(ctx, p.x, barY - p.h / 2, p.w, p.h, 11);
+      ctx.fillStyle = '#182028';
+      ctx.fill();
+      ctx.strokeStyle = p.accent ? 'rgba(' + split.accentRgb + ',0.55)' : 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    });
+
+    // Subtle film-like diagonal architectural beam
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 490); ctx.lineTo(W, 190);
+    ctx.stroke();
+    ctx.restore();
+
+    // Exact Direction C photo readability gradient + vignette
+    const themed = ctx.createLinearGradient(0, 0, W * 0.55, H);
+    themed.addColorStop(0, 'rgba(' + split.deepRgb + ',0.28)');
+    themed.addColorStop(0.42, 'rgba(11,13,16,0.12)');
+    themed.addColorStop(0.66, 'rgba(11,13,16,0.82)');
+    themed.addColorStop(1, 'rgba(11,13,16,0.95)');
+    ctx.fillStyle = themed;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function renderDirectionCShareCard(canvas, data) {
+    const d = data || {};
+    const split = resolveSplit(d.split != null ? d.split : 0);
+    const acc = split.accent, accRgb = split.accentRgb, deepRgb = split.deepRgb;
+    const isPR = !!d.isPR;
+    const hasPhoto = !!d.hasPhoto;
+    const bodyweightOnly = !!d.bodyweightOnly;
+
+    const exercises = d.exercises || [];
+    const W = 900, M = 64, LIST_TOP = 1080;
+    let cursor = LIST_TOP, contentBottom = LIST_TOP;
+    const blocks = exercises.map(ex => {
+      const headerY = cursor + 24, summaryY = headerY + 44, bottom = summaryY + 20;
+      contentBottom = bottom;
+      cursor = bottom + 18;
+      return Object.assign({}, ex, { headerY, summaryY, bottom });
+    });
+    const H = Math.max(1260, Math.ceil((contentBottom + 84) / 2) * 2);
+
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const sans = '"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",Arial,sans-serif';
+    const mono = 'Consolas,"Microsoft YaHei",monospace';
+
+    // Layer 1 · Obsidian base or full-bleed photo
+    if (hasPhoto) {
+      drawSampleGymPhoto(ctx, W, H, split);
+    } else {
+      ctx.fillStyle = '#0B0D10';
+      ctx.fillRect(0, 0, W, H);
+      const glow = ctx.createRadialGradient(W * 0.78, 220, 20, W * 0.78, 220, 560);
+      glow.addColorStop(0, 'rgba(' + accRgb + ',0.20)');
+      glow.addColorStop(0.55, 'rgba(' + deepRgb + ',0.09)');
+      glow.addColorStop(1, 'rgba(' + deepRgb + ',0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+      // Subtle Swiss grid micro-lines in hero zone
+      ctx.strokeStyle = 'rgba(255,255,255,0.032)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.5, 138); ctx.lineTo(W * 0.5, 534);
+      ctx.moveTo(M, 336); ctx.lineTo(W - M, 336);
+      ctx.stroke();
+    }
+
+    // Layer 2 · Masthead
+    ctx.strokeStyle = acc; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(66, 92); ctx.lineTo(74, 70);
+    ctx.moveTo(78, 92); ctx.lineTo(86, 70);
+    ctx.moveTo(90, 92); ctx.lineTo(98, 70);
+    ctx.stroke();
+    ctx.fillStyle = '#F7F8F6'; ctx.font = '700 25px ' + sans; ctx.textAlign = 'left';
+    ctx.fillText('健身记录', 112, 88);
+    ctx.fillStyle = acc; ctx.font = '700 18px ' + mono; ctx.textAlign = 'right';
+    ctx.fillText(d.issue || ('第1226期 / ' + split.name), W - M, 74);
+    ctx.fillStyle = '#8D97A0'; ctx.font = '600 16px ' + sans;
+    ctx.fillText(d.dateLine || '2026.12.26 · 周六', W - M, 104);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(M, 138, W - 2 * M, 1.2);
+
+    // Layer 3 · Oversized Editorial Watermark
+    ctx.save();
+    ctx.font = '900 350px "Arial Black",Arial,' + sans;
+    const wmW = Math.max(1, ctx.measureText(split.code).width);
+    const sx = Math.max(1, (W * 1.10) / wmW);
+    ctx.translate(W / 2, 474); ctx.scale(sx, 1); ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    ctx.fillStyle = 'rgba(' + accRgb + ',' + (hasPhoto ? '0.04' : '0.055') + ')';
+    ctx.fillText(split.code, 0, 0);
+    ctx.strokeStyle = 'rgba(' + accRgb + ',' + (hasPhoto ? '0.24' : '0.30') + ')';
+    ctx.lineWidth = 2.6; ctx.strokeText(split.code, 0, 0);
+    ctx.restore();
+
+    // Layer 3.5 · FEI COMPANION EDITORIAL INTEGRATION
+    const feiCopy = getShareCaption({ split: split.key, isPR, bodyweightOnly, prDetail: d.prDetail });
+    if (!hasPhoto) {
+      // Default Magazine Hero Mode: Editorial caption left + Fei Hero Illustration right
+      ctx.save();
+      ctx.textAlign = 'left';
+      // Crisp editorial pill / eyebrow
+      if (isPR) {
+        ctx.font = '700 15px ' + mono;
+        const prLabel = feiCopy.eyebrow;
+        const pillW = Math.max(220, ctx.measureText(prLabel).width + 34);
+        cRoundRect(ctx, M, 212, pillW, 34, 999);
+        ctx.fillStyle = 'rgba(244,194,116,0.16)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(244,194,116,0.52)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = PALETTE.prGold;
+        ctx.fillText(prLabel, M + 17, 235);
+      } else {
+        ctx.fillStyle = acc;
+        ctx.fillRect(M, 224, 24, 3);
+        ctx.font = '700 15px ' + mono;
+        ctx.fillText(feiCopy.eyebrow, M + 34, 230);
+      }
+
+      // Magazine quote headline (left half, plenty of breathing room)
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 38px ' + sans;
+      ctx.fillText(feiCopy.main, M, 294);
+      ctx.fillStyle = 'rgba(245,246,242,0.68)';
+      ctx.font = '500 20px ' + sans;
+      ctx.fillText(feiCopy.sub, M, 336);
+
+      // Subtle index metadata line
+      ctx.fillStyle = 'rgba(255,255,255,0.13)';
+      ctx.fillRect(M, 366, 210, 1.2);
+      ctx.fillStyle = 'rgba(245,246,242,0.44)';
+      ctx.font = '600 14px ' + mono;
+      ctx.fillText('三花陪练 · 菲', M, 392);
+      ctx.restore();
+
+      // Fei Hero Illustration on right of magazine cover hero
+      drawShareCardFei(ctx, {
+        mode: 'hero',
+        split: split.key,
+        isPR,
+        bodyweightOnly,
+        x: 682,
+        y: 358,
+        scale: 1.06
+      });
+    } else {
+      // Photo Overlay Mode: Compact refined editorial sticker tucked in right side
+      // of the title band (y: 500..666), keeping BOTH photo center AND all numbers clear!
+      drawShareCardFei(ctx, {
+        mode: 'badge',
+        split: split.key,
+        isPR,
+        bodyweightOnly,
+        x: W - M - 93,
+        y: 583,
+        scale: 0.49
+      });
+    }
+
+    // Layer 4 · Swiss Editorial Data Grid (Exact preview/index.html coordinates)
+    ctx.textAlign = 'left';
+    ctx.fillStyle = acc; ctx.font = '700 20px ' + sans;
+    ctx.fillText(split.sub, M, 586);
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '800 56px ' + sans;
+    ctx.fillText(split.title, M, 654);
+    ctx.fillStyle = 'rgba(255,255,255,0.13)'; ctx.fillRect(M, 684, W - 2 * M, 1.4);
+    ctx.fillStyle = acc; ctx.fillRect(M, 682, 64, 4);
+
+    ctx.fillStyle = '#8A949D'; ctx.font = '700 16px ' + mono;
+    ctx.fillText(bodyweightOnly ? '自重训练' : '总训练量', M, 728);
+    const volStr = d.volStr || (bodyweightOnly ? '14' : '6,840');
+    ctx.font = '800 112px ' + sans;
+    ctx.fillStyle = '#FFFFFF'; ctx.fillText(volStr, M, 844);
+    const vw = ctx.measureText(volStr).width;
+    ctx.fillStyle = acc; ctx.font = '800 34px ' + sans;
+    ctx.fillText(bodyweightOnly ? '组' : 'kg', M + vw + 16, 840);
+    ctx.fillStyle = acc; ctx.font = '600 20px ' + sans;
+    ctx.fillText(d.deltaText || '较上次 +320 kg (+4.9%)  ·  对照 12-22', M, 890);
+
+    // Optional PR highlight pill right-aligned in volume row
+    if (isPR && d.prBadgeText) {
+      ctx.save();
+      ctx.font = '700 16px ' + sans;
+      const tw = ctx.measureText('★ ' + d.prBadgeText).width + 28;
+      cRoundRect(ctx, W - M - tw, 768, tw, 36, 999);
+      ctx.fillStyle = 'rgba(244,194,116,0.16)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(244,194,116,0.48)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.prGold;
+      ctx.textAlign = 'center';
+      ctx.fillText('★ ' + d.prBadgeText, W - M - tw / 2, 792);
+      ctx.restore();
+    }
+
+    ctx.fillStyle = 'rgba(255,255,255,0.13)'; ctx.fillRect(M, 926, W - 2 * M, 1.4);
+    const colW = (W - 2 * M) / 3;
+    const cols = d.cols || [
+      ['完成组数', '正式 14 组'],
+      ['训练时长', '52 分钟'],
+      ['平均休息', '96 秒']
+    ];
+    cols.forEach(([lbl, val], idx) => {
+      const cx = M + idx * colW;
+      ctx.fillStyle = 'rgba(245,246,242,0.50)'; ctx.font = '700 15px ' + mono; ctx.textAlign = 'left';
+      ctx.fillText(lbl, cx, 962);
+      ctx.font = '700 34px ' + sans;
+      ctx.fillStyle = idx === 2 ? acc : '#FFFFFF';
+      ctx.fillText(val, cx, 1014);
+    });
+
+    ctx.fillStyle = 'rgba(255,255,255,0.13)'; ctx.fillRect(M, 1050, W - 2 * M, 1.4);
+    ctx.textAlign = 'left'; ctx.fillStyle = acc; ctx.font = '700 16px ' + mono;
+    ctx.fillText('训练明细', M, 1070);
+    ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(245,246,242,0.58)'; ctx.font = '600 15px ' + sans;
+    ctx.fillText(d.detailSummary || (blocks.length + ' 个动作 · 正式 14 组 · 热身 2 组另列'), W - M, 1070);
+
+    blocks.forEach((ex, idx) => {
+      const hy = ex.headerY;
+      ctx.font = '600 16px ' + mono; ctx.textAlign = 'right';
+      const countW = ctx.measureText(ex.countTxt).width;
+      ctx.fillStyle = acc; ctx.fillText(ex.countTxt, W - M, hy);
+      ctx.textAlign = 'left'; ctx.fillStyle = acc; ctx.font = '700 15px ' + mono;
+      ctx.fillText(String(idx + 1).padStart(2, '0'), M, hy);
+      ctx.fillStyle = '#F7F8F6'; ctx.font = '700 26px ' + sans;
+      const nameMax = Math.max(120, W - M - (M + 48) - countW - 24);
+      ctx.fillText(cEllipsis(ctx, ex.name, nameMax), M + 48, hy);
+      ctx.font = '600 22px ' + sans;
+      ctx.fillStyle = '#DDE3E7';
+      ctx.fillText(cEllipsis(ctx, ex.summaryTxt, W - 2 * M - 48), M + 48, ex.summaryY);
+    });
+
+    // Layer 5 · Colophon
+    ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(M, H - 52, W - 2 * M, 1.2);
+    ctx.fillStyle = 'rgba(245,246,242,0.55)'; ctx.font = '600 18px ' + sans; ctx.textAlign = 'left';
+    ctx.fillText('健身记录 · 菲陪你练', M, H - 20);
+    ctx.fillStyle = acc; ctx.font = '700 17px ' + mono; ctx.textAlign = 'right';
+    ctx.fillText(split.name + ' · 练后海报', W - M, H - 20);
+
+    return { width: W, height: H };
+  }
+
+  const FeiCompanion = {
+    version: '1.0.0',
+    PALETTE,
+    SPLITS,
+    resolveSplit,
+    getStyles,
+    injectStyles,
+    svgPose,
+    renderTrainStage,
+    renderRestStage,
+    renderMiniAvatar,
+    drawShareCardFei,
+    getShareCaption,
+    renderDirectionCShareCard
+  };
+
+  root.FeiCompanion = FeiCompanion;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = FeiCompanion;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+/* === end fei-companion-assets-inline === */
 /* Desktop-safe routing for old bookmarks. The server-side sandbox token is the
    real write boundary; this only routes old desktop bookmarks to the test entry. */
 (function(){
@@ -1946,6 +5190,8 @@ try{
 }catch{warning='当前为沙盒预览环境，本地存储不可用，记录暂存在本页。'}
 let S=()=>db[(isSelfHostOnly()||isDesktopSandbox())?'blank':db.mode],page='home',selected=today(),trendName='',range=30,editing=0,summaryInfo=null,shareState=null,pendingExport=null,pendingImport=null,lock=0,toastTimer,pendingHistoryUndo=null,pendingReplace=null,datePickerFocus=today();
 let syncInitialized=false;
+const FEI_TAP_CAPTIONS=['菲在场边陪练 · 稳住节奏','慢慢推，不着急','这组状态在线','我在看着你呢'];
+let feiCelebrateUntil=0,feiCelebratePR=false,feiTapCaptionIdx=0,feiCelebrateTimer=null,feiTapBounceTimer=null;
 function saveLocalOnly(){
  db.schemaVersion=SCHEMA_VERSION;
  if(isSelfHostOnly()||isDesktopSandbox()){
@@ -3107,20 +6353,56 @@ function restSettingFields(prefix,p){
  '</div><p class="note">留空沿用默认（正式 '+DEFAULT_REST_SECONDS+' 秒 / 热身 '+DEFAULT_WARMUP_REST_SECONDS+' 秒）。</p></div>'
 }
 function defaultWeightUnit(){let st=S()?.settings;return st&&st.defaultWeightUnit==='lb'?'lb':'kg'}
+function feiCompanionEnabled(){let st=S()?.settings;return !(st&&st.feiCompanion===false)}
+function feiEnabledInSpace(sp){return !(sp&&sp.settings&&sp.settings.feiCompanion===false)}
+function feiSettingsStamp(sp){let n=Number(sp?.settings?.feiCompanionAt);return Number.isFinite(n)&&n>0?n:0}
+function setFeiCompanionEnabled(enabled){
+ let sp=S(),st=sp.settings&&typeof sp.settings==='object'&&!Array.isArray(sp.settings)?sp.settings:(sp.settings={});
+ let prevAt=Number(st.feiCompanionAt)||0;
+ st.feiCompanion=enabled!==false;
+ st.feiCompanionAt=Math.max(Date.now(),prevAt+1);
+ return st.feiCompanion;
+}
+function mergeFeiCompanionSetting(localNorm,remoteNorm,localNewer){
+ const ls=localNorm?.settings||{},rs=remoteNorm?.settings||{};
+ const lHas=Object.prototype.hasOwnProperty.call(ls,'feiCompanion');
+ const rHas=Object.prototype.hasOwnProperty.call(rs,'feiCompanion');
+ const lAt=feiSettingsStamp(localNorm),rAt=feiSettingsStamp(remoteNorm);
+ const explicit=lHas||rHas||lAt>0||rAt>0;
+ if(!explicit)return {explicit:false,value:true,at:0};
+ let value;
+ if(lAt||rAt){
+  if(lAt>rAt)value=feiEnabledInSpace(localNorm);
+  else if(rAt>lAt)value=feiEnabledInSpace(remoteNorm);
+  else if(lHas!==rHas)value=lHas?feiEnabledInSpace(localNorm):feiEnabledInSpace(remoteNorm);
+  else value=localNewer?feiEnabledInSpace(localNorm):feiEnabledInSpace(remoteNorm);
+ }else if(lHas&&rHas){
+  value=localNewer?feiEnabledInSpace(localNorm):feiEnabledInSpace(remoteNorm);
+ }else{
+  value=lHas?feiEnabledInSpace(localNorm):feiEnabledInSpace(remoteNorm);
+ }
+ return {explicit:true,value,at:Math.max(lAt,rAt)};
+}
 function setDefaultWeightUnit(unit){
  let sp=S(),st=sp.settings&&typeof sp.settings==='object'&&!Array.isArray(sp.settings)?sp.settings:(sp.settings={});
  st.defaultWeightUnit=unit==='lb'?'lb':'kg';
  return st.defaultWeightUnit
 }
 function renderGlobalSettingsSection(){
- let unit=defaultWeightUnit();
+ let unit=defaultWeightUnit(),feiOn=feiCompanionEnabled();
  return '<div class="settingsGroup" id="globalSettingsGroup" data-global-settings="default-weight-unit">'+
   '<small class="eyebrow">全局设置</small>'+
   '<div class="spread"><b>默认重量单位</b><div class="segRow" role="group" aria-label="默认重量单位">'+
    btn('setDefaultWeightUnit','kg',unit==='kg'?'on':'','kg')+
    btn('setDefaultWeightUnit','lb',unit==='lb'?'on':'','lb')+
   '</div></div>'+
-  '<p class="note">初始为 kg，可切换为 lb；仅用于没有明确单位的新录入，既有历史、器械固定单位、按磅挂片步进、上次训练预填和总重/单侧切换保持各自口径。</p></div>';
+  '<p class="note">初始为 kg，可切换为 lb；仅用于没有明确单位的新录入，既有历史、器械固定单位、按磅挂片步进、上次训练预填和总重/单侧切换保持各自口径。</p></div>'+
+  '<div class="settingsGroup" id="feiCompanionSettingsGroup" data-settings-group="fei-companion">'+
+  '<small class="eyebrow">陪伴与分享形象</small>'+
+  '<div class="spread feiSettingRow"><div class="grow"><b>菲陪你练（练中动画与分享卡形象）</b><small class="feiSettingHint">'+(feiOn?'已开启 · 三花菲陪你练与练后分享卡':'已关闭 · 极简无猫界面')+'</small></div>'+
+  '<button type="button" id="feiCompanionToggle" class="feiToggleBtn'+(feiOn?' isOn':'')+'" role="switch" aria-checked="'+(feiOn?'true':'false')+'" aria-label="菲陪你练开关" data-a="toggleFeiCompanion" data-v="'+(feiOn?'off':'on')+'"><span class="feiToggleKnob" aria-hidden="true"></span><span class="feiToggleText">'+(feiOn?'已开启':'已关闭')+'</span></button>'+
+  '</div>'+
+  '<p class="note">默认开启。关闭后练中陪伴舞台、悬浮休息头像、休息倒计时舞台与分享卡片菲形象和中文短句全部隐藏，不影响训练记录；开关保留最后修改时间并随记录同步。</p></div>';
 }
 function draftScopedPref(id){
  let d=S().draft;
@@ -3631,6 +6913,7 @@ function historyDraftPlan(k,date){
 }
 function newDraft(k,date,backfill,startSlot){
  if(S().draft){go('train');return}
+ feiCelebrateUntil=0;feiCelebratePR=false;feiTapCaptionIdx=0;
  let seeded=historyDraftPlan(k,date);
  let ex=seeded?seeded.ex:structuredClone(backfill?S().plans[k]:todayRows(k));
  let d={k,date,backfill,startedAt:Date.now(),ex,currentSlot:startSlot||ex[0]?.[5]||null,entries:{},inputs:seeded?seeded.inputs:{},setRows:seeded?seeded.setRows:{},activeRowIdx:{},exNotes:{},archived:[],deadline:0,activeSet:null,restCollapsed:false,restKind:null,allDonePrompted:false,undo:null,warmupSlot:ex[0]?.[5]??null};
@@ -3673,6 +6956,63 @@ function openCompletedMovesSheet(){
 
 function trainTopBar(progressHtml){
  return '<div class="trainTopBar"><button type="button" class="quiet trainHomeBtn" data-a="trainHome" aria-label="回首页查看上次训练" title="回首页查看上次训练">回首页</button>'+progressHtml+'<div class="trainTopActions">'+btn('openTrainChecklist','清单','quiet')+btn('finish','结束训练','quiet')+'</div></div>';
+}
+function feiTrainStageMode(curRow){
+ if(curRow&&curRow.warmup&&!curRow.done)return 'warmup';
+ if(feiCelebrateUntil>Date.now())return 'celebrate';
+ return 'pace';
+}
+function feiTrainStageHTML(d,curRow){
+ if(!feiCompanionEnabled()||typeof FeiCompanion==='undefined')return '';
+ let mode=feiTrainStageMode(curRow);
+ if(!mode)return '';
+ let isPR=mode==='celebrate'&&feiCelebratePR;
+ let caption=feiTapCaptionIdx>0?FEI_TAP_CAPTIONS[feiTapCaptionIdx%FEI_TAP_CAPTIONS.length]:'';
+ let html=FeiCompanion.renderTrainStage({mode,split:splitKeys[d.k]||'push',isPR,caption});
+ html=html.replace('class="fei-train-runway"','class="fei-train-runway" data-a="feiTap" role="button" tabindex="-1" aria-label="点一下菲，换一句陪练短语"');
+ html=html.replace('<div class="fei-stage-static','<div data-a="feiTap" role="button" tabindex="-1" aria-label="点一下菲，换一句陪练短语" class="fei-stage-static');
+ return html;
+}
+function feiOnCelebrateTimeout(){
+ feiCelebrateTimer=null;
+ if(page!=='train'||!feiCompanionEnabled())return;
+ if(feiCelebrateUntil>Date.now()){scheduleFeiCelebrateTimer();return;}
+ let old=document.querySelector('.fei-train-stage.is-celebrate');
+ if(!old)return;
+ let d=S().draft;if(!d)return;
+ let row=d.ex[currentIndex(d)];if(!row)return;
+ let rows=ensureSetRows(d,row),curRow=rows[activeRowIndex(d,row)];
+ let html=feiTrainStageHTML(d,curRow);
+ if(!html){old.remove();return}
+ if(old.outerHTML!==html)old.outerHTML=html;
+}
+function scheduleFeiCelebrateTimer(){
+ clearTimeout(feiCelebrateTimer);feiCelebrateTimer=null;
+ if(page!=='train'||!feiCompanionEnabled())return;
+ let ms=feiCelebrateUntil-Date.now();
+ if(ms>0)feiCelebrateTimer=setTimeout(feiOnCelebrateTimeout,ms+25);
+ else if(document.querySelector('.fei-train-stage.is-celebrate'))feiOnCelebrateTimeout();
+}
+function cycleFeiTap(){
+ feiTapCaptionIdx=(feiTapCaptionIdx+1)%FEI_TAP_CAPTIONS.length;
+ let stage=document.querySelector('.fei-train-stage');
+ if(!stage)return;
+ let cap=stage.querySelector('.fei-train-caption');
+ if(cap)cap.textContent=FEI_TAP_CAPTIONS[feiTapCaptionIdx%FEI_TAP_CAPTIONS.length];
+ stage.classList.remove('is-tapped');
+ void stage.offsetWidth;
+ stage.classList.add('is-tapped');
+ clearTimeout(feiTapBounceTimer);
+ feiTapBounceTimer=setTimeout(()=>{let el=document.querySelector('.fei-train-stage');if(el)el.classList.remove('is-tapped')},430);
+}
+function feiRestState(secondsLeft,isBetweenRest){
+ if(secondsLeft<=10)return 'ready';
+ return isBetweenRest?'lead':'loaf';
+}
+function feiRestTag(state){return state==='ready'?'准备上场':state==='lead'?'带路换项 ›':'歇一会儿'}
+function feiRestStageHTML(state,kind){
+ if(!feiCompanionEnabled()||typeof FeiCompanion==='undefined')return '';
+ return FeiCompanion.renderRestStage({state,split:splitKeys[kind]||'push',tag:feiRestTag(state)});
 }
 function train(){
  let d=S().draft;if(!d)return home();
@@ -3722,11 +7062,13 @@ function train(){
   let originName=displayLabel(activeSetObj.exerciseId,activeSetObj.name);
   let originTag=activeSetObj.warmup?'热身组':'第 '+formalSetOrdinal(d,activeSetObj)+' 组';
   let floatLabel=isBetweenRest?('动作间休息 · '+esc(originName)+' 已完成'):('休息中 · '+esc(originName)+' '+originTag);
-  floatRest='<div class="floatRestBar" id="restbox"><button class="floatRestMain" data-a="expandRest"><span class="floatRestLabel">'+floatLabel+'</span><strong class="floatRestTime mono" id="clock">--:--</strong></button>'+btn('skip','跳过','floatRestSkip')+'</div>';
+  let feiMini=feiCompanionEnabled()?FeiCompanion.renderMiniAvatar({split:splitKeys[d.k]||'push'}):'';
+  floatRest='<div class="floatRestBar" id="restbox"><button class="floatRestMain" data-a="expandRest">'+feiMini+'<span class="floatRestLabel">'+floatLabel+'</span><strong class="floatRestTime mono" id="clock">--:--</strong></button>'+btn('skip','跳过','floatRestSkip')+'</div>';
  }
 
  // Exercise Title + Single Gray Collapsed Subtitle
  let exHead='<div class="trainExHead"><button class="trainExTitleBtn" data-a="exerciseHistory" data-v="'+esc(id)+'"><span class="trainExTitle">'+esc(displayLabel(id,name))+'</span><span class="trainHistHint">近 5 次 ›</span></button><button class="trainExSubBtn" id="exerciseSettingsTrigger" data-a="openExerciseSettings" aria-label="打开动作设置"><span class="trainExSubText">'+esc(exerciseSubtitle(row,curRow))+'</span></button></div>';
+ let feiTrainStage=feiTrainStageHTML(d,curRow);
 
  // Hero Stage Content (either Breathing Rest OR Active Core Readouts)
  let heroContent='';
@@ -3749,7 +7091,9 @@ function train(){
   let crossOriginNote=isCrossRest&&d.ex.some(r=>r[5]===activeSetObj.slotId)
    ?'<div class="restOriginSwitch"><span class="grow">当前留在「'+esc(displayLabel(id,name))+'」 · 来源「'+esc(displayLabel(activeSetObj.exerciseId,activeSetObj.name))+'」</span>'+btn('returnRestOrigin','回到原动作','restOriginBtn')+'</div>'
    :'';
-  heroContent='<div class="restHero'+(isBetweenRest?' betweenRestHero':'')+'" id="restbox"><div class="restEyebrow">'+restEyebrow+prTag+'</div>'+crossOriginNote+'<div class="restBigClock num" id="clock">--:--</div><progress class="restTrack" id="restProgress" max="1" value="1" aria-label="剩余休息时间"></progress>'+nextUpHint+'<div class="restControlRow">'+btn('shorten','−15s','restCtrlBtn')+btn('extend','+15s','restCtrlBtn')+btn('skip','跳过','restCtrlBtn skipBtn')+'</div><div class="restFeelBlock"><div class="restFeelGuide" id="restFeelGuide">'+feelGuideTxt+'</div><div class="restFeelRow" role="group" aria-label="记录刚完成组体感">'+feelHtml+'</div></div></div>';
+  let restSecsLeft=Math.max(0,Math.ceil((d.deadline-Date.now())/1000));
+  let feiRestStage=feiRestStageHTML(feiRestState(restSecsLeft,isBetweenRest),d.k);
+  heroContent='<div class="restHero'+(isBetweenRest?' betweenRestHero':'')+'" id="restbox"><div class="restEyebrow">'+restEyebrow+prTag+'</div>'+feiRestStage+crossOriginNote+'<div class="restBigClock num" id="clock">--:--</div><progress class="restTrack" id="restProgress" max="1" value="1" aria-label="剩余休息时间"></progress>'+nextUpHint+'<div class="restControlRow">'+btn('shorten','−15s','restCtrlBtn')+btn('extend','+15s','restCtrlBtn')+btn('skip','跳过','restCtrlBtn skipBtn')+'</div><div class="restFeelBlock"><div class="restFeelGuide" id="restFeelGuide">'+feelGuideTxt+'</div><div class="restFeelRow" role="group" aria-label="记录刚完成组体感">'+feelHtml+'</div></div></div>';
  }else{
   let {src:curSrc}=refForRow(d,row,actIdx),prog=progAnalysis(row,curSrc,p);
   let refLineHtml='';
@@ -3879,7 +7223,7 @@ function train(){
   ctaBar='<div class="trainCtaBar"><div class="trainCtaInner">'+leftAction+'<button class="trainPrimaryBtn" data-a="log">'+icon('check')+'<span>'+btnLabel+'</span></button></div></div>';
  }
 
- return '<div class="trainStage">'+topBar+draftConflictBanner()+draftPlanNotice(d)+floatRest+exHead+'<div class="heroStage">'+heroContent+'</div>'+setRailSection+'</div>'+ctaBar
+ return '<div class="trainStage'+(floatRest?' has-float-rest':'')+(isBreathingRest?' is-breathing-rest':'')+(feiTrainStage?' has-fei':'')+'">'+topBar+draftConflictBanner()+draftPlanNotice(d)+floatRest+exHead+feiTrainStage+'<div class="heroStage'+(feiTrainStage&&!isBreathingRest?' has-fei-stage':'')+'">'+heroContent+'</div>'+setRailSection+'</div>'+ctaBar
 }
 
 function renderEquipmentConfigHTML(opts){
@@ -4532,6 +7876,44 @@ function buildShareCardDataUrl(session,date,sceneId){
  ctx.strokeStyle='rgba('+accRgb+',0.34)';ctx.lineWidth=2.6;ctx.strokeText(copy.tag,0,0);
  ctx.restore();
 
+ // Layer 3.5 · 菲陪你练 editorial companion layer (pure Chinese caption rules)
+ if(feiCompanionEnabled()&&typeof FeiCompanion!=='undefined'){
+  const hasPR=(session.sets||[]).some(s=>s&&(s.pr==='weight'||s.pr==='reps'));
+  const prSet=(session.sets||[]).find(s=>s&&(s.pr==='weight'||s.pr==='reps'));
+  const hasPhoto=!!sceneId;
+  if(!hasPhoto){
+   const feiCopy=FeiCompanion.getShareCaption({split:splitKeys[posterKind]||'push',isPR:hasPR,bodyweightOnly:m.bodyweightOnly,prDetail:prSet?displayLabel(prSet.exerciseId,prSet.name)+' 刷新个人纪录':''});
+   ctx.save();ctx.textAlign='left';
+   if(hasPR){
+    ctx.font='700 15px '+sans;
+    const prLabel=feiCopy.eyebrow;
+    const pillW=Math.max(160,Math.min(430,ctx.measureText(prLabel).width+34));
+    const px=M,py=210,pw=pillW,ph=34,pr=17;
+    ctx.beginPath();ctx.moveTo(px+pr,py);ctx.arcTo(px+pw,py,px+pw,py+ph,pr);ctx.arcTo(px+pw,py+ph,px,py+ph,pr);ctx.arcTo(px,py+ph,px,py,pr);ctx.arcTo(px,py,px+pw,py,pr);ctx.closePath();
+    ctx.fillStyle='rgba(244,194,116,0.16)';ctx.fill();
+    ctx.strokeStyle='rgba(244,194,116,0.52)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle='#F4C274';ctx.fillText(prLabel,px+17,py+23);
+   }else{
+    ctx.fillStyle=acc;ctx.fillRect(M,222,24,3);
+    ctx.font='700 15px '+sans;ctx.fillStyle=acc;ctx.fillText(feiCopy.eyebrow,M+34,228);
+   }
+   let mainSize=38;ctx.font='800 '+mainSize+'px '+sans;
+   while(ctx.measureText(feiCopy.main).width>452&&mainSize>26){mainSize-=2;ctx.font='800 '+mainSize+'px '+sans}
+   ctx.fillStyle='#FFFFFF';ctx.fillText(feiCopy.main,M,294);
+   let subSize=20;ctx.font='500 '+subSize+'px '+sans;
+   while(ctx.measureText(feiCopy.sub).width>452&&subSize>15){subSize-=1;ctx.font='500 '+subSize+'px '+sans}
+   ctx.fillStyle='rgba(245,246,242,0.68)';
+   ctx.fillText(canvasEllipsis(ctx,feiCopy.sub,452),M,336);
+   ctx.fillStyle='rgba(255,255,255,0.13)';ctx.fillRect(M,362,210,1.2);
+   ctx.fillStyle='rgba(245,246,242,0.44)';ctx.font='600 14px '+sans;
+   ctx.fillText('三花陪练 · 菲',M,388);
+   ctx.restore();
+   FeiCompanion.drawShareCardFei(ctx,{mode:'hero',split:splitKeys[posterKind]||'push',isPR:hasPR,bodyweightOnly:m.bodyweightOnly,x:682,y:358,scale:1.06});
+  }else{
+   FeiCompanion.drawShareCardFei(ctx,{mode:'badge',split:splitKeys[posterKind]||'push',isPR:hasPR,bodyweightOnly:m.bodyweightOnly,x:W-M-93,y:583,scale:0.49});
+  }
+ }
+
  // Layer 4 · Swiss editorial data grid
  ctx.textAlign='left';
  ctx.fillStyle=acc;ctx.font='700 20px '+sans;ctx.fillText(copy.sub,M,586);
@@ -4945,7 +8327,13 @@ function applyPendingImport(mode){
  for(let c of incoming.custom||[])if(c?.id&&!customMap.has(c.id))sp.custom.push(c);
  sp.displayNames={...(incoming.displayNames||{}),...(sp.displayNames||{})};
  sp.preferences={...(incoming.preferences||{}),...(sp.preferences||{})};
- sp.settings={...(incoming.settings||{}),...(sp.settings||{})};
+ const incomingSettings=incoming.settings&&typeof incoming.settings==='object'&&!Array.isArray(incoming.settings)?incoming.settings:{};
+ const localFeiAt=Number(sp.settings?.feiCompanionAt)||0,incFeiAt=Number(incomingSettings.feiCompanionAt)||0;
+ sp.settings={...incomingSettings,...(sp.settings||{})};
+ if(Object.prototype.hasOwnProperty.call(incomingSettings,'feiCompanion')&&incFeiAt>localFeiAt){
+  sp.settings.feiCompanion=incomingSettings.feiCompanion!==false;
+  sp.settings.feiCompanionAt=incFeiAt;
+ }
  for(let [dt,incDay] of Object.entries(incoming.days||{})){
   if(!incDay||typeof incDay!=='object')continue;
   let incSessions=Array.isArray(incDay.sessions)?incDay.sessions:[];
@@ -5342,6 +8730,7 @@ function render(){
  $('#context').textContent=isRecords?'':(!isSelfHostOnly()&&db.mode!=='blank'?'示例 · ':'')+dateText(routeLevels[page]?route().date:page==='shareCard'&&shareState?shareState.date:page==='history'||page==='summary'?selected:today());
  $('#pageHeadAction').innerHTML=isRecords?'<button class="dataManageBtn" id="dataManageBtn" data-a="openDataManager">'+icon('sliders')+'<span>数据管理</span></button>':'';
  $('#app').innerHTML=(isRecords?recordSections():'')+(page==='history'&&rawReturn?btn('rawBack','‹ 返回'+({trend:'动作趋势',report:'训练报告',body:'身体数据'}[rawReturn.page]),'quiet'):'')+({library,planEditor,home,history,summary:summaryView,shareCard:shareCardView,train,trend,report,body:bodyView}[page])();
+ if(page==='train'&&feiCelebrateUntil>Date.now()&&feiCompanionEnabled())scheduleFeiCelebrateTimer();
  if(page==='train'){refreshLogButton();centerCurrentSetChip();}
  if(page==='shareCard')refreshShareCardPreview();
  if(page==='trend')renderTrendExerciseList();
@@ -6154,6 +9543,15 @@ function tick(){
  el.textContent=pad(Math.floor(s/60))+':'+pad(s%60);
  let prog=$('#restProgress');
  if(prog){let total=Math.max(1,(r?r.plannedSeconds+r.addedSeconds:90));prog.value=Math.min(1,s/total)}
+ let stage=$('.fei-rest-stage');
+ if(stage&&typeof stage.getAttribute==='function'){
+  if(feiCompanionEnabled()){
+   let want=feiRestState(s,d.restKind==='exercise');
+   if(stage.getAttribute('data-fei-rest')!==want&&typeof FeiCompanion!=='undefined'){
+    stage.outerHTML=FeiCompanion.renderRestStage({state:want,split:splitKeys[d.k]||'push',tag:feiRestTag(want)});
+   }
+  }else if(typeof stage.remove==='function'){stage.remove()}
+ }
 }
 function pinDialog(p,curRow){
  let curLv=curRow?.pinLevel||p.level||7;
@@ -6427,6 +9825,7 @@ function applySyncSubsequent(syncMode){
 
 function trainingAction(a,value){
  let d=S().draft;if(!d)return false;
+ if(a==='feiTap'){cycleFeiTap();return true}
  if(a==='trainHome'){go('home');return true}
  if(a==='openCompletedMoves'){openCompletedMovesSheet();return true}
  if(a==='openTrainChecklist'){armedSheetConfirm='';openTrainChecklist();return true}
@@ -6666,6 +10065,7 @@ function uncheckRow(d,row,idx){
  let slot=row[5],rows=ensureSetRows(d,row),rObj=rows[idx];
  if(!rObj||!rObj.done)return;
  let id=rObj.loggedSetId;
+ feiCelebrateUntil=0;feiCelebratePR=false;
  if(d.activeSet===id)endRest(d,'skip',Date.now(),{autoAdvance:false});
  if(id)markDraftEntriesRemoved(d,id);
  d.entries[slot]=d.entries[slot].filter(s=>s.id!==id);
@@ -6707,6 +10107,7 @@ function logRow(d,row,idx){
  let set={id:uid(),rowId:rObj.id,slotId:slot,exerciseId:row[4],name:row[0],muscle:row[1],mode:setMode,loggedAt:now,groupNumber,warmup:!!rObj.warmup,feel:rObj.feel||'',...next.values,rest:{startedAt:now,plannedSeconds:planRest,addedSeconds:0,actualSeconds:null,skipped:false,reason:null,endedAt:null}};
  if(d.undo)d.undo.entryId=set.id;
  set.pr=computePR(row[4],set,set.id);
+ feiCelebrateUntil=now+1500;feiCelebratePR=!!set.pr;
  d.entries[slot].push(set);
  rObj.done=true;rObj.loggedSetId=set.id;rObj.touched=true;rObj.skipped=false;
  d.activeSet=set.id;d.deadline=now+planRest*1000;d.restCollapsed=false;d.restKind=betweenTarget?'exercise':null;lock=now+350;
@@ -6731,6 +10132,7 @@ function logset(){
 }
 function undoSet(d){
  let u=d.undo;if(!u)return;
+ feiCelebrateUntil=0;feiCelebratePR=false;
  let slot=u.slot,list=Array.isArray(d.entries?.[slot])?d.entries[slot]:[],removed=null;
  if(u.entryId){
   let hit=findIndexSafe(list,u.entryId);
@@ -6807,7 +10209,7 @@ function buildSummaryInfo(date,sessionId){
  let prev=previousSession(sess.kind,date,sess.id);
  return {sessionId:sess.id,date,k:sess.kind,prevDate:prev?.date||null,prevSessionId:prev?.session?.id||null};
 }
-const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','redoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','restoreCommonPlanActions','customMode','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
+const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','toggleFeiCompanion','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','redoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','restoreCommonPlanActions','customMode','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
 function handle(a,v){
  let d=S().draft,k=current(),dlg=$('#dlg');
  let fromChecklist=checklistSheetOpen||(dlg.open&&!!dlg.querySelector?.('#trainChecklistList'));
@@ -6825,6 +10227,17 @@ function handle(a,v){
   else if(kind==='dataManager')openDataManager();
   else if(kind==='storage')storeInfo();
   toast('默认重量单位已设为 '+unit);
+  break;
+ }
+ case 'toggleFeiCompanion':{
+  let next=v==='on'?true:v==='off'?false:!feiCompanionEnabled();
+  let value=setFeiCompanionEnabled(next);
+  save();render();
+  let kind=$('#dlg')?.querySelector('[data-sync-modal]')?.dataset?.syncModal;
+  if(kind==='settings'||kind==='desktopSettings')openSyncSettings();
+  else if(kind==='dataManager')openDataManager();
+  else if(kind==='storage')storeInfo();
+  toast(value?'已开启「菲陪你练」':'已关闭「菲陪你练」，界面保持极简');
   break;
  }
  case 'storage':if(isSelfHostOnly()||isDesktopSandbox())openSyncSettings();else storeInfo();break;
@@ -7754,6 +11167,8 @@ function spaceLatestTs(sp,fallbackMs=0){
  if(!sp||typeof sp!=='object')return best;
  const reset=Number(sp.spaceResetAt)||0;
  if(reset>best)best=reset;
+ const feiAt=feiSettingsStamp(sp);
+ if(feiAt>best)best=feiAt;
  for(const recDay of Object.values(sp.days||{})){
   for(const sess of (recDay?.sessions||[])){
    if(isDemoSession(sess))continue;
@@ -8229,13 +11644,18 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
    mergedPrefs[k]=structuredClone(rp);
   }
  }
- const settingKeys=[...new Set([...Object.keys(remoteNorm.settings||{}),...Object.keys(localNorm.settings||{})])];
+ const settingKeys=[...new Set([...Object.keys(remoteNorm.settings||{}),...Object.keys(localNorm.settings||{})])].filter(k=>k!=='feiCompanion'&&k!=='feiCompanionAt');
  const mergedSettings={};
  for(const k of settingKeys){
   const rv=remoteNorm.settings?.[k],lv=localNorm.settings?.[k];
   if(rv!==undefined&&lv!==undefined)mergedSettings[k]=localNewer?structuredClone(lv):structuredClone(rv);
   else if(lv!==undefined)mergedSettings[k]=structuredClone(lv);
   else if(rv!==undefined)mergedSettings[k]=structuredClone(rv);
+ }
+ const mergedFei=mergeFeiCompanionSetting(localNorm,remoteNorm,localNewer);
+ if(mergedFei.explicit){
+  mergedSettings.feiCompanion=mergedFei.value;
+  if(mergedFei.at>0)mergedSettings.feiCompanionAt=mergedFei.at;
  }
 
  // 4. plans / order / pos / homeOrder / override / todayPlans / draft

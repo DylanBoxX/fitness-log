@@ -67,6 +67,7 @@ function createFakeCanvas() {
     strokeText() {},
     fillRect() {}, strokeRect() {},
     beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {}, arcTo() {},
+    bezierCurveTo() {}, quadraticCurveTo() {}, ellipse() {}, rect() {}, rotate() {},
     fill() {}, stroke() {}, save() {}, restore() {}, translate() {}, scale() {}, clip() {},
     createLinearGradient() { return { addColorStop() {} }; },
     createRadialGradient() { return { addColorStop() {} }; },
