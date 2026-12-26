@@ -1853,6 +1853,8 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  z-index:2;
  width:82px;
  height:82px;
+ aspect-ratio:1/1;
+ flex:none;
  background-image:url("./assets/fei/fei-3d-spin-4x4.webp");
  background-size:400% 400%;
  background-position:0% 0%;
@@ -1863,7 +1865,7 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  transform-origin:50% 92%;
  will-change:transform,background-position;
 }
-.fei-3d-actor.is-sway{animation:fei3dZenSway 4.2s ease-in-out infinite}
+.fei-3d-actor.is-sway{animation:fei3dZenSway 4.2s ease-in-out infinite,fei3dZenFrame 4.2s steps(1,end) infinite}
 .fei-3d-actor.is-spin{animation:fei3dSpin16 1.05s steps(1,end) infinite}
 .fei-3d-actor.is-spin-once{animation:fei3dSpin16 .92s steps(1,end) 1}
 
@@ -2158,12 +2160,18 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  50%{transform:translateX(8px) translateY(0)}
  75%{transform:translateX(0px) translateY(-2.5px)}
 }
-/* Gentle Zen 3D Sway (subtly rocks around front frame #01: frame 0 -> 1 -> 0 -> 15) */
+/* Gentle Zen 3D Sway (smooth transform + discrete 4x4 sprite frame snaps, no cross-frame bleed) */
 @keyframes fei3dZenSway{
- 0%,100%{background-position:0% 0%;transform:translateY(0) scale(1)}
- 24%{background-position:33.333% 0%;transform:translateY(-1.5px) scale(1.015)}
- 50%{background-position:0% 0%;transform:translateY(0) scale(1)}
- 74%{background-position:100% 100%;transform:translateY(-1.5px) scale(1.015)}
+ 0%,100%{transform:translateY(0) scale(1)}
+ 24%{transform:translateY(-1.5px) scale(1.015)}
+ 50%{transform:translateY(0) scale(1)}
+ 74%{transform:translateY(-1.5px) scale(1.015)}
+}
+@keyframes fei3dZenFrame{
+ 0%,100%{background-position:0% 0%}
+ 24%{background-position:33.333% 0%}
+ 50%{background-position:0% 0%}
+ 74%{background-position:100% 100%}
 }
 /* Full 16-Frame 360-degree Silky 3D Spin (4x4 spritesheet coordinates: 0%, 33.333%, 66.666%, 100%) */
 @keyframes fei3dSpin16{
@@ -2528,6 +2536,8 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
  z-index:2;
  width:82px;
  height:82px;
+ aspect-ratio:1/1;
+ flex:none;
  background-image:url("${spinUrl}");
  background-size:400% 400%;
  background-position:0% 0%;
@@ -2538,7 +2548,7 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
  transform-origin:50% 92%;
  will-change:transform,background-position;
 }
-.fei-3d-actor.is-sway{animation:fei3dZenSway 4.2s ease-in-out infinite}
+.fei-3d-actor.is-sway{animation:fei3dZenSway 4.2s ease-in-out infinite,fei3dZenFrame 4.2s steps(1,end) infinite}
 .fei-3d-actor.is-spin{animation:fei3dSpin16 1.05s steps(1,end) infinite}
 .fei-3d-actor.is-spin-once{animation:fei3dSpin16 .92s steps(1,end) 1}
 
@@ -2833,12 +2843,18 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
  50%{transform:translateX(8px) translateY(0)}
  75%{transform:translateX(0px) translateY(-2.5px)}
 }
-/* Gentle Zen 3D Sway (subtly rocks around front frame #01: frame 0 -> 1 -> 0 -> 15) */
+/* Gentle Zen 3D Sway (smooth transform + discrete 4x4 sprite frame snaps, no cross-frame bleed) */
 @keyframes fei3dZenSway{
- 0%,100%{background-position:0% 0%;transform:translateY(0) scale(1)}
- 24%{background-position:33.333% 0%;transform:translateY(-1.5px) scale(1.015)}
- 50%{background-position:0% 0%;transform:translateY(0) scale(1)}
- 74%{background-position:100% 100%;transform:translateY(-1.5px) scale(1.015)}
+ 0%,100%{transform:translateY(0) scale(1)}
+ 24%{transform:translateY(-1.5px) scale(1.015)}
+ 50%{transform:translateY(0) scale(1)}
+ 74%{transform:translateY(-1.5px) scale(1.015)}
+}
+@keyframes fei3dZenFrame{
+ 0%,100%{background-position:0% 0%}
+ 24%{background-position:33.333% 0%}
+ 50%{background-position:0% 0%}
+ 74%{background-position:100% 100%}
 }
 /* Full 16-Frame 360-degree Silky 3D Spin (4x4 spritesheet coordinates: 0%, 33.333%, 66.666%, 100%) */
 @keyframes fei3dSpin16{

@@ -337,7 +337,9 @@ test('FeiStudioV2 API 与渲染：perch 三态、rest 四态、28px 头像、16 
   assert.ok(r.styles.includes('.fei-perch{') && r.styles.includes('.fei-rest-depth{') && r.styles.includes('.fei-float-avatar{'));
   assert.ok(r.styles.includes('fei-3d-spin-4x4.webp') && r.styles.includes('background-size:400% 400%'));
   assert.ok(r.styles.includes('@media(prefers-reduced-motion:reduce)'));
-  assert.ok(r.styles.includes('fei3dZenSway') && r.styles.includes('fei3dSpin16') && r.styles.includes('feiApproveNod'));
+  assert.ok(r.styles.includes('fei3dZenSway') && r.styles.includes('fei3dZenFrame') && r.styles.includes('fei3dSpin16') && r.styles.includes('feiApproveNod'));
+  assert.ok(r.styles.includes('.fei-3d-actor.is-sway{animation:fei3dZenSway 4.2s ease-in-out infinite,fei3dZenFrame 4.2s steps(1,end) infinite}'), 'zen frame snaps remain discrete steps (no cross-frame bleed)');
+  assert.ok(r.styles.includes('background-size:400% 400%') && r.styles.includes('aspect-ratio:1/1'));
   assert.ok(r.styles.includes('fei-rest-depth.is-ready') && r.styles.includes('fei-rest-depth.is-lead'));
 });
 

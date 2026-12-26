@@ -434,6 +434,7 @@ async function main() {
         const fab=document.querySelector('#feedbackFab');
         const fabRect=rect(fab),fabStyle=fab?getComputedStyle(fab):null;
         const fabVisible=!!(fab&&fabRect&&fabRect.w>1&&fabRect.h>1&&fabStyle.display!=='none'&&fabStyle.visibility!=='hidden'&&Number(fabStyle.opacity)>0.05);
+        const sprites=[...document.querySelectorAll('.fei-3d-actor')].filter(el=>{const cs=getComputedStyle(el),b=el.getBoundingClientRect();return b.width>0&&b.height>0&&cs.display!=='none'&&cs.visibility!=='hidden';}).map(el=>{const b=el.getBoundingClientRect(),cs=getComputedStyle(el);return {cls:String(el.className||''),l:+b.left.toFixed(1),t:+b.top.toFixed(1),w:+b.width.toFixed(2),h:+b.height.toFixed(2),cw:parseFloat(cs.width),ch:parseFloat(cs.height),bgSize:cs.backgroundSize,bgPos:cs.backgroundPosition,transform:cs.transform};});
         const restIns=restDepth?{state:restDepth.dataset.feiRest,cls:restDepth.className,pr:restDepth.dataset.feiPr||'',rect:rect(restDepth),whisper:restDepth.querySelector('.fei-rest-whisper')?.textContent||'',meta:restDepth.querySelector('.fei-rest-meta')?.textContent||'',clock:restDepth.querySelector('#clock')?.textContent||'',prBadge:restDepth.querySelector('.prBadge')?.textContent||'',halo:!!restDepth.querySelector('.fei-rest-halo'),haloPR:!!restDepth.querySelector('.fei-rest-halo.is-pr')}:null;
         const legacyRest={has:!!document.querySelector('.restBigClock'),clock:document.querySelector('.restBigClock')?.textContent||'',eyebrow:document.querySelector('.restHero>.restEyebrow')?.textContent||''};
         return {
@@ -451,6 +452,7 @@ async function main() {
           perchActorBox:rect(document.querySelector('.fei-perch-actor')),
           copy:copy?{box:rect(copy),text:copyText,textAlign:copyStyle.textAlign,alignItems:copyStyle.alignItems,paddingRight:copyStyle.paddingRight,paddingLeft:copyStyle.paddingLeft,paddingBottom:copyStyle.paddingBottom}:null,
           fab:{rect:fabRect,visible:fabVisible,cls:fab?.className||'',opacity:fabStyle?fabStyle.opacity:''},
+          sprites,
           rest:restIns,legacyRest,
           blocks:{hero:rect(hero),perch:rect(perch),railWrap:rect(railWrap),rail:rect(rail),cta:rect(cta),restHero:rect(document.querySelector('.restHero')),floatBar:rect(floatBar)},
           railBottom:railWrap?+(railWrap.getBoundingClientRect().bottom.toFixed(1)):null,
@@ -464,6 +466,17 @@ async function main() {
     })()`);
   };
 
+  const assertSpritesSquare = (geo, label) => {
+    for (const sp of (geo.sprites || [])) {
+      assert.ok(Math.abs(sp.w - sp.h) <= 0.05 && sp.cw === sp.ch, `${label}: .fei-3d-actor sprite must stay strictly 1:1 square (${JSON.stringify(sp)})`);
+      assert.equal(sp.bgSize, '400% 400%', `${label}: .fei-3d-actor background-size 400% 400% (${sp.bgSize})`);
+      const parts = String(sp.bgPos || '').trim().split(/\s+/).map(parseFloat);
+      for (const p of parts) {
+        const step = 100 / 3;
+        assert.ok(Math.abs(p - Math.round(p / step) * step) <= 0.25, `${label}: sprite background-position must stay snapped to a 4x4 frame cell, never interpolate across neighbors (${sp.bgPos})`);
+      }
+    }
+  };
   const assertGeoFits = (geo, label, { requirePerch = false, requireRest = false, allowFloat = false } = {}) => {
     assert.ok(geo.sw <= geo.w + 1, `${label}: no horizontal overflow (${geo.sw} > ${geo.w})`);
     assert.ok(geo.sh <= geo.h + 1, `${label}: no vertical overflow (${geo.sh} > ${geo.h}) ${JSON.stringify({sh: geo.sh, h: geo.h, blocks: geo.blocks})}`);
@@ -473,6 +486,7 @@ async function main() {
     assert.deepEqual(geo.overlaps, [], `${label}: zero interactive overlaps`);
     assert.deepEqual(geo.blockOverlaps, [], `${label}: zero block overlaps ${JSON.stringify(geo.blockOverlaps)}`);
     assert.equal(geo.v1.trainStage || geo.v1.restStage || geo.v1.mini, false, `${label}: no V1 Fei DOM`);
+    assertSpritesSquare(geo, label);
     if (requirePerch) assert.equal(geo.perchCount, 1, `${label}: single full Fei perch`);
     if (requireRest) assert.equal(geo.restDepthCount, 1, `${label}: single full Fei rest depth`);
     if (requirePerch && requireRest) assert.fail('cannot require both perch and rest depth simultaneously');
@@ -565,7 +579,7 @@ async function main() {
     assert.equal(geo.restDepthCount, 0);
     assertPerchHeight(geo, vp.height <= 540 ? 76 : 82, vp.name + ' warmup');
     assertPerchCopyClearsFeedback(geo, vp.name + ' warmup');
-    assert.equal(geo.actor.anim, 'fei3dZenSway', vp.name + ' warmup 3D sway animation');
+    assert.ok(geo.actor.anim.includes('fei3dZenSway') && geo.actor.anim.includes('fei3dZenFrame'), vp.name + ' warmup 3D sway animation');
     assert.ok(geo.actor.bgImage.includes('fei-3d-spin-4x4.webp'), vp.name + ' warmup uses spin spritesheet');
     assert.equal(geo.perchImg, null, vp.name + ' warmup uses 3D sprite not img');
     if (vp.name === '360x475') await screenshot('train-warmup-360x475.png');
@@ -736,6 +750,7 @@ async function main() {
   };
   const assertCompactPerch = (geo, label) => {
     assertGeoFits(geo, label, { requirePerch: true });
+    if (geo.perchMode !== 'active') assert.ok(geo.sprites.length >= 1, `${label}: visible 3D sprite expected`);
     assert.ok(geo.perch.h >= 56 && geo.perch.h <= 62, `${label}: compact perch height ~56-62px (${geo.perch.h})`);
     assertPerchCopyClearsFeedback(geo, label);
   };
@@ -853,7 +868,7 @@ async function main() {
   assert.equal(zen.cls.includes('is-zen'), true);
   assert.equal(zen.oldConnected, false, 'old celebrate node replaced at state cross');
   assert.equal(zen.sprite, true);
-  assert.equal(zen.spriteAnim, 'fei3dZenSway');
+  assert.ok(zen.spriteAnim.includes('fei3dZenSway') && zen.spriteAnim.includes('fei3dZenFrame'), 'zen sprite uses smooth sway + discrete 4x4 frame animation: ' + zen.spriteAnim);
   assert.equal(zen.whisper, '闭眼蓄力中 · 轻点转圈');
   assert.equal(zen.prBadge, false);
   await screenshot('rest-zen-360x475.png');
