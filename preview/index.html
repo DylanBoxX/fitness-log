@@ -2186,7 +2186,8 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  100%    {background-position:0% 0%}
 }
 @media(prefers-reduced-motion:reduce){
- .fei-studio-img,.fei-3d-actor,.fei-pr-halo,.fei-rest-depth::before{animation:none!important}
+ .fei-studio-img,.fei-3d-actor,.fei-pr-halo,.fei-rest-depth::before,
+ .fei-perch-actor.is-nod .fei-studio-img,.fei-perch-actor.is-nod .fei-3d-actor{animation:none!important}
 }
 /* === Fei V2 app integration overrides === */
 .heroStage.has-fei-perch::before{content:"";display:block;width:0;flex:1 1 0;min-height:0;pointer-events:none}
@@ -2291,6 +2292,31 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
  .restHero:not(:has(.fei-rest-depth)) .restFeelBlock{gap:3px;padding-top:2px}
  .restHero:not(:has(.fei-rest-depth)) .restFeelGuide{font-size:11.5px;line-height:1.25}
  .restHero:not(:has(.fei-rest-depth)) .feelPill{min-height:38px;padding:6px 6px;font-size:13.5px}
+}
+/* 360x475 compact safeguards when warmup prefill hint or draft plan-diff notice is present */
+@media(max-height:540px){
+ .trainStage:has(.warmupPrefillHint),.trainStage:has(#draftPlanNotice){gap:1px}
+ .trainStage:has(.warmupPrefillHint) .heroStage,.trainStage:has(#draftPlanNotice) .heroStage{padding:0;gap:1px}
+ .trainStage:has(.warmupPrefillHint) .warmupPrefillHint,.trainStage:has(#draftPlanNotice) .warmupPrefillHint{font-size:10.5px;line-height:1.15;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ .trainStage:has(#draftPlanNotice) .planDiffNotice{gap:4px;padding:1px 6px;border-radius:9px;font-size:10.5px;line-height:1.15;flex-wrap:nowrap;min-height:0;height:26px;align-items:center;overflow:hidden}
+ .trainStage:has(#draftPlanNotice) .planDiffNotice .grow{min-width:0;flex:1 1 auto;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .trainStage:has(#draftPlanNotice) .planDiffNotice button{min-height:24px;padding:1px 7px;font-size:10.5px;line-height:1.1;flex:none;white-space:nowrap}
+ .trainStage:has(.warmupPrefillHint) .heroAuxStrip,.trainStage:has(#draftPlanNotice) .heroAuxStrip{gap:1px 4px;min-height:0}
+ .trainStage:has(.warmupPrefillHint) .heroRefBtn,.trainStage:has(.warmupPrefillHint) .progChip,
+ .trainStage:has(#draftPlanNotice) .heroRefBtn,.trainStage:has(#draftPlanNotice) .progChip{min-height:22px;padding:1px 6px;font-size:10.5px;line-height:1.15}
+ .trainStage:has(.warmupPrefillHint) .heroReadoutBlock,.trainStage:has(#draftPlanNotice) .heroReadoutBlock{gap:0}
+ .trainStage:has(.warmupPrefillHint) .heroNumTrigger,.trainStage:has(.warmupPrefillHint) .heroPinBtn,
+ .trainStage:has(#draftPlanNotice) .heroNumTrigger,.trainStage:has(#draftPlanNotice) .heroPinBtn{min-height:38px}
+ .trainStage:has(.warmupPrefillHint) .heroWeightNum,.trainStage:has(#draftPlanNotice) .heroWeightNum{font-size:38px}
+ .trainStage:has(.warmupPrefillHint) .heroWeightSub,.trainStage:has(#draftPlanNotice) .heroWeightSub{font-size:12px;line-height:1.1;min-height:14px}
+ .trainStage:has(.warmupPrefillHint) .stepCircle,.trainStage:has(#draftPlanNotice) .stepCircle{width:38px;height:38px;min-height:38px;min-inline-size:38px;font-size:20px}
+ .trainStage:has(.warmupPrefillHint) .heroRepsNum,.trainStage:has(#draftPlanNotice) .heroRepsNum{font-size:34px}
+ .trainStage:has(.warmupPrefillHint) .heroRepsTrigger,.trainStage:has(#draftPlanNotice) .heroRepsTrigger{min-height:36px}
+ .trainStage:has(.warmupPrefillHint) .fei-perch,.trainStage:has(#draftPlanNotice) .fei-perch{height:58px}
+ .trainStage:has(.warmupPrefillHint) .fei-perch-actor,.trainStage:has(#draftPlanNotice) .fei-perch-actor{width:68px;height:58px}
+ .trainStage:has(.warmupPrefillHint) .fei-studio-img,.trainStage:has(#draftPlanNotice) .fei-studio-img{height:58px}
+ .trainStage:has(.warmupPrefillHint) .fei-3d-actor,.trainStage:has(#draftPlanNotice) .fei-3d-actor{width:58px;height:58px}
+ .trainStage:has(.warmupPrefillHint) .fei-perch-actor .fei-spin-egg,.trainStage:has(#draftPlanNotice) .fei-perch-actor .fei-spin-egg{width:58px;height:58px}
 }
 </style>
 </head>
@@ -2835,7 +2861,8 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
  100%    {background-position:0% 0%}
 }
 @media(prefers-reduced-motion:reduce){
- .fei-studio-img,.fei-3d-actor,.fei-pr-halo,.fei-rest-depth::before{animation:none!important}
+ .fei-studio-img,.fei-3d-actor,.fei-pr-halo,.fei-rest-depth::before,
+ .fei-perch-actor.is-nod .fei-studio-img,.fei-perch-actor.is-nod .fei-3d-actor{animation:none!important}
 }
 `;
   }
@@ -5590,6 +5617,8 @@ function feiPerchHTML(d,curRow){
 function feiPerchNod(){
  let actor=document.querySelector('.fei-perch-actor');if(!actor)return;
  actor.classList.remove('is-nod');void actor.offsetWidth;actor.classList.add('is-nod');
+ clearTimeout(actor.__feiNodTimer);
+ actor.__feiNodTimer=setTimeout(()=>{actor.classList.remove('is-nod');actor.__feiNodTimer=null},460);
 }
 function feiBindInteractive(){
  if(typeof FeiStudioV2==='undefined'||feiBindInteractive._bound)return;

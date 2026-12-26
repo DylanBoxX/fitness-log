@@ -44,6 +44,7 @@ const ASSETS = {
 const REQUIRED_EVIDENCE = [
   'train-warmup-360x475.png',
   'train-pace-360x475.png',
+  'train-prefill-notice-360x475.png',
   'train-celebrate-360x475.png',
   'rest-zen-360x475.png',
   'rest-ready-360x475.png',
@@ -655,16 +656,152 @@ async function main() {
   assert.equal(afterWeight.nod, true, 'weight + triggers is-nod');
   assert.equal(afterWeight.anim, 'feiApproveNod', 'weight + plays approve nod animation');
   assert.ok(Number(afterWeight.w) > 0, 'weight + adjusted weight');
+  await waitFor(async () => { try { return await evalJS(`!document.querySelector('.fei-perch-actor')?.classList.contains('is-nod')`); } catch { return false; } }, 'weight + nod auto-clear', 1100);
+  const afterWeightClear = JSON.parse(await evalJS(`(()=>{const actor=document.querySelector('.fei-perch-actor'),img=actor.querySelector('.fei-studio-img');return JSON.stringify({nod:actor.classList.contains('is-nod'),anim:getComputedStyle(img).animationName});})()`));
+  assert.equal(afterWeightClear.nod, false, 'normal modular .is-nod auto clears after animation');
+  assert.equal(afterWeightClear.anim, 'feiStudioBreathe', 'weight + nod naturally restores base breathing animation');
   await evalJS(`(()=>{S().preferences.barbell_bench_press={mode:'pin',modeExplicit:true,unit:'kg',level:7,seconds:60,warmupSeconds:45,stepKg:2.5,stepLb:5};render();return true})()`);
   await sleep(140);
   const pinState = JSON.parse(await evalJS(`JSON.stringify({pinPlus:!!document.querySelector('.stepCircle[data-a="pinUp"]'),nod:!!document.querySelector('.fei-perch-actor.is-nod'),w:S().draft.setRows[S().draft.currentSlot][S().draft.activeRowIdx[S().draft.currentSlot]].pinLevel})`));
   assert.equal(pinState.pinPlus, true, 'pin mode renders pinUp button');
   assert.equal(pinState.nod, false, 'fresh pin mode render clears nod class');
   await clickVisible('.stepCircle[data-a="pinUp"]', 'pinUp button');
-  const afterPin = JSON.parse(await evalJS(`(()=>{const actor=document.querySelector('.fei-perch-actor');return JSON.stringify({nod:actor.classList.contains('is-nod'),level:S().draft.setRows[S().draft.currentSlot][S().draft.activeRowIdx[S().draft.currentSlot]].pinLevel});})()`));
+  const afterPin = JSON.parse(await evalJS(`(()=>{const actor=document.querySelector('.fei-perch-actor'),img=actor.querySelector('.fei-studio-img');return JSON.stringify({nod:actor.classList.contains('is-nod'),anim:getComputedStyle(img).animationName,level:S().draft.setRows[S().draft.currentSlot][S().draft.activeRowIdx[S().draft.currentSlot]].pinLevel});})()`));
   assert.equal(afterPin.nod, true, 'pinUp triggers is-nod');
+  assert.equal(afterPin.anim, 'feiApproveNod', 'pinUp plays approve nod animation');
   assert.ok(afterPin.level > pinState.w, 'pinUp incremented level');
-  console.log('ok - weight + and pinUp both trigger .is-nod positive nod');
+  await waitFor(async () => { try { return await evalJS(`!document.querySelector('.fei-perch-actor')?.classList.contains('is-nod')`); } catch { return false; } }, 'pinUp nod auto-clear', 1100);
+  const afterPinClear = JSON.parse(await evalJS(`(()=>{const actor=document.querySelector('.fei-perch-actor'),img=actor.querySelector('.fei-studio-img');return JSON.stringify({nod:actor.classList.contains('is-nod'),anim:getComputedStyle(img).animationName});})()`));
+  assert.equal(afterPinClear.nod, false, 'pinUp .is-nod auto clears after animation');
+  assert.equal(afterPinClear.anim, 'feiStudioBreathe', 'pinUp nod restores base breathing animation');
+  console.log('ok - weight + and pinUp trigger .is-nod which auto-clears and restores base breathing');
+
+  // -------------------------------------------------------------------------
+  // Flow 1b: 360x475 compact layout with warmupPrefillHint and/or draftPlanNotice
+  // -------------------------------------------------------------------------
+  const injectHistorySets = async sets => {
+    await evalJS(`(()=>{
+      const y=day(-1),t=dateObj(y).getTime();
+      const sets=${JSON.stringify(sets)};
+      sets.forEach((s,i)=>{s.id=s.id||('hist-set-'+i);s.loggedAt=t-420000+i*1000;});
+      S().days[y]={sessions:[{id:'hist-prefill-notice',kind:0,startedAt:t-600000,completedAt:t,durationSeconds:600,sets,notes:{},samplePhotoId:''}],photos:[]};
+      saveLocalOnly();return true;
+    })()`);
+  };
+  const benchHistSets = [
+    { id: 'hb1', exerciseId: 'barbell_bench_press', name: '杠铃卧推', muscle: '胸', mode: 'raw', w: 55, r: 8 },
+    { id: 'hb2', exerciseId: 'barbell_bench_press', name: '杠铃卧推', muscle: '胸', mode: 'raw', w: 55, r: 8 }
+  ];
+  const inclineHistSets = [
+    { id: 'hi1', exerciseId: 'incline_dumbbell_press', name: '上斜哑铃卧推', muscle: '胸', mode: 'raw', w: 20, r: 10 },
+    { id: 'hi2', exerciseId: 'incline_dumbbell_press', name: '上斜哑铃卧推', muscle: '胸', mode: 'raw', w: 20, r: 10 }
+  ];
+  const readNoticeUi = async () => JSON.parse(await evalJS(`(()=>{
+    const box=e=>{if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),l:+b.left.toFixed(1),r:+b.right.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1),text:(e.innerText||e.textContent||'').trim()}};
+    return JSON.stringify({
+      hint:box(document.querySelector('.warmupPrefillHint')),
+      notice:box(document.querySelector('#draftPlanNotice')),
+      restore:box(document.querySelector('#draftPlanNotice [data-a="restoreCommonPlanActions"]')),
+      hasOnlyNotice:!!document.querySelector('#draftPlanNotice')&&!document.querySelector('.warmupPrefillHint')
+    });
+  })()`));
+  const assertRailControlsHit = async (label, expectRestore) => {
+    const info = JSON.parse(await evalJS(`(()=>{
+      const hit=e=>{if(!e)return false;const b=e.getBoundingClientRect();if(b.width<1||b.height<1||b.top<-0.5||b.left<-0.5||b.bottom>innerHeight+0.5||b.right>innerWidth+0.5)return false;const at=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!at&&(at===e||e.contains(at))};
+      const manage=document.querySelector('.setRailManageBtn');
+      const chips=[...document.querySelectorAll('.setRail .setChip')];
+      const add=document.querySelector('.setAddChip');
+      const restore=document.querySelector('#draftPlanNotice [data-a="restoreCommonPlanActions"]');
+      return JSON.stringify({
+        manage:!!manage&&hit(manage),
+        chips:chips.map(hit),
+        chipTopTexts:chips.map(c=>(c.querySelector('.setChipTop')?.textContent||'').trim()),
+        chipCurrent:chips.filter(c=>c.classList.contains('isCurrent')||c.classList.contains('current')||c.getAttribute('aria-current')).length,
+        add:!!add&&hit(add),
+        restore:restore?hit(restore):null,
+        restoreText:restore?(restore.textContent||'').trim():''
+      });
+    })()`));
+    assert.equal(info.manage, true, `${label}: 管理组 button hit=true`);
+    assert.ok(info.chips.length >= 2, `${label}: current + pending set chips rendered (${info.chips.length})`);
+    assert.ok(info.chips.every(Boolean), `${label}: all current/pending set chips hit=true ${JSON.stringify(info.chips)}`);
+    assert.equal(info.add, true, `${label}: 加组 button hit=true`);
+    if (expectRestore) {
+      assert.equal(info.restore, true, `${label}: 恢复常用计划动作 button hit=true`);
+      assert.ok(info.restoreText.includes('恢复常用计划动作'), `${label}: restore button text`);
+    } else {
+      assert.equal(info.restore, null, `${label}: no plan-diff notice in hint-only state`);
+    }
+    return info;
+  };
+  const assertCompactPerch = (geo, label) => {
+    assertGeoFits(geo, label, { requirePerch: true });
+    assert.ok(geo.perch.h >= 56 && geo.perch.h <= 62, `${label}: compact perch height ~56-62px (${geo.perch.h})`);
+    assertPerchCopyClearsFeedback(geo, label);
+  };
+
+  // State 1: warmupPrefillHint only (matching history plan => no draftPlanNotice)
+  await resetPage();
+  await setVpName('360x475');
+  await installGeo();
+  await seedSpace();
+  await injectHistorySets([...benchHistSets, ...inclineHistSets]);
+  await evalJS(`newDraft(0,today(),false);render();true`);
+  await sleep(220);
+  const hintUi = await readNoticeUi();
+  assert.ok(hintUi.hint && hintUi.hint.h > 0 && hintUi.hint.w > 0, 'hint-only: .warmupPrefillHint rendered');
+  assert.ok(hintUi.hint.text.includes('正式组已沿用上次成绩') && hintUi.hint.text.includes('55 kg'), 'hint-only text: ' + hintUi.hint.text);
+  assert.equal(hintUi.notice, null, 'hint-only: no draftPlanNotice');
+  const hintGeo = JSON.parse(await evalJS(`JSON.stringify(window.__qa.trainGeo())`));
+  assert.equal(hintGeo.perchMode, 'warmup');
+  assertCompactPerch(hintGeo, '360x475 warmupPrefillHint only');
+  await assertRailControlsHit('hint-only', false);
+
+  // State 2: draftPlanNotice only (regular active train after skipping warmup)
+  await resetPage();
+  await setVpName('360x475');
+  await installGeo();
+  await seedSpace();
+  await injectHistorySets(benchHistSets);
+  await evalJS(`newDraft(0,today(),false);render();true`);
+  await sleep(220);
+  const warmBothUi = await readNoticeUi();
+  assert.ok(warmBothUi.hint && warmBothUi.notice, 'before skip: both hint and notice present');
+  await clickAny('[data-a="skipWarmup"]', 'skip warmup with draft plan notice');
+  await sleep(200);
+  await waitExpr(`!document.querySelector('.warmupPrefillHint') && !!document.querySelector('#draftPlanNotice')`, 'notice-only active state');
+  const noticeOnlyUi = await readNoticeUi();
+  assert.equal(noticeOnlyUi.hint, null, 'notice-only active: warmupPrefillHint absent');
+  assert.ok(noticeOnlyUi.notice && noticeOnlyUi.notice.h > 0 && noticeOnlyUi.notice.h <= 28, `notice-only: compact single-line notice height (${noticeOnlyUi.notice?.h})`);
+  assert.ok(noticeOnlyUi.notice.text.includes('已沿用上次训练动作') && noticeOnlyUi.notice.text.includes('上斜'), 'notice-only text: ' + noticeOnlyUi.notice.text);
+  assert.ok(noticeOnlyUi.restore && noticeOnlyUi.restore.w > 0, 'notice-only: restore button visible');
+  const noticeOnlyGeo = JSON.parse(await evalJS(`JSON.stringify(window.__qa.trainGeo())`));
+  assert.equal(noticeOnlyGeo.perchMode, 'active');
+  assertCompactPerch(noticeOnlyGeo, '360x475 draftPlanNotice only active');
+  await assertRailControlsHit('notice-only', true);
+
+  // State 3: both warmupPrefillHint and draftPlanNotice simultaneously (screenshot)
+  await resetPage();
+  await setVpName('360x475');
+  await installGeo();
+  await seedSpace();
+  await injectHistorySets(benchHistSets);
+  await evalJS(`newDraft(0,today(),false);render();true`);
+  await sleep(220);
+  await waitExpr(`!!document.querySelector('.warmupPrefillHint') && !!document.querySelector('#draftPlanNotice')`, 'both warmup hint and plan notice');
+  const bothUi = await readNoticeUi();
+  assert.ok(bothUi.hint && bothUi.hint.h > 0 && bothUi.hint.h <= 16, `both: compact single-line warmup hint (${bothUi.hint?.h})`);
+  assert.ok(bothUi.hint.text.includes('正式组已沿用上次成绩') && bothUi.hint.text.includes('55 kg'), 'both hint text: ' + bothUi.hint.text);
+  assert.ok(bothUi.notice && bothUi.notice.h > 0 && bothUi.notice.h <= 28, `both: compact single-line plan notice (${bothUi.notice?.h})`);
+  assert.ok(bothUi.notice.text.includes('已沿用上次训练动作') && bothUi.notice.text.includes('上斜'), 'both notice text: ' + bothUi.notice.text);
+  assert.ok(bothUi.restore && bothUi.restore.w > 0, 'both: restore button visible');
+  const bothGeo = JSON.parse(await evalJS(`JSON.stringify(window.__qa.trainGeo())`));
+  assert.equal(bothGeo.perchMode, 'warmup');
+  assertCompactPerch(bothGeo, '360x475 warmupPrefillHint + draftPlanNotice');
+  const bothRail = await assertRailControlsHit('both hint+notice', true);
+  assert.ok(bothRail.chips.length >= 3, 'both: warmup chip + current + pending set chips rendered (' + bothRail.chips.length + ')');
+  await screenshot('train-prefill-notice-360x475.png');
+  console.log('ok - 360x475 warmupPrefillHint / draftPlanNotice / both states fit <=475 with all rail controls and restore hittable');
 
   // -------------------------------------------------------------------------
   // Flow 2: Non-PR celebrate -> zen -> ready, tick DOM identity, 360x475 fit
@@ -971,6 +1108,27 @@ async function main() {
   await sleep(140);
   const rmActive = JSON.parse(await evalJS(`JSON.stringify({img:getComputedStyle(document.querySelector('.fei-perch .fei-studio-img')).animationName})`));
   assert.equal(rmActive.img, 'none', 'reduced motion disables active perch animation');
+  // P1-2: reduced-motion weight + must never play feiApproveNod, and nod class still auto-clears.
+  await clickVisible('.stepCircle[data-a="adjust"][data-v="w+"]', 'reduced-motion weight + button');
+  const rmNod = JSON.parse(await evalJS(`(()=>{
+    const actor=document.querySelector('.fei-perch-actor'),img=actor.querySelector('.fei-studio-img'),sprite=actor.querySelector('.fei-3d-actor');
+    return JSON.stringify({
+      reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+      nod:actor.classList.contains('is-nod'),
+      imgAnim:getComputedStyle(img).animationName,
+      imgDur:getComputedStyle(img).animationDuration,
+      actorAnim:sprite?getComputedStyle(sprite).animationName:null
+    });
+  })()`));
+  assert.equal(rmNod.reduced, true, 'reduced-motion media query matches');
+  assert.equal(rmNod.nod, true, 'reduced-motion weight + applies is-nod class');
+  assert.equal(rmNod.imgAnim, 'none', 'reduced motion: .is-nod .fei-studio-img animationName must be none');
+  assert.equal(rmNod.actorAnim, 'none', 'reduced motion: .is-nod .fei-3d-actor animationName must be none');
+  assert.equal(rmNod.imgDur, '0s', 'reduced motion: nod animation duration must be 0s');
+  await waitFor(async () => { try { return await evalJS(`!document.querySelector('.fei-perch-actor')?.classList.contains('is-nod')`); } catch { return false; } }, 'reduced-motion nod class auto-clear', 1100);
+  const rmNodClear = JSON.parse(await evalJS(`(()=>{const actor=document.querySelector('.fei-perch-actor'),img=actor.querySelector('.fei-studio-img');return JSON.stringify({nod:actor.classList.contains('is-nod'),imgAnim:getComputedStyle(img).animationName});})()`));
+  assert.equal(rmNodClear.nod, false, 'reduced-motion nod class does not stick');
+  assert.equal(rmNodClear.imgAnim, 'none', 'reduced-motion base breathing stays disabled');
   await clickVisible('.trainPrimaryBtn[data-a="log"]', 'log for reduced motion rest');
   await sleep(60);
   await evalJS(`(()=>{feiCelebrateUntil=0;render();return true})()`);
@@ -980,7 +1138,7 @@ async function main() {
   assert.equal(rmRest.actor, 'none', 'reduced motion disables rest 3D sway');
   assert.equal(rmRest.before, 'none', 'reduced motion disables rest spotlight pulse');
   await cdp.send('Emulation.setEmulatedMedia', { features: [] });
-  console.log('ok - prefers-reduced-motion disables active/rest Fei animations');
+  console.log('ok - prefers-reduced-motion disables active/rest Fei animations and nod animation (auto-clears)');
 
   // -------------------------------------------------------------------------
   // Flow 6: 900px share cards + 360x475 share view

@@ -258,6 +258,9 @@ test('V2 内联引擎与 8 枚 WebP 资产：零外链、SW v22 预缓存、保�
   assert.ok(spinBlock.includes('6.25%') && spinBlock.includes('93.75%') && spinBlock.includes('background-position:100% 100%'), '16-frame spin keyframes present');
   assert.equal(new Set(spinBlock.match(/background-position:[^;}]+/g) || []).size, 16, '16 sprite frames on 4x4 grid');
   assert.ok(html.includes('fei-front-sit.webp') && html.includes('fei-avatar-128.webp') && html.includes('fei-face-hd.webp'), 'WebP asset filenames wired');
+  const rmOverrides = html.match(/@media\(prefers-reduced-motion:reduce\)\{[\s\S]*?\.fei-perch-actor\.is-nod \.fei-studio-img,\.fei-perch-actor\.is-nod \.fei-3d-actor\{animation:none!important\}/g) || [];
+  assert.ok(rmOverrides.length >= 2, 'reduced-motion explicitly disables .is-nod approval animation with matching/higher specificity in both inline CSS copies');
+  assert.ok(html.includes("actor.__feiNodTimer=setTimeout(()=>{actor.classList.remove('is-nod');actor.__feiNodTimer=null},460);"), '.is-nod auto-clears after ~460ms');
 });
 
 test('FeiStudioV2 API 与渲染：perch 三态、rest 四态、28px 头像、16 帧精灵与中文 tap 微语', () => {
