@@ -145,6 +145,8 @@ test('官方「菲」资产内联完整：零外链、身份锚点保留、无�
   assert.ok(asset.includes('prefers-reduced-motion'), 'reduced motion safeguard stays');
   assert.ok(asset.includes('walk-right') && asset.includes('walk-left'), 'both true facing walk SVGs stay');
   assert.ok(!/scaleX\(\s*-1\s*\)/.test(html), 'no scaleX(-1) flip anywhere');
+  assert.ok(!/ctx\.scale\(\s*-1\s*,\s*1\s*\)/.test(asset), 'no dead Canvas horizontal flip branch remains');
+  assert.ok(!/side\s*===\s*['"]left['"]\s*\)\s*ctx\.scale/.test(asset), 'drawCanvasRingedTail left mirror branch removed');
   const externalRefs = asset.match(/https?:\/\/[^\s"'<>)]+/g) || [];
   const nonNamespace = externalRefs.filter(u => u !== 'http://www.w3.org/2000/svg');
   assert.deepEqual(nonNamespace, [], 'no external network URLs in Fei asset');

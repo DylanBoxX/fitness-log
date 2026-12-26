@@ -2136,6 +2136,21 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  .restFeelBlock{gap:4px}
  .restFeelGuide{font-size:12px;line-height:1.3}
  .feelPill{min-height:40px;padding:8px 6px;font-size:14px}
+ .restOriginSwitch{gap:6px;flex-wrap:nowrap;justify-content:flex-start;min-height:28px;padding:2px 6px;border-radius:10px;font-size:11px;line-height:1.15;text-align:left}
+ .restOriginSwitch .grow{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .restOriginBtn{min-height:24px;min-inline-size:0;padding:2px 8px;font-size:11.5px;line-height:1.1;flex:none;white-space:nowrap}
+ .restHero.crossRestHero{gap:2px}
+ .restHero.crossRestHero .restEyebrow{font-size:12px;line-height:1.2}
+ .restHero.crossRestHero .fei-rest-stage{height:44px;padding:0 8px 2px}
+ .restHero.crossRestHero .fei-rest-stage svg{height:41px}
+ .restHero.crossRestHero .fei-rest-lead-track{height:41px}
+ .restHero.crossRestHero .fei-rest-tag{top:0;font-size:10px}
+ .restHero.crossRestHero .restBigClock{font-size:44px}
+ .restHero.crossRestHero .restControlRow{gap:6px}
+ .restHero.crossRestHero .restCtrlBtn{min-height:40px;padding:4px 12px;font-size:13.5px}
+ .restHero.crossRestHero .restFeelBlock{gap:3px}
+ .restHero.crossRestHero .restFeelGuide{font-size:11.5px;line-height:1.25}
+ .restHero.crossRestHero .feelPill{min-height:38px;padding:6px 6px;font-size:13.5px}
  .trainStage.has-fei .nextExHint{display:none}
  .setRailWrap{padding-top:2px;gap:1px}
  .setRailHead{min-height:19px}
@@ -3885,7 +3900,6 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
     const P = PALETTE;
     ctx.save();
     ctx.translate(x0, y0);
-    if (side === 'left') ctx.scale(-1, 1);
 
     function traceTail() {
       ctx.beginPath();
@@ -7112,7 +7126,7 @@ function train(){
    :'';
   let restSecsLeft=Math.max(0,Math.ceil((d.deadline-Date.now())/1000));
   let feiRestStage=feiRestStageHTML(feiRestCelebrateActive()?'celebrate':feiRestState(restSecsLeft,isBetweenRest),d.k,feiCelebratePR);
-  heroContent='<div class="restHero'+(isBetweenRest?' betweenRestHero':'')+'" id="restbox"><div class="restEyebrow">'+restEyebrow+prTag+'</div>'+feiRestStage+crossOriginNote+'<div class="restBigClock num" id="clock">--:--</div><progress class="restTrack" id="restProgress" max="1" value="1" aria-label="剩余休息时间"></progress>'+nextUpHint+'<div class="restControlRow">'+btn('shorten','−15s','restCtrlBtn')+btn('extend','+15s','restCtrlBtn')+btn('skip','跳过','restCtrlBtn skipBtn')+'</div><div class="restFeelBlock"><div class="restFeelGuide" id="restFeelGuide">'+feelGuideTxt+'</div><div class="restFeelRow" role="group" aria-label="记录刚完成组体感">'+feelHtml+'</div></div></div>';
+  heroContent='<div class="restHero'+(isBetweenRest?' betweenRestHero':'')+(crossOriginNote?' crossRestHero':'')+'" id="restbox"><div class="restEyebrow">'+restEyebrow+prTag+'</div>'+feiRestStage+crossOriginNote+'<div class="restBigClock num" id="clock">--:--</div><progress class="restTrack" id="restProgress" max="1" value="1" aria-label="剩余休息时间"></progress>'+nextUpHint+'<div class="restControlRow">'+btn('shorten','−15s','restCtrlBtn')+btn('extend','+15s','restCtrlBtn')+btn('skip','跳过','restCtrlBtn skipBtn')+'</div><div class="restFeelBlock"><div class="restFeelGuide" id="restFeelGuide">'+feelGuideTxt+'</div><div class="restFeelRow" role="group" aria-label="记录刚完成组体感">'+feelHtml+'</div></div></div>';
  }else{
   let {src:curSrc}=refForRow(d,row,actIdx),prog=progAnalysis(row,curSrc,p);
   let refLineHtml='';

@@ -713,6 +713,116 @@ async function main() {
   }
 
   // -------------------------------------------------------------------------
+  // Flow 3b: 360x475 collapse -> checklist switch exercise -> expand cross-origin rest (P1-1)
+  // -------------------------------------------------------------------------
+  await resetPage();
+  await setVpName('360x475');
+  await seedSpace();
+  await evalJS(`newDraft(0,today(),false);render();true`);
+  await sleep(180);
+  const crossSlots = JSON.parse(await evalJS(`JSON.stringify((()=>{const d=S().draft;return {slotA:d.ex[0][5],slotB:d.ex[1][5],nameB:displayLabel(d.ex[1][4],d.ex[1][0])};})())`));
+  await clickAny('[data-a="skipWarmup"]', 'cross rest: skip warmup');
+  await sleep(150);
+  await clickAny('.trainPrimaryBtn[data-a="log"]', 'cross rest: log first set of exercise A');
+  await sleep(100);
+  const crossCel = JSON.parse(await evalJS(`JSON.stringify((()=>{const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];return {topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest};})())`));
+  assert.equal(crossCel.topCount, 0);
+  assert.equal(crossCel.restCount, 1);
+  assert.equal(crossCel.state, 'celebrate');
+  await waitExpr(`document.querySelector('.fei-rest-stage')?.dataset.feiRest==='loaf'`, 'cross rest: celebrate settles to loaf', 3500);
+  await clickAny('.trainRestPreviewBtn', 'cross rest: collapse rest to floating bar');
+  await sleep(180);
+  const crossCollapsed = JSON.parse(await evalJS(`JSON.stringify((()=>{const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage');return {bar:!!document.querySelector('.floatRestBar'),mini:!!document.querySelector('.fei-mini-avatar'),topCount:top.length,restCount:rest.length,topMode:document.querySelector('.fei-train-stage')?.dataset.feiMode||''};})())`));
+  assert.equal(crossCollapsed.bar, true);
+  assert.equal(crossCollapsed.mini, true);
+  assert.equal(crossCollapsed.topCount, 1);
+  assert.equal(crossCollapsed.restCount, 0);
+  assert.equal(crossCollapsed.topMode, 'pace');
+  // Real UI path: 清单 -> choose second exercise -> floating bar stays while rest collapsed.
+  await clickAny('.trainTopActions [data-a="openTrainChecklist"]', 'cross rest: open checklist');
+  await waitExpr(`document.querySelector('#dlg')?.open && !!document.querySelector('#trainChecklistList')`, 'cross rest: checklist open');
+  await clickAny(`#trainChecklistList [data-a="jump"][data-v="${crossSlots.slotB}"]`, 'cross rest: switch to exercise B');
+  await waitExpr(`S().draft.currentSlot===${JSON.stringify(crossSlots.slotB)} && !document.querySelector('#dlg')?.open`, 'cross rest: switched to exercise B');
+  await sleep(150);
+  const crossSwitched = JSON.parse(await evalJS(`JSON.stringify((()=>{const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),bar=document.querySelector('.floatRestBar');return {current:S().draft.currentSlot,restCollapsed:S().draft.restCollapsed,bar:!!bar,mini:!!document.querySelector('.fei-mini-avatar'),topCount:top.length,restCount:rest.length,topMode:document.querySelector('.fei-train-stage')?.dataset.feiMode||''};})())`));
+  assert.equal(crossSwitched.current, crossSlots.slotB);
+  assert.equal(crossSwitched.restCollapsed, true);
+  assert.equal(crossSwitched.bar, true);
+  assert.equal(crossSwitched.mini, true);
+  assert.equal(crossSwitched.topCount, 1);
+  assert.equal(crossSwitched.restCount, 0);
+  assert.equal(crossSwitched.topMode, 'pace');
+  // Expand rest from floating bar -> cross-origin rest hero with origin switch.
+  await clickAny('.floatRestMain', 'cross rest: expand rest from floating bar');
+  await waitExpr(`!!document.querySelector('.restHero') && !!document.querySelector('.restOriginSwitch')`, 'cross rest: expanded with origin switch');
+  await sleep(280);
+  const crossGeo = JSON.parse(await evalJS(`JSON.stringify((()=>{
+    const r=e=>{if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),l:+b.left.toFixed(1),r:+b.right.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1)}};
+    const hit=e=>{if(!e)return false;const b=e.getBoundingClientRect();if(b.width<1||b.height<1||b.top<-0.5||b.left<-0.5||b.bottom>innerHeight+0.5||b.right>innerWidth+0.5)return false;const at=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!at&&(at===e||e.contains(at))};
+    const eyebrow=document.querySelector('.restEyebrow'),origin=document.querySelector('.restOriginSwitch'),stage=document.querySelector('.fei-rest-stage'),clock=document.querySelector('.restBigClock'),track=document.querySelector('.restTrack'),ctrl=document.querySelector('.restControlRow'),feel=document.querySelector('.restFeelBlock'),railWrap=document.querySelector('.setRailWrap'),rail=document.querySelector('.setRail'),cta=document.querySelector('.trainCtaBar');
+    const originBtn=document.querySelector('.restOriginBtn'),ctrlBtns=[...document.querySelectorAll('.restCtrlBtn')],feels=[...document.querySelectorAll('.feelPill')],chips=[...document.querySelectorAll('.setChip')],addChip=document.querySelector('.setAddChip'),ctaBtns=[...document.querySelectorAll('.trainCtaInner button')];
+    const interactive=[originBtn,...ctrlBtns,...feels,...chips,addChip,...ctaBtns].filter(Boolean);
+    const overlaps=[];
+    for(let i=0;i<interactive.length;i++)for(let j=i+1;j<interactive.length;j++){
+      const a=interactive[i],b=interactive[j];if(a===b||a.contains(b)||b.contains(a))continue;
+      const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
+      const ox=Math.min(ar.right,br.right)-Math.max(ar.left,br.left),oy=Math.min(ar.bottom,br.bottom)-Math.max(ar.top,br.top);
+      if(ox>0.5&&oy>0.5)overlaps.push((a.dataset.a||a.className)+'/'+(b.dataset.a||b.className));
+    }
+    const blocks=[eyebrow,stage,origin,clock,track,ctrl,feel,railWrap,cta].filter(Boolean).map(r);
+    const blockOverlaps=[];
+    const named=[['eyebrow',eyebrow],['stage',stage],['origin',origin],['clock',clock],['track',track],['ctrl',ctrl],['feel',feel],['railWrap',railWrap],['cta',cta]].filter(x=>x[1]);
+    for(let i=0;i<named.length-1;i++){
+      const a=named[i][1].getBoundingClientRect(),b=named[i+1][1].getBoundingClientRect();
+      if(a.bottom>b.top+0.5)blockOverlaps.push(named[i][0]+'>'+named[i+1][0]);
+    }
+    return {w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,
+      crossClass:document.querySelector('.restHero')?.classList.contains('crossRestHero'),
+      topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length,
+      state:stage?.dataset.feiRest,tag:stage?.querySelector('.fei-rest-tag')?.textContent||'',
+      originText:origin?.innerText||'',originWrap:getComputedStyle(origin).flexWrap,originHeight:r(origin).h,
+      eyebrow:r(eyebrow),stage:r(stage),origin:r(origin),clock:r(clock),track:r(track),ctrl:r(ctrl),feel:r(feel),railWrap:r(railWrap),rail:r(rail),cta:r(cta),
+      hits:{originBtn:hit(originBtn),ctrl:ctrlBtns.map(hit),feels:feels.map(hit),rail:hit(rail),chips:chips.map(hit),addChip:addChip?hit(addChip):true,cta:ctaBtns.map(hit)},
+      overlaps,blockOverlaps
+    };
+  })())`));
+  assert.equal(crossGeo.w, 360);
+  assert.equal(crossGeo.h, 475);
+  assert.ok(crossGeo.sh <= 475, `cross-origin rest fits 475 (sh=${crossGeo.sh})`);
+  assert.ok(crossGeo.sw <= 360, `cross-origin rest no horizontal overflow (sw=${crossGeo.sw})`);
+  assert.equal(crossGeo.crossClass, true);
+  assert.equal(crossGeo.topCount, 0, 'cross-origin rest hides top train stage');
+  assert.equal(crossGeo.restCount, 1, 'cross-origin rest shows single rest stage');
+  assert.equal(crossGeo.state, 'loaf');
+  assert.equal(crossGeo.tag, '歇一会儿');
+  assert.ok(crossGeo.originText.includes('当前留在') && crossGeo.originText.includes('回到原动作'));
+  assert.equal(crossGeo.originWrap, 'nowrap');
+  assert.ok(crossGeo.originHeight <= 30, `origin switch is compact single-line (${crossGeo.originHeight}px)`);
+  assert.ok(crossGeo.rail.b <= crossGeo.cta.t + 0.5, `setRail bottom ${crossGeo.rail.b} <= CTA top ${crossGeo.cta.t}`);
+  assert.ok(crossGeo.railWrap.b <= crossGeo.cta.t + 0.5);
+  assert.equal(crossGeo.hits.originBtn, true, '回到原动作 hit');
+  assert.deepEqual(crossGeo.hits.ctrl, [true, true, true], 'cross rest -15s/+15s/跳过 hit');
+  assert.deepEqual(crossGeo.hits.feels, [true, true, true], 'cross rest feel pills hit');
+  assert.equal(crossGeo.hits.rail, true, 'setRail center hit');
+  assert.ok(crossGeo.hits.chips.length >= 2 && crossGeo.hits.chips.every(Boolean), 'all set chip centers hit');
+  assert.equal(crossGeo.hits.addChip, true, '+组 chip hit');
+  assert.ok(crossGeo.hits.cta.length >= 2 && crossGeo.hits.cta.every(Boolean), 'bottom undo/preview buttons hit');
+  assert.deepEqual(crossGeo.overlaps, [], 'no interactive overlap in cross-origin rest');
+  assert.deepEqual(crossGeo.blockOverlaps, [], 'no visual block overlap in cross-origin rest');
+  await screenshot('rest-cross-origin-360x475.png');
+  // 回到原动作 works and returns to normal same-exercise rest with no overflow.
+  await clickAny('.restOriginBtn', 'cross rest: return to origin exercise');
+  await waitExpr(`S().draft.currentSlot===${JSON.stringify(crossSlots.slotA)} && !document.querySelector('.restOriginSwitch')`, 'cross rest: returned to origin exercise');
+  await sleep(220);
+  const crossBack = JSON.parse(await evalJS(`JSON.stringify((()=>{const r=s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1)}};const rail=document.querySelector('.setRail');const b=rail.getBoundingClientRect();const at=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return {sh:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,railBottom:+b.bottom.toFixed(1),ctaTop:+r('.trainCtaBar').t,railHit:!!at&&(at===rail||rail.contains(at)),topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length,current:S().draft.currentSlot};})())`));
+  assert.equal(crossBack.current, crossSlots.slotA);
+  assert.ok(crossBack.sh <= 475 && crossBack.sw <= 360);
+  assert.ok(crossBack.railBottom <= crossBack.ctaTop + 0.5);
+  assert.equal(crossBack.railHit, true);
+  assert.equal(crossBack.topCount, 0);
+  assert.equal(crossBack.restCount, 1);
+
+  // -------------------------------------------------------------------------
   // Flow 4: 900px Share card exports + 360x475 share view geometry
   // -------------------------------------------------------------------------
   await setVpName('360x475');
@@ -993,8 +1103,8 @@ async function main() {
 
   const requiredEvidence = [
     'train-pace-360x475.png', 'train-celebrate-360x475.png', 'rest-loaf-360x475.png', 'rest-ready-360x475.png',
-    'between-rest-360x475.png', 'share-push-900.png', 'share-pull-pr-900.png', 'share-legs-900.png',
-    'share-photo-900.png', 'share-view-360x475.png'
+    'between-rest-360x475.png', 'rest-cross-origin-360x475.png', 'share-push-900.png', 'share-pull-pr-900.png',
+    'share-legs-900.png', 'share-photo-900.png', 'share-view-360x475.png'
   ];
   for (const name of requiredEvidence) {
     const p = path.join(evidenceDir, name);
