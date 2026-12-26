@@ -7,7 +7,15 @@ const PRECACHE_URLS = [
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './assets/fei/fei-front-sit.webp',
+  './assets/fei/fei-side-left.webp',
+  './assets/fei/fei-side-right.webp',
+  './assets/fei/fei-3d-zen-hero.webp',
+  './assets/fei/fei-3d-spin-4x4.webp',
+  './assets/fei/fei-face-hd.webp',
+  './assets/fei/fei-avatar-128.webp',
+  './assets/fei/fei-paw-hd.webp'
 ];
 
 self.addEventListener('install', event => {

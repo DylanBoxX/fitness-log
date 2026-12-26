@@ -5,12 +5,15 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const previewRoot = path.join(repoRoot, 'preview');
 const evidenceDir = path.join(repoRoot, 'qa', 'fei-companion', 'evidence');
 fs.mkdirSync(evidenceDir, { recursive: true });
+for (const stale of ['rest-loaf-360x475.png']) {
+  try { fs.unlinkSync(path.join(evidenceDir, stale)); } catch {}
+}
 
 const browserPath = [
   process.env.EDGE_PATH,
@@ -28,6 +31,31 @@ const VIEWPORTS = [
   { name: '360x764', width: 360, height: 764 },
   { name: '390x844', width: 390, height: 844 }
 ];
+const ASSETS = {
+  'fei-front-sit.webp': [432, 560],
+  'fei-side-left.webp': [620, 550],
+  'fei-side-right.webp': [620, 484],
+  'fei-3d-zen-hero.webp': [319, 491],
+  'fei-3d-spin-4x4.webp': [768, 768],
+  'fei-face-hd.webp': [357, 360],
+  'fei-avatar-128.webp': [128, 128],
+  'fei-paw-hd.webp': [144, 300]
+};
+const REQUIRED_EVIDENCE = [
+  'train-warmup-360x475.png',
+  'train-pace-360x475.png',
+  'train-celebrate-360x475.png',
+  'rest-zen-360x475.png',
+  'rest-ready-360x475.png',
+  'between-rest-360x475.png',
+  'rest-cross-origin-360x475.png',
+  'share-push-900.png',
+  'share-pull-pr-900.png',
+  'share-legs-900.png',
+  'share-bodyweight-900.png',
+  'share-photo-900.png',
+  'share-view-360x475.png'
+];
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -35,6 +63,75 @@ function freePort() {
     srv.on('error', reject);
     srv.listen(0, '127.0.0.1', () => { const { port } = srv.address(); srv.close(() => resolve(port)); });
   });
+}
+
+async function waitFor(fn, label, timeoutMs = 15000) {
+  const end = Date.now() + timeoutMs;
+  let lastErr;
+  while (Date.now() < end) {
+    try { const value = await fn(); if (value) return value; } catch (err) { lastErr = err; }
+    await sleep(70);
+  }
+  throw new Error(`Timed out waiting for ${label}${lastErr ? ': ' + lastErr.message : ''}`);
+}
+
+function killTree(proc) {
+  if (!proc || !proc.pid) return;
+  try {
+    if (process.platform === 'win32') spawn('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' });
+    else proc.kill('SIGTERM');
+  } catch {}
+}
+
+async function testRealServerAssets() {
+  const tmpRoot = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'fitness-fei-server-qa-'));
+  const dataDir = path.join(tmpRoot, 'data');
+  await fs.promises.mkdir(dataDir, { recursive: true });
+  const port = await freePort();
+  const env = {
+    ...process.env,
+    DATA_DIR: dataDir,
+    ENV_FILE: path.join(dataDir, 'server.env'),
+    DESKTOP_SANDBOX_DIR: path.join(tmpRoot, 'desktop-sandbox'),
+    SNAPSHOT_SOURCE_FILE: path.join(tmpRoot, 'missing-snapshot.json'),
+    HOST: '127.0.0.1',
+    PORT: String(port),
+    SYNC_ACCESS_KEY: 'qa-fei-server-key-' + 'x'.repeat(32),
+    MAX_BACKUPS: '2',
+    CORS_ORIGIN: ''
+  };
+  delete env.ORCA_WEBHOOK_URL;
+  let proc = null;
+  let log = '';
+  try {
+    proc = spawn(process.execPath, [path.join(repoRoot, 'server', 'server.mjs')], {
+      cwd: repoRoot, env, stdio: ['ignore', 'pipe', 'pipe']
+    });
+    proc.stdout.on('data', d => { log += d.toString('utf8'); });
+    proc.stderr.on('data', d => { log += d.toString('utf8'); });
+    const base = `http://127.0.0.1:${port}`;
+    await waitFor(async () => { try { const r = await fetch(`${base}/api/health`); return r.ok; } catch { return false; } }, 'real server health', 20000);
+    const indexRes = await fetch(`${base}/preview/index.html`);
+    assert.equal(indexRes.status, 200, 'real server serves preview/index.html');
+    const indexHtml = await indexRes.text();
+    assert.ok(indexHtml.includes('fei-studio-v2-assets-inline'), 'real server serves V2 integrated app');
+    for (const file of Object.keys(ASSETS)) {
+      const r = await fetch(`${base}/preview/assets/fei/${file}`);
+      assert.equal(r.status, 200, `real server status for ${file}`);
+      assert.match(r.headers.get('content-type') || '', /^image\/webp\b/i, `real server content-type for ${file}`);
+      const buf = Buffer.from(await r.arrayBuffer());
+      const disk = fs.readFileSync(path.join(previewRoot, 'assets', 'fei', file));
+      assert.equal(buf.length, disk.length, `${file} byte length matches file`);
+      assert.equal(buf.subarray(0, 4).toString('ascii'), 'RIFF');
+      assert.equal(buf.subarray(8, 12).toString('ascii'), 'WEBP');
+    }
+    assert.ok(!log.includes('qa-fei-server-key'), 'server log must not leak access key');
+    console.log('ok - real server/server.mjs serves preview + 8 WebP assets 200 image/webp');
+  } finally {
+    killTree(proc);
+    await sleep(250);
+    await fs.promises.rm(tmpRoot, { recursive: true, force: true }).catch(() => {});
+  }
 }
 
 function createFakeBackend() {
@@ -62,7 +159,7 @@ function startServer(backend) {
   const types = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
     '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8',
-    '.svg': 'image/svg+xml', '.png': 'image/png'
+    '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp'
   };
   const sendJson = (res, status, obj) => {
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -170,15 +267,6 @@ class CDP {
   close() { try { this.ws.close(); } catch {} }
 }
 
-async function waitFor(fn, label, timeoutMs = 15000) {
-  const end = Date.now() + timeoutMs; let lastErr;
-  while (Date.now() < end) {
-    try { const value = await fn(); if (value) return value; } catch (err) { lastErr = err; }
-    await sleep(70);
-  }
-  throw new Error(`Timed out waiting for ${label}${lastErr ? ': ' + lastErr.message : ''}`);
-}
-
 async function launchBrowser() {
   const debugPort = await freePort();
   const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fitness-fei-browser-'));
@@ -198,7 +286,7 @@ async function launchBrowser() {
   cdp.on('Runtime.consoleAPICalled', p => { if (p.type === 'error') consoleErrors.push((p.args || []).map(a => a.value || a.description || '').join(' ')); });
   const evalJS = async expression => {
     const res = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-    if (res.exceptionDetails) throw new Error((res.exceptionDetails.exception?.description || res.exceptionDetails.text || 'evaluation failed') + '\n' + expression.slice(0, 240));
+    if (res.exceptionDetails) throw new Error((res.exceptionDetails.exception?.description || res.exceptionDetails.text || 'evaluation failed') + '\n' + expression.slice(0, 280));
     return res.result.value;
   };
   const setVp = async (w, h) => {
@@ -212,6 +300,7 @@ async function launchBrowser() {
     const buf = Buffer.from(shot.data, 'base64');
     assert.ok(buf.length > 1000, 'screenshot bytes');
     fs.writeFileSync(path.join(evidenceDir, name), buf);
+    console.log(`ok - evidence screenshot ${name} (${buf.length} bytes)`);
     return buf.length;
   };
   const clickAt = async (x, y) => {
@@ -223,8 +312,8 @@ async function launchBrowser() {
     cdp, evalJS, pageErrors, consoleErrors, setVp, screenshot, clickAt,
     close: async () => {
       cdp.close();
-      try { proc.kill(); } catch {}
-      await sleep(220);
+      killTree(proc);
+      await sleep(260);
       try { fs.rmSync(profileDir, { recursive: true, force: true }); } catch {}
     }
   };
@@ -244,6 +333,8 @@ function savePngDataUrl(dataUrl, filename) {
 
 let activeBrowser = null, activeServer = null;
 async function main() {
+  await testRealServerAssets();
+
   const backend = createFakeBackend();
   const { server, port } = await startServer(backend);
   activeServer = server;
@@ -252,8 +343,9 @@ async function main() {
   activeBrowser = browser;
   const { cdp, evalJS, pageErrors, consoleErrors, setVp, screenshot, clickAt } = browser;
 
-  const bootExpr = `document.readyState==='complete' && typeof newDraft==='function' && typeof handle==='function' && typeof S==='function' && typeof FeiCompanion==='object'`;
+  const bootExpr = `document.readyState==='complete' && typeof newDraft==='function' && typeof handle==='function' && typeof S==='function' && typeof FeiStudioV2==='object' && typeof feiCompanionEnabled==='function'`;
   const waitExpr = (expr, label, timeout = 12000) => waitFor(async () => { try { return !!(await evalJS(`(${expr})`)); } catch { return false; } }, label, timeout);
+  const js = async expr => JSON.parse(await evalJS(`JSON.stringify(${expr})`));
   const clickAny = async (selector, label = selector) => {
     const info = await evalJS(`(()=>{
       const el=document.querySelector(${JSON.stringify(selector)});if(!el)return {ok:false};
@@ -267,7 +359,20 @@ async function main() {
     const x = Math.max(1, Math.min(info.vw - 1, info.left + info.width / 2));
     const y = Math.max(1, Math.min(info.vh - 1, info.top + info.height / 2));
     await clickAt(x, y);
-    await sleep(110);
+    await sleep(100);
+    return info;
+  };
+  const clickVisible = async (selector, label = selector) => {
+    const info = await evalJS(`(()=>{
+      const el=document.querySelector(${JSON.stringify(selector)});if(!el)return {ok:false};
+      const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
+      return {ok:true,left:r.left,top:r.top,width:r.width,height:r.height,vw:innerWidth,vh:innerHeight,disabled:!!el.disabled,display:cs.display,visibility:cs.visibility,opacity:cs.opacity};
+    })()`);
+    assert.ok(info.ok && info.width > 0 && info.height > 0 && info.display !== 'none' && info.visibility !== 'hidden', `missing visible clickable ${label}`);
+    assert.ok(!info.disabled, `disabled ${label}`);
+    assert.ok(info.left >= -0.5 && info.top >= -0.5 && info.left + info.width <= info.vw + 0.5 && info.top + info.height <= info.vh + 0.5, `${label} not fully in viewport: ${JSON.stringify(info)}`);
+    await clickAt(Math.min(info.vw - 1, info.left + info.width / 2), Math.min(info.vh - 1, info.top + info.height / 2));
+    await sleep(90);
     return info;
   };
   const setVpName = async name => {
@@ -285,35 +390,115 @@ async function main() {
     await waitExpr(bootExpr, 'clean app boot');
     await evalJS(`render();true`);
   };
-  const installCardHooks = async () => {
+  const installGeo = async () => {
     await evalJS(`(()=>{
-      window.__cardTexts=[];window.__feiCalls=[];
-      const proto=CanvasRenderingContext2D.prototype,orig=proto.fillText;
-      if(!proto.__feiPatched){proto.fillText=function(text,x,y){window.__cardTexts.push(String(text));return orig.apply(this,arguments)};proto.__feiPatched=true}
-      if(!window.__feiOrigDraw){window.__feiOrigDraw=FeiCompanion.drawShareCardFei;FeiCompanion.drawShareCardFei=function(ctx,opts){window.__feiCalls.push({mode:opts.mode,split:opts.split,isPR:!!opts.isPR});return window.__feiOrigDraw.apply(this,arguments)}}
+      const rect=e=>{const el=typeof e==='string'?document.querySelector(e):e;if(!el)return null;const b=el.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),l:+b.left.toFixed(1),r:+b.right.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1)}};
+      const hit=e=>{if(!e)return false;const b=e.getBoundingClientRect();if(b.width<1||b.height<1||b.top<-0.5||b.left<-0.5||b.bottom>innerHeight+0.5||b.right>innerWidth+0.5)return false;const at=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!at&&(at===e||e.contains(at)||e.closest('button,label,[role="button"]')===at)};
+      window.__qa={rect,hit};
+      window.__qa.trainGeo=function(){
+        const stage=document.querySelector('.trainStage'),hero=document.querySelector('.heroStage'),perch=document.querySelector('.fei-perch'),restDepth=document.querySelector('.fei-rest-depth');
+        const railWrap=document.querySelector('.setRailWrap'),rail=document.querySelector('.setRail'),cta=document.querySelector('.trainCtaBar'),floatBar=document.querySelector('.floatRestBar'),avatar=document.querySelector('.fei-float-avatar');
+        const img=document.querySelector('.fei-perch .fei-studio-img, .fei-rest-depth .fei-studio-img');
+        const actor=document.querySelector('.fei-perch .fei-3d-actor, .fei-rest-depth .fei-3d-actor, .fei-perch .fei-studio-img, .fei-rest-depth .fei-studio-img');
+        const raw=[...document.querySelectorAll('.trainStage button:not([disabled]), .trainStage [role="button"], .fei-perch-actor, .fei-rest-visual[data-fei-tap], .floatRestMain, .floatRestSkip')].filter(el=>{
+          if(el.closest('#dlg'))return false;const cs=getComputedStyle(el),b=el.getBoundingClientRect();
+          return b.width>1&&b.height>1&&cs.display!=='none'&&cs.visibility!=='hidden'&&Number(cs.opacity)>0.05;
+        });
+        const unique=[];for(const el of raw){if(!unique.includes(el)&&!unique.some(u=>u.contains(el)||el.contains(u)))unique.push(el)};
+        const hits=unique.map(el=>({a:el.dataset?.a||'',cls:String(el.className||'').slice(0,48),hit:hit(el),w:+el.getBoundingClientRect().width.toFixed(1),h:+el.getBoundingClientRect().height.toFixed(1)}));
+        const badHits=hits.filter(h=>!h.hit);
+        const overlaps=[];
+        for(let i=0;i<unique.length;i++)for(let j=i+1;j<unique.length;j++){
+          const a=unique[i],b=unique[j];if(a===b||a.contains(b)||b.contains(a))continue;
+          const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
+          const ox=Math.min(ar.right,br.right)-Math.max(ar.left,br.left),oy=Math.min(ar.bottom,br.bottom)-Math.max(ar.top,br.top);
+          if(ox>0.5&&oy>0.5)overlaps.push((a.dataset?.a||a.className||a.tagName)+'/'+(b.dataset?.a||b.className||b.tagName));
+        }
+        const blockOverlaps=[];
+        const checkChildren=(parent,label)=>{if(!parent)return;const kids=[...parent.children].filter(el=>{
+          const b=el.getBoundingClientRect(),cs=getComputedStyle(el);return b.height>0.5&&b.width>0.5&&cs.display!=='none'&&cs.position!=='absolute';
+        });for(let i=0;i<kids.length-1;i++){const a=kids[i].getBoundingClientRect(),b=kids[i+1].getBoundingClientRect();if(a.bottom>b.top+0.6)blockOverlaps.push(label+':'+(kids[i].className||kids[i].id)+'>'+(kids[i+1].className||kids[i+1].id));}};
+        checkChildren(document.querySelector('.restHero'),'restHero');
+        checkChildren(hero,'heroStage');
+        const ps=getComputedStyle(perch||document.body);
+        const restIns=restDepth?{state:restDepth.dataset.feiRest,cls:restDepth.className,pr:restDepth.dataset.feiPr||'',rect:rect(restDepth),whisper:restDepth.querySelector('.fei-rest-whisper')?.textContent||'',meta:restDepth.querySelector('.fei-rest-meta')?.textContent||'',clock:restDepth.querySelector('#clock')?.textContent||'',prBadge:restDepth.querySelector('.prBadge')?.textContent||'',halo:!!restDepth.querySelector('.fei-rest-halo'),haloPR:!!restDepth.querySelector('.fei-rest-halo.is-pr')}:null;
+        const legacyRest={has:!!document.querySelector('.restBigClock'),clock:document.querySelector('.restBigClock')?.textContent||'',eyebrow:document.querySelector('.restHero>.restEyebrow')?.textContent||''};
+        return {
+          w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,scrollY:window.scrollY,
+          score:getComputedStyle(document.querySelector('.fei-perch')||document.body).cssText,
+          perchCount:document.querySelectorAll('.fei-perch').length,restDepthCount:document.querySelectorAll('.fei-rest-depth').length,
+          floatBar:!!floatBar,floatRest:rect(floatBar),
+          avatar:avatar?{src:avatar.getAttribute('src')||avatar.src,nw:avatar.naturalWidth,nh:avatar.naturalHeight,rect:rect(avatar),accent:getComputedStyle(avatar).getPropertyValue('--fei-accent-rgb').trim(),shadow:getComputedStyle(avatar).boxShadow}:null,
+          perch:rect(perch),
+          perchStyle:perch?{borderTop:ps.borderTopWidth,borderRight:ps.borderRightWidth,borderBottom:ps.borderBottomWidth,borderLeft:ps.borderLeftWidth,shadow:ps.boxShadow,bg:ps.backgroundColor}:null,
+          perchMode:perch?.dataset.feiPerch||'',perchClass:perch?.className||'',perchInStage:!!(stage&&perch&&stage.contains(perch)),perchInHero:!!(hero&&perch&&hero.contains(perch)),heroLastPerch:!!(hero&&perch&&hero.lastElementChild===perch),
+          decline:hero&&perch?+(hero.getBoundingClientRect().bottom-perch.getBoundingClientRect().bottom).toFixed(1):null,
+          perchImg:img?{src:img.getAttribute('src')||'',nw:img.naturalWidth,nh:img.naturalHeight,h:+img.getBoundingClientRect().height.toFixed(1),anim:getComputedStyle(img).animationName,display:getComputedStyle(img).display,visibility:getComputedStyle(img).visibility}:null,
+          actor:actor?{anim:getComputedStyle(actor).animationName,display:getComputedStyle(actor).display,w:+actor.getBoundingClientRect().width.toFixed(1),h:+actor.getBoundingClientRect().height.toFixed(1),bgImage:getComputedStyle(actor).backgroundImage}:null,
+          rest:restIns,legacyRest,
+          blocks:{hero:rect(hero),perch:rect(perch),railWrap:rect(railWrap),rail:rect(rail),cta:rect(cta),restHero:rect(document.querySelector('.restHero')),floatBar:rect(floatBar)},
+          railBottom:railWrap?+(railWrap.getBoundingClientRect().bottom.toFixed(1)):null,
+          railHit:hit(rail),
+          ctaTop:cta?+(cta.getBoundingClientRect().top.toFixed(1)):null,
+          hits, badHits, overlaps, blockOverlaps,
+          v1:{trainStage:!!document.querySelector('.fei-train-stage'),restStage:!!document.querySelector('.fei-rest-stage'),mini:!!document.querySelector('.fei-mini-avatar')}
+        };
+      };
       return true;
     })()`);
   };
-  const forceSync = async label => {
-    let last = null;
-    for (let attempt = 0; attempt < 8; attempt++) {
-      await waitFor(async () => { try { return await evalJS('!syncInFlight'); } catch { return false; } }, label + ' idle', 12000);
-      const res = JSON.parse(await evalJS(`(async()=>JSON.stringify(await syncWithServer({trigger:'manual'})))()`));
-      last = res;
-      if (res.ok) break;
-      if (res.reason === 'in_flight') { await sleep(160); continue; }
-      await sleep(240);
-    }
-    assert.ok(last && last.ok, `${label}: sync must succeed (${JSON.stringify(last)})`);
-    await waitFor(async () => { try { return await evalJS('!syncInFlight && !syncMeta.pendingPush'); } catch { return false; } }, label + ' settle', 12000);
+
+  const assertGeoFits = (geo, label, { requirePerch = false, requireRest = false, allowFloat = false } = {}) => {
+    assert.ok(geo.sw <= geo.w + 1, `${label}: no horizontal overflow (${geo.sw} > ${geo.w})`);
+    assert.ok(geo.sh <= geo.h + 1, `${label}: no vertical overflow (${geo.sh} > ${geo.h}) ${JSON.stringify({sh: geo.sh, h: geo.h, blocks: geo.blocks})}`);
+    assert.ok(geo.railBottom <= geo.ctaTop + 1, `${label}: setRail bottom ${geo.railBottom} <= CTA top ${geo.ctaTop}`);
+    assert.equal(geo.railHit, true, `${label}: setRail center hittable`);
+    assert.deepEqual(geo.badHits, [], `${label}: all visible controls/chips/CTA hit=true ${JSON.stringify(geo.badHits)}`);
+    assert.deepEqual(geo.overlaps, [], `${label}: zero interactive overlaps`);
+    assert.deepEqual(geo.blockOverlaps, [], `${label}: zero block overlaps ${JSON.stringify(geo.blockOverlaps)}`);
+    assert.equal(geo.v1.trainStage || geo.v1.restStage || geo.v1.mini, false, `${label}: no V1 Fei DOM`);
+    if (requirePerch) assert.equal(geo.perchCount, 1, `${label}: single full Fei perch`);
+    if (requireRest) assert.equal(geo.restDepthCount, 1, `${label}: single full Fei rest depth`);
+    if (requirePerch && requireRest) assert.fail('cannot require both perch and rest depth simultaneously');
+    if (requireRest) assert.equal(geo.perchCount, 0, `${label}: expanded rest hides perch`);
+    if (!allowFloat) assert.equal(geo.floatBar, false, `${label}: no floating rest bar`);
   };
-  const assertTrue = (expect) => { for (const [k, v] of Object.entries(expect)) assert.equal(v, true, k); };
+  const assertPerchHeight = (geo, expected, label) => {
+    assert.ok(geo.perch && Math.abs(geo.perch.h - expected) <= 1.5, `${label}: perch height ${geo.perch?.h} expected ${expected}`);
+    assert.ok(['borderTop', 'borderRight', 'borderBottom', 'borderLeft'].every(k => Math.abs(parseFloat(geo.perchStyle[k]) || 0) === 0), `${label}: perch frameless border`);
+    assert.equal(geo.perchStyle.shadow, 'none', `${label}: perch no box shadow`);
+    assert.ok(['rgba(0, 0, 0, 0)', 'transparent'].includes(geo.perchStyle.bg), `${label}: perch transparent background (${geo.perchStyle.bg})`);
+  };
 
   // -------------------------------------------------------------------------
-  // Flow 1: train stage warmup / pace / tap, layout constraints across viewports
+  // Flow 1: V2 assets, frameless perch warmup/active, tap spin/nod/pinUp, viewports
   // -------------------------------------------------------------------------
   await resetPage();
   await setVpName('360x475');
+  await installGeo();
+  const preloadInfo = JSON.parse(await evalJS(`(async()=>{
+    const imgs=await FeiStudioV2.preloadAll('./assets/fei/');
+    const loaded=FeiStudioV2.getLoadedAssets('./assets/fei/');
+    const names=Object.values(FeiStudioV2.ASSET_FILES);
+    const fetchInfo=await Promise.all(names.map(async f=>{
+      const r=await fetch('./assets/fei/'+f);
+      return {file:f,status:r.status,type:r.headers.get('content-type')||'',bytes:(await r.arrayBuffer()).byteLength};
+    }));
+    const dims={};
+    for(const [k,img] of Object.entries(loaded)) dims[FeiStudioV2.ASSET_FILES[k]]=[img.naturalWidth,img.naturalHeight];
+    return JSON.stringify({count:imgs.length,names:names.slice().sort(),dims,fetchInfo});
+  })()`));
+  assert.equal(preloadInfo.count, 8, 'FeiStudioV2.preloadAll loads all 8 WebP');
+  assert.deepEqual(preloadInfo.names, Object.keys(ASSETS).sort());
+  for (const f of Object.keys(ASSETS)) {
+    assert.deepEqual(preloadInfo.dims[f], ASSETS[f], f + ' natural dimensions');
+    const fi = preloadInfo.fetchInfo.find(x => x.file === f);
+    assert.equal(fi.status, 200, f + ' status');
+    assert.match(fi.type, /^image\/webp/i, f + ' content-type');
+    assert.equal(fi.bytes, fs.statSync(path.join(previewRoot, 'assets', 'fei', f)).size, f + ' bytes');
+  }
+  console.log('ok - browser preloadAll + fetch verifies 8 WebP assets with expected dimensions and MIME');
+
   const seedSpace = async ({ withHistory = false, oneFormalFirst = false } = {}) => {
     await evalJS(`(()=>{
       db.mode='blank';db.guided=true;db.realStarted=true;db.blank=normalizeSpace(null,false);db.demo=null;
@@ -324,7 +509,7 @@ async function main() {
       db.blank=normalizeSpace(b,false);
       S().trainGuideSeen=true;
       if(${withHistory}){
-        const y=day(-1),t=dateObj(y).getTime()+18*3600000;
+        const y=day(-1),t=dateObj(y).getTime()+6*3600000;
         S().days[y]={sessions:[{id:'hist-pr',kind:0,startedAt:t-600000,completedAt:t,durationSeconds:600,sets:[
           {id:'hist-1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:8,loggedAt:t-500000}
         ],notes:{},samplePhotoId:''}],photos:[]};
@@ -337,496 +522,450 @@ async function main() {
   await evalJS(`newDraft(0,today(),false);render();true`);
   await sleep(280);
 
-  // Warmup stage across all viewports.
+  // Warmup perch across all viewports (screenshot required at 360x475).
   for (const vp of VIEWPORTS) {
     await setVpName(vp.name);
     await evalJS(`render();true`);
-    await sleep(180);
-    const info = JSON.parse(await evalJS(`JSON.stringify((()=>{
-      const r=s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),l:+b.left.toFixed(1),r:+b.right.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1)}};
-      const ex=r('.trainExHead'),stage=r('.fei-train-stage'),hero=r('.heroStage'),aux=r('.heroAuxStrip'),rail=r('.setRailWrap'),cta=r('.trainCtaBar');
-      const feiSvgs=[...document.querySelectorAll('.fei-train-stage svg')];
-      return {w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,ex,stage,hero,aux,rail,cta,
-        mode:document.querySelector('.fei-train-stage')?.dataset.feiMode,
-        domAfterEx:!!document.querySelector('.trainExHead')&&!!document.querySelector('.fei-train-stage')&&!!(document.querySelector('.trainExHead').compareDocumentPosition(document.querySelector('.fei-train-stage'))&4),
-        domBeforeHero:!!(document.querySelector('.fei-train-stage').compareDocumentPosition(document.querySelector('.heroStage'))&4),
-        svgTransforms:feiSvgs.map(s=>getComputedStyle(s).transform),anyMirror:feiSvgs.some(s=>/matrix\\(-1/.test(getComputedStyle(s).transform)||/scaleX\\(-1/.test(s.getAttribute('style')||'')) };
-    })())`));
-    assert.equal(info.mode, 'warmup', vp.name + ' warmup mode');
-    assert.ok(info.stage.h <= (vp.height <= 540 ? 40 : 44) + 0.6, `${vp.name}: train stage height ${info.stage.h}`);
-    assert.ok(info.stage.h >= (vp.height <= 540 ? 36 : 40), `${vp.name}: train stage too short ${info.stage.h}`);
-    assert.ok(info.sw <= info.w + 1, vp.name + ' no horizontal overflow');
-    assert.ok(info.stage.t >= info.ex.b - 0.5, vp.name + ' stage below exercise head');
-    assert.ok(info.stage.b <= info.aux.t + 0.5, vp.name + ' stage above hero content');
-    assert.ok(info.rail.b <= info.cta.t + 1, vp.name + ' rail above CTA');
-    assert.ok(info.sh <= info.h + 1, vp.name + ' no vertical overflow');
-    assert.equal(info.domAfterEx && info.domBeforeHero, true, vp.name + ' stage DOM order');
-    assert.equal(info.anyMirror, false, vp.name + ' no mirrored Fei SVG');
+    await sleep(160);
+    const geo = JSON.parse(await evalJS(`JSON.stringify(window.__qa.trainGeo())`));
+    assertGeoFits(geo, vp.name + ' warmup', { requirePerch: true });
+    assert.equal(geo.perchMode, 'warmup');
+    assert.equal(geo.perchInHero, true, vp.name + ' warmup perch in heroStage');
+    assert.equal(geo.heroLastPerch, true, vp.name + ' perch is last child of heroStage');
+    assert.ok(geo.decline >= -1 && geo.decline <= 12, vp.name + ' perch sits at hero bottom (decline ' + geo.decline + ')');
+    assert.equal(geo.restDepthCount, 0);
+    assertPerchHeight(geo, vp.height <= 540 ? 76 : 82, vp.name + ' warmup');
+    assert.equal(geo.actor.anim, 'fei3dZenSway', vp.name + ' warmup 3D sway animation');
+    assert.ok(geo.actor.bgImage.includes('fei-3d-spin-4x4.webp'), vp.name + ' warmup uses spin spritesheet');
+    assert.equal(geo.perchImg, null, vp.name + ' warmup uses 3D sprite not img');
+    if (vp.name === '360x475') await screenshot('train-warmup-360x475.png');
   }
+
+  // Skip warmup -> active perch.
   await setVpName('360x475');
   await evalJS(`render();true`);
-  await sleep(150);
-
-  // Skip warmup -> pace; capture required screenshot.
+  await sleep(120);
   await clickAny('[data-a="skipWarmup"]', 'skip warmup');
-  await sleep(260);
-  const paceInfo = JSON.parse(await evalJS(`JSON.stringify((()=>{
-    const cap=document.querySelector('.fei-train-stage .fei-train-caption')?.textContent||'';
-    const track=document.querySelector('.fei-walker-track'),right=document.querySelector('.fei-walker-right'),left=document.querySelector('.fei-walker-left');
-    const r=s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),h:+b.height.toFixed(1)}};
-    return {mode:document.querySelector('.fei-train-stage')?.dataset.feiMode,cls:document.querySelector('.fei-train-stage')?.className,cap,
-      hasRight:!!document.querySelector('.fei-walker-right svg'),hasLeft:!!document.querySelector('.fei-walker-left svg'),
-      anim:[track,right,left].map(e=>e?getComputedStyle(e).animationName:''),
-      stage:r('.fei-train-stage'),aux:r('.heroAuxStrip'),rail:r('.setRailWrap'),cta:r('.trainCtaBar'),sh:document.documentElement.scrollHeight,
-      mirrored:[...document.querySelectorAll('.fei-train-stage svg')].some(s=>/matrix\\(-1/.test(getComputedStyle(s).transform))};
-  })())`));
-  assert.equal(paceInfo.mode, 'pace');
-  assert.ok(paceInfo.cls.includes('is-pace'));
-  assert.equal(paceInfo.hasRight && paceInfo.hasLeft, true);
-  assert.ok(paceInfo.anim[0].includes('feiPatrolX') && paceInfo.anim[1].includes('feiShowRight') && paceInfo.anim[2].includes('feiShowLeft'), 'pure CSS asymmetric patrol animations: ' + JSON.stringify(paceInfo.anim));
-  assert.equal(paceInfo.cap, '菲在场边陪练 · 稳住节奏');
-  assert.ok(paceInfo.stage.h <= 40.6 && paceInfo.sh <= 476);
-  assert.ok(paceInfo.stage.b <= paceInfo.aux.t + 0.5 && paceInfo.rail.b <= paceInfo.cta.t + 1);
-  assert.equal(paceInfo.mirrored, false);
-  await sleep(300);
-  const snapBytes = await screenshot('train-pace-360x475.png');
-  assert.ok(snapBytes > 1000);
+  await waitExpr(`(()=>{const i=document.querySelector('.fei-perch .fei-studio-img');return i&&i.complete&&i.naturalWidth>0})()`, 'active front-sit WebP loaded');
+  await sleep(200);
+  const active375 = JSON.parse(await evalJS(`JSON.stringify(window.__qa.trainGeo())`));
+  assertGeoFits(active375, '360x475 active', { requirePerch: true });
+  assert.equal(active375.perchMode, 'active');
+  assert.equal(active375.perchInHero, true);
+  assert.equal(active375.heroLastPerch, true);
+  assertPerchHeight(active375, 76, '360x475 active');
+  assert.equal(active375.perchImg.src, './assets/fei/fei-front-sit.webp');
+  assert.equal(active375.perchImg.nw, 432);
+  assert.equal(active375.perchImg.nh, 560);
+  assert.equal(active375.perchImg.anim, 'feiStudioBreathe');
+  await screenshot('train-pace-360x475.png');
 
-  // Tap Fei easter egg: calm micro-copy cycle, light bounce, no focus theft / no set logged.
-  const beforeTap = JSON.parse(await evalJS(`JSON.stringify({entries:S().draft.entries[S().draft.currentSlot].length,page,dlg:document.querySelector('#dlg').open,active:document.activeElement?.tagName||''})`));
-  const tapSel = '.fei-train-stage [data-a="feiTap"]';
-  await clickAny(tapSel, 'tap Fei 1');
-  const tap1 = JSON.parse(await evalJS(`JSON.stringify({cap:document.querySelector('.fei-train-caption')?.textContent||'',tapped:document.querySelector('.fei-train-stage')?.classList.contains('is-tapped'),entries:S().draft.entries[S().draft.currentSlot].length,page,dlg:document.querySelector('#dlg').open,active:document.activeElement?.tagName||'',mode:document.querySelector('.fei-train-stage')?.dataset.feiMode})`));
-  assert.equal(tap1.cap, '慢慢推，不着急');
-  assert.equal(tap1.tapped, true);
-  assert.equal(tap1.entries, beforeTap.entries, 'tap must not log a set');
-  assert.equal(tap1.page, 'train');
-  assert.equal(tap1.dlg, false);
-  assert.ok(!['INPUT', 'TEXTAREA', 'SELECT'].includes(tap1.active), 'tap must not move focus into an input');
-  assert.equal(tap1.mode, 'pace');
-  await sleep(520);
-  assert.equal(await evalJS(`document.querySelector('.fei-train-stage')?.classList.contains('is-tapped')`), false, 'bounce class clears');
-  await clickAny(tapSel, 'tap Fei 2');
-  assert.equal(await evalJS(`document.querySelector('.fei-train-caption')?.textContent`), '这组状态在线');
-  await clickAny(tapSel, 'tap Fei 3');
-  assert.equal(await evalJS(`document.querySelector('.fei-train-caption')?.textContent`), '我在看着你呢');
-  await clickAny(tapSel, 'tap Fei 4');
-  assert.equal(await evalJS(`document.querySelector('.fei-train-caption')?.textContent`), '菲在场边陪练 · 稳住节奏');
-
-  // Pace layout across 360x764 and 390x844 too.
+  // Active perch at standard viewports: 82px height and fit.
   for (const name of ['360x764', '390x844']) {
     const vp = await setVpName(name);
     await evalJS(`render();true`);
     await sleep(160);
-    const geo = JSON.parse(await evalJS(`JSON.stringify((()=>{
-      const r=s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),h:+b.height.toFixed(1)}};
-      const w=document.querySelector('#heroWeightTrigger,#heroWeightReadout'),rp=document.querySelector('#heroRepsTrigger');
-      return {stage:r('.fei-train-stage'),aux:r('.heroAuxStrip'),rail:r('.setRailWrap'),cta:r('.trainCtaBar'),sh:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,w:innerWidth,h:innerHeight,
-        cluster:w&&rp?(w.getBoundingClientRect().top+rp.getBoundingClientRect().bottom)/2:null,mode:document.querySelector('.fei-train-stage')?.dataset.feiMode};
-    })())`));
-    assert.equal(geo.mode, 'pace');
-    assert.ok(geo.stage.h <= 44.6 && geo.stage.h >= 40);
-    assert.ok(geo.stage.b <= geo.aux.t + 0.5, name + ' stage clear of hero content');
-    assert.ok(geo.rail.b <= geo.cta.t + 1 && geo.sh <= geo.h + 1 && geo.sw <= geo.w + 1);
-    assert.ok(Math.abs(geo.cluster - geo.h / 2) <= 26, `${name}: weight/reps stays centered (${geo.cluster} vs ${geo.h / 2})`);
-  }
-
-  // -------------------------------------------------------------------------
-  // Flow 2: non-PR celebrate then PR celebrate + rest stage + rest layout
-  // -------------------------------------------------------------------------
-  await setVpName('360x475');
-  await seedSpace();
-  await evalJS(`newDraft(0,today(),false);render();true`);
-  await sleep(180);
-  await clickAny('.trainPrimaryBtn[data-a="log"]', 'log warmup set (non-PR celebrate)');
-  await sleep(90);
-  let cel = JSON.parse(await evalJS(`JSON.stringify((()=>{
-    const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];
-    return {topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest,pr:s?.classList.contains('is-pr'),celebrate:s?.classList.contains('is-celebrate'),tag:s?.querySelector('.fei-rest-tag')?.textContent||'',h:s?.getBoundingClientRect().height||0,cheer:(s?.innerHTML||'').includes('fei-anim-cheer')};
-  })())`));
-  assert.equal(cel.topCount, 0, 'expanded rest hides top train stage');
-  assert.equal(cel.restCount, 1, 'expanded rest shows exactly one rest stage');
-  assert.equal(cel.state, 'celebrate');
-  assert.equal(cel.celebrate, true);
-  assert.equal(cel.pr, false);
-  assert.equal(cel.tag, '本组拿下');
-  assert.equal(cel.cheer, true, 'celebrate pose uses official cheer SVG');
-  assert.ok(cel.h >= 47 && cel.h <= 50);
-  await sleep(1700);
-  const afterNonPr = JSON.parse(await evalJS(`JSON.stringify((()=>{const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];return {topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest,tag:s?.querySelector('.fei-rest-tag')?.textContent||''};})())`));
-  assert.equal(afterNonPr.topCount, 0);
-  assert.equal(afterNonPr.restCount, 1);
-  assert.equal(afterNonPr.state, 'loaf', 'non-PR rest celebration switches to loaf after ~1.5s');
-  assert.equal(afterNonPr.tag, '歇一会儿');
-
-  // PR celebrate at 360x475.
-  await seedSpace();
-  await evalJS(`newDraft(0,today(),false);render();true`);
-  await evalJS(`(()=>{const y=day(-1),t=dateObj(y).getTime()+18*3600000;S().days[y]={sessions:[{id:'hist-pr',kind:0,startedAt:t-600000,completedAt:t,durationSeconds:600,sets:[
-    {id:'hist-1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:8,loggedAt:t-500000}
-  ],notes:{},samplePhotoId:''}],photos:[]};saveLocalOnly();return true})()`);
-  await sleep(180);
-  await clickAny('[data-a="skipWarmup"]', 'skip warmup before PR set');
-  await sleep(150);
-  await evalJS(`(()=>{
-    const d=S().draft,row=d.ex[currentIndex(d)],rows=ensureSetRows(d,row),rObj=rows[activeRowIndex(d,row)];
-    rObj.w=62.5;rObj.r=8;syncDraftInput(d,row,rObj);lock=0;render();return true;
-  })()`);
-  await sleep(140);
-  await clickAny('.trainPrimaryBtn[data-a="log"]', 'log PR set');
-  await sleep(90);
-  const prCel = JSON.parse(await evalJS(`JSON.stringify((()=>{
-    const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];
-    const r=e=>{if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),h:+b.height.toFixed(1)}};
-    return {topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest,celebrate:s?.classList.contains('is-celebrate'),pr:s?.classList.contains('is-pr'),tag:s?.querySelector('.fei-rest-tag')?.textContent||'',
-      hasCrown:(s?.innerHTML||'').includes('#F4C274'),cheer:(s?.innerHTML||'').includes('fei-anim-cheer'),rest:r(s),sh:document.documentElement.scrollHeight};
-  })())`));
-  assert.equal(prCel.topCount, 0, 'expanded rest has zero top .fei-train-stage');
-  assert.equal(prCel.restCount, 1, 'expanded rest has exactly one .fei-rest-stage');
-  assert.equal(prCel.state, 'celebrate');
-  assert.equal(prCel.celebrate, true);
-  assert.equal(prCel.pr, true);
-  assert.equal(prCel.tag, '新纪录 · 击掌');
-  assert.equal(prCel.hasCrown, true, 'PR crown / gold star accent drawn in rest stage');
-  assert.equal(prCel.cheer, true, 'celebrate pose uses official cheer SVG');
-  assert.ok(prCel.rest.h >= 47 && prCel.rest.h <= 50);
-  assert.ok(prCel.sh <= 476);
-  await evalJS(`(()=>{window.__feiRestNodeBeforeCelebrateEnd=document.querySelector('.fei-rest-stage');return true})()`);
-  await sleep(450);
-  const duringCel = JSON.parse(await evalJS(`JSON.stringify((()=>{const rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];return {topCount:document.querySelectorAll('.fei-train-stage').length,restCount:rest.length,state:s?.dataset.feiRest,same:s===window.__feiRestNodeBeforeCelebrateEnd,svgSame:s?.querySelector('svg')===window.__feiRestNodeBeforeCelebrateEnd.querySelector('svg')};})())`));
-  assert.equal(duringCel.topCount, 0);
-  assert.equal(duringCel.restCount, 1);
-  assert.equal(duringCel.state, 'celebrate');
-  assert.equal(duringCel.same, true, 'ticks during celebrate must not rebuild rest stage');
-  assert.equal(duringCel.svgSame, true, 'celebrate SVG node stays identical during countdown ticks');
-  await screenshot('train-celebrate-360x475.png');
-  await waitExpr(`document.querySelector('.fei-rest-stage')?.dataset.feiRest==='loaf'`, 'rest celebrate switches to loaf', 3500);
-  const afterCel = JSON.parse(await evalJS(`JSON.stringify((()=>{const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];return {topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest,tag:s?.querySelector('.fei-rest-tag')?.textContent||'',restSame:s===window.__feiRestNodeBeforeCelebrateEnd,oldConnected:window.__feiRestNodeBeforeCelebrateEnd.isConnected};})())`));
-  assert.equal(afterCel.topCount, 0, 'after celebration still only rest stage');
-  assert.equal(afterCel.restCount, 1);
-  assert.equal(afterCel.state, 'loaf');
-  assert.equal(afterCel.tag, '歇一会儿');
-  assert.equal(afterCel.restSame, false, 'rest stage switches from celebrate to loaf in place');
-  assert.equal(afterCel.oldConnected, false);
-  await evalJS(`(()=>{window.__feiRestLoafNode=document.querySelector('.fei-rest-stage');return true})()`);
-  await sleep(700);
-  const loafStable = JSON.parse(await evalJS(`JSON.stringify((()=>{const rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];return {topCount:document.querySelectorAll('.fei-train-stage').length,restCount:rest.length,state:s?.dataset.feiRest,same:s===window.__feiRestLoafNode,svgSame:s?.querySelector('svg')===window.__feiRestLoafNode.querySelector('svg')};})())`));
-  assert.equal(loafStable.topCount, 0);
-  assert.equal(loafStable.restCount, 1);
-  assert.equal(loafStable.state, 'loaf');
-  assert.equal(loafStable.same, true, 'normal 1s countdown ticks must not rebuild loaf stage');
-  assert.equal(loafStable.svgSame, true);
-
-  // Rest loaf layout at 360x475, 360x764, 390x844 (stage height 48 / 62).
-  await setVpName('360x475');
-  await evalJS(`(()=>{const d=S().draft;d.deadline=Date.now()+60000;d.restCollapsed=false;save();render();return true})()`);
-  await sleep(220);
-  const restMeasure = async (label, expectH) => JSON.parse(await evalJS(`JSON.stringify((()=>{
-    const r=e=>{if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),l:+b.left.toFixed(1),r:+b.right.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1)}};
-    const hit=e=>{if(!e)return false;const b=e.getBoundingClientRect();if(b.width<1||b.height<1||b.top<-0.5||b.left<-0.5||b.bottom>innerHeight+0.5||b.right>innerWidth+0.5)return false;const at=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!at&&(at===e||e.contains(at))};
-    const eyebrow=document.querySelector('.restEyebrow'),stage=document.querySelector('.fei-rest-stage'),clock=document.querySelector('.restBigClock');
-    const ctrl=[...document.querySelectorAll('.restCtrlBtn')],feel=[...document.querySelectorAll('.feelPill')];
-    const rail=document.querySelector('.setRail'),railWrap=document.querySelector('.setRailWrap'),cta=document.querySelector('.trainCtaBar');
-    const preview=document.querySelector('.trainRestPreviewBtn'),undo=document.querySelector('.trainCtaInner .undoBtn'),skip=document.querySelector('.restCtrlBtn.skipBtn');
-    return {w:innerWidth,h:innerHeight,sh:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,
-      topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length,
-      state:stage?.dataset.feiRest,tag:stage?.querySelector('.fei-rest-tag')?.textContent||'',eyebrow:r(eyebrow),stage:r(stage),clock:r(clock),
-      orderOk:!!eyebrow&&!!stage&&!!clock&&!!(eyebrow.compareDocumentPosition(stage)&4)&&!!(stage.compareDocumentPosition(clock)&4),
-      gapTop:+(stage.getBoundingClientRect().top-eyebrow.getBoundingClientRect().bottom).toFixed(1),gapBottom:+(clock.getBoundingClientRect().top-stage.getBoundingClientRect().bottom).toFixed(1),
-      ctrlHits:ctrl.map(hit),feelHits:feel.map(hit),railHit:hit(rail),railIn:!!railWrap&&hit(railWrap),
-      previewHit:preview?hit(preview):null,undoHit:undo?hit(undo):null,skipHit:skip?hit(skip):null,
-      ctaTop:+cta.getBoundingClientRect().top.toFixed(1),railBottom:+railWrap.getBoundingClientRect().bottom.toFixed(1),
-      nextText:document.querySelector('.restNextUp')?.textContent||''
-    };
-  })())`));
-  let rm = await restMeasure('rest-loaf 475', 48);
-  assert.equal(rm.topCount, 0, 'rest loaf: zero top train stage');
-  assert.equal(rm.restCount, 1, 'rest loaf: exactly one rest stage');
-  assert.equal(rm.state, 'loaf');
-  assert.equal(rm.tag, '歇一会儿');
-  assert.equal(rm.orderOk, true);
-  assert.ok(Math.abs(rm.stage.h - 48) <= 1.2, `rest stage 48px at 475 (got ${rm.stage.h})`);
-  assert.ok(rm.gapTop >= 0 && rm.gapBottom >= 0);
-  assert.ok(rm.sw <= rm.w + 1 && rm.sh <= rm.h + 1, 'rest loaf no overflow at 475');
-  assert.ok(rm.railBottom <= rm.ctaTop + 1, 'bottom set rail above CTA at 475');
-  assert.deepEqual(rm.ctrlHits, [true, true, true], 'rest −15s/+15s/跳过 hittable at 475');
-  assert.deepEqual(rm.feelHits, [true, true, true], 'feel pills hittable at 475');
-  assert.equal(rm.railHit && rm.previewHit && rm.skipHit, true, 'rail + next group preview + skip hittable at 475');
-  if (rm.undoHit !== null) assert.equal(rm.undoHit, true, 'undo button hittable at 475');
-  await screenshot('rest-loaf-360x475.png');
-  for (const name of ['360x764', '390x844']) {
-    await setVpName(name);
-    await evalJS(`render();true`);
-    await sleep(150);
-    const geo = JSON.parse(await evalJS(`JSON.stringify((()=>{const e=document.querySelector('.fei-rest-stage');const b=e.getBoundingClientRect();return {h:b.height,w:innerWidth,vh:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length};})())`));
-    assert.ok(Math.abs(geo.h - 62) <= 1.2, `${name}: rest stage 62px (got ${geo.h})`);
-    assert.equal(geo.topCount, 0, name + ' rest keeps top train stage hidden');
-    assert.equal(geo.restCount, 1, name + ' rest keeps single rest stage');
-    assert.ok(geo.sw <= geo.w + 1 && geo.sh <= geo.vh + 1);
+    const geo = JSON.parse(await evalJS(`JSON.stringify(window.__qa.trainGeo())`));
+    assertGeoFits(geo, name + ' active', { requirePerch: true });
+    assert.equal(geo.perchMode, 'active');
+    assertPerchHeight(geo, 82, name + ' active');
+    assert.equal(geo.perchImg.nw, 432);
+    assert.equal(geo.perchInHero && geo.heroLastPerch, true, name + ' perch mounted in heroStage bottom');
   }
   await setVpName('360x475');
   await evalJS(`render();true`);
   await sleep(150);
 
-  // Cross-state tick test: node identity stays while loaf (12s->11s), replaced once at 11s->10s -> ready, stable 10s->9s.
-  await evalJS(`(()=>{const d=S().draft;d.deadline=Date.now()+12300;save();render();window.__feiStageOld=document.querySelector('.fei-rest-stage');window.__feiStageOldState=window.__feiStageOld.dataset.feiRest;return true})()`);
-  await waitExpr(`document.querySelector('#clock')?.textContent==='00:11'`, 'clock reaches 00:11', 5000);
-  const at11 = JSON.parse(await evalJS(`JSON.stringify({state:document.querySelector('.fei-rest-stage')?.dataset.feiRest,same:document.querySelector('.fei-rest-stage')===window.__feiStageOld,oldState:window.__feiStageOldState,oldConnected:window.__feiStageOld.isConnected,svgSame:document.querySelector('.fei-rest-stage svg')===window.__feiStageOld.querySelector('svg')})`));
-  assert.equal(at11.oldState, 'loaf');
-  assert.equal(at11.state, 'loaf');
-  assert.equal(at11.same, true, 'loaf DOM must not be rebuilt between 12s and 11s');
-  assert.equal(at11.svgSame, true, 'SVG node identity preserved while state unchanged');
-  await waitExpr(`document.querySelector('#clock')?.textContent==='00:10'`, 'clock reaches 00:10', 4000);
-  const at10 = JSON.parse(await evalJS(`JSON.stringify({state:document.querySelector('.fei-rest-stage')?.dataset.feiRest,tag:document.querySelector('.fei-rest-tag')?.textContent||'',same:document.querySelector('.fei-rest-stage')===window.__feiStageOld,oldConnected:window.__feiStageOld.isConnected,isReady:document.querySelector('.fei-rest-stage')?.classList.contains('is-ready')})`));
-  assert.equal(at10.state, 'ready');
-  assert.equal(at10.tag, '准备上场');
-  assert.equal(at10.isReady, true);
-  assert.equal(at10.same, false, 'state crossing 11s->10s must replace rest stage DOM once');
-  assert.equal(at10.oldConnected, false);
-  await evalJS(`(()=>{window.__feiStageReady=document.querySelector('.fei-rest-stage');return true})()`);
-  await screenshot('rest-ready-360x475.png');
-  await waitExpr(`document.querySelector('#clock')?.textContent !== '00:10'`, 'ready clock keeps ticking', 4000);
-  const at9 = JSON.parse(await evalJS(`JSON.stringify({state:document.querySelector('.fei-rest-stage')?.dataset.feiRest,same:document.querySelector('.fei-rest-stage')===window.__feiStageReady,clock:document.querySelector('#clock')?.textContent})`));
-  assert.ok(['00:09', '00:08', '00:07'].includes(at9.clock), 'clock keeps ticking down in ready state: ' + at9.clock);
-  assert.equal(at9.state, 'ready');
-  assert.equal(at9.same, true, 'ready state must not rebuild SVG per second');
-  rm = await restMeasure('rest-ready 475', 48);
-  assert.equal(rm.topCount, 0);
-  assert.equal(rm.restCount, 1);
-  assert.equal(rm.state, 'ready');
-  assert.deepEqual(rm.ctrlHits, [true, true, true]);
-  assert.deepEqual(rm.feelHits, [true, true, true]);
-  assert.equal(rm.skipHit && rm.previewHit && rm.railHit, true);
-  assert.ok(rm.sw <= rm.w + 1 && rm.sh <= rm.h + 1);
+  // Tap-to-spin easter egg: 16-frame egg + quips cycle, no focus theft, no layout shift.
+  const quips = JSON.parse(await evalJS(`JSON.stringify(FeiStudioV2.TAP_QUIPS)`));
+  assert.equal(quips.length, 5);
+  const beforeTap = JSON.parse(await evalJS(`(()=>{const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return [b.left,b.top,b.width,b.height].map(x=>+x.toFixed(1))};
+    return JSON.stringify({hero:r('.heroStage'),perch:r('.fei-perch'),actor:r('.fei-perch-actor'),copy:r('.fei-perch-copy'),weight:r('.heroReadoutBlock'),reps:r('#heroRepsTrigger'),sh:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,scrollY:window.scrollY,active:document.activeElement?.tagName||'',entries:S().draft.entries[S().draft.currentSlot].length,page,dlg:document.querySelector('#dlg').open,whisper:document.querySelector('.fei-whisper-line')?.textContent||''});})()`));
+  assert.equal(beforeTap.whisper, '稳住节奏，我在旁边看着');
+  await clickVisible('.fei-perch-actor', 'tap active Fei');
+  const tap1 = JSON.parse(await evalJS(`(()=>{const actor=document.querySelector('.fei-perch-actor'),egg=actor.querySelector('.fei-spin-egg'),img=actor.querySelector('.fei-studio-img');
+    const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return [b.left,b.top,b.width,b.height].map(x=>+x.toFixed(1))};
+    return JSON.stringify({cls:actor.className,hasEgg:!!egg,eggDisplay:egg?getComputedStyle(egg).display:'',eggAnim:egg?getComputedStyle(egg).animationName:'',eggDur:egg?getComputedStyle(egg).animationDuration:'',imgVis:img?getComputedStyle(img).visibility:'',whisper:actor.closest('.fei-perch').querySelector('.fei-whisper-line')?.textContent||'',hero:r('.heroStage'),perch:r('.fei-perch'),actor:r('.fei-perch-actor'),copy:r('.fei-perch-copy'),weight:r('.heroReadoutBlock'),reps:r('#heroRepsTrigger'),sh:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,scrollY:window.scrollY,active:document.activeElement?.tagName||'',entries:S().draft.entries[S().draft.currentSlot].length,page,dlg:document.querySelector('#dlg').open});})()`));
+  assert.ok(tap1.cls.includes('is-spin-egg'), 'tap adds is-spin-egg');
+  assert.equal(tap1.hasEgg, true);
+  assert.equal(tap1.eggDisplay, 'block');
+  assert.equal(tap1.eggAnim, 'fei3dSpin16', 'tap plays 16-frame 3D spin');
+  assert.equal(tap1.eggDur, '0.92s');
+  assert.equal(tap1.imgVis, 'hidden', 'front-sit frozen hidden during egg spin');
+  assert.equal(tap1.whisper, quips[0]);
+  assert.equal(tap1.entries, beforeTap.entries, 'tap must not log a set');
+  assert.equal(tap1.page, 'train');
+  assert.equal(tap1.dlg, false);
+  assert.equal(tap1.active, beforeTap.active, 'tap must not steal focus');
+  assert.ok(!['INPUT', 'TEXTAREA', 'SELECT'].includes(tap1.active));
+  for (const k of ['hero', 'perch', 'actor', 'copy', 'weight', 'reps']) assert.deepEqual(tap1[k], beforeTap[k], 'tap must not shift layout: ' + k);
+  assert.equal(tap1.sh, beforeTap.sh);
+  assert.equal(tap1.sw, beforeTap.sw);
+  assert.equal(tap1.scrollY, beforeTap.scrollY);
+  await sleep(1040);
+  const tapEnd = JSON.parse(await evalJS(`JSON.stringify({cls:document.querySelector('.fei-perch-actor').className,eggDisplay:getComputedStyle(document.querySelector('.fei-spin-egg')).display,imgVis:getComputedStyle(document.querySelector('.fei-studio-img')).visibility})`));
+  assert.ok(!tapEnd.cls.includes('is-spin-egg'), 'spin egg class clears after animation');
+  assert.equal(tapEnd.eggDisplay, 'none');
+  assert.equal(tapEnd.imgVis, 'visible');
+  for (let i = 1; i < quips.length; i++) {
+    await clickVisible('.fei-perch-actor', 'tap Fei quip ' + (i + 1));
+    const q = await evalJS(`document.querySelector('.fei-whisper-line').textContent`);
+    assert.equal(q, quips[i], `tap cycles quip ${i}`);
+    await sleep(960);
+  }
+  await clickVisible('.fei-perch-actor', 'tap Fei quip wrap');
+  assert.equal(await evalJS(`document.querySelector('.fei-whisper-line').textContent`), quips[0], 'tap quips wrap around');
+  await sleep(960);
+  console.log('ok - active perch tap spins 16-frame egg, cycles 5 quips, no focus theft or layout shift');
+
+  // Weight + nod, then pinUp nod.
+  await clickVisible('.stepCircle[data-v="w+"]', 'weight + button');
+  const afterWeight = JSON.parse(await evalJS(`(()=>{const actor=document.querySelector('.fei-perch-actor'),img=actor.querySelector('.fei-studio-img');return JSON.stringify({nod:actor.classList.contains('is-nod'),anim:getComputedStyle(img).animationName,w:S().draft.setRows[S().draft.currentSlot][S().draft.activeRowIdx[S().draft.currentSlot]].w});})()`));
+  assert.equal(afterWeight.nod, true, 'weight + triggers is-nod');
+  assert.equal(afterWeight.anim, 'feiApproveNod', 'weight + plays approve nod animation');
+  assert.ok(Number(afterWeight.w) > 0, 'weight + adjusted weight');
+  await evalJS(`(()=>{S().preferences.barbell_bench_press={mode:'pin',modeExplicit:true,unit:'kg',level:7,seconds:60,warmupSeconds:45,stepKg:2.5,stepLb:5};render();return true})()`);
+  await sleep(140);
+  const pinState = JSON.parse(await evalJS(`JSON.stringify({pinPlus:!!document.querySelector('.stepCircle[data-a="pinUp"]'),nod:!!document.querySelector('.fei-perch-actor.is-nod'),w:S().draft.setRows[S().draft.currentSlot][S().draft.activeRowIdx[S().draft.currentSlot]].pinLevel})`));
+  assert.equal(pinState.pinPlus, true, 'pin mode renders pinUp button');
+  assert.equal(pinState.nod, false, 'fresh pin mode render clears nod class');
+  await clickVisible('.stepCircle[data-a="pinUp"]', 'pinUp button');
+  const afterPin = JSON.parse(await evalJS(`(()=>{const actor=document.querySelector('.fei-perch-actor');return JSON.stringify({nod:actor.classList.contains('is-nod'),level:S().draft.setRows[S().draft.currentSlot][S().draft.activeRowIdx[S().draft.currentSlot]].pinLevel});})()`));
+  assert.equal(afterPin.nod, true, 'pinUp triggers is-nod');
+  assert.ok(afterPin.level > pinState.w, 'pinUp incremented level');
+  console.log('ok - weight + and pinUp both trigger .is-nod positive nod');
 
   // -------------------------------------------------------------------------
-  // Flow 3: between-exercise rest -> lead (>10s) / ready (<=10s), collapsed floating bar avatar
+  // Flow 2: Non-PR celebrate -> zen -> ready, tick DOM identity, 360x475 fit
   // -------------------------------------------------------------------------
+  await resetPage();
+  await setVpName('360x475');
+  await installGeo();
+  await seedSpace();
+  await evalJS(`newDraft(0,today(),false);render();true`);
+  await sleep(200);
+  await clickAny('[data-a="skipWarmup"]', 'skip warmup before celebrate');
+  await sleep(140);
+  await clickVisible('.trainPrimaryBtn[data-a="log"]', 'log first formal set');
+  await sleep(70);
+  const cel = JSON.parse(await evalJS(`JSON.stringify((()=>{
+    const d=document.querySelector('.fei-rest-depth');const geo=window.__qa.trainGeo();
+    window.__feiCelNode=d;window.__feiCelSprite=d?.querySelector('.fei-3d-actor');
+    return {geo,state:d?.dataset.feiRest,cls:d?.className,pr:d?.classList.contains('is-pr'),halo:!!d?.querySelector('.fei-rest-halo'),haloPR:!!d?.querySelector('.fei-rest-halo.is-pr'),sprite:!!d?.querySelector('.fei-3d-actor.is-spin'),spriteAnim:d?.querySelector('.fei-3d-actor')?getComputedStyle(d.querySelector('.fei-3d-actor')).animationName:'',whisper:d?.querySelector('.fei-rest-whisper')?.textContent||'',meta:d?.querySelector('.fei-rest-meta')?.textContent||'',clock:d?.querySelector('#clock')?.textContent||'',prBadge:!!d?.querySelector('.prBadge')};
+  })())`));
+  assertGeoFits(cel.geo, '360x475 rest celebrate', { requireRest: true });
+  assert.equal(cel.state, 'celebrate');
+  assert.equal(cel.cls.includes('is-celebrate'), true);
+  assert.equal(cel.pr, false);
+  assert.equal(cel.halo, true);
+  assert.equal(cel.haloPR, false);
+  assert.equal(cel.sprite, true);
+  assert.equal(cel.spriteAnim, 'fei3dSpin16');
+  assert.equal(cel.whisper, '本组拿下 · 菲在庆祝');
+  assert.ok(cel.meta.includes('组间休息') && cel.meta.includes('已完成'));
+  assert.equal(cel.prBadge, false);
+  await waitFor(async () => {
+    try {
+      return await evalJS(`(()=>{const d=document.querySelector('.fei-rest-depth');return d?.dataset.feiRest==='celebrate' && (d.querySelector('#clock')?.textContent||'')!==${JSON.stringify(cel.clock)};})()`);
+    } catch { return false; }
+  }, 'celebrate clock ticks while staying celebrate', 1300);
+  const duringCel = JSON.parse(await evalJS(`JSON.stringify((()=>{
+    const d=document.querySelector('.fei-rest-depth');
+    return {same:d===window.__feiCelNode,spriteSame:d?.querySelector('.fei-3d-actor')===window.__feiCelSprite,state:d?.dataset.feiRest,clock:d?.querySelector('#clock')?.textContent||''};
+  })())`));
+  assert.equal(duringCel.same, true, 'ticks during celebrate must not rebuild rest depth');
+  assert.equal(duringCel.spriteSame, true, 'celebrate 3D sprite node identity preserved');
+  assert.equal(duringCel.state, 'celebrate');
+  assert.notEqual(duringCel.clock, cel.clock, `celebrate clock still ticks (${cel.clock} -> ${duringCel.clock})`);
+  await screenshot('train-celebrate-360x475.png');
+  await waitExpr(`document.querySelector('.fei-rest-depth')?.dataset.feiRest==='zen'`, 'celebrate switches to zen after ~1.6s', 4000);
+  const zen = JSON.parse(await evalJS(`(()=>{const d=document.querySelector('.fei-rest-depth');window.__feiZenNode=d;window.__feiZenSprite=d.querySelector('.fei-3d-actor');const fill=d.querySelector('.fei-rest-rail-fill');window.__feiZenFill=fill.style.width;const geo=window.__qa.trainGeo();return JSON.stringify({geo,state:d.dataset.feiRest,cls:d.className,oldConnected:window.__feiCelNode.isConnected,sprite:!!d.querySelector('.fei-3d-actor.is-sway'),spriteAnim:getComputedStyle(d.querySelector('.fei-3d-actor')).animationName,whisper:d.querySelector('.fei-rest-whisper')?.textContent||'',clock:d.querySelector('#clock')?.textContent||'',fill:fill.style.width,prBadge:!!d.querySelector('.prBadge')});})()`));
+  assertGeoFits(zen.geo, '360x475 rest zen', { requireRest: true });
+  assert.equal(zen.state, 'zen');
+  assert.equal(zen.cls.includes('is-zen'), true);
+  assert.equal(zen.oldConnected, false, 'old celebrate node replaced at state cross');
+  assert.equal(zen.sprite, true);
+  assert.equal(zen.spriteAnim, 'fei3dZenSway');
+  assert.equal(zen.whisper, '闭眼蓄力中 · 轻点转圈');
+  assert.equal(zen.prBadge, false);
+  await screenshot('rest-zen-360x475.png');
+  await sleep(1100);
+  const zenTick = JSON.parse(await evalJS(`(()=>{const d=document.querySelector('.fei-rest-depth'),f=d.querySelector('.fei-rest-rail-fill');return JSON.stringify({same:d===window.__feiZenNode,spriteSame:d.querySelector('.fei-3d-actor')===window.__feiZenSprite,state:d.dataset.feiRest,clock:d.querySelector('#clock')?.textContent||'',fill:f.style.width});})()`));
+  assert.equal(zenTick.same, true, 'zen ticks must not rebuild rest depth DOM');
+  assert.equal(zenTick.spriteSame, true);
+  assert.equal(zenTick.state, 'zen');
+  assert.notEqual(zenTick.clock, zen.clock, 'zen clock text updates each second');
+  assert.notEqual(zenTick.fill, zen.fill, 'zen rail fill width updates each second');
+  console.log('ok - rest celebrate 1.6s -> zen with stable DOM per tick and rail fill updates');
+
+  // Crossing 11s -> 10s replaces rest depth once -> ready (big eyes front-sit).
+  await evalJS(`(()=>{const d=S().draft;d.deadline=Date.now()+11300;save();render();return true})()`);
+  await sleep(160);
+  await waitExpr(`document.querySelector('.fei-rest-depth #clock')?.textContent==='00:11'`, 'clock reaches 00:11', 5000);
+  const at11 = JSON.parse(await evalJS(`(()=>{const d=document.querySelector('.fei-rest-depth');window.__feiAt11=d;return JSON.stringify({state:d.dataset.feiRest,cls:d.className,clock:d.querySelector('#clock').textContent});})()`));
+  assert.equal(at11.state, 'zen');
+  assert.equal(at11.clock, '00:11');
+  await waitExpr(`document.querySelector('.fei-rest-depth #clock')?.textContent==='00:10'`, 'clock reaches 00:10', 4000);
+  await sleep(60);
+  const at10 = JSON.parse(await evalJS(`(()=>{const d=document.querySelector('.fei-rest-depth');const img=d.querySelector('.fei-studio-img');const before=getComputedStyle(d,'::before');window.__feiReadyNode=d;window.__feiReadyImg=img;return JSON.stringify({geo:window.__qa.trainGeo(),state:d.dataset.feiRest,cls:d.className,clock:d.querySelector('#clock')?.textContent||'',oldConnected:window.__feiAt11.isConnected,stateChanged:d!==window.__feiAt11,imgSrc:img?.getAttribute('src')||'',imgNw:img?.naturalWidth||0,imgAnim:img?getComputedStyle(img).animationName:'',beforeAnim:before.animationName,whisper:d.querySelector('.fei-rest-whisper')?.textContent||''});})()`));
+  assertGeoFits(at10.geo, '360x475 rest ready', { requireRest: true });
+  assert.equal(at10.state, 'ready');
+  assert.equal(at10.cls.includes('is-ready'), true);
+  assert.equal(at10.oldConnected, false, '11s->10s crossing replaces rest depth DOM once');
+  assert.equal(at10.stateChanged, true);
+  assert.equal(at10.clock, '00:10');
+  assert.equal(at10.imgSrc, './assets/fei/fei-front-sit.webp');
+  assert.equal(at10.imgNw, 432);
+  assert.equal(at10.imgAnim, 'feiReadyLean');
+  assert.equal(at10.beforeAnim, 'feiSpotPulse');
+  assert.equal(at10.whisper, '睁眼盯你 · 准备上场');
+  await screenshot('rest-ready-360x475.png');
+  await waitExpr(`document.querySelector('.fei-rest-depth #clock')?.textContent!=='00:10'`, 'ready clock ticks down', 4000);
+  const readyTick = JSON.parse(await evalJS(`(()=>{const d=document.querySelector('.fei-rest-depth');return JSON.stringify({same:d===window.__feiReadyNode,imgSame:d.querySelector('.fei-studio-img')===window.__feiReadyImg,state:d.dataset.feiRest,clock:d.querySelector('#clock')?.textContent||''});})()`));
+  assert.equal(readyTick.same, true, 'ready ticks must not rebuild rest depth DOM');
+  assert.equal(readyTick.imgSame, true, 'ready front-sit img stays identical');
+  assert.equal(readyTick.state, 'ready');
+  assert.notEqual(readyTick.clock, '00:10', 'ready clock keeps ticking');
+
+  // -------------------------------------------------------------------------
+  // Flow 3: PR celebrate, collapsed float avatar (28px), celebrate persists
+  // -------------------------------------------------------------------------
+  await resetPage();
+  await setVpName('360x475');
+  await installGeo();
+  await seedSpace();
+  await evalJS(`newDraft(0,today(),false);render();true`);
+  await sleep(180);
+  // Inject prior PR baseline after draft creation so draftPlanNotice does not steal 360x475 height.
+  await evalJS(`(()=>{const y=day(-1),t=dateObj(y).getTime()+6*3600000;S().days[y]={sessions:[{id:'hist-pr',kind:0,startedAt:t-600000,completedAt:t,durationSeconds:600,sets:[
+    {id:'hist-1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:8,loggedAt:t-500000}
+  ],notes:{},samplePhotoId:''}],photos:[]};saveLocalOnly();return true})()`);
+  await sleep(120);
+  await clickAny('[data-a="skipWarmup"]', 'skip warmup before PR set');
+  await sleep(120);
+  await evalJS(`(()=>{const d=S().draft,row=d.ex[currentIndex(d)],rows=ensureSetRows(d,row),rObj=rows[activeRowIndex(d,row)];rObj.w=62.5;rObj.r=8;syncDraftInput(d,row,rObj);lock=0;render();return true})()`);
+  await sleep(120);
+  await clickVisible('.trainPrimaryBtn[data-a="log"]', 'log PR set');
+  await sleep(70);
+  const prCel = JSON.parse(await evalJS(`(()=>{const d=document.querySelector('.fei-rest-depth');const last=S().draft.entries[S().draft.currentSlot].at(-1);return JSON.stringify({state:d?.dataset.feiRest,pr:d?.dataset.feiPr,cls:d?.className,haloPR:!!d?.querySelector('.fei-rest-halo.is-pr'),whisper:d?.querySelector('.fei-rest-whisper')?.textContent||'',prBadge:d?.querySelector('.prBadge')?.textContent||'',target:last?.pr});})()`));
+  assert.equal(prCel.state, 'celebrate');
+  assert.equal(prCel.pr, '1');
+  assert.equal(prCel.cls.includes('is-celebrate is-pr'), true);
+  assert.equal(prCel.haloPR, true, 'PR celebrate uses gold halo');
+  assert.equal(prCel.whisper, '新纪录 · 菲来庆祝');
+  assert.equal(prCel.prBadge, '最重纪录');
+  assert.equal(prCel.target, 'weight');
+
+  // Collapse during celebrate: float bar 28px avatar + top celebrate PR perch 68px.
+  await clickVisible('.trainRestPreviewBtn', 'collapse rest during PR celebrate');
+  await sleep(110);
+  const celCollapsed = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();const p=document.querySelector('.fei-perch');return JSON.stringify({geo,perchMode:p?.dataset.feiPerch,perchCls:p?.className,prHalo:!!p?.querySelector('.fei-pr-halo'),sprite:!!p?.querySelector('.fei-3d-actor.is-spin'),tag:p?.querySelector('.fei-whisper-tag')?.textContent||'',time:S().draft.deadline-Date.now()});})()`));
+  assertGeoFits(celCollapsed.geo, '360x475 collapsed celebrate', { requirePerch: true, allowFloat: true });
+  assert.equal(celCollapsed.geo.floatBar, true, 'collapsed rest shows float bar');
+  assert.equal(celCollapsed.geo.restDepthCount, 0);
+  assert.equal(celCollapsed.perchMode, 'celebrate', 'celebrate persists in collapsed rest');
+  assert.equal(celCollapsed.perchCls.includes('is-pr'), true);
+  assert.equal(celCollapsed.prHalo, true, 'PR gold halo persists on collapsed perch');
+  assert.equal(celCollapsed.sprite, true);
+  assert.equal(celCollapsed.tag, '★ 新纪录达成');
+  assertPerchHeight(celCollapsed.geo, 68, '360x475 collapsed rest perch');
+  const av = celCollapsed.geo.avatar;
+  assert.ok(av, 'float avatar present');
+  assert.equal(av.src, './assets/fei/fei-avatar-128.webp');
+  assert.equal(av.nw, 128);
+  assert.equal(av.nh, 128);
+  assert.ok(Math.abs(av.rect.w - 28) <= 0.6 && Math.abs(av.rect.h - 28) <= 0.6, `float avatar 28x28 (${av.rect.w}x${av.rect.h})`);
+  assert.equal(av.accent, '232,122,69');
+  assert.ok(av.shadow.includes('232, 122, 69'), 'float avatar has split accent ring: ' + av.shadow);
+  await screenshot('train-celebrate-collapsed-360x475.png');
+
+  // Zero-second rest keeps celebrate on top perch.
+  await evalJS(`(()=>{const d=S().draft;d.deadline=0;d.activeSet=null;d.restCollapsed=false;save();render();return true})()`);
+  await sleep(130);
+  const celZero = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();const p=document.querySelector('.fei-perch');return JSON.stringify({geo,perchMode:p?.dataset.feiPerch,perchCls:p?.className,prHalo:!!p?.querySelector('.fei-pr-halo'),restHero:!!document.querySelector('.restHero'),floatBar:!!document.querySelector('.floatRestBar')});})()`));
+  assertGeoFits(celZero.geo, '360x475 zero-second celebrate', { requirePerch: true });
+  assert.equal(celZero.perchMode, 'celebrate', 'celebrate persists with zero rest deadline');
+  assert.equal(celZero.perchCls.includes('is-pr'), true);
+  assert.equal(celZero.prHalo, true);
+  assert.equal(celZero.restHero, false);
+  assert.equal(celZero.floatBar, false);
+  // Wait for celebrate timer to settle perch back to active.
+  await waitExpr(`document.querySelector('.fei-perch')?.dataset.feiPerch==='active'`, 'celebrate timer settles perch to active', 3500);
+  const settled = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();const p=document.querySelector('.fei-perch');return JSON.stringify({geo,mode:p?.dataset.feiPerch,cls:p?.className,halo:!!p?.querySelector('.fei-pr-halo'),whisper:p?.querySelector('.fei-whisper-line')?.textContent||''});})()`));
+  assert.equal(settled.mode, 'active');
+  assert.equal(settled.cls.includes('is-celebrate'), false);
+  assert.equal(settled.halo, false);
+  assert.equal(settled.whisper, '稳住节奏，我在旁边看着');
+  console.log('ok - PR celebrate persists collapsed/zero-rest, 28px split-ring avatar, timer settles to active');
+
+  // -------------------------------------------------------------------------
+  // Flow 4: Between-exercise rest lead >10s / ready <=10s + responsive fit
+  // -------------------------------------------------------------------------
+  await resetPage();
+  await setVpName('360x475');
+  await installGeo();
   await seedSpace({ oneFormalFirst: true });
   await evalJS(`newDraft(0,today(),false);render();true`);
-  await sleep(160);
+  await sleep(180);
   await clickAny('[data-a="skipWarmup"]', 'skip warmup before between rest');
-  await sleep(150);
-  await clickAny('.trainPrimaryBtn[data-a="log"]', 'log last set of exercise -> between rest');
-  await sleep(100);
-  await setVpName('360x475');
-  const betweenCel = JSON.parse(await evalJS(`JSON.stringify((()=>{
-    const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];
-    window.__feiBetweenCelebrateNode=s;
-    return {kind:S().draft.restKind,topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest,pr:s?.classList.contains('is-pr'),tag:s?.querySelector('.fei-rest-tag')?.textContent||'',h:s?.getBoundingClientRect().height||0,sh:document.documentElement.scrollHeight};
-  })())`));
-  assert.equal(betweenCel.kind, 'exercise');
-  assert.equal(betweenCel.topCount, 0, 'between rest celebrate has zero top train stage');
-  assert.equal(betweenCel.restCount, 1, 'between rest celebrate has exactly one rest stage');
-  assert.equal(betweenCel.state, 'celebrate');
-  assert.equal(betweenCel.pr, false);
-  assert.equal(betweenCel.tag, '本组拿下');
-  assert.ok(betweenCel.h >= 47 && betweenCel.h <= 50);
-  assert.ok(betweenCel.sh <= 476);
-  await waitExpr(`document.querySelector('.fei-rest-stage')?.dataset.feiRest==='lead'`, 'between rest celebrate switches to lead', 3500);
-  const betweenSwitch = JSON.parse(await evalJS(`JSON.stringify((()=>{const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];return {topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest,same:s===window.__feiBetweenCelebrateNode,oldConnected:window.__feiBetweenCelebrateNode.isConnected};})())`));
-  assert.equal(betweenSwitch.topCount, 0);
-  assert.equal(betweenSwitch.restCount, 1);
-  assert.equal(betweenSwitch.state, 'lead');
-  assert.equal(betweenSwitch.same, false, 'between rest switches celebrate -> lead in place');
-  assert.equal(betweenSwitch.oldConnected, false);
   await sleep(120);
-  const betweenInfo = JSON.parse(await evalJS(`JSON.stringify((()=>{
-    const r=e=>{if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),l:+b.left.toFixed(1),r:+b.right.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1)}};
-    const hit=e=>{if(!e)return false;const b=e.getBoundingClientRect();if(b.width<1||b.height<1||b.top<-0.5||b.left<-0.5||b.bottom>innerHeight+0.5||b.right>innerWidth+0.5)return false;const at=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!at&&(at===e||e.contains(at))};
-    const stage=document.querySelector('.fei-rest-stage'),eyebrow=document.querySelector('.restEyebrow'),clock=document.querySelector('.restBigClock');
-    const rail=document.querySelector('.setRail'),preview=document.querySelector('.trainRestPreviewBtn');
-    return {kind:S().draft.restKind,between:!!document.querySelector('.betweenRestHero'),state:stage?.dataset.feiRest,tag:stage?.querySelector('.fei-rest-tag')?.textContent||'',
-      topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length,
-      stage:r(stage),eyebrow:r(eyebrow),clock:r(clock),orderOk:stage.getBoundingClientRect().top>=eyebrow.getBoundingClientRect().bottom-0.5&&clock.getBoundingClientRect().top>=stage.getBoundingClientRect().bottom-0.5,
-      sh:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,h:innerHeight,w:innerWidth,
-      nextText:document.querySelector('.restNextUp')?.textContent||'',
-      ctrlHits:[...document.querySelectorAll('.restCtrlBtn')].map(hit),feelHits:[...document.querySelectorAll('.feelPill')].map(hit),railHit:hit(rail),previewHit:hit(preview)};
-  })())`));
-  assert.equal(betweenInfo.kind, 'exercise');
-  assert.equal(betweenInfo.between, true);
-  assert.equal(betweenInfo.topCount, 0);
-  assert.equal(betweenInfo.restCount, 1);
-  assert.equal(betweenInfo.state, 'lead');
-  assert.equal(betweenInfo.tag, '带路换项 ›');
-  assert.ok(betweenInfo.orderOk);
-  assert.ok(betweenInfo.nextText.includes('上斜卧推'), 'next exercise hint: ' + betweenInfo.nextText);
-  assert.ok(betweenInfo.sh <= 476 && betweenInfo.sw <= 361, 'between rest fits 360x475');
-  assert.ok(Math.abs(betweenInfo.stage.h - 48) <= 1.2);
-  assert.deepEqual(betweenInfo.ctrlHits, [true, true, true]);
-  assert.deepEqual(betweenInfo.feelHits, [true, true, true]);
-  assert.equal(betweenInfo.railHit && betweenInfo.previewHit, true);
+  await clickVisible('.trainPrimaryBtn[data-a="log"]', 'log last set of exercise -> between rest');
+  await sleep(80);
+  await waitExpr(`document.querySelector('.fei-rest-depth')?.dataset.feiRest==='lead'`, 'between rest celebrate -> lead', 4000);
+  await sleep(120);
+  const lead = JSON.parse(await evalJS(`(()=>{const d=document.querySelector('.fei-rest-depth');const img=d.querySelector('.fei-studio-img');const geo=window.__qa.trainGeo();window.__feiLeadNode=d;window.__feiLeadImg=img;return JSON.stringify({geo,kind:S().draft.restKind,state:d.dataset.feiRest,cls:d.className,imgSrc:img?.getAttribute('src')||'',imgNw:img?.naturalWidth||0,imgAnim:img?getComputedStyle(img).animationName:'',whisper:d.querySelector('.fei-rest-whisper')?.innerHTML||'',meta:d.querySelector('.fei-rest-meta')?.textContent||'',between:!!document.querySelector('.betweenRestHero'),clock:d.querySelector('#clock')?.textContent||''});})()`));
+  assertGeoFits(lead.geo, '360x475 between lead', { requireRest: true });
+  assert.equal(lead.kind, 'exercise');
+  assert.equal(lead.state, 'lead');
+  assert.equal(lead.cls.includes('is-lead'), true);
+  assert.equal(lead.between, true);
+  assert.equal(lead.imgSrc, './assets/fei/fei-side-right.webp');
+  assert.equal(lead.imgNw, 620);
+  assert.equal(lead.imgAnim, 'feiLeadStride');
+  assert.ok(lead.whisper.includes('接下来 · <b>上斜卧推</b>'), 'between lead nextUp: ' + lead.whisper);
+  assert.ok(lead.meta.includes('动作间休息') && lead.meta.includes('已完成'), 'between meta: ' + lead.meta);
   await screenshot('between-rest-360x475.png');
+  await sleep(1100);
+  const leadTick = JSON.parse(await evalJS(`(()=>{const d=document.querySelector('.fei-rest-depth');return JSON.stringify({same:d===window.__feiLeadNode,imgSame:d.querySelector('.fei-studio-img')===window.__feiLeadImg,state:d.dataset.feiRest,clock:d.querySelector('#clock')?.textContent||''});})()`));
+  assert.equal(leadTick.same, true, 'lead ticks must not rebuild rest depth DOM');
+  assert.equal(leadTick.imgSame, true);
+  assert.equal(leadTick.state, 'lead');
+  assert.notEqual(leadTick.clock, lead.clock);
   for (const name of ['360x764', '390x844']) {
     await setVpName(name);
     await evalJS(`render();true`);
     await sleep(150);
-    const geo = JSON.parse(await evalJS(`JSON.stringify((()=>{const e=document.querySelector('.fei-rest-stage');const b=e.getBoundingClientRect();return {state:e.dataset.feiRest,h:b.height,sw:document.documentElement.scrollWidth,w:innerWidth,sh:document.documentElement.scrollHeight,vh:innerHeight,topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length};})())`));
-    assert.equal(geo.state, 'lead');
-    assert.equal(geo.topCount, 0, name + ' between rest hides top train stage');
-    assert.equal(geo.restCount, 1, name + ' between rest keeps single rest stage');
-    assert.ok(Math.abs(geo.h - 62) <= 1.2, `${name}: between rest stage 62px`);
-    assert.ok(geo.sw <= geo.w + 1 && geo.sh <= geo.vh + 1, `${name}: between rest overflow ${JSON.stringify(geo)}`);
+    const geo = JSON.parse(await evalJS(`JSON.stringify(window.__qa.trainGeo())`));
+    assertGeoFits(geo, name + ' between lead', { requireRest: true });
+    assert.equal(geo.rest.state, 'lead');
   }
-  // between rest <=10s must switch to ready too.
+  // <=10s between rest is ready too.
   await setVpName('360x475');
   await evalJS(`(()=>{const d=S().draft;d.deadline=Date.now()+8200;save();render();return true})()`);
-  await sleep(180);
-  const betweenReady = JSON.parse(await evalJS(`JSON.stringify({state:document.querySelector('.fei-rest-stage')?.dataset.feiRest,topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length})`));
-  assert.equal(betweenReady.state, 'ready', 'between rest <=10s is ready');
-  assert.equal(betweenReady.topCount, 0);
-  assert.equal(betweenReady.restCount, 1);
-
-  // Expand/collapse floating bar with 24px mini avatar on all viewports.
-  await evalJS(`(()=>{const d=S().draft;d.deadline=Date.now()+60000;d.restCollapsed=false;save();render();return true})()`);
-  await sleep(150);
-  await clickAny('.trainRestPreviewBtn', 'collapse rest to floating bar');
-  await sleep(200);
-  for (const vp of VIEWPORTS) {
-    await setVpName(vp.name);
-    await evalJS(`render();true`);
-    await sleep(150);
-    const f = JSON.parse(await evalJS(`JSON.stringify((()=>{
-      const bar=document.querySelector('.floatRestBar'),main=document.querySelector('.floatRestMain'),av=document.querySelector('.fei-mini-avatar'),skip=document.querySelector('.floatRestSkip'),label=document.querySelector('.floatRestLabel');
-      const r=e=>{if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),l:+b.left.toFixed(1),r:+b.right.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1)}};
-      const hit=e=>{if(!e)return false;const b=e.getBoundingClientRect();if(b.width<1||b.height<1||b.top<-0.5||b.left<-0.5||b.bottom>innerHeight+0.5||b.right>innerWidth+0.5)return false;const at=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!at&&(at===e||e.contains(at))};
-      const svg=av?.querySelector('svg');
-      return {hasBar:!!bar,hasHero:!!document.querySelector('.restHero'),firstChild:main?.firstElementChild===av,avatar:r(av),svg:r(svg),bar:r(bar),skipHit:hit(skip),skip:r(skip),label:r(label),rail:r(document.querySelector('.setRailWrap')),cta:r(document.querySelector('.trainCtaBar')),
-        accent:(av?.innerHTML||'').includes('#F2A365'),sh:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,w:innerWidth,h:innerHeight,text:bar?.innerText||'',
-        topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length,topMode:document.querySelector('.fei-train-stage')?.dataset.feiMode||''};
-    })())`));
-    assert.equal(f.hasBar, true, vp.name + ' float bar');
-    assert.equal(f.hasHero, false, vp.name + ' float bar replaces rest hero');
-    assert.equal(f.topCount, 1, vp.name + ' collapsed rest restores single top train stage');
-    assert.equal(f.restCount, 0, vp.name + ' collapsed rest removes rest stage');
-    assert.equal(f.topMode, 'pace', vp.name + ' collapsed non-celebrate top stage is pace');
-    assert.equal(f.firstChild, true, vp.name + ' avatar first child of .floatRestMain');
-    assert.ok(Math.abs(f.avatar.w - 24) <= 0.6 && Math.abs(f.avatar.h - 24) <= 0.6, `${vp.name}: mini avatar 24px (${f.avatar.w}x${f.avatar.h})`);
-    assert.ok(Math.abs(f.svg.w - 24) <= 0.6 && Math.abs(f.svg.h - 24) <= 0.6, vp.name + ' mini avatar svg 24px');
-    assert.ok(f.avatar.r <= f.label.l + 0.5, vp.name + ' avatar left of label');
-    assert.equal(f.accent, true, vp.name + ' avatar split accent ring');
-    assert.equal(f.skipHit, true, vp.name + ' float skip hittable');
-    assert.ok(f.sw <= f.w + 1, vp.name + ' no horizontal overflow');
-    assert.ok(f.sh <= f.h + 1, `${vp.name}: collapsed rest fits first screen ${JSON.stringify(f)}`);
-    assert.ok(f.rail.b <= f.cta.t + 1, vp.name + ' collapsed rail above CTA');
-    assert.ok(f.text.includes('动作间休息'));
-  }
+  await sleep(160);
+  const betweenReady = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();const d=document.querySelector('.fei-rest-depth');return JSON.stringify({geo,state:d?.dataset.feiRest,img:d?.querySelector('.fei-studio-img')?.getAttribute('src')||'',whisper:d?.querySelector('.fei-rest-whisper')?.textContent||''});})()`));
+  assertGeoFits(betweenReady.geo, '360x475 between ready', { requireRest: true });
+  assert.equal(betweenReady.state, 'ready');
+  assert.equal(betweenReady.img, './assets/fei/fei-front-sit.webp');
+  assert.equal(betweenReady.whisper, '睁眼盯你 · 准备上场');
+  console.log('ok - between rest lead -> ready across 360x475 and standard viewports');
 
   // -------------------------------------------------------------------------
-  // Flow 3b: 360x475 collapse -> checklist switch exercise -> expand cross-origin rest (P1-1)
+  // Flow 5: Cross-origin expanded rest 360x475 (origin switch, all hit, no overlaps)
   // -------------------------------------------------------------------------
   await resetPage();
   await setVpName('360x475');
-  await seedSpace();
+  await installGeo();
+  await seedSpace({ oneFormalFirst: true });
   await evalJS(`newDraft(0,today(),false);render();true`);
   await sleep(180);
   const crossSlots = JSON.parse(await evalJS(`JSON.stringify((()=>{const d=S().draft;return {slotA:d.ex[0][5],slotB:d.ex[1][5],nameB:displayLabel(d.ex[1][4],d.ex[1][0])};})())`));
   await clickAny('[data-a="skipWarmup"]', 'cross rest: skip warmup');
-  await sleep(150);
-  await clickAny('.trainPrimaryBtn[data-a="log"]', 'cross rest: log first set of exercise A');
-  await sleep(100);
-  const crossCel = JSON.parse(await evalJS(`JSON.stringify((()=>{const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];return {topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest};})())`));
-  assert.equal(crossCel.topCount, 0);
-  assert.equal(crossCel.restCount, 1);
-  assert.equal(crossCel.state, 'celebrate');
-  await waitExpr(`document.querySelector('.fei-rest-stage')?.dataset.feiRest==='loaf'`, 'cross rest: celebrate settles to loaf', 3500);
-  await clickAny('.trainRestPreviewBtn', 'cross rest: collapse rest to floating bar');
-  await sleep(180);
-  const crossCollapsed = JSON.parse(await evalJS(`JSON.stringify((()=>{const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage');return {bar:!!document.querySelector('.floatRestBar'),mini:!!document.querySelector('.fei-mini-avatar'),topCount:top.length,restCount:rest.length,topMode:document.querySelector('.fei-train-stage')?.dataset.feiMode||''};})())`));
-  assert.equal(crossCollapsed.bar, true);
+  await sleep(120);
+  await clickVisible('.trainPrimaryBtn[data-a="log"]', 'cross rest: log final set');
+  await sleep(80);
+  await waitExpr(`document.querySelector('.fei-rest-depth')?.dataset.feiRest==='lead'`, 'cross rest: celebrate -> lead', 4000);
+  await clickVisible('.trainRestPreviewBtn', 'cross rest: collapse to float bar');
+  await sleep(160);
+  const crossCollapsed = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();return JSON.stringify({geo,current:S().draft.currentSlot,restCollapsed:S().draft.restCollapsed,topMode:document.querySelector('.fei-perch')?.dataset.feiPerch||'',mini:!!document.querySelector('.fei-float-avatar')});})()`));
+  assertGeoFits(crossCollapsed.geo, 'cross rest collapsed float', { requirePerch: true, allowFloat: true });
+  assert.equal(crossCollapsed.geo.floatBar, true);
   assert.equal(crossCollapsed.mini, true);
-  assert.equal(crossCollapsed.topCount, 1);
-  assert.equal(crossCollapsed.restCount, 0);
-  assert.equal(crossCollapsed.topMode, 'pace');
-  // Real UI path: 清单 -> choose second exercise -> floating bar stays while rest collapsed.
+  assert.equal(crossCollapsed.current, crossSlots.slotA);
+  assert.equal(crossCollapsed.restCollapsed, true);
+  assert.equal(crossCollapsed.topMode, 'active');
+  // Real UI path: checklist -> choose second exercise -> floating bar stays while rest collapsed.
   await clickAny('.trainTopActions [data-a="openTrainChecklist"]', 'cross rest: open checklist');
-  await waitExpr(`document.querySelector('#dlg')?.open && !!document.querySelector('#trainChecklistList')`, 'cross rest: checklist open');
+  await waitExpr(`document.querySelector('#dlg')?.open && !!document.querySelector('#trainChecklistList')`, 'cross rest checklist open');
   await clickAny(`#trainChecklistList [data-a="jump"][data-v="${crossSlots.slotB}"]`, 'cross rest: switch to exercise B');
-  await waitExpr(`S().draft.currentSlot===${JSON.stringify(crossSlots.slotB)} && !document.querySelector('#dlg')?.open`, 'cross rest: switched to exercise B');
-  await sleep(150);
-  const crossSwitched = JSON.parse(await evalJS(`JSON.stringify((()=>{const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),bar=document.querySelector('.floatRestBar');return {current:S().draft.currentSlot,restCollapsed:S().draft.restCollapsed,bar:!!bar,mini:!!document.querySelector('.fei-mini-avatar'),topCount:top.length,restCount:rest.length,topMode:document.querySelector('.fei-train-stage')?.dataset.feiMode||''};})())`));
+  await waitExpr(`S().draft.currentSlot===${JSON.stringify(crossSlots.slotB)} && !document.querySelector('#dlg')?.open`, 'cross rest switched to exercise B');
+  await sleep(180);
+  const crossSwitched = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();return JSON.stringify({geo,current:S().draft.currentSlot,restCollapsed:S().draft.restCollapsed,bar:!!document.querySelector('.floatRestBar'),mini:!!document.querySelector('.fei-float-avatar'),topMode:document.querySelector('.fei-perch')?.dataset.feiPerch||''});})()`));
   assert.equal(crossSwitched.current, crossSlots.slotB);
   assert.equal(crossSwitched.restCollapsed, true);
   assert.equal(crossSwitched.bar, true);
   assert.equal(crossSwitched.mini, true);
-  assert.equal(crossSwitched.topCount, 1);
-  assert.equal(crossSwitched.restCount, 0);
-  assert.equal(crossSwitched.topMode, 'pace');
-  // Expand rest from floating bar -> cross-origin rest hero with origin switch.
-  await clickAny('.floatRestMain', 'cross rest: expand rest from floating bar');
-  await waitExpr(`!!document.querySelector('.restHero') && !!document.querySelector('.restOriginSwitch')`, 'cross rest: expanded with origin switch');
-  await sleep(280);
-  const crossGeo = JSON.parse(await evalJS(`JSON.stringify((()=>{
-    const r=e=>{if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),l:+b.left.toFixed(1),r:+b.right.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1)}};
-    const hit=e=>{if(!e)return false;const b=e.getBoundingClientRect();if(b.width<1||b.height<1||b.top<-0.5||b.left<-0.5||b.bottom>innerHeight+0.5||b.right>innerWidth+0.5)return false;const at=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!at&&(at===e||e.contains(at))};
-    const eyebrow=document.querySelector('.restEyebrow'),origin=document.querySelector('.restOriginSwitch'),stage=document.querySelector('.fei-rest-stage'),clock=document.querySelector('.restBigClock'),track=document.querySelector('.restTrack'),ctrl=document.querySelector('.restControlRow'),feel=document.querySelector('.restFeelBlock'),railWrap=document.querySelector('.setRailWrap'),rail=document.querySelector('.setRail'),cta=document.querySelector('.trainCtaBar');
-    const originBtn=document.querySelector('.restOriginBtn'),ctrlBtns=[...document.querySelectorAll('.restCtrlBtn')],feels=[...document.querySelectorAll('.feelPill')],chips=[...document.querySelectorAll('.setChip')],addChip=document.querySelector('.setAddChip'),ctaBtns=[...document.querySelectorAll('.trainCtaInner button')];
-    const interactive=[originBtn,...ctrlBtns,...feels,...chips,addChip,...ctaBtns].filter(Boolean);
-    const overlaps=[];
-    for(let i=0;i<interactive.length;i++)for(let j=i+1;j<interactive.length;j++){
-      const a=interactive[i],b=interactive[j];if(a===b||a.contains(b)||b.contains(a))continue;
-      const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
-      const ox=Math.min(ar.right,br.right)-Math.max(ar.left,br.left),oy=Math.min(ar.bottom,br.bottom)-Math.max(ar.top,br.top);
-      if(ox>0.5&&oy>0.5)overlaps.push((a.dataset.a||a.className)+'/'+(b.dataset.a||b.className));
-    }
-    const blocks=[eyebrow,stage,origin,clock,track,ctrl,feel,railWrap,cta].filter(Boolean).map(r);
-    const blockOverlaps=[];
-    const named=[['eyebrow',eyebrow],['stage',stage],['origin',origin],['clock',clock],['track',track],['ctrl',ctrl],['feel',feel],['railWrap',railWrap],['cta',cta]].filter(x=>x[1]);
-    for(let i=0;i<named.length-1;i++){
-      const a=named[i][1].getBoundingClientRect(),b=named[i+1][1].getBoundingClientRect();
-      if(a.bottom>b.top+0.5)blockOverlaps.push(named[i][0]+'>'+named[i+1][0]);
-    }
-    return {w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,
-      crossClass:document.querySelector('.restHero')?.classList.contains('crossRestHero'),
-      topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length,
-      state:stage?.dataset.feiRest,tag:stage?.querySelector('.fei-rest-tag')?.textContent||'',
-      originText:origin?.innerText||'',originWrap:getComputedStyle(origin).flexWrap,originHeight:r(origin).h,
-      eyebrow:r(eyebrow),stage:r(stage),origin:r(origin),clock:r(clock),track:r(track),ctrl:r(ctrl),feel:r(feel),railWrap:r(railWrap),rail:r(rail),cta:r(cta),
-      hits:{originBtn:hit(originBtn),ctrl:ctrlBtns.map(hit),feels:feels.map(hit),rail:hit(rail),chips:chips.map(hit),addChip:addChip?hit(addChip):true,cta:ctaBtns.map(hit)},
-      overlaps,blockOverlaps
-    };
-  })())`));
-  assert.equal(crossGeo.w, 360);
-  assert.equal(crossGeo.h, 475);
-  assert.ok(crossGeo.sh <= 475, `cross-origin rest fits 475 (sh=${crossGeo.sh})`);
-  assert.ok(crossGeo.sw <= 360, `cross-origin rest no horizontal overflow (sw=${crossGeo.sw})`);
+  assert.equal(crossSwitched.topMode, 'active');
+  assertGeoFits(crossSwitched.geo, 'cross rest after switch collapsed', { requirePerch: true, allowFloat: true });
+  // Expand rest from floating bar -> cross-origin hero with origin switch.
+  await clickVisible('.floatRestMain', 'cross rest: expand rest from float bar');
+  await waitExpr(`!!document.querySelector('.restHero.has-cross-origin') && !!document.querySelector('.restOriginSwitch')`, 'cross rest: expanded with origin switch');
+  await sleep(260);
+  const crossGeo = JSON.parse(await evalJS(`(()=>{
+    const geo=window.__qa.trainGeo();
+    const origin=document.querySelector('.restOriginSwitch'),originBtn=document.querySelector('.restOriginBtn');
+    const d=document.querySelector('.fei-rest-depth');
+    return JSON.stringify({geo,
+      crossClass:document.querySelector('.restHero')?.classList.contains('has-cross-origin'),
+      originText:origin?.innerText||'',originWrap:getComputedStyle(origin).flexWrap,originH:+origin.getBoundingClientRect().height.toFixed(1),
+      originHit:window.__qa.hit(originBtn),
+      state:d?.dataset.feiRest,cls:d?.className,
+      nextText:d?.querySelector('.restNextUp')?.innerText||'',
+      restDepthCount:document.querySelectorAll('.fei-rest-depth').length,perchCount:document.querySelectorAll('.fei-perch').length,
+      blocks:{origin:window.__qa.rect(origin),depth:window.__qa.rect(d),ctrl:window.__qa.rect(document.querySelector('.restControlRow')),feel:window.__qa.rect(document.querySelector('.restFeelBlock')),rail:window.__qa.rect(document.querySelector('.setRail')),railWrap:window.__qa.rect(document.querySelector('.setRailWrap')),cta:window.__qa.rect(document.querySelector('.trainCtaBar'))}
+    });
+  })()`));
+  assertGeoFits(crossGeo.geo, '360x475 cross-origin expanded rest', { requireRest: true });
   assert.equal(crossGeo.crossClass, true);
-  assert.equal(crossGeo.topCount, 0, 'cross-origin rest hides top train stage');
-  assert.equal(crossGeo.restCount, 1, 'cross-origin rest shows single rest stage');
-  assert.equal(crossGeo.state, 'loaf');
-  assert.equal(crossGeo.tag, '歇一会儿');
   assert.ok(crossGeo.originText.includes('当前留在') && crossGeo.originText.includes('回到原动作'));
   assert.equal(crossGeo.originWrap, 'nowrap');
-  assert.ok(crossGeo.originHeight <= 30, `origin switch is compact single-line (${crossGeo.originHeight}px)`);
-  assert.ok(crossGeo.rail.b <= crossGeo.cta.t + 0.5, `setRail bottom ${crossGeo.rail.b} <= CTA top ${crossGeo.cta.t}`);
-  assert.ok(crossGeo.railWrap.b <= crossGeo.cta.t + 0.5);
-  assert.equal(crossGeo.hits.originBtn, true, '回到原动作 hit');
-  assert.deepEqual(crossGeo.hits.ctrl, [true, true, true], 'cross rest -15s/+15s/跳过 hit');
-  assert.deepEqual(crossGeo.hits.feels, [true, true, true], 'cross rest feel pills hit');
-  assert.equal(crossGeo.hits.rail, true, 'setRail center hit');
-  assert.ok(crossGeo.hits.chips.length >= 2 && crossGeo.hits.chips.every(Boolean), 'all set chip centers hit');
-  assert.equal(crossGeo.hits.addChip, true, '+组 chip hit');
-  assert.ok(crossGeo.hits.cta.length >= 2 && crossGeo.hits.cta.every(Boolean), 'bottom undo/preview buttons hit');
-  assert.deepEqual(crossGeo.overlaps, [], 'no interactive overlap in cross-origin rest');
-  assert.deepEqual(crossGeo.blockOverlaps, [], 'no visual block overlap in cross-origin rest');
+  assert.ok(crossGeo.originH <= 30, `origin switch compact single-line (${crossGeo.originH}px)`);
+  assert.equal(crossGeo.originHit, true, '回到原动作 button hittable');
+  assert.equal(crossGeo.state, 'lead');
+  assert.equal(crossGeo.restDepthCount, 1);
+  assert.equal(crossGeo.perchCount, 0);
+  assert.ok(crossGeo.nextText.includes('接下来') && crossGeo.nextText.includes('上斜卧推'), 'cross next up: ' + crossGeo.nextText);
+  assert.ok(crossGeo.blocks.rail.b <= crossGeo.blocks.cta.t + 0.5, 'setRail bottom <= CTA top');
   await screenshot('rest-cross-origin-360x475.png');
-  // 回到原动作 works and returns to normal same-exercise rest with no overflow.
-  await clickAny('.restOriginBtn', 'cross rest: return to origin exercise');
-  await waitExpr(`S().draft.currentSlot===${JSON.stringify(crossSlots.slotA)} && !document.querySelector('.restOriginSwitch')`, 'cross rest: returned to origin exercise');
+  // 回到原动作 works and returns to normal same-exercise rest without overflow.
+  await clickVisible('.restOriginBtn', 'cross rest: return to origin exercise');
+  await waitExpr(`S().draft.currentSlot===${JSON.stringify(crossSlots.slotA)} && !document.querySelector('.restOriginSwitch')`, 'cross rest returned to origin');
   await sleep(220);
-  const crossBack = JSON.parse(await evalJS(`JSON.stringify((()=>{const r=s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1)}};const rail=document.querySelector('.setRail');const b=rail.getBoundingClientRect();const at=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return {sh:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,railBottom:+b.bottom.toFixed(1),ctaTop:+r('.trainCtaBar').t,railHit:!!at&&(at===rail||rail.contains(at)),topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length,current:S().draft.currentSlot};})())`));
+  const crossBack = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();return JSON.stringify({geo,current:S().draft.currentSlot,state:geo.rest?.state,perchCount:geo.perchCount,restDepthCount:geo.restDepthCount});})()`));
   assert.equal(crossBack.current, crossSlots.slotA);
-  assert.ok(crossBack.sh <= 475 && crossBack.sw <= 360);
-  assert.ok(crossBack.railBottom <= crossBack.ctaTop + 0.5);
-  assert.equal(crossBack.railHit, true);
-  assert.equal(crossBack.topCount, 0);
-  assert.equal(crossBack.restCount, 1);
+  assertGeoFits(crossBack.geo, 'cross rest returned to origin', { requireRest: true });
+  console.log('ok - cross-origin expanded rest fits 360x475, origin button switches back, all hit=true, zero overlaps');
+
+  // Reduced-motion safeguard.
+  await resetPage();
+  await setVpName('360x475');
+  await installGeo();
+  await seedSpace();
+  await evalJS(`newDraft(0,today(),false);render();true`);
+  await sleep(160);
+  await clickAny('[data-a="skipWarmup"]', 'skip warmup for reduced motion');
+  await sleep(120);
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await sleep(140);
+  const rmActive = JSON.parse(await evalJS(`JSON.stringify({img:getComputedStyle(document.querySelector('.fei-perch .fei-studio-img')).animationName})`));
+  assert.equal(rmActive.img, 'none', 'reduced motion disables active perch animation');
+  await clickVisible('.trainPrimaryBtn[data-a="log"]', 'log for reduced motion rest');
+  await sleep(60);
+  await evalJS(`(()=>{feiCelebrateUntil=0;render();return true})()`);
+  await sleep(160);
+  const rmRest = JSON.parse(await evalJS(`(()=>{const d=document.querySelector('.fei-rest-depth');return JSON.stringify({state:d?.dataset.feiRest,actor:d?getComputedStyle(d.querySelector('.fei-3d-actor')).animationName:'',before:d?getComputedStyle(d,'::before').animationName:''});})()`));
+  assert.equal(rmRest.state, 'zen');
+  assert.equal(rmRest.actor, 'none', 'reduced motion disables rest 3D sway');
+  assert.equal(rmRest.before, 'none', 'reduced motion disables rest spotlight pulse');
+  await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+  console.log('ok - prefers-reduced-motion disables active/rest Fei animations');
 
   // -------------------------------------------------------------------------
-  // Flow 4: 900px Share card exports + 360x475 share view geometry
+  // Flow 6: 900px share cards + 360x475 share view
   // -------------------------------------------------------------------------
   await setVpName('360x475');
   await resetPage();
+  await installGeo();
+  const installCardHooks = async () => {
+    await evalJS(`(()=>{
+      window.__cardTexts=[];window.__cardDrawnSrcs=[];window.__cardArcs=[];
+      const proto=CanvasRenderingContext2D.prototype;
+      if(!proto.__feiTextPatched){const orig=proto.fillText;proto.fillText=function(text){window.__cardTexts.push(String(text));return orig.apply(this,arguments)};proto.__feiTextPatched=true}
+      if(!proto.__feiDrawPatched){const orig=proto.drawImage;proto.drawImage=function(img){try{if(img&&typeof img.src==='string'&&img.src)window.__cardDrawnSrcs.push(img.src)}catch{}return orig.apply(this,arguments)};proto.__feiDrawPatched=true}
+      if(!proto.__feiArcPatched){const orig=proto.arc;proto.arc=function(x,y,r){window.__cardArcs.push([x,y,r]);return orig.apply(this,arguments)};proto.__feiArcPatched=true}
+      return true;
+    })()`);
+  };
   await installCardHooks();
   const baseSession = {
     id: 'fei-card-push', kind: 0, startedAt: 1766200000000, completedAt: 1766200600000, durationSeconds: 600, notes: {}, samplePhotoId: '',
@@ -850,61 +989,65 @@ async function main() {
   ] };
   const photoSession = { ...baseSession, id: 'fei-card-photo', samplePhotoId: 'plates_glow' };
 
-  const buildCard = async (sess, date, sceneId) => JSON.parse(await evalJS(`(()=>{
-    window.__cardTexts=[];window.__feiCalls=[];
-    const p=${JSON.stringify({ sess, date, sceneId })};
-    const url=buildShareCardDataUrl(p.sess,p.date,p.sceneId);
-    return JSON.stringify({url,texts:window.__cardTexts.slice(),calls:window.__feiCalls.slice(),plan:shareCardPlan(p.sess),metrics:shareCardMetrics(p.sess)});
-  })()`));
+  const buildCard = async (sess, date, sceneId) => {
+    const info = JSON.parse(await evalJS(`(async()=>{
+      window.__cardTexts=[];window.__cardDrawnSrcs=[];window.__cardArcs=[];
+      const p=${JSON.stringify({ sess, date, sceneId })};
+      const ret=buildShareCardDataUrl(p.sess,p.date,p.sceneId);
+      const isPromise=!!(ret&&typeof ret.then==='function');
+      const url=await ret;
+      const images=[...new Set(window.__cardDrawnSrcs.map(x=>String(x).split('/').pop()))].sort();
+      return JSON.stringify({url,isPromise,texts:window.__cardTexts.slice(),images,arcs:window.__cardArcs.slice(),plan:shareCardPlan(p.sess),metrics:shareCardMetrics(p.sess)});
+    })()`));
+    return info;
+  };
   const assertChineseOnly = (texts, label) => {
     for (const raw of texts) {
       const text = String(raw);
-      const stripped = text.replace(/PUSH|PULL|LEGS/g, '').replace(/kg|lb/g, '');
+      const stripped = text.replace(/PUSH|PULL|LEGS|REST/g, '').replace(/kg|lb/g, '');
       assert.ok(!/[A-Za-z]/.test(stripped), `${label}: share card leaked English text "${text}"`);
     }
-    for (const forbidden of ['NEW PR', 'FEI COMPANION', 'CALICO', 'BODYWEIGHT', 'FEI EDITION', 'FEI ·', 'EDITORIAL', 'CALIBRATED']) {
+    for (const forbidden of ['NEW PR', 'FEI COMPANION', 'CALICO', 'BODYWEIGHT', 'FEI EDITION', 'FEI ·', 'EDITORIAL', 'CALIBRATED', 'SAMPLE']) {
       assert.ok(!texts.join('|').includes(forbidden), `${label}: forbidden ${forbidden}`);
     }
   };
   const cards = [
-    { name: 'push', session: baseSession, scene: '', file: 'share-push-900.png', mode: 'hero', expect: ['菲陪你练', '推完收工 · 撑过来了', '稳推每一组，胸肩在线', '三花陪练 · 菲'] },
-    { name: 'pull-pr', session: pullPrSession, scene: '', file: 'share-pull-pr-900.png', mode: 'hero', expect: ['★ 新纪录达成', '拉背很稳 · 全拿捏了', '刷新个人纪录'] },
-    { name: 'legs', session: legsSession, scene: '', file: 'share-legs-900.png', mode: 'hero', expect: ['菲陪你练', '腿日幸存 · 今天没逃腿', '蹲完还在，值得纪念'] },
-    { name: 'bodyweight', session: bodyweightSession, scene: '', file: 'share-bodyweight-900.png', mode: 'hero', expect: ['自重打卡 · 菲陪你练', '腿日幸存 · 今天没逃腿', '一张垫子就能开练'] },
-    { name: 'photo', session: photoSession, scene: 'plates_glow', file: 'share-photo-900.png', mode: 'badge', expect: ['三花陪练 · 推日', '推完收工'] }
+    { name: 'push', session: baseSession, scene: '', file: 'share-push-900.png', asset: 'fei-front-sit.webp', expect: ['健身记录', '菲陪你练 · 视觉特刊', '推完收工', '撑过来了', '稳推每一组，胸肩在线', '推日 · 练后海报', '健身记录 · 菲陪你练'], noText: [] },
+    { name: 'pull-pr', session: pullPrSession, scene: '', file: 'share-pull-pr-900.png', asset: 'fei-side-left.webp', expect: ['新纪录达成', '拉背很稳', '全拿捏了', '高位下拉 刷新个人纪录', '★ 高位下拉 · 最重纪录', '新纪录', '拉日 · 练后海报'], seal: true, noText: [] },
+    { name: 'legs', session: legsSession, scene: '', file: 'share-legs-900.png', asset: 'fei-3d-zen-hero.webp', expect: ['腿日幸存', '今天没逃腿', '蹲完还在，值得纪念', '腿日 · 练后海报'], noText: [] },
+    { name: 'bodyweight', session: bodyweightSession, scene: '', file: 'share-bodyweight-900.png', asset: 'fei-side-right.webp', expect: ['菲陪你练 · 自重特刊', '自重打卡', '稳扎稳打', '无需器械，节奏同样在线', '自重训练', '完成 30 次', '腿日 · 练后海报'], noText: [] },
+    { name: 'photo', session: photoSession, scene: 'plates_glow', file: 'share-photo-900.png', asset: 'fei-face-hd.webp', expect: ['菲陪你练 · 推完收工', '推日 · 练后海报'], noText: ['撑过来了', '稳推每一组，胸肩在线'] }
   ];
   for (const card of cards) {
     const info = await buildCard(card.session, '2026-12-20', card.scene);
-    assert.equal(info.calls.length, 1, card.name + ' draws Fei once');
-    assert.equal(info.calls[0].mode, card.mode, card.name + ' Fei draw mode');
+    assert.equal(info.isPromise, true, card.name + ': buildShareCardDataUrl returns Promise while on');
+    assert.ok(info.url.startsWith('data:image/png;base64,'), card.name + ': PNG data URL');
+    assert.deepEqual(info.images, [card.asset], card.name + ': hero WebP mapping');
     const joined = info.texts.join('|');
     for (const e of card.expect) assert.ok(joined.includes(e), `${card.name}: expected Chinese text ${e}`);
-    assertChineseOnly(info.texts, card.name);
-    if (card.mode === 'hero') {
-      assert.ok(!info.texts.some(t => t === 'PULL' && card.name !== 'pull-pr') || card.name === 'pull-pr');
+    for (const n of card.noText) assert.ok(!joined.includes(n), `${card.name}: must not include ${n}`);
+    if (card.seal) {
+      assert.ok(info.arcs.some(a => Math.abs(a[0] - 442) < 0.01 && Math.abs(a[1] - 214) < 0.01 && Math.abs(a[2] - 48) < 0.01), card.name + ': gold foil seal ring at (442,214)');
+    } else {
+      assert.ok(!info.arcs.some(a => Math.abs(a[0] - 442) < 0.01 && Math.abs(a[1] - 214) < 0.01 && Math.abs(a[2] - 48) < 0.01), card.name + ': no PR foil seal');
     }
+    assertChineseOnly(info.texts, card.name);
     const png = savePngDataUrl(info.url, card.file);
     assert.equal(png.width, 900);
-    assert.equal(png.height, info.plan.height, card.name + ' card height matches plan');
-    assert.ok(png.bytes > 50000, card.name + ' PNG bytes');
+    assert.equal(png.height, info.plan.height, card.name + ': height matches shareCardPlan');
+    assert.ok(png.bytes > 50000, card.name + ': PNG bytes');
     console.log(`ok - ${card.name} share card exported 900x${png.height} (${png.bytes} bytes) -> qa/fei-companion/evidence/${card.file}`);
   }
-  // Pull PR only has the oversized PULL watermark as English token.
-  const pullTexts = (await buildCard(pullPrSession, '2026-12-20', '')).texts;
-  assert.equal(pullTexts.filter(t => t === 'PULL').length, 1, 'only oversized PULL watermark remains English');
-  // Photo mode does not draw hero caption, only badge caption.
-  const photoTexts = (await buildCard(photoSession, '2026-12-20', 'plates_glow')).texts;
-  assert.ok(!photoTexts.includes('推完收工 · 撑过来了'), 'photo badge must not include hero block');
 
-  // Share page UI at 360x475 + geometry across viewports.
+  // Share view UI at 360x475 + geometry across viewports.
   await evalJS(`(()=>{
     S().days['2026-12-20']={sessions:${JSON.stringify([baseSession, photoSession])},photos:[]};
     selected='2026-12-20';saveLocalOnly();
     openShareCard('history','2026-12-20','fei-card-photo');
     return true;
   })()`);
-  await waitExpr(`page==='shareCard' && !!shareState && !!document.querySelector('#shareCardImg') && document.querySelector('#shareCardImg').complete && document.querySelector('#shareCardImg').naturalWidth>0`, 'share view ready');
-  await sleep(180);
+  await waitExpr(`page==='shareCard' && !!shareState && !!document.querySelector('#shareCardImg') && document.querySelector('#shareCardImg').complete && document.querySelector('#shareCardImg').naturalWidth>0`, 'share view image ready');
+  await sleep(200);
   const shareGeo = async () => JSON.parse(await evalJS(`JSON.stringify((()=>{
     const r=e=>{if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),l:+b.left.toFixed(1),r:+b.right.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1)}};
     const hit=e=>{if(!e)return false;const b=e.getBoundingClientRect();if(b.width<1||b.height<1||b.top<-0.5||b.left<-0.5||b.bottom>innerHeight+0.5||b.right>innerWidth+0.5)return false;const at=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!at&&(at===e||e.contains(at))};
@@ -923,8 +1066,7 @@ async function main() {
     if(img&&bar&&Math.min(img.bottom,bar.bottom)-Math.max(img.top,bar.top)>0.5&&Math.min(img.right,bar.right)-Math.max(img.left,bar.left)>0.5)overlaps.push('img/photoBar');
     if(bar&&acts&&Math.min(bar.bottom,acts.bottom)-Math.max(bar.top,acts.top)>0.5&&Math.min(bar.right,acts.right)-Math.max(bar.left,acts.left)>0.5)overlaps.push('photoBar/actions');
     const hits={};for(const [k,e] of Object.entries(el))hits[k]=e?hit(e):null;
-    return {w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,rects,hits,overlaps,
-      imgNatural:[el.img?.naturalWidth||0,el.img?.naturalHeight||0],photoText:el.photoBar?.innerText||'',hasSave:!!el.save,hasShare:!!el.share,hasBack:!!el.back,hasDone:!!el.done};
+    return {w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,rects,hits,overlaps,imgNatural:[el.img?.naturalWidth||0,el.img?.naturalHeight||0],photoText:el.photoBar?.innerText||'',hasSave:!!el.save,hasShare:!!el.share,hasBack:!!el.back,hasDone:!!el.done};
   })())`));
   for (const vp of VIEWPORTS) {
     await setVpName(vp.name);
@@ -947,21 +1089,23 @@ async function main() {
       await screenshot('share-view-360x475.png');
     }
   }
-  // Restore default (no-photo) view at 360x475 still hit/visible.
   await setVpName('360x475');
-  await clickAny('[data-a="clearSharePhoto"]', 'clear share photo');
+  await clickVisible('[data-a="clearSharePhoto"]', 'clear share photo');
   await waitExpr(`document.querySelector('.sharePhotoBar')?.innerText.includes('选择练后照片')`, 'share default view restored');
   await waitExpr(`document.querySelector('#shareCardImg')?.complete && document.querySelector('#shareCardImg')?.naturalWidth===900`, 'share default image ready');
   const defGeo = await shareGeo();
   assert.deepEqual(defGeo.overlaps, []);
   for (const key of ['back', 'pick', 'save', 'share', 'done']) assert.equal(defGeo.hits[key], true, 'default share ' + key + ' hittable at 360x475');
+  console.log('ok - share view 360x475/360x764/390x844 layout, photo/default controls hittable');
 
   // -------------------------------------------------------------------------
-  // Flow 5: global setting off hides everything cleanly + sync timestamp protection
+  // Flow 7: global switch off hides Fei everywhere + sync timestamp protection
   // -------------------------------------------------------------------------
   backend.reset();
   await resetPage({ sync: true });
   await setVpName('360x475');
+  await installGeo();
+  await installCardHooks();
   await evalJS(`localStorage.setItem('training.selfhost.key.v1','qa-key');initSelfHostSync();true`);
   await waitExpr(`syncInitialized`, 'sync initialized');
   await sleep(200);
@@ -970,30 +1114,50 @@ async function main() {
     let b=db.blank;
     b.plans[0]=[['杠铃卧推','胸',2,8],['上斜哑铃卧推','胸',2,10]];
     b.settings={feiCompanion:true,feiCompanionAt:1000};
-    b.days['2026-12-20']={sessions:[{id:'sync-card',kind:0,startedAt:1766200000000,completedAt:1766200600000,durationSeconds:600,notes:{},samplePhotoId:'',sets:[
-      {id:'sc1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:8,loggedAt:1766200100000}
-    ]}],photos:[]};
     db.blank=normalizeSpace(b,false);
     S().trainGuideSeen=true;
     saveLocalOnly();
     render();
     return true;
   })()`);
+  await evalJS(`(()=>{window.__syncActive=true;return true})()`);
+  const forceSync = async label => {
+    let last = null;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await waitFor(async () => { try { return await evalJS('!syncInFlight'); } catch { return false; } }, label + ' idle', 12000);
+      const res = JSON.parse(await evalJS(`(async()=>JSON.stringify(await syncWithServer({trigger:'manual'})))()`));
+      last = res;
+      if (res.ok) break;
+      if (res.reason === 'in_flight') { await sleep(180); continue; }
+      await sleep(260);
+    }
+    assert.ok(last && last.ok, `${label}: sync must succeed (${JSON.stringify(last)})`);
+    await waitFor(async () => { try { return await evalJS('!syncInFlight && !syncMeta.pendingPush'); } catch { return false; } }, label + ' settle', 12000);
+  };
   await forceSync('initial push true@1000');
-  await waitFor(() => backend.record.state?.blank?.settings?.feiCompanion === true && backend.record.state?.blank?.settings?.feiCompanionAt === 1000, 'backend baseline true@1000', 8000);
+  await waitFor(() => backend.record.state?.blank?.settings?.feiCompanion === true && backend.record.state?.blank?.settings?.feiCompanionAt === 1000, 'backend baseline true@1000', 9000);
   await evalJS(`newDraft(0,today(),false);render();true`);
   await sleep(180);
-  const onStart = JSON.parse(await evalJS(`JSON.stringify({topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length})`));
-  assert.equal(onStart.topCount, 1, 'train stage visible while switch on');
-  assert.equal(onStart.restCount, 0);
-  await clickAny('.trainPrimaryBtn[data-a="log"]', 'log set in sync scenario');
-  await sleep(130);
-  const onRest = JSON.parse(await evalJS(`JSON.stringify((()=>{const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];return {topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest};})())`));
-  assert.equal(onRest.topCount, 0, 'expanded rest hides top train stage while switch on');
-  assert.equal(onRest.restCount, 1, 'expanded rest shows single rest stage while switch on');
+  // Add historical session after draft creation so the draft stays aligned with today's plan (no planDiffNotice at 360x475).
+  await evalJS(`(()=>{
+    S().days['2026-12-20']={sessions:[{id:'sync-card',kind:0,startedAt:1766200000000,completedAt:1766200600000,durationSeconds:600,notes:{},samplePhotoId:'',sets:[
+      {id:'sc1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:8,loggedAt:1766200100000}
+    ]}],photos:[]};
+    saveLocalOnly();
+    return true;
+  })()`);
+  const onStart = JSON.parse(await evalJS(`JSON.stringify({geo:window.__qa.trainGeo(),enabled:feiCompanionEnabled()})`));
+  assert.equal(onStart.enabled, true);
+  assert.equal(onStart.geo.perchCount, 1, 'train perch visible while switch on');
+  assert.equal(onStart.geo.restDepthCount, 0);
+  await clickVisible('.trainPrimaryBtn[data-a="log"]', 'log set in sync scenario');
+  await sleep(120);
+  const onRest = JSON.parse(await evalJS(`JSON.stringify({geo:window.__qa.trainGeo(),state:window.__qa.trainGeo().rest?.state})`));
+  assert.equal(onRest.geo.perchCount, 0, 'expanded rest hides perch while on');
+  assert.equal(onRest.geo.restDepthCount, 1, 'expanded rest shows single rest depth while on');
   assert.equal(onRest.state, 'celebrate');
 
-  // Toggle off through the real low-frequency setting UI.
+  // Toggle off through real settings UI.
   await evalJS(`openDataManager();true`);
   await waitExpr(`document.querySelector('#dlg')?.open && !!document.querySelector('#feiCompanionToggle')`, 'data manager settings open');
   const beforeToggle = JSON.parse(await evalJS(`JSON.stringify({checked:document.querySelector('#feiCompanionToggle').getAttribute('aria-checked'),text:document.querySelector('#feiCompanionToggle').innerText})`));
@@ -1001,44 +1165,63 @@ async function main() {
   assert.ok(beforeToggle.text.includes('已开启'));
   await clickAny('#feiCompanionToggle', 'toggle Fei off');
   await waitExpr(`document.querySelector('#dlg')?.open && document.querySelector('#feiCompanionToggle')?.getAttribute('aria-checked')==='false'`, 'toggle refreshed to off');
-  const offState = JSON.parse(await evalJS(`JSON.stringify({checked:document.querySelector('#feiCompanionToggle').getAttribute('aria-checked'),text:document.querySelector('#feiCompanionToggle').innerText,settings:structuredClone(S().settings),enabled:feiCompanionEnabled(),behindStage:!!document.querySelector('.fei-train-stage'),behindRest:!!document.querySelector('.fei-rest-stage')})`));
+  const offState = JSON.parse(await evalJS(`JSON.stringify({checked:document.querySelector('#feiCompanionToggle').getAttribute('aria-checked'),text:document.querySelector('#feiCompanionToggle').innerText,settings:structuredClone(S().settings),enabled:feiCompanionEnabled(),behindPerch:!!document.querySelector('.fei-perch'),behindDepth:!!document.querySelector('.fei-rest-depth'),behindAvatar:!!document.querySelector('.fei-float-avatar'),behindV1:!!document.querySelector('.fei-train-stage,.fei-rest-stage,.fei-mini-avatar')})`));
   assert.equal(offState.checked, 'false');
   assert.ok(offState.text.includes('已关闭'));
   assert.equal(offState.enabled, false);
   assert.equal(offState.settings.feiCompanion, false);
   assert.ok(Number(offState.settings.feiCompanionAt) > 1000);
-  assert.equal(offState.behindStage, false, 'train stage removed behind modal');
-  assert.equal(offState.behindRest, false, 'rest stage removed behind modal');
+  assert.equal(offState.behindPerch || offState.behindDepth || offState.behindAvatar || offState.behindV1, false, 'all Fei DOM removed immediately when toggled off');
   const localAt = Number(offState.settings.feiCompanionAt);
   await clickAny('#dlg [data-a="close"]', 'close data manager');
   await waitExpr(`!document.querySelector('#dlg')?.open`, 'dialog closed');
-  const hidden = JSON.parse(await evalJS(`JSON.stringify((()=>{
-    const r=s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),h:+b.height.toFixed(1)}};
-    const eb=document.querySelector('.restEyebrow')?.getBoundingClientRect(),cl=document.querySelector('.restBigClock')?.getBoundingClientRect();
-    return {stage:!!document.querySelector('.fei-train-stage'),rest:!!document.querySelector('.fei-rest-stage'),mini:!!document.querySelector('.fei-mini-avatar'),
-      gap:eb&&cl?+(cl.top-eb.bottom).toFixed(1):null,sh:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,h:innerHeight,w:innerWidth,
-      rail:r('.setRailWrap'),cta:r('.trainCtaBar'),clock:r('.restBigClock')};
-  })())`));
-  assert.equal(hidden.stage || hidden.rest || hidden.mini, false, 'no Fei DOM remains when switch off');
-  assert.ok(hidden.gap !== null && hidden.gap <= 5, 'no leftover stage gap between eyebrow and clock: ' + hidden.gap);
-  assert.ok(hidden.sh <= hidden.h + 1 && hidden.sw <= hidden.w + 1, 'off rest layout has no residual overflow ' + JSON.stringify(hidden));
-  assert.ok(hidden.rail.b <= hidden.cta.t + 1);
-
-  // Share card fallback to original cat-free design when off.
-  await installCardHooks();
-  const offCard = JSON.parse(await evalJS(`(()=>{
-    window.__cardTexts=[];window.__feiCalls=[];
-    const sess=S().days['2026-12-20'].sessions[0];
-    const url=buildShareCardDataUrl(sess,'2026-12-20','');
-    return JSON.stringify({url,texts:window.__cardTexts.slice(),calls:window.__feiCalls.slice()});
+  const hiddenRest = JSON.parse(await evalJS(`(()=>{
+    const geo=window.__qa.trainGeo();
+    const eb=document.querySelector('.restHero>.restEyebrow')?.getBoundingClientRect(),cl=document.querySelector('.restBigClock')?.getBoundingClientRect();
+    return JSON.stringify({geo,perch:!!document.querySelector('.fei-perch'),depth:!!document.querySelector('.fei-rest-depth'),avatar:!!document.querySelector('.fei-float-avatar'),
+      gap:eb&&cl?+(cl.top-eb.bottom).toFixed(1):null,clock:document.querySelector('.restBigClock')?.textContent||'',eyebrow:document.querySelector('.restHero>.restEyebrow')?.textContent||'',nz:(document.body.innerText.match(/[A-Za-z]/g)||[]).length});
   })()`));
-  assert.equal(offCard.calls.length, 0, 'no Fei draw calls when switch off');
-  assert.ok(offCard.url.startsWith('data:image/png;base64,'));
-  assert.ok(!offCard.texts.some(t => ['菲陪你练', '三花陪练 · 菲', '★ 新纪录达成', '推完收工 · 撑过来了'].includes(t)), 'off share card drops Fei captions');
-  assert.ok(offCard.texts.includes('健身记录 · 练后分享'), 'off share card keeps original colophon');
-  for (const raw of offCard.texts) assert.ok(!/[A-Za-z]/.test(String(raw).replace(/PUSH|PULL|LEGS/g,'').replace(/kg|lb/g,'')), 'off share card still Chinese-only: ' + raw);
+  assert.equal(hiddenRest.perch || hiddenRest.depth || hiddenRest.avatar, false, 'no Fei DOM remains when switch off');
+  assert.ok(hiddenRest.gap !== null && hiddenRest.gap >= -0.5 && hiddenRest.gap <= 8, 'no leftover stage gap between eyebrow and clock: ' + hiddenRest.gap);
+  assert.ok(hiddenRest.eyebrow.includes('组间休息') && /^\d{2}:\d{2}$/.test(hiddenRest.clock), 'legacy rest readout present');
+  assertGeoFits(hiddenRest.geo, 'off rest 360x475');
+  // Off collapsed floating bar: no mini avatar, top perch gone.
+  await clickVisible('.trainRestPreviewBtn', 'collapse off rest to float bar');
+  await sleep(150);
+  const offFloat = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();const bar=document.querySelector('.floatRestBar');return JSON.stringify({geo,bar:!!bar,barText:bar?.innerText||'',perch:!!document.querySelector('.fei-perch'),depth:!!document.querySelector('.fei-rest-depth'),avatar:!!document.querySelector('.fei-float-avatar'),skipHit:window.__qa.hit(document.querySelector('.floatRestSkip'))});})()`));
+  assert.equal(offFloat.bar, true);
+  assert.equal(offFloat.perch || offFloat.depth || offFloat.avatar, false, 'no Fei DOM in off floating bar');
+  assert.ok(offFloat.barText.includes('跳过') && /休息中|动作间休息|组间休息/.test(offFloat.barText), 'off float label: ' + offFloat.barText);
+  assert.equal(offFloat.skipHit, true);
+  assertGeoFits(offFloat.geo, 'off float bar 360x475', { allowFloat: true });
+  // Off active train: no perch and no reserved blank area.
+  await evalJS(`(()=>{const d=S().draft;d.deadline=0;d.activeSet=null;d.restCollapsed=false;save();render();return true})()`);
+  await sleep(150);
+  const offActive = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();const hero=document.querySelector('.heroStage');return JSON.stringify({geo,perch:!!document.querySelector('.fei-perch'),depth:!!document.querySelector('.fei-rest-depth'),hasFeiClass:hero?.classList.contains('has-fei-perch'),heroChildren:hero?.children.length,repsHit:window.__qa.hit(document.querySelector('#heroRepsTrigger')),weightHit:window.__qa.hit(document.querySelector('.heroReadoutBlock button'))});})()`));
+  assert.equal(offActive.perch || offActive.depth, false, 'no Fei DOM in off active train');
+  assert.equal(offActive.hasFeiClass, false);
+  assert.equal(offActive.repsHit && offActive.weightHit, true);
+  assertGeoFits(offActive.geo, 'off active 360x475');
 
-  // Push off state after debounce, then force stale remote true@1000 to check no regression/reversion.
+  // Share card fallback to legacy cat-free design when off.
+  const offCard = JSON.parse(await evalJS(`(()=>{
+    window.__cardTexts=[];window.__cardDrawnSrcs=[];window.__cardArcs=[];
+    const sess=S().days['2026-12-20'].sessions[0];
+    const ret=buildShareCardDataUrl(sess,'2026-12-20','');
+    return JSON.stringify({isPromise:!!(ret&&typeof ret.then==='function'),url:typeof ret==='string'?ret:'',texts:window.__cardTexts.slice(),images:window.__cardDrawnSrcs.slice(),arcs:window.__cardArcs.slice()});
+  })()`));
+  assert.equal(offCard.isPromise, false, 'off share card returns direct legacy PNG');
+  assert.ok(offCard.url.startsWith('data:image/png;base64,'));
+  assert.deepEqual(offCard.images, [], 'off share card draws no WebP');
+  assert.equal(offCard.arcs.some(a => a[0] === 442 && a[1] === 214 && a[2] === 48), false, 'off share card has no PR seal');
+  const offTextsJoined = offCard.texts.join('|');
+  assert.ok(offTextsJoined.includes('健身记录 · 练后分享'), 'off share card keeps legacy colophon');
+  for (const forbidden of ['菲陪你练', '三花陪练 · 菲', '★ 新纪录达成', '推完收工 · 撑过来了', '菲陪你练 · 视觉特刊', '推完收工 · 撑过来了']) {
+    assert.ok(!offTextsJoined.includes(forbidden), 'off share card drops Fei caption: ' + forbidden);
+  }
+  assertChineseOnly(offCard.texts, 'off-share');
+
+  // Debounced push off, stale remote true@1000 must not re-enable.
   await sleep(1200);
   await forceSync('push off state');
   assert.equal(backend.record.state?.blank?.settings?.feiCompanion, false, 'backend receives off state');
@@ -1047,70 +1230,110 @@ async function main() {
   staleState.blank.settings = { feiCompanion: true, feiCompanionAt: 1000 };
   backend.setRemote(staleState, (backend.record.revision || 0) + 7);
   await forceSync('merge stale remote true@1000');
-  const afterStale = JSON.parse(await evalJS(`JSON.stringify({enabled:feiCompanionEnabled(),fei:S().settings.feiCompanion,at:S().settings.feiCompanionAt,stage:!!document.querySelector('.fei-train-stage'),rest:!!document.querySelector('.fei-rest-stage')})`));
+  const afterStale = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();return JSON.stringify({enabled:feiCompanionEnabled(),fei:S().settings.feiCompanion,at:S().settings.feiCompanionAt,perch:!!document.querySelector('.fei-perch'),depth:!!document.querySelector('.fei-rest-depth'),avatar:!!document.querySelector('.fei-float-avatar')});})()`));
   assert.equal(afterStale.enabled, false, 'stale remote true must not turn Fei back on');
   assert.equal(afterStale.fei, false);
   assert.ok(Number(afterStale.at) >= localAt);
-  assert.equal(afterStale.stage || afterStale.rest, false);
+  assert.equal(afterStale.perch || afterStale.depth || afterStale.avatar, false);
   assert.equal(backend.record.state?.blank?.settings?.feiCompanion, false, 'push back canonical false');
   assert.ok(Number(backend.record.state?.blank?.settings?.feiCompanionAt) >= localAt);
-  await sleep(600);
+  await sleep(650);
   await forceSync('idempotent off sync');
   assert.equal(backend.record.state?.blank?.settings?.feiCompanion, false);
   assert.equal(await evalJS(`feiCompanionEnabled()`), false);
 
-  // Reload page with sync: remote pull must keep off and UI stays cat-free.
+  // Reload page with sync: remote pull keeps off and UI stays cat-free.
   await cdp.send('Page.reload', { ignoreCache: true });
   await waitExpr(bootExpr, 'sync reload boot');
   await waitExpr(`syncInitialized && !syncInFlight`, 'reload sync settled', 15000);
   await sleep(450);
   await evalJS(`render();true`);
+  await installGeo();
   const reloaded = JSON.parse(await evalJS(`JSON.stringify({enabled:feiCompanionEnabled(),fei:S().settings.feiCompanion,at:S().settings.feiCompanionAt,hasDraft:!!S().draft})`));
   assert.equal(reloaded.enabled, false, 'after reload sync keeps off');
   assert.equal(reloaded.fei, false);
   assert.ok(Number(reloaded.at) >= localAt);
   if (reloaded.hasDraft) await evalJS(`go('train');true`);
-  await sleep(150);
-  assert.equal(await evalJS(`!!document.querySelector('.fei-train-stage') || !!document.querySelector('.fei-rest-stage') || !!document.querySelector('.fei-mini-avatar')`), false, 'reloaded UI stays cat-free');
+  await sleep(160);
+  const reloadOffUi = JSON.parse(await evalJS(`JSON.stringify({perch:!!document.querySelector('.fei-perch'),depth:!!document.querySelector('.fei-rest-depth'),avatar:!!document.querySelector('.fei-float-avatar'),v1:!!document.querySelector('.fei-train-stage,.fei-rest-stage,.fei-mini-avatar')})`));
+  assert.equal(reloadOffUi.perch || reloadOffUi.depth || reloadOffUi.avatar || reloadOffUi.v1, false, 'reloaded UI stays cat-free');
   await installCardHooks();
-  const reloadOffCard = JSON.parse(await evalJS(`(()=>{window.__cardTexts=[];window.__feiCalls=[];const sess=S().days['2026-12-20'].sessions[0];const url=buildShareCardDataUrl(sess,'2026-12-20','');return JSON.stringify({ok:url.startsWith('data:image/png;base64,'),calls:window.__feiCalls.length,texts:window.__cardTexts.slice()});})()`));
+  const reloadOffCard = JSON.parse(await evalJS(`(()=>{window.__cardTexts=[];window.__cardDrawnSrcs=[];const sess=S().days['2026-12-20'].sessions[0];const ret=buildShareCardDataUrl(sess,'2026-12-20','');return JSON.stringify({ok:typeof ret==='string'&&ret.startsWith('data:image/png;base64,'),images:window.__cardDrawnSrcs.slice(),texts:window.__cardTexts.slice()});})()`));
   assert.equal(reloadOffCard.ok, true);
-  assert.equal(reloadOffCard.calls, 0);
+  assert.deepEqual(reloadOffCard.images, []);
+  assert.ok(reloadOffCard.texts.join('|').includes('健身记录 · 练后分享'));
 
-  // Toggle back on through UI: local timestamp advances, sync pushes true, UI returns.
+  // Toggle back on through UI: timestamp advances, exactly one full Fei stage returns, sync pushes true.
   await evalJS(`(()=>{if(!S().draft)newDraft(0,today(),false);else go('train');openDataManager();return true})()`);
   await waitExpr(`document.querySelector('#dlg')?.open && !!document.querySelector('#feiCompanionToggle')`, 'data manager reopen');
   await clickAny('#feiCompanionToggle', 'toggle Fei on');
   await waitExpr(`document.querySelector('#dlg')?.open && document.querySelector('#feiCompanionToggle')?.getAttribute('aria-checked')==='true'`, 'toggle refreshed to on');
-  const onState = JSON.parse(await evalJS(`JSON.stringify({enabled:feiCompanionEnabled(),settings:structuredClone(S().settings),topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length})`));
+  const onState = JSON.parse(await evalJS(`JSON.stringify({enabled:feiCompanionEnabled(),settings:structuredClone(S().settings),perch:document.querySelectorAll('.fei-perch').length,depth:document.querySelectorAll('.fei-rest-depth').length,avatar:document.querySelectorAll('.fei-float-avatar').length,restHero:!!document.querySelector('.restHero')})`));
   assert.equal(onState.enabled, true);
   assert.equal(onState.settings.feiCompanion, true);
   assert.ok(Number(onState.settings.feiCompanionAt) > localAt);
-  assert.equal(onState.topCount + onState.restCount, 1, 'exactly one full Fei stage returns after switch on');
+  assert.equal(onState.perch + onState.depth, 1, 'exactly one full Fei stage returns after switch on');
+  assert.ok(!(onState.perch && onState.depth), 'never perch and rest depth together');
   await clickAny('#dlg [data-a="close"]', 'close data manager after on');
   await waitExpr(`!document.querySelector('#dlg')?.open`, 'dialog closed after on');
-  const onUi = JSON.parse(await evalJS(`JSON.stringify({topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length})`));
-  assert.equal(onUi.topCount + onUi.restCount, 1, 'single full Fei visible after closing settings');
-  assert.ok(!(onUi.topCount && onUi.restCount), 'never two full Fei stages together');
+  const onUi = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();return JSON.stringify({geo,perch:document.querySelectorAll('.fei-perch').length,depth:document.querySelectorAll('.fei-rest-depth').length});})()`));
+  assert.equal(onUi.perch + onUi.depth, 1, 'single full Fei visible after closing settings');
+  assert.ok(!(onUi.perch && onUi.depth));
+  if (onUi.depth) assertGeoFits(onUi.geo, 'on restored rest 360x475', { requireRest: true });
+  else assertGeoFits(onUi.geo, 'on restored perch 360x475', { requirePerch: true });
   await sleep(1200);
   await forceSync('push on state');
   assert.equal(backend.record.state?.blank?.settings?.feiCompanion, true, 'backend receives on state');
   assert.ok(Number(backend.record.state?.blank?.settings?.feiCompanionAt) > localAt);
 
-  // Final page error assertion across all scenarios.
+  // Final page/console error assertions before file:// navigation.
   assert.deepEqual(pageErrors, [], 'zero uncaught page errors');
   assert.deepEqual(consoleErrors, [], 'zero console errors');
+  console.log('ok - switch toggle off/on removes/restores all Fei DOM, legacy share fallback, timestamp merge protects state');
 
-  const requiredEvidence = [
-    'train-pace-360x475.png', 'train-celebrate-360x475.png', 'rest-loaf-360x475.png', 'rest-ready-360x475.png',
-    'between-rest-360x475.png', 'rest-cross-origin-360x475.png', 'share-push-900.png', 'share-pull-pr-900.png',
-    'share-legs-900.png', 'share-photo-900.png', 'share-view-360x475.png'
-  ];
+  // -------------------------------------------------------------------------
+  // Flow 8: file:// (tainted Canvas) graceful legacy fallback, no uncaught errors
+  // -------------------------------------------------------------------------
+  const fileUrl = pathToFileURL(path.join(previewRoot, 'index.html')).href + '?preview=private&mobile=1';
+  await cdp.send('Page.navigate', { url: fileUrl });
+  await waitExpr(bootExpr, 'file:// app boot');
+  await sleep(250);
+  await installCardHooks();
+  await evalJS(`(()=>{
+    db.mode='blank';db.guided=true;db.realStarted=true;db.blank=normalizeSpace(null,false);db.demo=null;
+    S().trainGuideSeen=true;saveLocalOnly();
+    window.__fileSess={id:'file-card',kind:0,startedAt:1766200000000,completedAt:1766200600000,durationSeconds:600,notes:{},samplePhotoId:'',sets:[
+      {id:'f1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:8,loggedAt:1766200100000}
+    ]};
+    return true;
+  })()`);
+  const fileCard = JSON.parse(await evalJS(`(async()=>{
+    window.__cardTexts=[];window.__cardDrawnSrcs=[];window.__cardArcs=[];
+    let url='',err=null,isPromise=false;
+    try{
+      const ret=buildShareCardDataUrl(window.__fileSess,'2026-12-20','');
+      isPromise=!!(ret&&typeof ret.then==='function');
+      url=await ret;
+    }catch(e){err=(e&&e.name)+': '+(e&&e.message)}
+    return JSON.stringify({protocol:location.protocol,url,err,isPromise,texts:window.__cardTexts.slice(),images:[...new Set(window.__cardDrawnSrcs.map(x=>String(x).split('/').pop()))].sort()});
+  })()`));
+  assert.equal(fileCard.protocol, 'file:');
+  assert.equal(fileCard.err, null, 'file:// share card must not throw: ' + fileCard.err);
+  assert.equal(fileCard.isPromise, true);
+  assert.ok(fileCard.url.startsWith('data:image/png;base64,'), 'file:// taint fallback returns PNG data URL');
+  assert.ok(fileCard.texts.includes('健身记录 · 练后分享'), 'file:// taint fallback renders legacy poster colophon');
+  assert.deepEqual(fileCard.images, ['fei-front-sit.webp'], 'file:// attempted V2 WebP draw before fallback');
+  assert.deepEqual(pageErrors, [], 'file:// taint fallback produced zero uncaught page errors');
+  console.log('ok - file:// tainted canvas share card gracefully falls back to legacy PNG without uncaught exceptions');
+  assert.deepEqual(consoleErrors, [], 'zero console errors after file:// taint fallback');
+
+  const requiredEvidence = REQUIRED_EVIDENCE;
   for (const name of requiredEvidence) {
     const p = path.join(evidenceDir, name);
     assert.ok(fs.existsSync(p) && fs.statSync(p).size > 1000, 'evidence missing: ' + name);
   }
-  console.log('\nAll fei-companion real-browser checks passed (360x475, 360x764, 390x844).');
+  assert.ok(!fs.existsSync(path.join(evidenceDir, 'rest-loaf-360x475.png')), 'stale V1 evidence removed');
+  console.log('\nAll fei-companion V2 real-browser checks passed (360x475, 360x764, 390x844).');
   console.log('Evidence: ' + evidenceDir);
   console.log(requiredEvidence.map(n => ' - ' + n).join('\n'));
   await browser.close();

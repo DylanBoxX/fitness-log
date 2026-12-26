@@ -313,7 +313,7 @@ async function main() {
 
   async function shareContentScenario(vp) {
     await resetPage();
-    const texts = JSON.parse(await evalJS(`JSON.stringify((()=>{
+    const texts = JSON.parse(await evalJS(`(async()=>{
       window.__uxTexts=[];const proto=CanvasRenderingContext2D.prototype,orig=proto.fillText;
       if(!proto.__uxPatched){proto.__uxPatched=true;proto.fillText=function(text,x,y){window.__uxTexts.push(String(text));return orig.apply(this,arguments)}};
       const vertical={id:'v',exerciseId:'plate_iso_shoulder_press',name:'左右独立挂片坐姿推肩机',muscle:'肩',mode:'plateSide',w:15,r:10,side:'both',plateScope:'perSide'};
@@ -325,11 +325,11 @@ async function main() {
         {id:'b3',exerciseId:'hanging_knee_raise',name:'悬垂举膝',muscle:'核心',mode:'body',w:0,r:12}
       ],notes:{},samplePhotoId:''};
       const mixedM=shareCardMetrics(mixed),mixedS=sessionMetrics(mixed),mixedList=shareCardExerciseList(mixed);
-      window.__uxTexts=[];buildShareCardDataUrl(mixed,'2026-12-20','');const mixedTexts=window.__uxTexts.slice();
+      window.__uxTexts=[];await buildShareCardDataUrl(mixed,'2026-12-20','');const mixedTexts=window.__uxTexts.slice();
       const bodyM=shareCardMetrics(body),bodyList=shareCardExerciseList(body);
-      window.__uxTexts=[];buildShareCardDataUrl(body,'2026-12-20','');const bodyTexts=window.__uxTexts.slice();
-      return {mixedM,mixedS,mixedList,mixedTexts,bodyM,bodyList,bodyTexts};
-    })())`));
+      window.__uxTexts=[];await buildShareCardDataUrl(body,'2026-12-20','');const bodyTexts=window.__uxTexts.slice();
+      return JSON.stringify({mixedM,mixedS,mixedList,mixedTexts,bodyM,bodyList,bodyTexts});
+    })()`));
     assert.equal(texts.mixedM.totalVolume, 450);
     assert.equal(texts.mixedM.totalVolume, texts.mixedS.totalVolume);
     assert.equal(texts.mixedList[0].scopeLabel, '单侧/总重');

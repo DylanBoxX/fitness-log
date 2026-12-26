@@ -86,6 +86,7 @@ try {
   for (const file of ['index.html', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png']) {
     await fsp.copyFile(path.join(repoRoot, 'preview', file), path.join(siteRoot, 'preview', file));
   }
+  await fsp.cp(path.join(repoRoot, 'preview', 'assets'), path.join(siteRoot, 'preview', 'assets'), { recursive: true });
   const indexFile = path.join(siteRoot, 'preview', 'index.html');
   const swFile = path.join(siteRoot, 'preview', 'sw.js');
   const stamp = (build) => {

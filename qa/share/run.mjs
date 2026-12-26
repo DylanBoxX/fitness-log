@@ -518,7 +518,7 @@ test('保留方向 C 推拉腿固定视觉、默认底图、自选照片、保�
   }
   assert.equal(result.photoHeight, 1260);
   const photoJoined = result.photoTexts.join('|');
-  assert.ok(photoJoined.includes('20 kg') && photoJoined.includes('示例配重'));
+  assert.ok(photoJoined.includes('菲陪你练 · 推完收工') && photoJoined.includes('练后海报'), 'V2 photo poster uses clean Chinese photo overlay badge');
   assert.ok(!photoJoined.includes('CALIBRATED') && !photoJoined.includes('SAMPLE'));
   assert.ok(result.defaultHtml.includes('id="shareCardImg"'));
   assert.ok(result.defaultHtml.includes('id="saveCardImgBtn"'));
