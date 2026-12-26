@@ -2086,10 +2086,11 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
 .fei-train-runway[data-a="feiTap"]{border-radius:8px}
 @keyframes feiTapBounce{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-3px) scale(1.045)}70%{transform:translateY(1px) scale(.99)}100%{transform:translateY(0) scale(1)}}
 .fei-train-stage.is-tapped .fei-train-runway,.fei-train-stage.is-tapped .fei-stage-static{animation:feiTapBounce .42s cubic-bezier(.34,1.56,.64,1)}
-@media(max-height:540px){
- .restBigClock{font-size:46px}
- .restHero{gap:4px}
-}
+.fei-rest-stage.is-celebrate .fei-rest-tag{color:var(--accent-sub,#F7C69C)}
+.fei-rest-stage.is-celebrate.is-pr .fei-rest-tag{color:#F4C274;font-weight:700}
+.fei-rest-stage.is-celebrate.is-pr::after{background:linear-gradient(90deg,transparent,rgba(244,194,116,.72) 50%,transparent);opacity:.8}
+@keyframes feiRestSwap{from{opacity:.35;transform:translateY(2px)}to{opacity:1;transform:translateY(0)}}
+.fei-rest-stage{animation:feiRestSwap .22s ease}
 @media(min-height:681px) and (max-height:800px){
  .restHero{gap:8px}
  .restBigClock{font-size:60px}
@@ -2123,17 +2124,18 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  .floatRestBar{min-height:40px;padding:3px 4px 3px 10px}
  .floatRestMain{min-height:32px;padding:2px 0}
  .floatRestSkip{min-height:34px}
- .restHero{gap:1px}
- .trainStage.is-breathing-rest .heroStage{padding:1px 0}
- .betweenRestHero .restBigClock{font-size:38px}
- .restEyebrow{font-size:11.5px;line-height:1.15}
- .restBigClock{font-size:42px}
- .restNextUp{font-size:11.5px;line-height:1.1}
- .restControlRow{gap:6px}
- .restCtrlBtn{min-height:36px;min-inline-size:62px;padding:4px 12px;font-size:13.5px}
- .restFeelBlock{gap:2px}
- .restFeelGuide{font-size:11px;line-height:1.2}
- .feelPill{min-height:34px;padding:5px 6px;font-size:12.5px}
+ .restHero{gap:3px}
+ .trainStage.is-breathing-rest .heroStage{padding:2px 0}
+ .betweenRestHero{gap:3px}
+ .betweenRestHero .restBigClock{font-size:44px}
+ .restEyebrow{font-size:12.5px;line-height:1.25}
+ .restBigClock{font-size:48px}
+ .restNextUp{font-size:12px;line-height:1.2}
+ .restControlRow{gap:8px}
+ .restCtrlBtn{min-height:42px;min-inline-size:66px;padding:6px 14px;font-size:14px}
+ .restFeelBlock{gap:4px}
+ .restFeelGuide{font-size:12px;line-height:1.3}
+ .feelPill{min-height:40px;padding:8px 6px;font-size:14px}
  .trainStage.has-fei .nextExHint{display:none}
  .setRailWrap{padding-top:2px;gap:1px}
  .setRailHead{min-height:19px}
@@ -3338,9 +3340,17 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
 
   function renderRestStage(opts) {
     const o = opts || {};
-    const state = o.state || 'loaf'; // 'loaf' | 'ready' | 'lead'
+    const state = o.state || 'loaf'; // 'celebrate' | 'loaf' | 'ready' | 'lead'
     const split = resolveSplit(o.split);
 
+    if (state === 'celebrate') {
+      const isPR = !!o.isPR;
+      const tag = o.tag || (isPR ? '新纪录 · 击掌' : '本组拿下');
+      return `<div class="fei-rest-stage is-celebrate${isPR ? ' is-pr' : ''}" data-fei-rest="celebrate" aria-label="${isPR ? '菲举爪庆祝新纪录' : '菲举爪庆祝完成本组'}">
+        ${svgPose('celebrate', { split: split.key, isPR })}
+        <span class="fei-rest-tag mono">${tag}</span>
+      </div>`;
+    }
     if (state === 'ready') {
       const tag = o.tag || '准备上场';
       return `<div class="fei-rest-stage is-ready" data-fei-rest="ready" aria-label="休息即将结束，菲已竖耳准备">
@@ -6977,9 +6987,14 @@ function feiOnCelebrateTimeout(){
  feiCelebrateTimer=null;
  if(page!=='train'||!feiCompanionEnabled())return;
  if(feiCelebrateUntil>Date.now()){scheduleFeiCelebrateTimer();return;}
+ let d=S().draft;if(!d)return;
+ let restOld=document.querySelector('.fei-rest-stage.is-celebrate');
+ if(restOld){
+  let want=feiRestState(Math.max(0,Math.ceil((d.deadline-Date.now())/1000)),d.restKind==='exercise');
+  restOld.outerHTML=feiRestStageHTML(want,d.k,false);
+ }
  let old=document.querySelector('.fei-train-stage.is-celebrate');
  if(!old)return;
- let d=S().draft;if(!d)return;
  let row=d.ex[currentIndex(d)];if(!row)return;
  let rows=ensureSetRows(d,row),curRow=rows[activeRowIndex(d,row)];
  let html=feiTrainStageHTML(d,curRow);
@@ -6991,7 +7006,7 @@ function scheduleFeiCelebrateTimer(){
  if(page!=='train'||!feiCompanionEnabled())return;
  let ms=feiCelebrateUntil-Date.now();
  if(ms>0)feiCelebrateTimer=setTimeout(feiOnCelebrateTimeout,ms+25);
- else if(document.querySelector('.fei-train-stage.is-celebrate'))feiOnCelebrateTimeout();
+ else if(document.querySelector('.fei-rest-stage.is-celebrate')||document.querySelector('.fei-train-stage.is-celebrate'))feiOnCelebrateTimeout();
 }
 function cycleFeiTap(){
  feiTapCaptionIdx=(feiTapCaptionIdx+1)%FEI_TAP_CAPTIONS.length;
@@ -7009,10 +7024,14 @@ function feiRestState(secondsLeft,isBetweenRest){
  if(secondsLeft<=10)return 'ready';
  return isBetweenRest?'lead':'loaf';
 }
-function feiRestTag(state){return state==='ready'?'准备上场':state==='lead'?'带路换项 ›':'歇一会儿'}
-function feiRestStageHTML(state,kind){
+function feiRestCelebrateActive(){return feiCompanionEnabled()&&feiCelebrateUntil>Date.now()}
+function feiRestTag(state,isPR){
+ if(state==='celebrate')return isPR?'新纪录 · 击掌':'本组拿下';
+ return state==='ready'?'准备上场':state==='lead'?'带路换项 ›':'歇一会儿'
+}
+function feiRestStageHTML(state,kind,isPR){
  if(!feiCompanionEnabled()||typeof FeiCompanion==='undefined')return '';
- return FeiCompanion.renderRestStage({state,split:splitKeys[kind]||'push',tag:feiRestTag(state)});
+ return FeiCompanion.renderRestStage({state,split:splitKeys[kind]||'push',tag:feiRestTag(state,!!isPR),isPR:!!isPR});
 }
 function train(){
  let d=S().draft;if(!d)return home();
@@ -7068,7 +7087,7 @@ function train(){
 
  // Exercise Title + Single Gray Collapsed Subtitle
  let exHead='<div class="trainExHead"><button class="trainExTitleBtn" data-a="exerciseHistory" data-v="'+esc(id)+'"><span class="trainExTitle">'+esc(displayLabel(id,name))+'</span><span class="trainHistHint">近 5 次 ›</span></button><button class="trainExSubBtn" id="exerciseSettingsTrigger" data-a="openExerciseSettings" aria-label="打开动作设置"><span class="trainExSubText">'+esc(exerciseSubtitle(row,curRow))+'</span></button></div>';
- let feiTrainStage=feiTrainStageHTML(d,curRow);
+ let feiTrainStage=isBreathingRest?'':feiTrainStageHTML(d,curRow);
 
  // Hero Stage Content (either Breathing Rest OR Active Core Readouts)
  let heroContent='';
@@ -7092,7 +7111,7 @@ function train(){
    ?'<div class="restOriginSwitch"><span class="grow">当前留在「'+esc(displayLabel(id,name))+'」 · 来源「'+esc(displayLabel(activeSetObj.exerciseId,activeSetObj.name))+'」</span>'+btn('returnRestOrigin','回到原动作','restOriginBtn')+'</div>'
    :'';
   let restSecsLeft=Math.max(0,Math.ceil((d.deadline-Date.now())/1000));
-  let feiRestStage=feiRestStageHTML(feiRestState(restSecsLeft,isBetweenRest),d.k);
+  let feiRestStage=feiRestStageHTML(feiRestCelebrateActive()?'celebrate':feiRestState(restSecsLeft,isBetweenRest),d.k,feiCelebratePR);
   heroContent='<div class="restHero'+(isBetweenRest?' betweenRestHero':'')+'" id="restbox"><div class="restEyebrow">'+restEyebrow+prTag+'</div>'+feiRestStage+crossOriginNote+'<div class="restBigClock num" id="clock">--:--</div><progress class="restTrack" id="restProgress" max="1" value="1" aria-label="剩余休息时间"></progress>'+nextUpHint+'<div class="restControlRow">'+btn('shorten','−15s','restCtrlBtn')+btn('extend','+15s','restCtrlBtn')+btn('skip','跳过','restCtrlBtn skipBtn')+'</div><div class="restFeelBlock"><div class="restFeelGuide" id="restFeelGuide">'+feelGuideTxt+'</div><div class="restFeelRow" role="group" aria-label="记录刚完成组体感">'+feelHtml+'</div></div></div>';
  }else{
   let {src:curSrc}=refForRow(d,row,actIdx),prog=progAnalysis(row,curSrc,p);
@@ -7223,7 +7242,7 @@ function train(){
   ctaBar='<div class="trainCtaBar"><div class="trainCtaInner">'+leftAction+'<button class="trainPrimaryBtn" data-a="log">'+icon('check')+'<span>'+btnLabel+'</span></button></div></div>';
  }
 
- return '<div class="trainStage'+(floatRest?' has-float-rest':'')+(isBreathingRest?' is-breathing-rest':'')+(feiTrainStage?' has-fei':'')+'">'+topBar+draftConflictBanner()+draftPlanNotice(d)+floatRest+exHead+feiTrainStage+'<div class="heroStage'+(feiTrainStage&&!isBreathingRest?' has-fei-stage':'')+'">'+heroContent+'</div>'+setRailSection+'</div>'+ctaBar
+ return '<div class="trainStage'+(floatRest?' has-float-rest':'')+(isBreathingRest?' is-breathing-rest':'')+(feiCompanionEnabled()?' has-fei':'')+'">'+topBar+draftConflictBanner()+draftPlanNotice(d)+floatRest+exHead+feiTrainStage+'<div class="heroStage'+(feiTrainStage&&!isBreathingRest?' has-fei-stage':'')+'">'+heroContent+'</div>'+setRailSection+'</div>'+ctaBar
 }
 
 function renderEquipmentConfigHTML(opts){
@@ -9546,9 +9565,12 @@ function tick(){
  let stage=$('.fei-rest-stage');
  if(stage&&typeof stage.getAttribute==='function'){
   if(feiCompanionEnabled()){
-   let want=feiRestState(s,d.restKind==='exercise');
-   if(stage.getAttribute('data-fei-rest')!==want&&typeof FeiCompanion!=='undefined'){
-    stage.outerHTML=FeiCompanion.renderRestStage({state:want,split:splitKeys[d.k]||'push',tag:feiRestTag(want)});
+   let celebrating=feiCelebrateUntil>Date.now();
+   let want=celebrating?'celebrate':feiRestState(s,d.restKind==='exercise');
+   let wantPR=celebrating&&!!feiCelebratePR;
+   let curPR=!!(stage.classList&&stage.classList.contains('is-pr'));
+   if((stage.getAttribute('data-fei-rest')!==want||(want==='celebrate'&&curPR!==wantPR))&&typeof FeiCompanion!=='undefined'){
+    stage.outerHTML=feiRestStageHTML(want,d.k,wantPR);
    }
   }else if(typeof stage.remove==='function'){stage.remove()}
  }

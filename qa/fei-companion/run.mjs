@@ -164,6 +164,8 @@ test('资产 API 与舞台结构：练中三态、休息三态、24px 头像、�
     const loaf=F.renderRestStage({state:'loaf',split:'push'});
     const ready=F.renderRestStage({state:'ready',split:'pull'});
     const lead=F.renderRestStage({state:'lead',split:'legs'});
+    const restCelPR=F.renderRestStage({state:'celebrate',split:'legs',isPR:true});
+    const restCel=F.renderRestStage({state:'celebrate',split:'push'});
     const mini=F.renderMiniAvatar({split:'push'});
     return {
       pace:(pace.includes('is-pace')&&pace.includes('fei-walker-right')&&pace.includes('fei-walker-left')&&pace.includes('菲在场边陪练')),
@@ -172,6 +174,8 @@ test('资产 API 与舞台结构：练中三态、休息三态、24px 头像、�
       loaf:(loaf.includes('fei-rest-stage')&&loaf.includes('data-fei-rest="loaf"')&&loaf.includes('歇一会儿')),
       ready:(ready.includes('data-fei-rest="ready"')&&ready.includes('准备上场')),
       lead:(lead.includes('data-fei-rest="lead"')&&lead.includes('带路换项')),
+      restCelPR:(restCelPR.includes('fei-rest-stage is-celebrate is-pr')&&restCelPR.includes('data-fei-rest="celebrate"')&&restCelPR.includes('新纪录 · 击掌')&&restCelPR.includes('fei-anim-cheer')&&restCelPR.includes('#262322')),
+      restCel:(restCel.includes('fei-rest-stage is-celebrate')&&!restCel.includes('is-pr')&&restCel.includes('本组拿下')&&restCel.includes('fei-anim-cheer')),
       mini:(mini.includes('fei-mini-avatar')&&mini.includes('avatar-mini')===false&&mini.includes('#F2A365')),
       mirrored:pace.includes('scaleX(-1)')||cel.includes('scaleX(-1)')||ready.includes('scaleX(-1)'),
       noseOk:pace.includes('#262322')||cel.includes('#262322'),
@@ -184,13 +188,15 @@ test('资产 API 与舞台结构：练中三态、休息三态、24px 头像、�
   assert.equal(r.loaf, true);
   assert.equal(r.ready, true);
   assert.equal(r.lead, true);
+  assert.equal(r.restCelPR, true);
+  assert.equal(r.restCel, true);
   assert.equal(r.mini, true);
   assert.equal(r.mirrored, false);
   assert.equal(r.noseOk, true);
   assert.equal(r.styles, true);
 });
 
-test('练中舞台状态判定：热身优先、完成组庆祝约 1.5s、PR 透传、其余 pace、关闭隐藏', () => {
+test('单屏一只菲：展开休息仅保留 restStage（celebrate 1.5s -> loaf/lead/ready），非休息态使用顶部舞台', () => {
   const ctx = createApp(new MemoryStorage());
   useBlankSpace(ctx);
   const r = json(ctx, `(()=>{
@@ -206,30 +212,39 @@ test('练中舞台状态判定：热身优先、完成组庆祝约 1.5s、PR 透
     const paceMode=feiTrainStageMode({warmup:false,done:false});
     {const d=S().draft,row=d.ex[currentIndex(d)],rows=ensureSetRows(d,row),rObj=rows[activeRowIndex(d,row)];rObj.w=62.5;rObj.r=8;syncDraftInput(d,row,rObj);}
     handle('log');
+    const d=S().draft;
+    const loggedSetId=d.entries[d.currentSlot].at(-1).id;
     const celHtml=train();
     const celMode=feiTrainStageMode({warmup:false,done:false});
     const prFlag=feiCelebratePR;
-    const celHasPR=celHtml.includes('is-celebrate')&&celHtml.includes('is-pr')&&celHtml.includes('★ 新纪录达成');
-    const d=S().draft;
-    const before=feiTrainStageMode({warmup:false,done:false});
+    const restCelebrate=(!celHtml.includes('fei-train-stage')&&celHtml.includes('fei-rest-stage is-celebrate is-pr')&&celHtml.includes('data-fei-rest="celebrate"')&&celHtml.includes('新纪录 · 击掌'));
+    handle('collapseRest');
+    const topCelHtml=train();
+    const topCel=(topCelHtml.includes('fei-train-stage is-celebrate')&&topCelHtml.includes('is-pr')&&topCelHtml.includes('★ 新纪录达成')&&!topCelHtml.includes('fei-rest-stage'));
+    d.restCollapsed=false;d.deadline=0;d.activeSet=null;
+    const topCelNoRestHtml=train();
+    const topCelNoRest=(topCelNoRestHtml.includes('fei-train-stage is-celebrate')&&!topCelNoRestHtml.includes('fei-rest-stage'));
     feiCelebrateUntil=Date.now()-1;
+    d.restCollapsed=false;d.deadline=Date.now()+30000;d.activeSet=loggedSetId;d.restKind=null;
+    const restLoaf=train();
+    const restLoafOnly=(!restLoaf.includes('fei-train-stage')&&restLoaf.includes('data-fei-rest="loaf"')&&restLoaf.includes('歇一会儿'));
+    d.restCollapsed=true;
     const after=train();
     const afterMode=feiTrainStageMode({warmup:false,done:false});
-    const warmSet={warmup:false,done:false,skip:true};
+    const afterPace=(after.includes('fei-train-stage is-pace')&&!after.includes('fei-train-stage is-celebrate')&&!after.includes('fei-rest-stage'));
     S().settings={feiCompanion:false,feiCompanionAt:12345};
+    d.restCollapsed=true;
     const offTrain=train();
-    d.deadline=Date.now()+30000;d.activeSet=d.entries[d.currentSlot].at(-1).id;d.restKind=null;d.restCollapsed=true;
+    d.restCollapsed=false;d.deadline=Date.now()+30000;
     const offRest=train();
     return {
       warmHtml:(warmHtml.includes('fei-train-stage is-warmup')&&warmHtml.includes('data-a="feiTap"')&&warmHtml.includes('菲热身伸懒腰')),
       warmMode,
       paceHtml:(paceHtml.includes('fei-train-stage is-pace')&&paceHtml.includes('fei-walker-right')&&paceHtml.includes('fei-walker-left')),
-      paceMode,
-      celHtml, celMode, prFlag, celHasPR, before, afterMode,
-      afterPace:(after.includes('fei-train-stage is-pace')&&!after.includes('fei-train-stage is-celebrate')),
+      paceMode, celMode, prFlag, restCelebrate, topCel, topCelNoRest, restLoafOnly, afterMode, afterPace,
       offTrainHasNoStage:!offTrain.includes('fei-train-stage'),
       offTrainHasNoMini:!offTrain.includes('fei-mini-avatar'),
-      offRestHasNoStage:!offRest.includes('fei-rest-stage')
+      offRestHasNoStage:!offRest.includes('fei-rest-stage')&&!offRest.includes('fei-train-stage')
     };
   })()`);
   assert.equal(r.warmMode, 'warmup');
@@ -238,8 +253,10 @@ test('练中舞台状态判定：热身优先、完成组庆祝约 1.5s、PR 透
   assert.equal(r.paceHtml, true);
   assert.equal(r.celMode, 'celebrate');
   assert.equal(r.prFlag, true);
-  assert.equal(r.celHasPR, true);
-  assert.equal(r.before, 'celebrate');
+  assert.equal(r.restCelebrate, true, 'expanded rest shows only the single celebrate rest stage');
+  assert.equal(r.topCel, true, 'collapsed rest keeps celebrate on top train stage');
+  assert.equal(r.topCelNoRest, true, 'zero-second rest keeps celebrate on top train stage');
+  assert.equal(r.restLoafOnly, true, 'expanded rest after celebration shows only rest loaf stage');
   assert.equal(r.afterMode, 'pace');
   assert.equal(r.afterPace, true);
   assert.equal(r.offTrainHasNoStage, true);
@@ -257,6 +274,9 @@ test('休息舞台三态规则与 HTML 联动：>10s 组间 loaf / 动作间 lea
     ];
     newDraft(0,today(),false);
     handle('log');
+    const celExpanded=train();
+    const celRestOnly=(!celExpanded.includes('fei-train-stage')&&celExpanded.includes('data-fei-rest="celebrate"')&&celExpanded.includes('本组拿下'));
+    feiCelebrateUntil=Date.now()-1;
     const d=S().draft;
     const act=activeRest(d);
     d.restKind=null;d.deadline=Date.now()+30000;d.restCollapsed=false;d.activeSet=act.id;
@@ -269,14 +289,15 @@ test('休息舞台三态规则与 HTML 联动：>10s 组间 loaf / 动作间 lea
     const offHtml=train();
     setFeiCompanionEnabled(true);
     return {
-      states,
-      loaf:(loaf.includes('data-fei-rest="loaf"')&&loaf.includes('歇一会儿')&&loaf.includes('restEyebrow')&&loaf.indexOf('fei-rest-stage')<loaf.indexOf('restBigClock')),
-      lead:(lead.includes('data-fei-rest="lead"')&&lead.includes('带路换项')),
-      ready:(ready.includes('data-fei-rest="ready"')&&ready.includes('准备上场')),
+      states, celRestOnly,
+      loaf:(loaf.includes('data-fei-rest="loaf"')&&loaf.includes('歇一会儿')&&loaf.includes('restEyebrow')&&loaf.indexOf('fei-rest-stage')<loaf.indexOf('restBigClock')&&!loaf.includes('fei-train-stage')),
+      lead:(lead.includes('data-fei-rest="lead"')&&lead.includes('带路换项')&&!lead.includes('fei-train-stage')),
+      ready:(ready.includes('data-fei-rest="ready"')&&ready.includes('准备上场')&&!ready.includes('fei-train-stage')),
       off, offHidden:!offHtml.includes('fei-rest-stage')&&!offHtml.includes('fei-train-stage')
     };
   })()`);
   assert.deepEqual(r.states, ['loaf', 'loaf', 'ready', 'ready', 'lead', 'lead', 'ready', 'ready']);
+  assert.equal(r.celRestOnly, true);
   assert.equal(r.loaf, true);
   assert.equal(r.lead, true);
   assert.equal(r.ready, true);

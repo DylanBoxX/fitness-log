@@ -441,16 +441,23 @@ async function main() {
   await clickAny('.trainPrimaryBtn[data-a="log"]', 'log warmup set (non-PR celebrate)');
   await sleep(90);
   let cel = JSON.parse(await evalJS(`JSON.stringify((()=>{
-    const s=document.querySelector('.fei-train-stage');
-    return {mode:s?.dataset.feiMode,pr:s?.classList.contains('is-pr'),celebrate:s?.classList.contains('is-celebrate'),cap:s?.querySelector('.fei-train-caption')?.textContent||'',h:s?.getBoundingClientRect().height||0};
+    const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];
+    return {topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest,pr:s?.classList.contains('is-pr'),celebrate:s?.classList.contains('is-celebrate'),tag:s?.querySelector('.fei-rest-tag')?.textContent||'',h:s?.getBoundingClientRect().height||0,cheer:(s?.innerHTML||'').includes('fei-anim-cheer')};
   })())`));
-  assert.equal(cel.mode, 'celebrate');
+  assert.equal(cel.topCount, 0, 'expanded rest hides top train stage');
+  assert.equal(cel.restCount, 1, 'expanded rest shows exactly one rest stage');
+  assert.equal(cel.state, 'celebrate');
   assert.equal(cel.celebrate, true);
   assert.equal(cel.pr, false);
-  assert.ok(cel.cap.includes('本组拿下 · 菲来击掌'));
-  assert.ok(cel.h <= 40.6);
+  assert.equal(cel.tag, '本组拿下');
+  assert.equal(cel.cheer, true, 'celebrate pose uses official cheer SVG');
+  assert.ok(cel.h >= 47 && cel.h <= 50);
   await sleep(1700);
-  assert.equal(await evalJS(`document.querySelector('.fei-train-stage')?.dataset.feiMode`), 'pace', 'non-PR celebration returns to pace after ~1.5s');
+  const afterNonPr = JSON.parse(await evalJS(`JSON.stringify((()=>{const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];return {topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest,tag:s?.querySelector('.fei-rest-tag')?.textContent||''};})())`));
+  assert.equal(afterNonPr.topCount, 0);
+  assert.equal(afterNonPr.restCount, 1);
+  assert.equal(afterNonPr.state, 'loaf', 'non-PR rest celebration switches to loaf after ~1.5s');
+  assert.equal(afterNonPr.tag, '歇一会儿');
 
   // PR celebrate at 360x475.
   await seedSpace();
@@ -469,27 +476,46 @@ async function main() {
   await clickAny('.trainPrimaryBtn[data-a="log"]', 'log PR set');
   await sleep(90);
   const prCel = JSON.parse(await evalJS(`JSON.stringify((()=>{
-    const s=document.querySelector('.fei-train-stage'),rest=document.querySelector('.fei-rest-stage');
+    const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];
     const r=e=>{if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),h:+b.height.toFixed(1)}};
-    return {mode:s?.dataset.feiMode,celebrate:s?.classList.contains('is-celebrate'),pr:s?.classList.contains('is-pr'),cap:s?.querySelector('.fei-train-caption')?.textContent||'',
-      hasCrown:(s?.innerHTML||'').includes('#F4C274'),stage:r(s),restState:rest?.dataset.feiRest,restCls:rest?.className,rest:r(rest),sh:document.documentElement.scrollHeight};
+    return {topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest,celebrate:s?.classList.contains('is-celebrate'),pr:s?.classList.contains('is-pr'),tag:s?.querySelector('.fei-rest-tag')?.textContent||'',
+      hasCrown:(s?.innerHTML||'').includes('#F4C274'),cheer:(s?.innerHTML||'').includes('fei-anim-cheer'),rest:r(s),sh:document.documentElement.scrollHeight};
   })())`));
-  assert.equal(prCel.mode, 'celebrate');
+  assert.equal(prCel.topCount, 0, 'expanded rest has zero top .fei-train-stage');
+  assert.equal(prCel.restCount, 1, 'expanded rest has exactly one .fei-rest-stage');
+  assert.equal(prCel.state, 'celebrate');
   assert.equal(prCel.celebrate, true);
   assert.equal(prCel.pr, true);
-  assert.ok(prCel.cap.includes('★ 新纪录达成'));
-  assert.equal(prCel.hasCrown, true, 'PR crown / gold star accent drawn');
-  assert.equal(prCel.restState, 'loaf');
+  assert.equal(prCel.tag, '新纪录 · 击掌');
+  assert.equal(prCel.hasCrown, true, 'PR crown / gold star accent drawn in rest stage');
+  assert.equal(prCel.cheer, true, 'celebrate pose uses official cheer SVG');
   assert.ok(prCel.rest.h >= 47 && prCel.rest.h <= 50);
   assert.ok(prCel.sh <= 476);
   await evalJS(`(()=>{window.__feiRestNodeBeforeCelebrateEnd=document.querySelector('.fei-rest-stage');return true})()`);
+  await sleep(450);
+  const duringCel = JSON.parse(await evalJS(`JSON.stringify((()=>{const rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];return {topCount:document.querySelectorAll('.fei-train-stage').length,restCount:rest.length,state:s?.dataset.feiRest,same:s===window.__feiRestNodeBeforeCelebrateEnd,svgSame:s?.querySelector('svg')===window.__feiRestNodeBeforeCelebrateEnd.querySelector('svg')};})())`));
+  assert.equal(duringCel.topCount, 0);
+  assert.equal(duringCel.restCount, 1);
+  assert.equal(duringCel.state, 'celebrate');
+  assert.equal(duringCel.same, true, 'ticks during celebrate must not rebuild rest stage');
+  assert.equal(duringCel.svgSame, true, 'celebrate SVG node stays identical during countdown ticks');
   await screenshot('train-celebrate-360x475.png');
-  await sleep(1700);
-  const afterCel = JSON.parse(await evalJS(`JSON.stringify((()=>{const s=document.querySelector('.fei-train-stage'),rest=document.querySelector('.fei-rest-stage');return {mode:s?.dataset.feiMode,isPace:s?.classList.contains('is-pace'),restSame:rest===window.__feiRestNodeBeforeCelebrateEnd,restState:rest?.dataset.feiRest};})())`));
-  assert.equal(afterCel.mode, 'pace');
-  assert.equal(afterCel.isPace, true);
-  assert.equal(afterCel.restSame, true, 'rest stage node must not be rebuilt while only celebrate timer ended');
-  assert.equal(afterCel.restState, 'loaf');
+  await waitExpr(`document.querySelector('.fei-rest-stage')?.dataset.feiRest==='loaf'`, 'rest celebrate switches to loaf', 3500);
+  const afterCel = JSON.parse(await evalJS(`JSON.stringify((()=>{const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];return {topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest,tag:s?.querySelector('.fei-rest-tag')?.textContent||'',restSame:s===window.__feiRestNodeBeforeCelebrateEnd,oldConnected:window.__feiRestNodeBeforeCelebrateEnd.isConnected};})())`));
+  assert.equal(afterCel.topCount, 0, 'after celebration still only rest stage');
+  assert.equal(afterCel.restCount, 1);
+  assert.equal(afterCel.state, 'loaf');
+  assert.equal(afterCel.tag, '歇一会儿');
+  assert.equal(afterCel.restSame, false, 'rest stage switches from celebrate to loaf in place');
+  assert.equal(afterCel.oldConnected, false);
+  await evalJS(`(()=>{window.__feiRestLoafNode=document.querySelector('.fei-rest-stage');return true})()`);
+  await sleep(700);
+  const loafStable = JSON.parse(await evalJS(`JSON.stringify((()=>{const rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];return {topCount:document.querySelectorAll('.fei-train-stage').length,restCount:rest.length,state:s?.dataset.feiRest,same:s===window.__feiRestLoafNode,svgSame:s?.querySelector('svg')===window.__feiRestLoafNode.querySelector('svg')};})())`));
+  assert.equal(loafStable.topCount, 0);
+  assert.equal(loafStable.restCount, 1);
+  assert.equal(loafStable.state, 'loaf');
+  assert.equal(loafStable.same, true, 'normal 1s countdown ticks must not rebuild loaf stage');
+  assert.equal(loafStable.svgSame, true);
 
   // Rest loaf layout at 360x475, 360x764, 390x844 (stage height 48 / 62).
   await setVpName('360x475');
@@ -503,6 +529,7 @@ async function main() {
     const rail=document.querySelector('.setRail'),railWrap=document.querySelector('.setRailWrap'),cta=document.querySelector('.trainCtaBar');
     const preview=document.querySelector('.trainRestPreviewBtn'),undo=document.querySelector('.trainCtaInner .undoBtn'),skip=document.querySelector('.restCtrlBtn.skipBtn');
     return {w:innerWidth,h:innerHeight,sh:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,
+      topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length,
       state:stage?.dataset.feiRest,tag:stage?.querySelector('.fei-rest-tag')?.textContent||'',eyebrow:r(eyebrow),stage:r(stage),clock:r(clock),
       orderOk:!!eyebrow&&!!stage&&!!clock&&!!(eyebrow.compareDocumentPosition(stage)&4)&&!!(stage.compareDocumentPosition(clock)&4),
       gapTop:+(stage.getBoundingClientRect().top-eyebrow.getBoundingClientRect().bottom).toFixed(1),gapBottom:+(clock.getBoundingClientRect().top-stage.getBoundingClientRect().bottom).toFixed(1),
@@ -513,6 +540,8 @@ async function main() {
     };
   })())`));
   let rm = await restMeasure('rest-loaf 475', 48);
+  assert.equal(rm.topCount, 0, 'rest loaf: zero top train stage');
+  assert.equal(rm.restCount, 1, 'rest loaf: exactly one rest stage');
   assert.equal(rm.state, 'loaf');
   assert.equal(rm.tag, '歇一会儿');
   assert.equal(rm.orderOk, true);
@@ -529,8 +558,10 @@ async function main() {
     await setVpName(name);
     await evalJS(`render();true`);
     await sleep(150);
-    const geo = JSON.parse(await evalJS(`JSON.stringify((()=>{const e=document.querySelector('.fei-rest-stage');const b=e.getBoundingClientRect();return {h:b.height,w:innerWidth,vh:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight};})())`));
+    const geo = JSON.parse(await evalJS(`JSON.stringify((()=>{const e=document.querySelector('.fei-rest-stage');const b=e.getBoundingClientRect();return {h:b.height,w:innerWidth,vh:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length};})())`));
     assert.ok(Math.abs(geo.h - 62) <= 1.2, `${name}: rest stage 62px (got ${geo.h})`);
+    assert.equal(geo.topCount, 0, name + ' rest keeps top train stage hidden');
+    assert.equal(geo.restCount, 1, name + ' rest keeps single rest stage');
     assert.ok(geo.sw <= geo.w + 1 && geo.sh <= geo.vh + 1);
   }
   await setVpName('360x475');
@@ -560,6 +591,8 @@ async function main() {
   assert.equal(at9.state, 'ready');
   assert.equal(at9.same, true, 'ready state must not rebuild SVG per second');
   rm = await restMeasure('rest-ready 475', 48);
+  assert.equal(rm.topCount, 0);
+  assert.equal(rm.restCount, 1);
   assert.equal(rm.state, 'ready');
   assert.deepEqual(rm.ctrlHits, [true, true, true]);
   assert.deepEqual(rm.feelHits, [true, true, true]);
@@ -575,14 +608,36 @@ async function main() {
   await clickAny('[data-a="skipWarmup"]', 'skip warmup before between rest');
   await sleep(150);
   await clickAny('.trainPrimaryBtn[data-a="log"]', 'log last set of exercise -> between rest');
-  await sleep(120);
+  await sleep(100);
   await setVpName('360x475');
+  const betweenCel = JSON.parse(await evalJS(`JSON.stringify((()=>{
+    const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];
+    window.__feiBetweenCelebrateNode=s;
+    return {kind:S().draft.restKind,topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest,pr:s?.classList.contains('is-pr'),tag:s?.querySelector('.fei-rest-tag')?.textContent||'',h:s?.getBoundingClientRect().height||0,sh:document.documentElement.scrollHeight};
+  })())`));
+  assert.equal(betweenCel.kind, 'exercise');
+  assert.equal(betweenCel.topCount, 0, 'between rest celebrate has zero top train stage');
+  assert.equal(betweenCel.restCount, 1, 'between rest celebrate has exactly one rest stage');
+  assert.equal(betweenCel.state, 'celebrate');
+  assert.equal(betweenCel.pr, false);
+  assert.equal(betweenCel.tag, '本组拿下');
+  assert.ok(betweenCel.h >= 47 && betweenCel.h <= 50);
+  assert.ok(betweenCel.sh <= 476);
+  await waitExpr(`document.querySelector('.fei-rest-stage')?.dataset.feiRest==='lead'`, 'between rest celebrate switches to lead', 3500);
+  const betweenSwitch = JSON.parse(await evalJS(`JSON.stringify((()=>{const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];return {topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest,same:s===window.__feiBetweenCelebrateNode,oldConnected:window.__feiBetweenCelebrateNode.isConnected};})())`));
+  assert.equal(betweenSwitch.topCount, 0);
+  assert.equal(betweenSwitch.restCount, 1);
+  assert.equal(betweenSwitch.state, 'lead');
+  assert.equal(betweenSwitch.same, false, 'between rest switches celebrate -> lead in place');
+  assert.equal(betweenSwitch.oldConnected, false);
+  await sleep(120);
   const betweenInfo = JSON.parse(await evalJS(`JSON.stringify((()=>{
     const r=e=>{if(!e)return null;const b=e.getBoundingClientRect();return {t:+b.top.toFixed(1),b:+b.bottom.toFixed(1),l:+b.left.toFixed(1),r:+b.right.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1)}};
     const hit=e=>{if(!e)return false;const b=e.getBoundingClientRect();if(b.width<1||b.height<1||b.top<-0.5||b.left<-0.5||b.bottom>innerHeight+0.5||b.right>innerWidth+0.5)return false;const at=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!at&&(at===e||e.contains(at))};
     const stage=document.querySelector('.fei-rest-stage'),eyebrow=document.querySelector('.restEyebrow'),clock=document.querySelector('.restBigClock');
     const rail=document.querySelector('.setRail'),preview=document.querySelector('.trainRestPreviewBtn');
     return {kind:S().draft.restKind,between:!!document.querySelector('.betweenRestHero'),state:stage?.dataset.feiRest,tag:stage?.querySelector('.fei-rest-tag')?.textContent||'',
+      topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length,
       stage:r(stage),eyebrow:r(eyebrow),clock:r(clock),orderOk:stage.getBoundingClientRect().top>=eyebrow.getBoundingClientRect().bottom-0.5&&clock.getBoundingClientRect().top>=stage.getBoundingClientRect().bottom-0.5,
       sh:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,h:innerHeight,w:innerWidth,
       nextText:document.querySelector('.restNextUp')?.textContent||'',
@@ -590,6 +645,8 @@ async function main() {
   })())`));
   assert.equal(betweenInfo.kind, 'exercise');
   assert.equal(betweenInfo.between, true);
+  assert.equal(betweenInfo.topCount, 0);
+  assert.equal(betweenInfo.restCount, 1);
   assert.equal(betweenInfo.state, 'lead');
   assert.equal(betweenInfo.tag, '带路换项 ›');
   assert.ok(betweenInfo.orderOk);
@@ -604,8 +661,10 @@ async function main() {
     await setVpName(name);
     await evalJS(`render();true`);
     await sleep(150);
-    const geo = JSON.parse(await evalJS(`JSON.stringify((()=>{const e=document.querySelector('.fei-rest-stage');const b=e.getBoundingClientRect();return {state:e.dataset.feiRest,h:b.height,sw:document.documentElement.scrollWidth,w:innerWidth,sh:document.documentElement.scrollHeight,vh:innerHeight};})())`));
+    const geo = JSON.parse(await evalJS(`JSON.stringify((()=>{const e=document.querySelector('.fei-rest-stage');const b=e.getBoundingClientRect();return {state:e.dataset.feiRest,h:b.height,sw:document.documentElement.scrollWidth,w:innerWidth,sh:document.documentElement.scrollHeight,vh:innerHeight,topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length};})())`));
     assert.equal(geo.state, 'lead');
+    assert.equal(geo.topCount, 0, name + ' between rest hides top train stage');
+    assert.equal(geo.restCount, 1, name + ' between rest keeps single rest stage');
     assert.ok(Math.abs(geo.h - 62) <= 1.2, `${name}: between rest stage 62px`);
     assert.ok(geo.sw <= geo.w + 1 && geo.sh <= geo.vh + 1, `${name}: between rest overflow ${JSON.stringify(geo)}`);
   }
@@ -613,7 +672,10 @@ async function main() {
   await setVpName('360x475');
   await evalJS(`(()=>{const d=S().draft;d.deadline=Date.now()+8200;save();render();return true})()`);
   await sleep(180);
-  assert.equal(await evalJS(`document.querySelector('.fei-rest-stage')?.dataset.feiRest`), 'ready', 'between rest <=10s is ready');
+  const betweenReady = JSON.parse(await evalJS(`JSON.stringify({state:document.querySelector('.fei-rest-stage')?.dataset.feiRest,topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length})`));
+  assert.equal(betweenReady.state, 'ready', 'between rest <=10s is ready');
+  assert.equal(betweenReady.topCount, 0);
+  assert.equal(betweenReady.restCount, 1);
 
   // Expand/collapse floating bar with 24px mini avatar on all viewports.
   await evalJS(`(()=>{const d=S().draft;d.deadline=Date.now()+60000;d.restCollapsed=false;save();render();return true})()`);
@@ -630,10 +692,14 @@ async function main() {
       const hit=e=>{if(!e)return false;const b=e.getBoundingClientRect();if(b.width<1||b.height<1||b.top<-0.5||b.left<-0.5||b.bottom>innerHeight+0.5||b.right>innerWidth+0.5)return false;const at=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!at&&(at===e||e.contains(at))};
       const svg=av?.querySelector('svg');
       return {hasBar:!!bar,hasHero:!!document.querySelector('.restHero'),firstChild:main?.firstElementChild===av,avatar:r(av),svg:r(svg),bar:r(bar),skipHit:hit(skip),skip:r(skip),label:r(label),rail:r(document.querySelector('.setRailWrap')),cta:r(document.querySelector('.trainCtaBar')),
-        accent:(av?.innerHTML||'').includes('#F2A365'),sh:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,w:innerWidth,h:innerHeight,text:bar?.innerText||''};
+        accent:(av?.innerHTML||'').includes('#F2A365'),sh:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,w:innerWidth,h:innerHeight,text:bar?.innerText||'',
+        topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length,topMode:document.querySelector('.fei-train-stage')?.dataset.feiMode||''};
     })())`));
     assert.equal(f.hasBar, true, vp.name + ' float bar');
     assert.equal(f.hasHero, false, vp.name + ' float bar replaces rest hero');
+    assert.equal(f.topCount, 1, vp.name + ' collapsed rest restores single top train stage');
+    assert.equal(f.restCount, 0, vp.name + ' collapsed rest removes rest stage');
+    assert.equal(f.topMode, 'pace', vp.name + ' collapsed non-celebrate top stage is pace');
     assert.equal(f.firstChild, true, vp.name + ' avatar first child of .floatRestMain');
     assert.ok(Math.abs(f.avatar.w - 24) <= 0.6 && Math.abs(f.avatar.h - 24) <= 0.6, `${vp.name}: mini avatar 24px (${f.avatar.w}x${f.avatar.h})`);
     assert.ok(Math.abs(f.svg.w - 24) <= 0.6 && Math.abs(f.svg.h - 24) <= 0.6, vp.name + ' mini avatar svg 24px');
@@ -807,10 +873,15 @@ async function main() {
   await waitFor(() => backend.record.state?.blank?.settings?.feiCompanion === true && backend.record.state?.blank?.settings?.feiCompanionAt === 1000, 'backend baseline true@1000', 8000);
   await evalJS(`newDraft(0,today(),false);render();true`);
   await sleep(180);
-  assert.equal(await evalJS(`!!document.querySelector('.fei-train-stage')`), true, 'stage visible while switch on');
+  const onStart = JSON.parse(await evalJS(`JSON.stringify({topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length})`));
+  assert.equal(onStart.topCount, 1, 'train stage visible while switch on');
+  assert.equal(onStart.restCount, 0);
   await clickAny('.trainPrimaryBtn[data-a="log"]', 'log set in sync scenario');
   await sleep(130);
-  assert.equal(await evalJS(`!!document.querySelector('.fei-rest-stage') && !!document.querySelector('.fei-train-stage')`), true, 'rest hero shows Fei stages while switch on');
+  const onRest = JSON.parse(await evalJS(`JSON.stringify((()=>{const top=document.querySelectorAll('.fei-train-stage'),rest=document.querySelectorAll('.fei-rest-stage'),s=rest[0];return {topCount:top.length,restCount:rest.length,state:s?.dataset.feiRest};})())`));
+  assert.equal(onRest.topCount, 0, 'expanded rest hides top train stage while switch on');
+  assert.equal(onRest.restCount, 1, 'expanded rest shows single rest stage while switch on');
+  assert.equal(onRest.state, 'celebrate');
 
   // Toggle off through the real low-frequency setting UI.
   await evalJS(`openDataManager();true`);
@@ -839,8 +910,8 @@ async function main() {
       rail:r('.setRailWrap'),cta:r('.trainCtaBar'),clock:r('.restBigClock')};
   })())`));
   assert.equal(hidden.stage || hidden.rest || hidden.mini, false, 'no Fei DOM remains when switch off');
-  assert.ok(hidden.gap !== null && hidden.gap <= 4, 'no leftover stage gap between eyebrow and clock: ' + hidden.gap);
-  assert.ok(hidden.sh <= hidden.h + 1 && hidden.sw <= hidden.w + 1, 'off rest layout has no residual overflow');
+  assert.ok(hidden.gap !== null && hidden.gap <= 5, 'no leftover stage gap between eyebrow and clock: ' + hidden.gap);
+  assert.ok(hidden.sh <= hidden.h + 1 && hidden.sw <= hidden.w + 1, 'off rest layout has no residual overflow ' + JSON.stringify(hidden));
   assert.ok(hidden.rail.b <= hidden.cta.t + 1);
 
   // Share card fallback to original cat-free design when off.
@@ -901,13 +972,16 @@ async function main() {
   await waitExpr(`document.querySelector('#dlg')?.open && !!document.querySelector('#feiCompanionToggle')`, 'data manager reopen');
   await clickAny('#feiCompanionToggle', 'toggle Fei on');
   await waitExpr(`document.querySelector('#dlg')?.open && document.querySelector('#feiCompanionToggle')?.getAttribute('aria-checked')==='true'`, 'toggle refreshed to on');
-  const onState = JSON.parse(await evalJS(`JSON.stringify({enabled:feiCompanionEnabled(),settings:structuredClone(S().settings),stage:!!document.querySelector('.fei-train-stage')})`));
+  const onState = JSON.parse(await evalJS(`JSON.stringify({enabled:feiCompanionEnabled(),settings:structuredClone(S().settings),topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length})`));
   assert.equal(onState.enabled, true);
   assert.equal(onState.settings.feiCompanion, true);
   assert.ok(Number(onState.settings.feiCompanionAt) > localAt);
+  assert.equal(onState.topCount + onState.restCount, 1, 'exactly one full Fei stage returns after switch on');
   await clickAny('#dlg [data-a="close"]', 'close data manager after on');
   await waitExpr(`!document.querySelector('#dlg')?.open`, 'dialog closed after on');
-  assert.equal(await evalJS(`!!document.querySelector('.fei-train-stage')`), true, 'stage returns after switch on');
+  const onUi = JSON.parse(await evalJS(`JSON.stringify({topCount:document.querySelectorAll('.fei-train-stage').length,restCount:document.querySelectorAll('.fei-rest-stage').length})`));
+  assert.equal(onUi.topCount + onUi.restCount, 1, 'single full Fei visible after closing settings');
+  assert.ok(!(onUi.topCount && onUi.restCount), 'never two full Fei stages together');
   await sleep(1200);
   await forceSync('push on state');
   assert.equal(backend.record.state?.blank?.settings?.feiCompanion, true, 'backend receives on state');
