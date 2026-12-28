@@ -639,7 +639,7 @@ test('P2-4 首页草稿计数按正式/热身分开且热身首屏提示正式�
   assert.ok(!homeHtml.includes('已记录 1 /'));
 });
 
-test('P2-7 练中临时从清单加动作：文案说明不影响常用计划，返回并高亮新增动作', () => {
+test('P2-7 练中从清单加动作：默认写回计划并可一键撤销为仅本次，返回并高亮新增动作', () => {
   const app = createApp(new MemoryStorage());
   seedWorkout(app);
   const beforePlan = json(app, `S().plans[0].map(r=>r[4])`);
@@ -653,14 +653,19 @@ test('P2-7 练中临时从清单加动作：文案说明不影响常用计划，
   assert.equal(state.modal, true);
   assert.equal(state.checklist, true);
   assert.ok(state.exIds.includes('cable_face_pull'));
-  assert.deepEqual(state.planIds, beforePlan, 'temporary add must not modify common plan');
-  assert.ok(state.toast.includes('已加入本次训练（不影响常用计划）'));
+  assert.deepEqual(state.planIds, [...beforePlan, 'cable_face_pull'], 'Phase 1: checklist add defaults to syncing back to plan');
+  assert.ok(state.toast.includes('已同步到推日计划') && state.toast.includes('undoPlanSyncBack'));
   assert.ok(state.dlgHtml.includes(`data-swipe-key="${state.newSlot}"`));
   assert.ok(state.dlgHtml.includes('justAdded'));
   assert.ok(state.dlgHtml.includes('新增'));
+  // Clicking toast undo reverts plan while keeping today draft addition
+  run(app, `handle('undoPlanSyncBack');`);
+  const afterUndo = json(app, `({exIds:S().draft.ex.map(r=>r[4]),planIds:S().plans[0].map(r=>r[4])})`);
+  assert.ok(afterUndo.exIds.includes('cable_face_pull'), 'today draft keeps added exercise');
+  assert.deepEqual(afterUndo.planIds, beforePlan, 'undo restores common plan');
 });
 
-test('P2-8 沿用上次动作清单与常用计划不同时给出提示并可一键恢复常用计划动作', () => {
+test('P2-8 沿用上次只预填匹配动作重量与次数，动作结构以计划为准且无旧差异提示条', () => {
   const storage = new MemoryStorage();
   const app = createApp(storage);
   run(app, `db.mode='blank';db.guided=true;db.realStarted=true;db.blank=normalizeSpace(null,false);db.demo=null;S().days={};
@@ -672,26 +677,13 @@ test('P2-8 沿用上次动作清单与常用计划不同时给出提示并可一
     { id: 'pobo1', exerciseId: 'barbell_bench_press', name: '杠铃卧推', muscle: '胸', mode: 'raw', w: 40, r: 8, loggedAt: doneAt - 1700000 }
   ], notes: {}, samplePhotoId: '' });
   run(app, `newDraft(0,today(),false);handle('skipWarmup');`);
-  let info = json(app, `(()=>{let d=S().draft;return {exIds:d.ex.map(r=>r[4]),diff:draftCommonPlanDiff(d),html:train(),home:home()}})()`);
-  assert.equal(info.exIds.length, 1);
-  assert.ok(info.diff && info.diff.missing.some(r => r[4] === 'cable_chest_fly'));
-  assert.ok(info.html.includes('已沿用上次训练动作，与常用计划不同'));
-  assert.ok(info.html.includes('恢复常用计划动作'));
-  assert.ok(info.home.includes('已沿用上次训练动作，与常用计划不同'));
-  // Log current bench set, then restore common plan; bench progress stays, fly is added fresh.
-  logCurrent(app, { w: 40, r: 8 });
-  const benchSlot = json(app, `S().draft.ex[0][5]`);
-  run(app, `handle('openTrainChecklist');`);
-  assert.ok(json(app, `$('#dlg').innerHTML`).includes('恢复常用计划动作'));
-  run(app, `handle('restoreCommonPlanActions');`);
-  info = json(app, `(()=>{let d=S().draft;let fly=d.ex.find(r=>r[4]==='cable_chest_fly');return {exIds:d.ex.map(r=>r[4]),diff:draftCommonPlanDiff(d),benchSlot:d.ex.find(r=>r[4]==='barbell_bench_press')?.[5],benchEntries:d.entries[${JSON.stringify(benchSlot)}]?.length||0,flySlot:fly?.[5],flyEntries:fly?d.entries[fly[5]]?.length:null,html:train(),toast:$('#live').innerHTML}})()`);
-  assert.deepEqual(info.exIds, ['cable_chest_fly', 'barbell_bench_press']);
-  assert.equal(info.diff, null);
-  assert.equal(info.benchSlot, benchSlot, 'existing bench progress keeps its slot');
-  assert.equal(info.benchEntries, 1);
-  assert.equal(info.flyEntries, 0);
-  assert.ok(!info.html.includes('恢复常用计划动作'));
-  assert.ok(info.toast.includes('已恢复常用计划动作'));
+  let info = json(app, `(()=>{let d=S().draft,bench=d.ex.find(r=>r[4]==='barbell_bench_press'),benchRows=ensureSetRows(d,bench).filter(x=>!x.warmup);return {exIds:d.ex.map(r=>r[4]),benchW:benchRows[0]?.w,benchR:benchRows[0]?.r,benchCount:benchRows.length,html:train(),home:home()}})()`);
+  assert.deepEqual(info.exIds, ['cable_chest_fly', 'barbell_bench_press'], 'plan exercise structure preserved even when previous session skipped fly');
+  assert.equal(info.benchW, 40);
+  assert.equal(info.benchR, 8);
+  assert.equal(info.benchCount, 2);
+  assert.ok(!info.html.includes('draftPlanNotice') && !info.html.includes('restoreCommonPlanActions'));
+  assert.ok(!info.home.includes('draftPlanNotice') && !info.home.includes('restoreCommonPlanActions'));
 });
 
 test('P2-10 历史单组编辑保留时间重算统计/PR，删除单组可短时撤销', () => {

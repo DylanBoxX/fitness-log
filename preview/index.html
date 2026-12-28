@@ -290,6 +290,13 @@ body.cleanHead header.pageHead{display:none!important}
 .toast.hasAction{pointer-events:auto;display:flex;align-items:center;gap:10px;padding-right:8px}
 .toastAct{min-height:34px;min-inline-size:46px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.18);color:inherit;font-size:12.5px;font-weight:750;flex:none}
 .toastAct:hover{background:rgba(255,255,255,.28)}
+.dlgToastBanner{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ padding:7px 10px 7px 14px;border-radius:14px;margin-bottom:8px;
+ background:#111315;color:#FFFFFF;font-size:12.5px;font-weight:650;line-height:1.35;
+}
+body.training .dlgToastBanner{background:var(--accent);color:var(--lime-ink)}
+.dlgToastBanner .toastAct{min-height:32px;padding:4px 12px}
 .draftConflictCard{display:grid;gap:8px;padding:10px 12px;border-radius:16px;background:var(--surface);border:1px solid var(--hairline);box-shadow:0 4px 14px rgba(17,19,21,.06)}
 body.training .draftConflictCard{background:#171D22;border-color:rgba(255,255,255,.1);box-shadow:none;color:var(--ink)}
 .draftConflictRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -298,10 +305,6 @@ body.training .draftConflictCard{background:#171D22;border-color:rgba(255,255,25
 .draftConflictRow small{display:block;font-size:11.5px;color:var(--muted);line-height:1.35;margin-top:2px}
 .draftConflictActions{display:flex;gap:6px;flex-wrap:wrap}
 .draftConflictActions button{min-height:36px;padding:5px 10px;font-size:12px;white-space:nowrap}
-.planDiffNotice{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:var(--accent-soft);color:var(--accent-ink);font-size:12px;line-height:1.35;flex-wrap:wrap}
-body.training .planDiffNotice{background:rgba(255,255,255,.07);color:#DCE4E8}
-.planDiffNotice .grow{min-width:150px;flex:1}
-.planDiffNotice button{min-height:34px;padding:4px 10px;font-size:12px;white-space:nowrap}
 .warmupPrefillHint{font-size:12px;color:var(--accent-sub);line-height:1.35;padding:0 8px;text-align:center}
 body.training .toast{
  top:max(12px,env(safe-area-inset-top));bottom:auto;
@@ -1181,9 +1184,66 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
 .swipeForeground .itemName small,.swipeRow.isSwipeOpen .swipeForeground small,.swipeRow.isSwipeConfirm .swipeForeground small,.swipeRow.isSwipeOpen .swipeForeground p,.swipeRow.isSwipeConfirm .swipeForeground p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .swipeRow.isSwipeOpen .swipeForeground{padding-right:calc(var(--swipe-open-w) + 10px)}
 .swipeRow.isSwipeConfirm .swipeForeground{padding-right:calc(var(--swipe-confirm-w) + 10px)}
-.swipeRow.isSwipeOpen .swipeForeground .prBadge,.swipeRow.isSwipeConfirm .swipeForeground .prBadge,.swipeRow.isSwipeOpen .swipeForeground .sessionCardBtn,.swipeRow.isSwipeConfirm .swipeForeground .sessionCardBtn{display:none}
+.swipeRow.isSwipeOpen .swipeForeground .prBadge,.swipeRow.isSwipeConfirm .swipeForeground .prBadge,.swipeRow.isSwipeOpen .swipeForeground .sessionCardBtn,.swipeRow.isSwipeConfirm .swipeForeground .sessionCardBtn,.swipeRow.isSwipeOpen .swipeForeground .moveRowOps,.swipeRow.isSwipeConfirm .swipeForeground .moveRowOps{display:none}
 .swipeRow.isSwipeOpen .planRowChevron,.swipeRow.isSwipeConfirm .planRowChevron{opacity:0;width:0;padding:0;overflow:hidden}
 .planRowChevron{color:var(--subtle);font-size:18px;line-height:1;flex:none;padding-right:4px;transition:opacity .15s}
+.moveRowWrap{display:flex;align-items:center;gap:6px;width:100%;min-width:0}
+.moveRowWrap .itemName,.moveRowWrap .checkExRow{flex:1;min-width:0}
+.moveRowOps{display:flex;align-items:center;gap:4px;flex:none}
+.moveTargetBtn{
+ min-height:34px;min-inline-size:auto;padding:4px 8px;border-radius:999px;
+ background:var(--surface-soft);color:var(--ink);font-size:12px;font-weight:700;
+ white-space:nowrap;flex:none;border:1px solid var(--hairline);
+}
+.moveTargetBtn:hover{background:var(--surface-hover)}
+.moveTargetBtn.isOpen{background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent)}
+body.training .moveTargetBtn{background:rgba(255,255,255,.08);color:var(--ink);border-color:rgba(255,255,255,.12)}
+body.training .moveTargetBtn.isOpen{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.moveSwapBtn{
+ min-height:34px;min-inline-size:34px;padding:4px 8px;border-radius:999px;
+ background:transparent;color:var(--muted);font-size:12px;font-weight:650;
+ white-space:nowrap;flex:none;border:1px solid var(--hairline-strong);
+}
+.moveSwapBtn:hover{background:var(--surface-soft);color:var(--ink)}
+body.training .moveSwapBtn{border-color:rgba(255,255,255,.16);color:var(--muted)}
+body.training .moveSwapBtn:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+.moveInlineEditor{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;
+ padding:7px 8px;margin:2px 0 6px;border-radius:12px;
+ background:var(--surface-soft);border:1px solid var(--hairline);
+}
+body.training .moveInlineEditor{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}
+.moveStepGroup{display:inline-flex;align-items:center;gap:4px;flex:none}
+.moveStepLbl{font-size:11.5px;color:var(--muted);font-weight:600;margin-right:1px}
+.moveStepBtn{
+ width:32px;height:32px;min-height:32px;min-inline-size:32px;padding:0;
+ border-radius:999px;background:var(--surface);color:var(--ink);
+ font-size:15px;font-weight:700;border:1px solid var(--hairline-strong);
+ display:inline-flex;align-items:center;justify-content:center;
+}
+body.training .moveStepBtn{background:rgba(255,255,255,.12);color:#FFFFFF;border-color:rgba(255,255,255,.18)}
+.moveStepBtn:disabled{opacity:.38}
+.moveStepVal{min-width:20px;text-align:center;font-size:13.5px;font-weight:750;color:var(--ink)}
+.moveStepMore{
+ min-height:32px;min-inline-size:auto;padding:4px 8px;border-radius:999px;
+ background:transparent;color:var(--accent-ink);font-size:12px;font-weight:650;margin-left:auto;
+}
+body.training .moveStepMore{color:var(--accent)}
+.planRotBar{
+ width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+ padding:9px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--hairline);
+ text-align:left;min-height:42px;
+}
+.planRotBar:hover{background:var(--surface-soft)}
+.planRotBarMain{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;font-size:12.5px;color:var(--ink);font-weight:650}
+.planRotBarTag{font-size:11.5px;color:var(--muted);font-weight:600}
+.planRotBarAct{font-size:12px;font-weight:700;color:var(--accent-ink);white-space:nowrap;flex:none}
+.homeRotBtn{
+ display:inline-flex;align-items:center;gap:2px;min-height:24px;min-inline-size:auto;
+ padding:1px 6px;border-radius:999px;background:var(--surface-soft);color:var(--muted);
+ font-size:11px;font-weight:650;white-space:nowrap;border:1px solid var(--hairline);
+}
+.homeRotBtn:hover{background:var(--surface-hover);color:var(--ink)}
 .libSwipeRow{
  border-bottom:0;border-radius:14px;margin-top:6px;--swipe-bg:var(--surface);
 }
@@ -2301,30 +2361,25 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
  .restHero:not(:has(.fei-rest-depth)) .restFeelGuide{font-size:11.5px;line-height:1.25}
  .restHero:not(:has(.fei-rest-depth)) .feelPill{min-height:38px;padding:6px 6px;font-size:13.5px}
 }
-/* 360x475 compact safeguards when warmup prefill hint or draft plan-diff notice is present */
+/* 360x475 compact safeguards when warmup prefill hint is present */
 @media(max-height:540px){
- .trainStage:has(.warmupPrefillHint),.trainStage:has(#draftPlanNotice){gap:1px}
- .trainStage:has(.warmupPrefillHint) .heroStage,.trainStage:has(#draftPlanNotice) .heroStage{padding:0;gap:1px}
- .trainStage:has(.warmupPrefillHint) .warmupPrefillHint,.trainStage:has(#draftPlanNotice) .warmupPrefillHint{font-size:10.5px;line-height:1.15;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
- .trainStage:has(#draftPlanNotice) .planDiffNotice{gap:4px;padding:1px 6px;border-radius:9px;font-size:10.5px;line-height:1.15;flex-wrap:nowrap;min-height:0;height:26px;align-items:center;overflow:hidden}
- .trainStage:has(#draftPlanNotice) .planDiffNotice .grow{min-width:0;flex:1 1 auto;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .trainStage:has(#draftPlanNotice) .planDiffNotice button{min-height:24px;padding:1px 7px;font-size:10.5px;line-height:1.1;flex:none;white-space:nowrap}
- .trainStage:has(.warmupPrefillHint) .heroAuxStrip,.trainStage:has(#draftPlanNotice) .heroAuxStrip{gap:1px 4px;min-height:0}
- .trainStage:has(.warmupPrefillHint) .heroRefBtn,.trainStage:has(.warmupPrefillHint) .progChip,
- .trainStage:has(#draftPlanNotice) .heroRefBtn,.trainStage:has(#draftPlanNotice) .progChip{min-height:22px;padding:1px 6px;font-size:10.5px;line-height:1.15}
- .trainStage:has(.warmupPrefillHint) .heroReadoutBlock,.trainStage:has(#draftPlanNotice) .heroReadoutBlock{gap:0}
- .trainStage:has(.warmupPrefillHint) .heroNumTrigger,.trainStage:has(.warmupPrefillHint) .heroPinBtn,
- .trainStage:has(#draftPlanNotice) .heroNumTrigger,.trainStage:has(#draftPlanNotice) .heroPinBtn{min-height:38px}
- .trainStage:has(.warmupPrefillHint) .heroWeightNum,.trainStage:has(#draftPlanNotice) .heroWeightNum{font-size:38px}
- .trainStage:has(.warmupPrefillHint) .heroWeightSub,.trainStage:has(#draftPlanNotice) .heroWeightSub{font-size:12px;line-height:1.1;min-height:14px}
- .trainStage:has(.warmupPrefillHint) .stepCircle,.trainStage:has(#draftPlanNotice) .stepCircle{width:38px;height:38px;min-height:38px;min-inline-size:38px;font-size:20px}
- .trainStage:has(.warmupPrefillHint) .heroRepsNum,.trainStage:has(#draftPlanNotice) .heroRepsNum{font-size:34px}
- .trainStage:has(.warmupPrefillHint) .heroRepsTrigger,.trainStage:has(#draftPlanNotice) .heroRepsTrigger{min-height:36px}
- .trainStage:has(.warmupPrefillHint) .fei-perch,.trainStage:has(#draftPlanNotice) .fei-perch{height:58px}
- .trainStage:has(.warmupPrefillHint) .fei-perch-actor,.trainStage:has(#draftPlanNotice) .fei-perch-actor{width:68px;height:58px}
- .trainStage:has(.warmupPrefillHint) .fei-studio-img,.trainStage:has(#draftPlanNotice) .fei-studio-img{height:58px}
- .trainStage:has(.warmupPrefillHint) .fei-3d-actor,.trainStage:has(#draftPlanNotice) .fei-3d-actor{width:58px;height:58px}
- .trainStage:has(.warmupPrefillHint) .fei-perch-actor .fei-spin-egg,.trainStage:has(#draftPlanNotice) .fei-perch-actor .fei-spin-egg{width:58px;height:58px}
+ .trainStage:has(.warmupPrefillHint){gap:1px}
+ .trainStage:has(.warmupPrefillHint) .heroStage{padding:0;gap:1px}
+ .trainStage:has(.warmupPrefillHint) .warmupPrefillHint{font-size:10.5px;line-height:1.15;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ .trainStage:has(.warmupPrefillHint) .heroAuxStrip{gap:1px 4px;min-height:0}
+ .trainStage:has(.warmupPrefillHint) .heroRefBtn,.trainStage:has(.warmupPrefillHint) .progChip{min-height:22px;padding:1px 6px;font-size:10.5px;line-height:1.15}
+ .trainStage:has(.warmupPrefillHint) .heroReadoutBlock{gap:0}
+ .trainStage:has(.warmupPrefillHint) .heroNumTrigger,.trainStage:has(.warmupPrefillHint) .heroPinBtn{min-height:38px}
+ .trainStage:has(.warmupPrefillHint) .heroWeightNum{font-size:38px}
+ .trainStage:has(.warmupPrefillHint) .heroWeightSub{font-size:12px;line-height:1.1;min-height:14px}
+ .trainStage:has(.warmupPrefillHint) .stepCircle{width:38px;height:38px;min-height:38px;min-inline-size:38px;font-size:20px}
+ .trainStage:has(.warmupPrefillHint) .heroRepsNum{font-size:34px}
+ .trainStage:has(.warmupPrefillHint) .heroRepsTrigger{min-height:36px}
+ .trainStage:has(.warmupPrefillHint) .fei-perch{height:58px}
+ .trainStage:has(.warmupPrefillHint) .fei-perch-actor{width:68px;height:58px}
+ .trainStage:has(.warmupPrefillHint) .fei-studio-img{height:58px}
+ .trainStage:has(.warmupPrefillHint) .fei-3d-actor{width:58px;height:58px}
+ .trainStage:has(.warmupPrefillHint) .fei-perch-actor .fei-spin-egg{width:58px;height:58px}
 }
 </style>
 </head>
@@ -3825,7 +3880,7 @@ try{
  }
  rawDb=JSON.parse(rawStr||'null');
 }catch{warning='当前为沙盒预览环境，本地存储不可用，记录暂存在本页。'}
-let S=()=>db[(isSelfHostOnly()||isDesktopSandbox())?'blank':db.mode],page='home',selected=today(),trendName='',range=30,editing=0,summaryInfo=null,shareState=null,pendingExport=null,pendingImport=null,lock=0,toastTimer,pendingHistoryUndo=null,pendingReplace=null,datePickerFocus=today();
+let S=()=>db[(isSelfHostOnly()||isDesktopSandbox())?'blank':db.mode],page='home',selected=today(),trendName='',range=30,editing=0,summaryInfo=null,shareState=null,pendingExport=null,pendingImport=null,lock=0,toastTimer,pendingHistoryUndo=null,datePickerFocus=today();
 let syncInitialized=false;
 const FEI_ASSET_BASE='./assets/fei/';
 let feiCelebrateUntil=0,feiCelebratePR=false,feiCelebrateTimer=null,feiCardSeq=0;
@@ -3858,15 +3913,93 @@ function save(){
  else saveLocalOnly();
 }
 function notice(){$('#notice').className=warning?'error':'';$('#notice').textContent=warning}
-function toast(s){$('#live').innerHTML='<div class="toast">'+esc(s)+'</div>';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#live').innerHTML='',1800)}
+let pendingPlanSyncUndo=null,expandedTargetSlot=null;
+function clearPlanSyncUndo(){
+ pendingPlanSyncUndo=null;
+ const b=document.querySelector?.('#dlgPlanSyncToast');if(b)b.remove();
+}
+function planSyncBannerHTML(){
+ if(!pendingPlanSyncUndo||pendingPlanSyncUndo.expiresAt<=Date.now())return '';
+ return '<div class="dlgToastBanner" id="dlgPlanSyncToast"><span>已同步到'+esc(splitFull[pendingPlanSyncUndo.kind])+'计划</span><button type="button" class="toastAct" data-a="undoPlanSyncBack">撤销</button></div>';
+}
+function toast(s){clearPlanSyncUndo();$('#live').innerHTML='<div class="toast">'+esc(s)+'</div>';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#live').innerHTML='',1800)}
 function toastUndo(message){
+ clearPlanSyncUndo();
  $('#live').innerHTML='<div class="toast hasAction"><span>'+esc(message)+'</span><button type="button" class="toastAct" data-a="undoHistorySetDelete">撤销</button></div>';
  clearTimeout(toastTimer);
  toastTimer=setTimeout(()=>{$('#live').innerHTML='';pendingHistoryUndo=null},7000)
 }
+function toastPlanSync(kind,undoPayload){
+ pendingPlanSyncUndo={...undoPayload,kind,expiresAt:Date.now()+7000};
+ const msg='已同步到'+splitFull[kind]+'计划';
+ $('#live').innerHTML='<div class="toast hasAction" id="planSyncToast"><span>'+esc(msg)+'</span><button type="button" class="toastAct" data-a="undoPlanSyncBack">撤销</button></div>';
+ const dlg=$('#dlg');
+ if(dlg&&dlg.open){
+  let existing=dlg.querySelector?.('#dlgPlanSyncToast');
+  if(existing)existing.remove();
+  const stack=dlg.querySelector?.('.stackSm');
+  if(stack&&typeof stack.insertAdjacentHTML==='function')stack.insertAdjacentHTML('afterbegin',planSyncBannerHTML());
+ }
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>{$('#live').innerHTML='';clearPlanSyncUndo()},7000)
+}
+function markPlansUpdated(sp=S()){
+ if(!sp||typeof sp!=='object')return;
+ sp.plansUpdatedAt=Math.max(Date.now(),(Number(sp.plansUpdatedAt)||0)+1);
+}
+function syncRowsToPlan(kind,rows){
+ if(!Number.isInteger(kind)||kind<0||kind>3)return;
+ const existing=Array.isArray(S().plans?.[kind])?S().plans[kind]:[];
+ const usedSlots=new Set();
+ const nextPlan=(Array.isArray(rows)?rows:[]).map(r=>{
+  let match=existing.find(p=>p&&p[5]===r[5]&&!usedSlots.has(p[5]))||existing.find(p=>p&&p[4]===r[4]&&!usedSlots.has(p[5]));
+  let slot=match?match[5]:(r[5]||uid());
+  usedSlots.add(slot);
+  return [r[0],r[1],Math.max(1,Number(r[2])||1),Math.max(1,Number(r[3])||1),r[4],slot];
+ });
+ S().plans[kind]=nextPlan;
+ if(S().todayPlans?.date===today()&&S().todayPlans[kind])delete S().todayPlans[kind];
+ markPlansUpdated(S());
+}
+function commitTodayPlanStructureChange(kind,beforePlan,todayRowsSnapshot,opts={}){
+ const isDraft=opts.isDraft!=null?!!opts.isDraft:!!(S().draft&&S().draft.k===kind);
+ syncRowsToPlan(kind,todayRowsSnapshot);
+ if(!isDraft){
+  if(S().todayPlans?.date===today()&&S().todayPlans[kind])delete S().todayPlans[kind];
+ }
+ save();
+ render();
+ if(opts.reopenChecklist&&$('#dlg').open)openTrainChecklist();
+ toastPlanSync(kind,{
+  kind,
+  beforePlan:structuredClone(beforePlan||[]),
+  todayRows:structuredClone(todayRowsSnapshot||[]),
+  isDraft
+ });
+}
+function undoPlanSyncBack(){
+ const u=pendingPlanSyncUndo;
+ if(!u)return false;
+ const {kind,beforePlan,todayRows:keptTodayRows,isDraft}=u;
+ pendingPlanSyncUndo=null;
+ clearTimeout(toastTimer);
+ $('#live').innerHTML='';
+ S().plans[kind]=structuredClone(beforePlan||[]);
+ markPlansUpdated(S());
+ if(!isDraft){
+  if(!S().todayPlans||S().todayPlans.date!==today())S().todayPlans={date:today()};
+  S().todayPlans[kind]=structuredClone(keptTodayRows||[]);
+  S().todayPlans.updatedAt=Math.max(Date.now(),(Number(S().todayPlans.updatedAt)||0)+1);
+ }
+ save();
+ render();
+ if($('#dlg').open&&checklistSheetOpen)openTrainChecklist();
+ toast('已撤销同步，仅今天生效');
+ return true;
+}
 function rec(d){return S().days[d]??={sessions:[],photos:[]}}
 const sessions=d=>S().days[d]?.sessions||[], sets=d=>sessions(d).flatMap(s=>s.sets),allDates=()=>Object.keys(S().days).sort(),current=()=>{let ord=S().order?.length?S().order:[0];return S().override?.date===today()?S().override.kind:ord[(S().pos||0)%ord.length]??ord[0]??0},tag=()=>isDesktopSandbox()?'桌面测试空间':isSelfHostOnly()?'我的记录':db.mode!=='blank'?'示例空间':isolatedPreview?'私有预览':'我的记录';
-function go(p){if(p!=='library'&&p!=='planEditor'){managed=null;listEdit=false;listOpen=false}closeAllSwipes();swipeDrag=null;clearTimeout(toastTimer);$('#live').innerHTML='';pendingHistoryUndo=null;page=p;render();window.scrollTo(0,0)}
+function go(p){if(p!=='library'&&p!=='planEditor'){managed=null;listEdit=false;listOpen=false}expandedTargetSlot=null;closeAllSwipes();swipeDrag=null;clearTimeout(toastTimer);$('#live').innerHTML='';pendingHistoryUndo=null;clearPlanSyncUndo();page=p;render();window.scrollTo(0,0)}
 let dlgBackdropDownAt=0,dialogOpenedAt=0;
 function modal(title,body,extraCls=''){
  const dlg=$('#dlg');dlg.classList.remove('actionSheet','historySheet','settingsSheet');dlg.style.transform='';
@@ -3965,6 +4098,7 @@ function orderCommit(group,key,keys){
  let old=orderOf(group);if(!validOrder(keys,old)||old.join('|')===keys.join('|'))return;
  let scope=undoKey(group);
  let rotationBefore=null;
+ let syncKind=null,beforePlan=null,syncIsDraft=false;
  if(group==='rotation'){
   let arr=S().order;
   let next=keys.map(k=>arr[Number(k)]).filter(v=>Number.isInteger(v));
@@ -3973,10 +4107,24 @@ function orderCommit(group,key,keys){
   if(S().orderRedo)delete S().orderRedo[scope];
  }else{
   let i=old.indexOf(key);(S().orderUndo??={})[scope]={key,next:old[i+1],prev:old[i-1]};
+  if(group==='trainChecklist'&&S().draft){
+   syncKind=S().draft.k;beforePlan=structuredClone(S().plans[syncKind]||[]);syncIsDraft=true;
+  }else if(group==='moves'){
+   listScope();
+   if(editScope!=='planEditor'){
+    syncKind=editKind;beforePlan=structuredClone(S().plans[syncKind]||[]);syncIsDraft=editScope==='train';
+   }
+  }
  }
  if(page==='train')S().trainGuideSeen=true;
  putOrder(group,keys);
  if(group==='rotation'){(S().orderUndo??={})[scope]={snapshot:rotationBefore,redo:rotationOrderState(),key};}
+ if(syncKind!=null){
+  const reordered=syncIsDraft?(S().draft?.ex||[]):planRows();
+  commitTodayPlanStructureChange(syncKind,beforePlan,reordered,{isDraft:syncIsDraft,reopenChecklist:group==='trainChecklist'});
+  return;
+ }
+ if(group==='moves'&&editScope==='planEditor')markPlansUpdated(S());
  save();render();
  if(group==='rotation'&&$('#dlg').open)openRotationSheet();
  else if(group==='trainChecklist'&&$('#dlg').open)openTrainChecklist();
@@ -4227,34 +4375,6 @@ document.addEventListener('touchmove',e=>{if(!calTouch)return;let t=e.touches[0]
 document.addEventListener('touchend',e=>{if(!calTouch)return;let [x,,horizontal]=calTouch;calTouch=null;if(horizontal){if(e.cancelable)e.preventDefault();let dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>36)calendarAction(dx<0?'calNext':'calPrev')}},{passive:false});
 document.addEventListener('touchcancel',()=>calTouch=null);
 
-function draftCommonPlanDiff(d){
- if(!d||!Array.isArray(d.ex)||d.k===3||!d.seededFrom)return null;
- let common=S().plans?.[d.k];if(!Array.isArray(common)||!common.length)return null;
- let commonIds=common.map(r=>r?.[4]).filter(Boolean);if(!commonIds.length)return null;
- let have=new Set(d.ex.map(r=>r?.[4]));
- let missing=common.filter(r=>r&&r[4]&&!have.has(r[4]));
- let extraIds=d.ex.filter(r=>r&&!commonIds.includes(r[4])).map(r=>r[4]);
- let targetDiffs=[];
- for(const row of d.ex){
-  if(!row)continue;
-  let cr=common.find(c=>c&&c[4]===row[4]);if(!cr)continue;
-  if(Number(row[2])!==Number(cr[2])||Number(row[3])!==Number(cr[3]))targetDiffs.push({exerciseId:row[4],draftGroups:row[2],planGroups:cr[2],draftReps:row[3],planReps:cr[3]});
- }
- let orderMismatch=d.ex.length===common.length&&d.ex.some((row,i)=>row?.[4]!==common[i]?.[4]);
- if(!missing.length&&!extraIds.length&&d.ex.length===common.length&&!targetDiffs.length&&!orderMismatch)return null;
- return {missing,extraIds,targetDiffs,orderMismatch,commonCount:common.length,draftCount:d.ex.length};
-}
-function draftPlanNotice(d){
- let diff=draftCommonPlanDiff(d);if(!diff)return '';
- let missing=diff.missing.slice(0,3).map(r=>displayLabel(r[4],r[0])).join('、');
- let extraNames=diff.extraIds.slice(0,2).map(id=>displayLabel(id,'')).join('、');
- let bits=['已沿用上次训练动作，与常用计划不同'];
- if(diff.missing.length)bits.push('缺少 '+missing+(diff.missing.length>3?' 等':''));
- if(diff.extraIds.length)bits.push('额外 '+extraNames+(diff.extraIds.length>2?' 等':''));
- if(diff.targetDiffs?.length){let t=diff.targetDiffs[0];bits.push('目标组次不同（'+displayLabel(t.exerciseId,'')+' '+t.draftGroups+'/'+t.planGroups+' 组）');}
- if(diff.orderMismatch)bits.push('动作顺序不同');
- return '<div class="planDiffNotice" id="draftPlanNotice"><span class="grow">'+esc(bits.join(' · '))+'</span>'+btn('restoreCommonPlanActions','恢复常用计划动作','pillSoft','draft')+'</div>';
-}
 function draftConflictBanner(){
  let list=Array.isArray(S().draftConflicts)?S().draftConflicts:[];
  if(!list.length)return '';
@@ -4306,11 +4426,11 @@ function home(){
  const subInfo=k===3?'<span>主动恢复 · 完成后推进轮换</span>':S().draft?('<span><b>训练进行中</b> · 正式已记 '+draftFormalDone+' / '+draftFormalTotal+' 组'+(draftWarmTotal?' · 热身 '+draftWarmDone+' / '+draftWarmTotal+' 组':'')+'</span>'):'<span><b>'+ex.length+'</b> 个动作 · <b>'+total+'</b> 组</span>';
  let ord=S().order?.length?S().order:[0],rotIdx=ord.indexOf(k);
  const rotLabel=rotIdx>=0?('轮换 '+pad(rotIdx+1)+' / '+pad(ord.length)):'临时计划';
- const mast='<div class="homeHero"><div class="homeMeta"><div class="row" style="gap:8px;min-width:0;flex-wrap:wrap"><span class="splitBadge" id="homeSplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[k]+'</span> · '+splitFull[k]+'</span><small class="eyebrow">'+dateText(today())+' · '+rotLabel+'</small></div>'+(S().draft?'':btn('swap','换计划','quiet'))+'</div><div class="homeTitleRow"><div class="homeTitleLeft"><h1 class="homeSplitTitle">'+splitFull[k]+'</h1><div class="homeSplitSub">'+subInfo+'</div></div><span class="eyebrow mono" style="color:var(--accent);opacity:.82">'+eng[k]+'</span></div></div>';
+ const mast='<div class="homeHero"><div class="homeMeta"><div class="row" style="gap:5px;min-width:0;flex-wrap:wrap"><span class="splitBadge" id="homeSplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[k]+'</span> · '+splitFull[k]+'</span><small class="eyebrow">'+dateText(today())+'</small><button type="button" class="homeRotBtn mono" data-a="openRotationSheet" aria-label="调整循环轮换顺序">'+rotLabel+' ›</button></div>'+(S().draft?'':btn('swap','换计划','quiet'))+'</div><div class="homeTitleRow"><div class="homeTitleLeft"><h1 class="homeSplitTitle">'+splitFull[k]+'</h1><div class="homeSplitSub">'+subInfo+'</div></div><span class="eyebrow mono" style="color:var(--accent);opacity:.82">'+eng[k]+'</span></div></div>';
  let ctaLabel=S().draft?('继续训练<span class="ctaSplitTag"> · '+splitFull[k]+'</span>'):k===3?'完成今日休息':('开始今日<span class="ctaSplitTag">'+splitFull[k]+'</span>训练');
  let ctaAria=S().draft?('继续训练 '+splitFull[k]):k===3?'完成今日休息':('开始今日'+splitFull[k]+'训练');
  let cta='<div class="homeCtaWrap"><div class="homeCtaInner"><button class="homeStartBtn'+(S().draft?' isResume':'')+'" data-a="start" aria-label="'+esc(ctaAria)+'">'+icon(S().draft?'arrow':k===3?'check':'play')+'<span>'+ctaLabel+'</span></button></div></div>';
- return '<div class="homeFlow">'+guide+draftConflictBanner()+(S().draft?draftPlanNotice(S().draft):'')+mast+calendarCard()+previousStrip(k,ex,ref)+sharedList()+'</div>'+cta
+ return '<div class="homeFlow">'+guide+draftConflictBanner()+mast+calendarCard()+previousStrip(k,ex,ref)+sharedList()+'</div>'+cta
 }
 
 // Built-in Exercise Catalog
@@ -4707,6 +4827,7 @@ function normalizeSpace(rawSpace,isDemo=false){
   if(list.length)sp.deletedSetKeys=list;else delete sp.deletedSetKeys;
  }else delete sp.deletedSetKeys;
  {const reset=Number(sp.spaceResetAt);if(Number.isFinite(reset)&&reset>0)sp.spaceResetAt=reset;else delete sp.spaceResetAt;}
+ {const pTs=Number(sp.plansUpdatedAt);if(Number.isFinite(pTs)&&pTs>0)sp.plansUpdatedAt=pTs;else delete sp.plansUpdatedAt;}
  if(sp.override===undefined)sp.override=null;
  if(sp.draft===undefined)sp.draft=null;
  migrate(sp);
@@ -5495,38 +5616,45 @@ function draftPrefFromHistorySets(id,sets){
  }
  return p
 }
-function historyDraftPlan(k,date){
+function historyDraftPlan(k,date,planEx){
  let ref=previousSession(k,date);
- if(!ref||!ref.rows?.length)return null;
- let order=[],groups=new Map();
+ if(!ref||!ref.rows?.length||!Array.isArray(planEx)||!planEx.length)return null;
+ let groups=new Map();
  for(const s of ref.rows){
   let id=s.exerciseId;if(!id)continue;
-  if(!groups.has(id)){order.push(id);groups.set(id,[])}
+  if(!groups.has(id))groups.set(id,[]);
   groups.get(id).push(s)
  }
- if(!order.length)return null;
- let ex=[],setRows={},inputs={},prefs={},prefsBase={};
- for(const id of order){
-  let sets=groups.get(id),last=sets[sets.length-1],sp=spec(id);
-  let plateInfos=sets.map(s=>historyPlateSetInfo(s));
+ let setRows={},inputs={},prefs={},prefsBase={},matchedAny=false;
+ for(const row of planEx){
+  let [name,muscle,targetGroups,targetReps,id,slotId]=row;
+  let sets=groups.get(id);
+  if(!sets||!sets.length)continue;
+  let formalSets=sets.filter(s=>!s.warmup);
+  let srcSets=formalSets.length?formalSets:sets;
+  let sp=spec(id);
+  let plateInfos=srcSets.map(s=>historyPlateSetInfo(s));
   let plateGroup=sp?.mode==='plateSide'||plateInfos.some(x=>x.plate);
   let plateTarget=null;
   if(plateGroup){
-   if(!plateInfos.every(x=>x.plate&&x.scope))return null;
+   if(!plateInfos.every(x=>x.plate&&x.scope))continue;
    let lastInfo=plateInfos[plateInfos.length-1];
    plateTarget={scope:lastInfo.scope,unit:lastInfo.unit};
   }
-  let name=sp?.name||last.name||'未命名动作',muscle=last.muscle||sp?.muscle||'其他';
-  let p=draftPrefFromHistorySets(id,sets),work=sets.filter(s=>!s.warmup),repTarget=(work[0]||last).r||10;
+  let p=draftPrefFromHistorySets(id,srcSets);
   if(plateGroup){p.mode='plateSide';p.modeExplicit=true;p.plateScope=plateTarget.scope;p.plateUnit=plateTarget.unit;}
-  let slotId=uid(),mode=p.mode,useLb=mode==='lbPlate'||(mode==='plateSide'&&p.plateUnit==='lb');
-  let sRows=sets.map((s,idx)=>{
+  let mode=p.mode,useLb=mode==='lbPlate'||(mode==='plateSide'&&p.plateUnit==='lb');
+  let formalCount=Math.max(1,Number(targetGroups)||1);
+  let fallbackRep=Math.max(1,Number(targetReps)||10);
+  let sRows=[];
+  for(let idx=0;idx<formalCount;idx++){
+   let srcIdx=Math.min(idx,srcSets.length-1),s=srcSets[srcIdx];
    let w=Number(s.w);if(!Number.isFinite(w))w=0;
    let lb=s.lb!=null&&Number.isFinite(Number(s.lb))?Number(s.lb):null;
    let pinLevel=s.pin&&Number.isInteger(s.pin.level)?s.pin.level:null;
-   let r=Number(s.r);if(!Number.isInteger(r)||r<1)r=repTarget;
+   let r=Number(s.r);if(!Number.isInteger(r)||r<1)r=fallbackRep;
    if(plateGroup){
-    let conv=historyPlateConvertRow(s,plateInfos[idx].scope,plateInfos[idx].unit,plateTarget.scope,plateTarget.unit);
+    let conv=historyPlateConvertRow(s,plateInfos[srcIdx].scope,plateInfos[srcIdx].unit,plateTarget.scope,plateTarget.unit);
     w=conv.w;lb=conv.lb;pinLevel=null;
    }else if(mode==='pin'){
     if(!pinLevel||pinLevel<1||pinLevel>19)pinLevel=Math.max(1,Math.min(19,Math.round(w/6.5)||p.level||7));
@@ -5537,23 +5665,28 @@ function historyDraftPlan(k,date){
    }else{
     lb=null;pinLevel=null;
    }
-   return {id:uid(),warmup:!!s.warmup,w,lb,pinLevel,r,feel:'',done:false,loggedSetId:null,touched:false,prefilled:true}
-  });
-  let formalCount=Math.max(1,sRows.filter(row=>!row.warmup).length);
-  let row=[name,muscle,formalCount,repTarget,id,slotId];
-  ex.push(row);setRows[slotId]=sRows;
+   sRows.push({id:uid(),warmup:false,w,lb,pinLevel,r,feel:'',done:false,loggedSetId:null,touched:false,prefilled:true});
+  }
+  setRows[slotId]=sRows;
   let first=sRows[0];
   inputs[slotId]={w:first.w,r:first.r,...(first.lb!=null?{lb:first.lb}:{}),...(mode==='plateSide'?{side:p.plateScope==='total'?'total':'both'}:{})};
-  prefs[id]=p;prefsBase[id]=JSON.stringify(p)
+  prefs[id]=p;prefsBase[id]=JSON.stringify(p);
+  matchedAny=true;
  }
- return {ex,setRows,inputs,prefs,prefsBase,fromSession:{date:ref.date,id:ref.session?.id||null}}
+ if(!matchedAny)return null;
+ return {setRows,inputs,prefs,prefsBase,fromSession:{date:ref.date,id:ref.session?.id||null}}
 }
 function newDraft(k,date,backfill,startSlot){
  if(S().draft){go('train');return}
  feiCelebrateUntil=0;feiCelebratePR=false;
- let seeded=historyDraftPlan(k,date);
- let ex=seeded?seeded.ex:structuredClone(backfill?S().plans[k]:todayRows(k));
- let d={k,date,backfill,startedAt:Date.now(),ex,currentSlot:startSlot||ex[0]?.[5]||null,entries:{},inputs:seeded?seeded.inputs:{},setRows:seeded?seeded.setRows:{},activeRowIdx:{},exNotes:{},archived:[],deadline:0,activeSet:null,restCollapsed:false,restKind:null,allDonePrompted:false,undo:null,warmupSlot:ex[0]?.[5]??null};
+ let ex=structuredClone(backfill?S().plans[k]:todayRows(k)).map(r=>{
+  let copy=structuredClone(r);
+  if(!copy[5])copy[5]=uid();
+  return copy;
+ });
+ let seeded=historyDraftPlan(k,date,ex);
+ let resolvedStart=startSlot&&ex.some(r=>r[5]===startSlot)?startSlot:(ex[0]?.[5]||null);
+ let d={k,date,backfill,startedAt:Date.now(),ex,currentSlot:resolvedStart,entries:{},inputs:seeded?seeded.inputs:{},setRows:seeded?seeded.setRows:{},activeRowIdx:{},exNotes:{},archived:[],deadline:0,activeSet:null,restCollapsed:false,restKind:null,allDonePrompted:false,undo:null,warmupSlot:ex[0]?.[5]??null};
  if(seeded){d.prefs=seeded.prefs;d.prefsBase=seeded.prefsBase;d.seededFrom=seeded.fromSession}
  for(let row of ex){d.entries[row[5]]=[];if(!d.inputs[row[5]])d.inputs[row[5]]=inputFor(row,date)}
  S().draft=d;
@@ -5887,7 +6020,7 @@ function train(){
   ctaBar='<div class="trainCtaBar"><div class="trainCtaInner">'+leftAction+'<button class="trainPrimaryBtn" data-a="log">'+icon('check')+'<span>'+btnLabel+'</span></button></div></div>';
  }
 
- return '<div class="trainStage'+(floatRest?' has-float-rest':'')+(isBreathingRest?' is-breathing-rest':'')+(feiCompanionEnabled()?' has-fei':'')+'">'+topBar+draftConflictBanner()+draftPlanNotice(d)+floatRest+exHead+'<div class="heroStage'+(hasFeiPerch?' has-fei-perch':'')+'">'+heroContent+'</div>'+setRailSection+'</div>'+ctaBar
+ return '<div class="trainStage'+(floatRest?' has-float-rest':'')+(isBreathingRest?' is-breathing-rest':'')+(feiCompanionEnabled()?' has-fei':'')+'">'+topBar+draftConflictBanner()+floatRest+exHead+'<div class="heroStage'+(hasFeiPerch?' has-fei-perch':'')+'">'+heroContent+'</div>'+setRailSection+'</div>'+ctaBar
 }
 
 function renderEquipmentConfigHTML(opts){
@@ -6021,31 +6154,14 @@ function openSetListSheet(){
  modal(esc(displayLabel(id,row[0]))+' · 组列表（正式 '+formalCount+' 组'+(warmupCount?' · 热身 '+warmupCount+' 组':'')+'）',body,'actionSheet settingsSheet')
 }
 
-/* Clean In-Workout Checklist Sheet (Unified Long-Press Drag Reorder + Left-Swipe Remove + Clear Progress) */
+/* Clean In-Workout Checklist Sheet (Uses Unified Workout Move List) */
 function openTrainChecklist(){
  let d=S().draft;if(!d)return;
  listScope();
  let newly=highlightChecklistSlots.slice();highlightChecklistSlots=[];
- let items=d.ex.map((row,i)=>{
-  let [name,m,g,r,id,slot]=row;
-  let entries=d.entries[slot]||[],n=formalEntryCount(entries),logged=entries.length,active=d.currentSlot===slot,done=isExerciseDone(d,row),title=displayLabel(id,name);
-  let totalRows=d.setRows?.[slot]?.length?formalRowCount(d.setRows[slot]):g;
-  let armKey='chkClear:'+slot,isArmed=armedSheetConfirm===armKey;
-  let isNew=newly.includes(slot);
-  let badgeHtml=(isNew?'<span class="prBadge">新增</span>':'')+(done?'<span class="doneBadge">已完成</span>':active?'<span class="prBadge">正在练</span>':'');
-  let inner='<div class="setManageWrap"><button type="button" class="checkExRow'+(active?' isCurrent':'')+'" data-a="jump" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">已完成 '+n+' / '+totalRows+' 组 · 目标 '+r+' 次</small></span>'+badgeHtml+'</button>'+(logged>0?btn('checklistClearEx',isArmed?'确认清空 '+logged+' 组':'清空进度','miniInlineBtn danger'+(isArmed?' isArmed':''),slot):'')+'</div>';
-  return renderSwipeRow({
-   key:slot,
-   list:'train-checklist',
-   action:'trainMove',
-   label:'移除',
-   confirmLabel:logged>0?'含已记组，确认移除':'确认移除',
-   cls:isNew?'justAdded':'',
-   body:inner
-  });
- }).join('');
- let hint=d.ex.length?'<div class="listGestureHint">左滑移除 · 长按拖动排序 · 误选可点「清空进度」回退</div>':'';
- let body=draftPlanNotice(d)+hint+'<div class="editlist" id="trainChecklistList" data-sort="trainChecklist">'+(items||'<p class="note">本次训练暂无待练动作</p>')+'</div>'+undoLink('trainChecklist')+archivedHTML(d)+'<div class="pair" style="margin-top:8px">'+btn('library','＋ 从动作库添加','pillSoft')+btn('newHere','新建动作','pillSoft')+'</div><div class="pair" style="margin-top:4px">'+btn('planHome','暂回开练首页','quiet')+btn('finish','结束训练','prime')+'</div>';
+ let listHtml=renderWorkoutMoveList({context:'train',kind:d.k,rows:d.ex,draft:d,newly});
+ let hint=d.ex.length?'<div class="listGestureHint">点组次就地调整 · 点「换」替换 · 左滑移除 · 长按拖动排序</div>':'';
+ let body=planSyncBannerHTML()+hint+'<div class="editlist" id="trainChecklistList" data-sort="trainChecklist">'+(listHtml||'<p class="note">本次训练暂无待练动作</p>')+'</div>'+undoLink('trainChecklist')+archivedHTML(d)+'<div class="pair" style="margin-top:8px">'+btn('library','＋ 从动作库添加','pillSoft')+btn('newHere','新建动作','pillSoft')+'</div><div class="pair" style="margin-top:4px">'+btn('planHome','暂回开练首页','quiet')+btn('finish','结束训练','prime')+'</div>';
  modal('本次训练清单（'+d.ex.length+' 项）',body,'actionSheet settingsSheet');
  checklistSheetOpen=true;
  if(newly.length)setTimeout(()=>{
@@ -7457,6 +7573,7 @@ function planWrite(rows,persist=true){
  if(editScope==='planEditor'){
   S().plans[planEditorKind]=rows;
   if(S().todayPlans?.date===today()&&S().todayPlans[planEditorKind])delete S().todayPlans[planEditorKind];
+  markPlansUpdated(S());
  }else if(editScope==='train'){
   S().draft.ex=rows;
  }else{
@@ -7494,40 +7611,122 @@ function openRotationSheet(){
  let hint='<div class="listGestureHint">'+(canRemove?'左滑移除 · 长按拖动排序；改错可点下方「撤销排序」恢复':'长按拖动排序（至少保留 1 天）')+'</div>';
  modal('循环轮换顺序（共 '+ord.length+' 天）',hint+'<div class="editlist" id="rotationSortList" data-sort="rotation">'+rowsHtml+'</div><div class="pair">'+undoLink('rotation')+redoLink('rotation')+'</div>'+addRow+btn('close','完成','prime'),'actionSheet settingsSheet')
 }
+function renderWorkoutMoveList(opts){
+ const {context='home',kind=0,rows=[],draft=null,ref=null,newly=[]}=opts||{};
+ const isTrain=context==='train',isPlan=context==='planEditor';
+ const swipeList=isTrain?'train-checklist':isPlan?'plan-moves':'home-moves';
+ const swipeAction=draft?'trainMove':isPlan?'planMove':'homeMove';
+ const delLabel=isPlan?'删除':'移除';
+ return (rows||[]).map((row,i)=>{
+  let [name,m,g,r,id,slot]=row;
+  let entries=draft?.entries?.[slot]||[],n=formalEntryCount(entries),logged=entries.length;
+  let active=!!(draft&&draft.currentSlot===slot),done=!!(draft&&isExerciseDone(draft,row));
+  let totalRows=draft?.setRows?.[slot]?.length?formalRowCount(draft.setRows[slot]):g;
+  let title=displayLabel(id,name);
+  let isNew=Array.isArray(newly)&&newly.includes(slot);
+  let isExpanded=expandedTargetSlot===slot;
+  let minGroups=draft?Math.max(1,n):1;
+  let mainAction=isTrain?'jump':isPlan?'targets':'selectMove';
+  let mainCls=isTrain?('checkExRow'+(active?' isCurrent':'')):'itemName';
+  let subHtml=isTrain
+   ?('已完成 '+n+' / '+totalRows+' 组 · '+esc(m))
+   :isPlan
+    ?(esc(m)+' · '+esc(loadModeShortLabel(id)))
+    :((active?'当前 · ':'')+(draft?'已记 '+n+' / '+totalRows+' 组 · ':'')+esc(m)+' · '+esc(loadModeShortLabel(id)));
+  let badgeHtml=isTrain
+   ?((isNew?'<span class="prBadge">新增</span>':'')+(done?'<span class="doneBadge">已完成</span>':active?'<span class="prBadge">正在练</span>':''))
+   :'';
+  let armKey='chkClear:'+slot,isArmed=armedSheetConfirm===armKey;
+  let clearBtn=isTrain&&logged>0?btn('checklistClearEx',isArmed?'确认清空 '+logged+' 组':'清空进度','miniInlineBtn danger'+(isArmed?' isArmed':''),slot):'';
+  let targetBtn='<button type="button" class="moveTargetBtn mono'+(isExpanded?' isOpen':'')+'" data-a="toggleMoveTarget" data-v="'+esc(slot)+'" aria-expanded="'+(isExpanded?'true':'false')+'" aria-label="调整'+esc(title)+'目标组次">'+totalRows+'×'+r+'</button>';
+  let swapBtn='<button type="button" class="moveSwapBtn" data-a="replace" data-v="'+esc(slot)+'" aria-label="替换'+esc(title)+'">换</button>';
+  let inlineEditor=isExpanded
+   ?('<div class="moveInlineEditor" data-inline-slot="'+esc(slot)+'">'+
+     '<div class="moveStepGroup"><span class="moveStepLbl">组</span><button type="button" class="moveStepBtn" data-a="adjustMoveTarget" data-v="'+esc(slot+'|groups|-1')+'" aria-label="减少目标组数"'+(totalRows<=minGroups?' disabled':'')+'>−</button><b class="mono moveStepVal">'+totalRows+'</b><button type="button" class="moveStepBtn" data-a="adjustMoveTarget" data-v="'+esc(slot+'|groups|+1')+'" aria-label="增加目标组数">＋</button></div>'+
+     '<div class="moveStepGroup"><span class="moveStepLbl">次</span><button type="button" class="moveStepBtn" data-a="adjustMoveTarget" data-v="'+esc(slot+'|reps|-1')+'" aria-label="减少目标次数"'+(r<=1?' disabled':'')+'>−</button><b class="mono moveStepVal">'+r+'</b><button type="button" class="moveStepBtn" data-a="adjustMoveTarget" data-v="'+esc(slot+'|reps|+1')+'" aria-label="增加目标次数">＋</button></div>'+
+     '<button type="button" class="moveStepMore" data-a="targets" data-v="'+esc(slot)+'">更多 ›</button>'+
+    '</div>')
+   :'';
+  let rowMain='<div class="moveRowWrap"><button type="button" class="'+mainCls+'" aria-keyshortcuts="Shift+F10" aria-description="轻点进入，长按拖动排序，左滑移除。" data-a="'+mainAction+'" data-v="'+esc(slot)+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">'+subHtml+'</small></span>'+badgeHtml+'</button><div class="moveRowOps">'+targetBtn+swapBtn+clearBtn+'</div></div>'+inlineEditor+(!isTrain?screenTools('moves',slot,title):'')+(context==='home'&&ref?rowReference(ref,id):'');
+  return renderSwipeRow({
+   key:slot,
+   list:swipeList,
+   action:swipeAction,
+   label:delLabel,
+   confirmLabel:draft&&logged>0?'含已记组，确认移除':('确认'+delLabel),
+   cls:(isTrain?(isNew?'justAdded':''):('planRow'+(active?' current':''))),
+   body:rowMain
+  });
+ }).join('');
+}
+function adjustMoveTargetInline(slot,field,delta){
+ listScope();
+ let rows=editScope==='train'?S().draft.ex:[...planRows()];
+ let idx=rows.findIndex(r=>r[5]===slot);
+ if(idx<0)return false;
+ let r=rows[idx],id=r[4];
+ let isDraft=editScope==='train'&&!!S().draft;
+ let d=isDraft?S().draft:null;
+ let minGroups=isDraft?Math.max(1,formalEntryCount(d.entries?.[slot]||[])):1;
+ let curGroups=isDraft&&d.setRows?.[slot]?.length?formalRowCount(d.setRows[slot]):(Number(r[2])||1);
+ let curReps=Number(r[3])||1;
+ let nextGroups=curGroups,nextReps=curReps;
+ if(field==='groups')nextGroups=Math.max(minGroups,Math.min(99,curGroups+delta));
+ else if(field==='reps')nextReps=Math.max(1,Math.min(999,curReps+delta));
+ if(nextGroups===curGroups&&nextReps===curReps)return false;
+ let beforePlan=editScope!=='planEditor'?structuredClone(S().plans[editKind]||[]):null;
+ r[2]=nextGroups;r[3]=nextReps;
+ if(isDraft){
+  if(d.inputs?.[slot])d.inputs[slot].r=nextReps;
+  let setArr=ensureSetRows(d,r);
+  let formalCur=setArr.filter(x=>!x.warmup);
+  let seed=formalCur.at(-1)||setArr.at(-1);
+  while(formalCur.length<nextGroups){
+   let nr={id:uid(),warmup:false,w:seed?.w??0,lb:seed?.lb??null,pinLevel:seed?.pinLevel??null,r:nextReps,feel:'',done:false,loggedSetId:null,touched:false};
+   setArr.push(nr);formalCur.push(nr);seed=nr;
+  }
+  while(formalCur.length>nextGroups&&!formalCur.at(-1).done){
+   let last=formalCur.pop();let lastIdx=setArr.lastIndexOf(last);if(lastIdx>=0)setArr.splice(lastIdx,1);
+   if(last)markDraftSetRowsRemoved(d,last);
+  }
+  if(field==='reps'){
+   for(const sr of formalCur){if(!sr.done&&!sr.touched)sr.r=nextReps}
+  }
+  syncDraftTargetFromSetRows(d,r,setArr);
+  d.allDonePrompted=false;
+  commitTodayPlanStructureChange(editKind,beforePlan,d.ex,{isDraft:true,reopenChecklist:checklistSheetOpen});
+  return true;
+ }
+ if(editScope==='planEditor'){
+  planWrite(rows,false);
+  save();render();
+  toast(splitFull[planEditorKind]+'目标已更新为 '+nextGroups+' 组 × '+nextReps+' 次');
+  return true;
+ }
+ commitTodayPlanStructureChange(editKind,beforePlan,rows,{isDraft:false});
+ return true;
+}
 function planEditor(){
  listScope();
  let k=planEditorKind,rows=planRows(),totalSets=sum(rows,x=>x[2]||0);
+ let ord=S().order?.length?S().order:[0];
+ let rotSummary=ord.map(idx=>labels[idx]).join(' → ');
  let segHtml=[0,1,2,3].map(dayIdx=>{
   let cnt=(S().plans[dayIdx]||[]).length;
   let label=dayIdx===3?(cnt?'休息日 ('+cnt+')':'休息日'):(splitFull[dayIdx]+' ('+cnt+')');
   return '<button type="button" role="tab" aria-selected="'+(dayIdx===k)+'" class="planSegBtn'+(dayIdx===k?' on':'')+'" data-a="switchPlanDay" data-v="'+dayIdx+'">'+esc(label)+'</button>';
  }).join('');
- let items=rows.map(([name,m,g,r,id,slot],i)=>{
-  let title=displayLabel(id,name);
-  let inner='<button type="button" class="itemName" aria-keyshortcuts="Shift+F10" aria-description="轻点调整目标组次，左滑删除，长按拖动排序。" data-a="targets" data-v="'+slot+'">'+
-   '<span class="serial mono">'+pad(i+1)+'</span>'+
-   '<span class="grow"><b>'+esc(title)+'</b><small class="mono">'+esc(m)+' · '+g+' 组 × '+r+' 次 · '+esc(loadModeShortLabel(id))+'</small></span>'+
-   '<span class="planRowChevron" aria-hidden="true">›</span>'+
-  '</button>'+screenTools('moves',slot,title);
-  return renderSwipeRow({
-   key:slot,
-   list:'plan-moves',
-   action:'planMove',
-   label:'删除',
-   confirmLabel:'确认删除',
-   cls:'planRow',
-   body:inner
-  });
- }).join('');
+ let items=renderWorkoutMoveList({context:'planEditor',kind:k,rows});
  let emptyHtml=k===3
   ?'<div class="planRestEmpty"><p>休息日默认不安排力量动作，适合主动拉伸、散步与恢复；如希望安排核心或拉伸动作，也可点击下方按钮添加。</p><div class="planRestJump">'+[0,1,2].map(di=>btn('switchPlanDay','去编辑'+splitFull[di],'pillSoft',di)).join('')+'</div></div>'
   :'<div class="planRestEmpty"><p>当前'+splitFull[k]+'暂无动作，点击下方按钮即可搜索并添加到'+splitFull[k]+'。</p></div>';
- let headSub=k===3&&!rows.length?'主动恢复日 · 可按需添加或一键切换其他训练日':'共 '+rows.length+' 个动作 · 目标 '+totalSets+' 组 · 轻点动作可调组次';
+ let headSub=k===3&&!rows.length?'主动恢复日 · 可按需添加或一键切换其他训练日':'共 '+rows.length+' 个动作 · 目标 '+totalSets+' 组 · 点组次就地调整';
  return '<div class="planEditorFlow" id="planEditorView">'+
-  '<div class="planTopBar">'+btn('exitPlanEditor','← 返回','quiet planBackBtn')+btn('openRotationSheet','轮换顺序','quiet')+'</div>'+
+  '<div class="planTopBar">'+btn('exitPlanEditor','← 返回','quiet planBackBtn')+'<small class="eyebrow">一份计划 · 统一编辑</small></div>'+
+  '<button type="button" class="planRotBar" id="planRotationBar" data-a="openRotationSheet"><span class="planRotBarMain"><span class="planRotBarTag">轮换顺序</span><span class="mono">'+esc(rotSummary)+'</span></span><span class="planRotBarAct">调整 ›</span></button>'+
   '<div class="planSegBar" role="tablist" aria-label="切换训练日">'+segHtml+'</div>'+
   '<div class="planHeadBlock"><h1 class="planHeadTitle" id="planEditorHeading">正在编辑：'+splitFull[k]+'</h1><p class="planHeadSub">'+headSub+'</p></div>'+
-  '<div class="listGestureHint" id="planSwipeHint">左滑删除 · 长按拖动排序</div>'+
+  '<div class="listGestureHint" id="planSwipeHint">点组次就地调整 · 点「换」替换 · 左滑删除 · 长按拖动排序</div>'+
   '<div class="planEditCard"><div class="editlist" data-sort="moves">'+(items||emptyHtml)+'</div></div>'+
   undoLink('moves')+
  '</div>'+
@@ -7537,21 +7736,9 @@ function sharedList(){
  listScope();let rows=planRows(),draft=editScope==='train'?S().draft:null;
  let heading='<div class="moveSectionHead"><div><h2>今日动作</h2></div>'+btn('manageCommon','管理计划','quiet')+'</div>';
  let rowRef=page==='home'?previousSession(editKind):null;
- let items=rows.map(([name,m,g,r,id,slot],i)=>{
-  let entries=draft?.entries[slot]||[],n=formalEntryCount(entries),totalLogged=entries.length,active=draft?.currentSlot===slot,title=displayLabel(id,name);
-  let inner='<button type="button" class="itemName" aria-keyshortcuts="Shift+F10" aria-description="轻点开始训练，长按编辑或拖动排序，左滑移除。" data-a="selectMove" data-v="'+slot+'"><span class="serial mono">'+pad(i+1)+'</span><span class="grow"><b>'+esc(title)+'</b><small class="mono">'+(active?'当前 · ':'')+(draft?'已记 '+n+' / ':'')+g+' 组 × '+r+' 次 · '+esc(loadModeShortLabel(id))+'</small></span></button>'+screenTools('moves',slot,title)+(page==='home'?rowReference(rowRef,id):'');
-  return renderSwipeRow({
-   key:slot,
-   list:'home-moves',
-   action:draft?'trainMove':'homeMove',
-   label:'移除',
-   confirmLabel:draft&&totalLogged>0?'含已记组，确认移除':'确认移除',
-   cls:'planRow'+(active?' current':''),
-   body:inner
-  });
- }).join('');
- let hint=rows.length?'<div class="listGestureHint" id="homeGestureHint">长按编辑或拖动排序 · 左滑移除</div>':'';
- return '<div class="moveSection" id="moveList">'+heading+hint+'<div class="editlist" data-sort="moves">'+(items||'<p class="note">'+(editKind===3?'休息日无需安排动作。':'暂无动作，可点右上角「管理计划」添加。')+'</p>')+'</div>'+undoLink('moves')+(editKind!==3?'<div class="moveActions">'+btn('library','＋ 动作库','pillSoft')+btn('newHere','新建动作','pillSoft')+btn('promptTemplate','保存为常用计划','quiet')+'</div>':'')+'</div>'
+ let items=renderWorkoutMoveList({context:'home',kind:editKind,rows,draft,ref:rowRef});
+ let hint=rows.length?'<div class="listGestureHint" id="homeGestureHint">点组次就地改 · 点「换」替换 · 长按拖动 · 左滑移除</div>':'';
+ return '<div class="moveSection" id="moveList">'+heading+hint+'<div class="editlist" data-sort="moves">'+(items||'<p class="note">'+(editKind===3?'休息日无需安排动作。':'暂无动作，可点下方按钮添加。')+'</p>')+'</div>'+undoLink('moves')+(editKind!==3?'<div class="moveActions">'+btn('library','＋ 动作库','pillSoft')+btn('newHere','新建动作','pillSoft')+'</div>':'')+'</div>'
 }
 function closeAllSwipes(){
  swipeOpenRow=null;
@@ -7582,9 +7769,15 @@ function executeUnifiedSwipeRemove(action,key){
   listScope();
   let rows=[...planRows()],idx=rows.findIndex(r=>r[5]===key);
   if(idx<0)return;
+  if(expandedTargetSlot===key)expandedTargetSlot=null;
+  let beforePlan=action==='homeMove'?structuredClone(S().plans[editKind]||[]):null;
   let removed=rows.splice(idx,1)[0],title=displayLabel(removed[4],removed[0]);
+  if(action==='homeMove'){
+   commitTodayPlanStructureChange(editKind,beforePlan,rows,{isDraft:false});
+   return;
+  }
   planWrite(rows);render();
-  toast(action==='planMove'?('已从'+splitFull[planEditorKind]+'移除「'+title+'」'):('已从今日计划移除「'+title+'」'));
+  toast('已从'+splitFull[planEditorKind]+'移除「'+title+'」');
   return;
  }
  if(action==='rotationDay'){
@@ -7604,12 +7797,14 @@ function executeUnifiedSwipeRemove(action,key){
  if(action==='trainMove'){
   let d=S().draft;if(!d)return;
   let idx=d.ex.findIndex(r=>r[5]===key);if(idx<0)return;
-  let old=d.ex.splice(idx,1)[0],title=displayLabel(old[4],old[0]);
-  let detached=detachDraftExerciseRow(d,old,{archiveIfLogged:true});
+  if(expandedTargetSlot===key)expandedTargetSlot=null;
+  let beforePlan=structuredClone(S().plans[d.k]||[]);
+  let old=d.ex.splice(idx,1)[0];
+  detachDraftExerciseRow(d,old,{archiveIfLogged:true});
   if(!d.ex.some(r=>r[5]===d.currentSlot))d.currentSlot=d.ex[Math.min(idx,d.ex.length-1)]?.[5]??null;
-  save();render();
-  if($('#dlg').open){if(d.ex.length)openTrainChecklist();else $('#dlg').close()}
-  toast(detached.hadLogged?('已移除「'+title+'」（已记组已保留）'):('已从本次训练移除「'+title+'」'));
+  const keepChecklistOpen=$('#dlg').open&&d.ex.length>0;
+  if($('#dlg').open&&!d.ex.length)$('#dlg').close();
+  commitTodayPlanStructureChange(d.k,beforePlan,d.ex,{isDraft:true,reopenChecklist:keepChecklistOpen});
   return;
  }
  if(action==='trainSet'){
@@ -7699,9 +7894,22 @@ function executeUnifiedSwipeRemove(action,key){
 function listAction(a,v){switch(a){
  case 'manageCommon':openPlanEditor(S().draft?.k??current());return true;
  case 'manageKind':openPlanEditor(+v);return true;
- case 'switchPlanDay':planEditorKind=+v;closeAllSwipes();render();return true;
+ case 'switchPlanDay':planEditorKind=+v;expandedTargetSlot=null;closeAllSwipes();render();return true;
  case 'exitPlanEditor':case 'exitManage':go('home');return true;
  case 'openRotationSheet':openRotationSheet();return true;
+ case 'toggleMoveTarget':{
+  expandedTargetSlot=expandedTargetSlot===v?null:v;
+  closeAllSwipes();
+  if($('#dlg').open&&checklistSheetOpen)openTrainChecklist();
+  else render();
+  return true;
+ }
+ case 'adjustMoveTarget':{
+  let [slot,field,deltaStr]=String(v||'').split('|');
+  adjustMoveTargetInline(slot,field,Number(deltaStr)||0);
+  return true;
+ }
+ case 'undoPlanSyncBack':undoPlanSyncBack();return true;
  case 'rotAdd':{
   let k=Number(v);
   if(k>=0&&k<=3){
@@ -7736,15 +7944,30 @@ function inferExerciseMeta(name,fallbackKind,filterMuscle,filterGear){
  let loadMode=gear==='插销'?'pin':gear==='挂片'?'plateSide':gear==='自重'?'body':'raw';
  return {muscle,gear,mode:loadMode==='plateSide'?'plateSide':loadMode==='body'?'body':'raw',loadMode}
 }
-function openReplaceScopeModal(removedSlot,newId){
- let oldRow=planRows().find(r=>r[5]===removedSlot),newSpec=spec(newId);
- pendingReplace={removed:removedSlot,newId};
- modal('替换训练动作','<p>将「<b>'+esc(oldRow?displayLabel(oldRow[4],oldRow[0]):'原动作')+'</b>」替换为「<b>'+esc(displayLabel(newId,newSpec?.name))+'</b>」</p><div class="replaceChoices">'+
-  btn('replaceScope','<b>仅本次替换</b><small>仅替换本次训练，常用计划与四日循环保持不变；原动作历史完整保留。</small>','choiceCard prime','once')+
-  btn('replaceScope','<b>同步更新常用计划</b><small>替换本次训练并同步更新「'+splitFull[editKind]+'」常用计划；不打乱循环，不污染历史。</small>','choiceCard pillSoft','sync')+
-  '</div>'+btn('close','返回重选','quiet'));
+function openPicker(replace=''){
+ listScope();
+ let prefillQ='';
+ if(replace){
+  let rows=planRows(),target=rows.find(r=>r[5]===replace);
+  if(target){
+   let planned=new Set(rows.map(r=>r[4]));
+   let sp=spec(target[4]);
+   let nameCand=String(sp?.name||target[0]||'').trim();
+   let muscleCand=String(target[1]||sp?.muscle||'').trim();
+   let allItems=catalog().map(withEffectiveGear);
+   if(nameCand&&fuzzySearchExercises(allItems,nameCand).some(x=>!planned.has(x.item.id))){
+    prefillQ=nameCand;
+   }else if(muscleCand){
+    prefillQ=muscleCand;
+   }else{
+    prefillQ=nameCand;
+   }
+  }
+ }
+ picker={replace,q:prefillQ,muscle:'',gear:'',selected:new Set(),fromChecklist:pendingChecklistPicker};
+ pendingChecklistPicker=false;
+ go('library')
 }
-function openPicker(replace=''){listScope();picker={replace,q:'',muscle:'',gear:'',selected:new Set(),fromChecklist:pendingChecklistPicker};pendingChecklistPicker=false;go('library')}
 function filterOptions(label,id,values,current){return '<select id="'+id+'" aria-label="按'+label+'筛选"><option value="">全部'+label+'</option>'+values.map(x=>'<option '+(x===current?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'}
 function library(){
  const all=catalog().map(withEffectiveGear),unique=key=>[...new Set(all.map(x=>x[key]))];
@@ -7838,103 +8061,45 @@ function targetForm(slot,opts={}){
   restSettingFields('plan',p)+
   '<p class="note">'+noteTxt+'</p><button class="prime" id="saveTargetBtn">保存</button></form>','actionSheet settingsSheet')
 }
-function changeRows(removed,ids=[],syncCommon=false){
+function changeRows(removed,ids=[]){
  let rows=[...planRows()],index=removed?rows.findIndex(r=>r[5]===removed):rows.length;
  if(index<0)return {planSynced:false};
- let added=ids.filter(id=>!rows.some(r=>r[4]===id)).map(id=>{let x=spec(id);return [x.name,x.muscle,3,10,id,uid()]});
+ let prevRow=removed?rows[index]:null;
+ let added=ids.filter(id=>!rows.some(r=>r[4]===id)).map(id=>{let x=spec(id);return [x.name,x.muscle,prevRow?prevRow[2]:3,prevRow?prevRow[3]:10,id,uid()]});
+ let beforePlan=editScope!=='planEditor'?structuredClone(S().plans[editKind]||[]):null;
  let old=rows.splice(index,removed?1:0,...added)[0];
  let fromChecklist=!!(editScope==='train'&&(picker?.fromChecklist||pendingChecklistPicker));
  pendingChecklistPicker=false;if(picker)picker.fromChecklist=false;
+ if(expandedTargetSlot&&removed===expandedTargetSlot)expandedTargetSlot=null;
  let planSynced=false;
  if(editScope==='train'){
   let d=S().draft;
-  let previousMap=removed&&d.replacedFrom?.[removed]?{...d.replacedFrom[removed]}:null;
   if(removed&&d.replacedFrom)delete d.replacedFrom[removed];
   if(old)detachDraftExerciseRow(d,old,{archiveIfLogged:true});
   for(let r of added){clearDraftSlotTombstones(d,r[5]);d.entries[r[5]]=[];d.inputs[r[5]]=inputFor(r,d.date)}
   if(!rows.some(r=>r[5]===d.currentSlot))d.currentSlot=rows[Math.min(index,rows.length-1)]?.[5]??null;
-  if(old&&added.length===1){
-   let plan=S().plans[d.k]||[];
-   let directIndex=plan.findIndex(r=>r&&(r[5]===old[5]||r[4]===old[4]));
-   let mapping=previousMap||(directIndex>=0?{planSlot:plan[directIndex][5],exerciseId:plan[directIndex][4]}:{planSlot:old[5],exerciseId:old[4]});
-   (d.replacedFrom??={})[added[0][5]]=mapping;
-   if(syncCommon){
-    let pi=-1;
-    if(mapping.planSlot)pi=plan.findIndex(r=>r&&r[5]===mapping.planSlot);
-    if(pi<0&&mapping.exerciseId)pi=plan.findIndex(r=>r&&r[4]===mapping.exerciseId);
-    if(pi<0)pi=plan.findIndex(r=>r&&(r[5]===old[5]||r[4]===old[4]));
-    if(pi>=0){
-     let base=plan[pi];
-     let copy=[added[0][0],added[0][1],base[2]||old[2]||3,base[3]||old[3]||10,added[0][4],base[5]||mapping.planSlot||uid()];
-     plan[pi]=copy;
-     mapping.planSlot=copy[5];mapping.exerciseId=copy[4];
-     planSynced=true;
-    }
-   }
-  }
  }
- planWrite(rows);
+ if(editScope==='planEditor'){
+  planWrite(rows);
+  returnList();
+  return {planSynced:true};
+ }
+ planWrite(rows,false);
+ syncRowsToPlan(editKind,rows);
+ planSynced=true;
+ save();
  if(fromChecklist){
   closeAllSwipes();page='train';highlightChecklistSlots=added.map(r=>r[5]);render();openTrainChecklist();
- }else returnList();
+ }else{
+  returnList();
+ }
+ toastPlanSync(editKind,{
+  kind:editKind,
+  beforePlan:structuredClone(beforePlan||[]),
+  todayRows:structuredClone(rows),
+  isDraft:editScope==='train'
+ });
  return {planSynced};
-}
-function alignDraftRowToCommonPlan(d,old,cr){
- let target=Math.max(1,Number(cr[2])||Number(old[2])||1);
- let reps=Math.max(1,Number(cr[3])||Number(old[3])||10);
- let rows=ensureSetRows(d,old);
- let formal=rows.filter(r=>!r.warmup);
- let logged=formal.filter(r=>r.done||r.loggedSetId).length;
- let desired=Math.max(target,logged,1);
- old[2]=desired;old[3]=reps;
- if(d.inputs?.[old[5]])d.inputs[old[5]].r=reps;
- while(formal.length>desired){
-  let last=formal[formal.length-1];
-  if(last.done||last.loggedSetId)break;
-  formal.pop();
-  let idx=rows.lastIndexOf(last);if(idx>=0)rows.splice(idx,1);
-  markDraftSetRowsRemoved(d,last);
- }
- let seed=formal.at(-1)||rows.at(-1);
- while(formal.length<desired){
-  let nr={id:uid(),warmup:false,w:seed?.w??0,lb:seed?.lb??null,pinLevel:seed?.pinLevel??null,r:reps,feel:'',done:false,loggedSetId:null,touched:false};
-  rows.push(nr);formal.push(nr);seed=nr;
- }
- syncDraftTargetFromSetRows(d,old,rows);
- let actIdx=d.activeRowIdx?.[old[5]];
- if(!Number.isInteger(actIdx)||actIdx<0||actIdx>=rows.length){
-  let firstPending=rows.findIndex(r=>!r.warmup&&!r.done&&!r.skipped);
-  d.activeRowIdx??={};d.activeRowIdx[old[5]]=firstPending>=0?firstPending:Math.max(0,rows.length-1);
- }
-}
-function restoreCommonPlanActions(){
- let d=S().draft;if(!d||d.k===3)return false;
- let common=S().plans[d.k]||[];
- let oldById=new Map(),keptSlots=new Set(),newEx=[];
- for(const r of d.ex)if(r&&!oldById.has(r[4]))oldById.set(r[4],r);
- for(const cr of common){
-  let old=oldById.get(cr[4]);
-  if(old){oldById.delete(cr[4]);keptSlots.add(old[5]);alignDraftRowToCommonPlan(d,old,cr);newEx.push(old);continue;}
-  let row=structuredClone(cr);row[5]=uid();
-  clearDraftSlotTombstones(d,row[5]);
-  d.entries[row[5]]=[];d.inputs[row[5]]=inputFor(row,d.date);
-  ensureSetRows(d,row);
-  newEx.push(row);
- }
- for(const old of [...oldById.values()]){
-  if(d.replacedFrom)delete d.replacedFrom[old[5]];
-  detachDraftExerciseRow(d,old,{archiveIfLogged:true});
- }
- if(d.replacedFrom){
-  const keep=new Set(newEx.map(r=>r[5]));
-  for(const slot of Object.keys(d.replacedFrom))if(!keep.has(slot))delete d.replacedFrom[slot];
-  if(!Object.keys(d.replacedFrom).length)delete d.replacedFrom;
- }
- d.ex=newEx;
- if(!d.ex.some(r=>r[5]===d.currentSlot))d.currentSlot=d.ex[0]?.[5]??null;
- d.allDonePrompted=false;d.undo=null;
- save();render();if($('#dlg').open&&checklistSheetOpen)openTrainChecklist();toast('已恢复常用计划动作');
- return true;
 }
 function editAction(a,v){
  switch(a){
@@ -7973,30 +8138,19 @@ function editAction(a,v){
   }
   save();
   if(picker.replace){
-   if(editScope==='train'){openReplaceScopeModal(picker.replace,x.id);return true}
    changeRows(picker.replace,[x.id]);
-   toast('已新建「'+rawQ+'」并替换');
+   if(editScope==='planEditor')toast('已新建「'+rawQ+'」并替换');
    return true;
   }
   changeRows('',[x.id]);
-  toast(editScope==='train'?'已加入本次训练（不影响常用计划）':('已新建「'+rawQ+'」并加入'+splitFull[editKind]));
+  if(editScope==='planEditor')toast('已新建「'+rawQ+'」并加入'+splitFull[editKind]);
   return true;
  }
  case 'applyMoves':
   if(!picker.selected.size)return true;
-  if(editScope==='train'&&picker.replace){
-   openReplaceScopeModal(picker.replace,[...picker.selected][0]);
-   return true
-  }
-  {let cnt=picker.selected.size;changeRows(picker.replace,[...picker.selected]);toast(editScope==='train'?(picker.replace?'已替换本次训练动作（不影响常用计划）':'已加入本次训练（不影响常用计划）'):(picker.replace?'已替换动作':'已添加 '+cnt+' 个动作到'+splitFull[editKind]))}
-  return true;
- case 'replaceScope':
-  if(!pendingReplace)return true;
-  {let {removed,newId}=pendingReplace;pendingReplace=null;let res=changeRows(removed,[newId],v==='sync');toast(v==='sync'?(res&&res.planSynced?'已替换并同步更新常用计划':'已替换本次训练，但未找到常用计划对应动作，未改动计划'):'已仅在本次训练中替换')}
+  {let cnt=picker.selected.size,wasReplace=!!picker.replace;changeRows(picker.replace,[...picker.selected]);if(editScope==='planEditor')toast(wasReplace?'已替换动作':'已添加 '+cnt+' 个动作到'+splitFull[editKind])}
   return true;
  case 'customMove':customForm();return true;
- case 'promptTemplate':modal('保存到常用计划？','<p>未来轮换到「'+splitFull[editKind]+'」时将使用这 '+planRows().length+' 个动作及目标组次。</p><p class="note">已记组和历史保留原样。</p>'+btn('confirmTemplate','确认保存模板','prime')+btn('close','返回','quiet'));return true;
- case 'confirmTemplate':S().plans[editKind]=structuredClone(planRows());if(S().commonWork)delete S().commonWork.rows[editKind];if(managed){S().order=[...managed.order];delete S().commonWork.rows[managed.kind];delete S().orderUndo?.rotation;delete S().orderUndo?.['common-'+managed.kind]}managed=null;save();revealList();toast('已保存到常用计划');return true;
  default:return false
 }}
 
@@ -8049,7 +8203,7 @@ document.addEventListener('submit',e=>{
   p.stepKg=cfg.stepKg||2.5;p.stepLb=cfg.stepLb||5;
   applyRestPrefs(p,formalRestRaw,warmupRestRaw);
   customDraftCfg=null;
-  if(e.target.dataset.direct==='true'){let fromChecklist=pendingChecklistPicker;$('#dlg').close();pendingChecklistPicker=fromChecklist;changeRows('',[x.id]);if(editScope==='train')toast('已加入本次训练（不影响常用计划）');return}
+  if(e.target.dataset.direct==='true'){let fromChecklist=pendingChecklistPicker;$('#dlg').close();pendingChecklistPicker=fromChecklist;changeRows('',[x.id]);if(editScope==='planEditor')toast('已新建「'+name+'」并加入'+splitFull[editKind]);return}
   if(e.target.dataset.direct==='records'){$('#dlg').close();save();render();toast('已新建自定义动作「'+name+'」');return}
   if(picker.replace)picker.selected.clear();picker.selected.add(x.id);picker.q=name;picker.muscle=picker.gear='';$('#dlg').close();save();render()
  }else if(e.target.id==='histSetForm'){
@@ -8126,13 +8280,15 @@ document.addEventListener('submit',e=>{
    }
    applyModeToSetRows(d,r,preferences(id),activeLoadMode(id));
   }
-  // Always sync targets into common plan for editKind so edits from Home take effect immediately in both Today & Common Plan
-  if(editScope!=='planEditor'&&Array.isArray(S().plans?.[editKind])){
-   let commonList=S().plans[editKind];
-   let hit=commonList.find(item=>item[5]===slot)||commonList.find(item=>item[4]===id);
-   if(hit){hit[2]=nextGroups;hit[3]=nextReps;if(isCustomExercise(id))hit[0]=r[0]}
+  // Always sync targets into common plan for editKind so edits from Home/Train sync back by default with undo toast
+  if(editScope!=='planEditor'){
+   let beforePlan=structuredClone(S().plans[editKind]||[]);
+   $('#dlg').close();
+   planWrite(rows,false);
+   commitTodayPlanStructureChange(editKind,beforePlan,rows,{isDraft:editScope==='train'});
+   return;
   }
-  $('#dlg').close();planWrite(rows);render();toast('动作设置已保存并同步')
+  $('#dlg').close();planWrite(rows);render();toast('动作设置已保存')
  }else if(e.target.id==='quickNumForm'){
   commitQuickNum();
  }else if(e.target.id==='pinQuickForm'){
@@ -8908,7 +9064,7 @@ function buildSummaryInfo(date,sessionId){
  let prev=previousSession(sess.kind,date,sess.id);
  return {sessionId:sess.id,date,k:sess.kind,prevDate:prev?.date||null,prevSessionId:prev?.session?.id||null};
 }
-const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','toggleFeiCompanion','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','redoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','restoreCommonPlanActions','customMode','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
+const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','toggleFeiCompanion','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','redoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','toggleMoveTarget','adjustMoveTarget','undoPlanSyncBack','customMode','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
 function handle(a,v){
  let d=S().draft,k=current(),dlg=$('#dlg');
  let fromChecklist=checklistSheetOpen||(dlg.open&&!!dlg.querySelector?.('#trainChecklistList'));
@@ -9001,7 +9157,6 @@ function handle(a,v){
  case 'finish':if(d)openFinishConfirm(d);break;
  case 'restoreDraftConflict':restoreDraftConflict(Number(v));break;
  case 'discardDraftConflict':discardDraftConflict(Number(v));break;
- case 'restoreCommonPlanActions':restoreCommonPlanActions();break;
  case 'editHistorySet':{let [date,sid,idx]=String(v||'').split('::');openEditHistorySet(date,sid,Number(idx));break;}
  case 'undoHistorySetDelete':undoHistorySetDelete();break;
  case 'discard':if(d&&!recorded(d).length){S().draft=null;save();go('home')}break;
@@ -9046,7 +9201,7 @@ document.addEventListener('input',e=>{
  }
 });
 
-$('#dlg').addEventListener('close',()=>{armedSheetConfirm='';targetSlotEditing=null;checklistSheetOpen=false;pendingChecklistPicker=false;dlgBackdropDownAt=0});
+$('#dlg').addEventListener('close',()=>{armedSheetConfirm='';targetSlotEditing=null;if(checklistSheetOpen)expandedTargetSlot=null;checklistSheetOpen=false;pendingChecklistPicker=false;dlgBackdropDownAt=0});
 const markDlgBackdropDown=e=>{dlgBackdropDownAt=e.target===$('#dlg')?Date.now():0};
 $('#dlg').addEventListener('pointerdown',markDlgBackdropDown);
 $('#dlg').addEventListener('mousedown',markDlgBackdropDown);
@@ -9868,6 +10023,10 @@ function spaceLatestTs(sp,fallbackMs=0){
  if(!sp||typeof sp!=='object')return best;
  const reset=Number(sp.spaceResetAt)||0;
  if(reset>best)best=reset;
+ const pTs=Number(sp.plansUpdatedAt)||0;
+ if(pTs>best)best=pTs;
+ const tpTs=Number(sp.todayPlans?.updatedAt)||0;
+ if(tpTs>best)best=tpTs;
  const feiAt=feiSettingsStamp(sp);
  if(feiAt>best)best=feiAt;
  for(const recDay of Object.values(sp.days||{})){
@@ -10360,12 +10519,17 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
  }
 
  // 4. plans / order / pos / homeOrder / override / todayPlans / draft
+ const lPlanTs=Number(localNorm.plansUpdatedAt)||0;
+ const rPlanTs=Number(remoteNorm.plansUpdatedAt)||0;
  const lDefaultPlan=plansMatchDefault(localNorm.plans);
  const rDefaultPlan=plansMatchDefault(remoteNorm.plans);
  let mergedPlans;
- if(lDefaultPlan&&!rDefaultPlan)mergedPlans=structuredClone(remoteNorm.plans);
+ if(lPlanTs>0||rPlanTs>0){
+  mergedPlans=structuredClone(lPlanTs>rPlanTs?localNorm.plans:rPlanTs>lPlanTs?remoteNorm.plans:(localNewer?localNorm.plans:remoteNorm.plans));
+ }else if(lDefaultPlan&&!rDefaultPlan)mergedPlans=structuredClone(remoteNorm.plans);
  else if(!lDefaultPlan&&rDefaultPlan)mergedPlans=structuredClone(localNorm.plans);
  else mergedPlans=structuredClone(localNewer?localNorm.plans:remoteNorm.plans);
+ const mergedPlansUpdatedAt=Math.max(lPlanTs,rPlanTs);
 
  const lDefaultOrd=localNorm.order.join(',')==='0,1,2,3';
  const rDefaultOrd=remoteNorm.order.join(',')==='0,1,2,3';
@@ -10393,8 +10557,13 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
 
  const lTp=localNorm.todayPlans?.date===td?localNorm.todayPlans:null;
  const rTp=remoteNorm.todayPlans?.date===td?remoteNorm.todayPlans:null;
+ const lTpStamp=Math.max(Number(localNorm.todayPlans?.updatedAt)||0,lPlanTs);
+ const rTpStamp=Math.max(Number(remoteNorm.todayPlans?.updatedAt)||0,rPlanTs);
  let mergedTodayPlans={};
- if(lTp&&rTp){
+ if(lTpStamp>0||rTpStamp>0){
+  const chosen=lTpStamp>rTpStamp?lTp:rTpStamp>lTpStamp?rTp:(localNewer?lTp:rTp);
+  if(chosen)mergedTodayPlans=structuredClone(chosen);
+ }else if(lTp&&rTp){
   const older=localNewer?rTp:lTp,newer=localNewer?lTp:rTp;
   Object.assign(mergedTodayPlans,structuredClone(older));
   Object.assign(mergedTodayPlans,structuredClone(newer));
@@ -10455,6 +10624,7 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
  if(localNorm.trainGuideSeen||remoteNorm.trainGuideSeen)out.trainGuideSeen=true;
  const mergedResetAt=Math.max(localReset,remoteReset);
  if(mergedResetAt>0)out.spaceResetAt=mergedResetAt;else delete out.spaceResetAt;
+ if(mergedPlansUpdatedAt>0)out.plansUpdatedAt=mergedPlansUpdatedAt;else delete out.plansUpdatedAt;
  return stripDemoFromSpace(normalizeSpace(out,false));
 }
 function canonicalJson(val){

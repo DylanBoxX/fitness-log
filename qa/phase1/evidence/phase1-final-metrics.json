@@ -1,0 +1,598 @@
+{
+  "mode": "phase1-final",
+  "recordedAt": "2026-12-28T11:52:27.438Z",
+  "node": {
+    "ac1_1": {
+      "srcDraftNotice": 0,
+      "srcRestoreCommon": 0,
+      "srcPromptTemplate": 0,
+      "domDraftNotice": 0,
+      "domRestoreCommon": 0,
+      "domPromptTemplate": 0,
+      "pass": true
+    },
+    "ac1_4": {
+      "hasUnifiedRenderer": true,
+      "allThreeCallUnified": true,
+      "swipeCallsInListRenderers": {
+        "sharedList": 0,
+        "openTrainChecklist": 0,
+        "planEditor": 0,
+        "renderWorkoutMoveList": 1
+      },
+      "totalMoveListSwipeCalls": 1,
+      "pass": true
+    },
+    "ac1_3": {
+      "prefillCheck": {
+        "exIds": [
+          "cable_chest_fly",
+          "barbell_bench_press",
+          "dumbbell_lateral_raise"
+        ],
+        "exGroups": [
+          3,
+          3,
+          3
+        ],
+        "benchFormalCount": 3,
+        "benchWeights": [
+          60,
+          62.5,
+          62.5
+        ],
+        "benchReps": [
+          9,
+          8,
+          8
+        ]
+      },
+      "prefillStructureFromPlan": true,
+      "hasInlineAdjust": true,
+      "syncBackPass": true,
+      "undoTodayOnlyPass": true,
+      "toastHasSyncCopy": true,
+      "nextSessionAfterSync": {
+        "nextDraftGroups": 4,
+        "planGroups": 4
+      },
+      "nextSessionAfterUndo": {
+        "nextDraftGroups": 4,
+        "planGroups": 4
+      },
+      "pass": true
+    },
+    "r1": {
+      "setCountB": 1,
+      "syncUndoStable": true,
+      "pass": true
+    },
+    "r2": {
+      "isDesk": true,
+      "keyStorage": "training.desktopSandbox.v1.token",
+      "metaStorage": "training.desktopSandbox.v1.meta",
+      "hasProdKeyInToken": false,
+      "pass": true
+    },
+    "r5": {
+      "canContinue": true,
+      "loggedKept": true,
+      "archivedKept": true,
+      "tombstoneKept": true,
+      "noPlanDiffNotice": true,
+      "legacySessionVol": 1330,
+      "expectedVol": 1330,
+      "volExact": true,
+      "exportRoundTripEqual": true,
+      "pass": true
+    },
+    "r6": {
+      "cacheName": "fitness-log-v23",
+      "feiAssetCount": 8,
+      "hasInstallSkipWaiting": false,
+      "pass": true
+    },
+    "r7": {
+      "bottomNavButtons": 2,
+      "navItems": [
+        "开练",
+        "记录"
+      ],
+      "splitCount": 4,
+      "splitLabels": [
+        "推日",
+        "拉日",
+        "腿日",
+        "休息日"
+      ],
+      "pastDefaultRest": true,
+      "fuzzyPinyinHits": 4,
+      "fuzzySynonymHits": 8,
+      "shareDirOptions": 0,
+      "pass": true
+    }
+  },
+  "browser": {
+    "mode": "phase1-final",
+    "recordedAt": "2026-12-28T11:52:27.438Z",
+    "ac1_1": {
+      "domAC11": {
+        "homeNoDraft": {
+          "notice": 0,
+          "restore": 0,
+          "promptTemplate": 0
+        },
+        "train": {
+          "notice": 0,
+          "restore": 0,
+          "promptTemplate": 0
+        },
+        "checklist": {
+          "notice": 0,
+          "restore": 0,
+          "promptTemplate": 0
+        },
+        "homeWithDraft": {
+          "notice": 0,
+          "restore": 0,
+          "promptTemplate": 0
+        },
+        "planEditor": {
+          "notice": 0,
+          "restore": 0,
+          "promptTemplate": 0
+        }
+      },
+      "totalLegacyElements": 0,
+      "pass": true
+    },
+    "ac1_2": {
+      "editTarget": {
+        "clicks": 2,
+        "beforeG": 3,
+        "afterG": 4,
+        "pass": true
+      },
+      "deleteMove": {
+        "clicks": 2,
+        "beforeLen": 3,
+        "afterHomeLen": 2,
+        "afterPlanLen": 2,
+        "syncedToPlan": true,
+        "pass": true
+      },
+      "replaceMove": {
+        "clicks": 3,
+        "prefillQ": "卧推",
+        "newFirstId": "dumbbell_bench_press",
+        "pass": true
+      },
+      "addMove": {
+        "clicks": 3,
+        "beforeLen": 3,
+        "afterHomeLen": 4,
+        "afterPlanLen": 4,
+        "syncedToPlan": true,
+        "pass": true
+      },
+      "reorderMove": {
+        "drags": 1,
+        "beforeOrder": [
+          "slot-bench",
+          "slot-incline",
+          "slot-fly"
+        ],
+        "afterHomeOrder": [
+          "slot-incline",
+          "slot-fly",
+          "slot-bench"
+        ],
+        "afterPlanOrder": [
+          "slot-incline",
+          "slot-fly",
+          "slot-bench"
+        ],
+        "moved": true,
+        "syncedToPlan": true,
+        "pass": true
+      },
+      "editRotation": {
+        "directFromHome": true,
+        "clicksToOpenAndEdit": 1,
+        "beforeOrd": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "afterOrd": [
+          1,
+          2,
+          0,
+          3
+        ],
+        "undoneOrd": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "changed": true,
+        "undoRestored": true,
+        "pass": true
+      }
+    },
+    "ac1_3": {
+      "toastTxt": "已同步到推日计划撤销",
+      "afterEdit": {
+        "draftG": 4,
+        "planG": 4
+      },
+      "nextAfterSync": {
+        "draftG": 4,
+        "planG": 4
+      },
+      "afterUndo": {
+        "draftG": 5,
+        "planG": 4
+      },
+      "nextAfterUndo": {
+        "draftG": 4,
+        "planG": 4
+      },
+      "pass": true
+    },
+    "r1": {
+      "r1SetsAfterReload": 1,
+      "revisions": 2,
+      "pass": true
+    },
+    "r3": {
+      "360x475": {
+        "allOk": true,
+        "steps": [
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 351,
+              "b": 405,
+              "l": 16,
+              "r": 344,
+              "w": 328,
+              "h": 54
+            },
+            "innerWidth": 360,
+            "innerHeight": 475,
+            "label": "home"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 405,
+              "b": 459,
+              "l": 16,
+              "r": 344,
+              "w": 328,
+              "h": 54
+            },
+            "innerWidth": 360,
+            "innerHeight": 475,
+            "label": "planEditor"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 411,
+              "b": 463,
+              "l": 16,
+              "r": 344,
+              "w": 328,
+              "h": 52
+            },
+            "innerWidth": 360,
+            "innerHeight": 475,
+            "label": "train"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 413,
+              "b": 463,
+              "l": 104,
+              "r": 344,
+              "w": 240,
+              "h": 50
+            },
+            "innerWidth": 360,
+            "innerHeight": 475,
+            "label": "rest"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 411,
+              "b": 463,
+              "l": 77,
+              "r": 344,
+              "w": 267,
+              "h": 52
+            },
+            "innerWidth": 360,
+            "innerHeight": 475,
+            "label": "train-next"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 370,
+              "b": 418,
+              "l": 16,
+              "r": 344,
+              "w": 328,
+              "h": 48
+            },
+            "innerWidth": 360,
+            "innerHeight": 475,
+            "label": "summary"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 383,
+              "b": 427,
+              "l": 16,
+              "r": 175,
+              "w": 159,
+              "h": 44
+            },
+            "innerWidth": 360,
+            "innerHeight": 475,
+            "label": "share"
+          }
+        ]
+      },
+      "320x568": {
+        "allOk": true,
+        "steps": [
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 444,
+              "b": 498,
+              "l": 16,
+              "r": 304,
+              "w": 288,
+              "h": 54
+            },
+            "innerWidth": 320,
+            "innerHeight": 568,
+            "label": "home"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 498,
+              "b": 552,
+              "l": 16,
+              "r": 304,
+              "w": 288,
+              "h": 54
+            },
+            "innerWidth": 320,
+            "innerHeight": 568,
+            "label": "planEditor"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 504,
+              "b": 556,
+              "l": 16,
+              "r": 304,
+              "w": 288,
+              "h": 52
+            },
+            "innerWidth": 320,
+            "innerHeight": 568,
+            "label": "train"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 506,
+              "b": 556,
+              "l": 104,
+              "r": 304,
+              "w": 200,
+              "h": 50
+            },
+            "innerWidth": 320,
+            "innerHeight": 568,
+            "label": "rest"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 504,
+              "b": 556,
+              "l": 77,
+              "r": 304,
+              "w": 227,
+              "h": 52
+            },
+            "innerWidth": 320,
+            "innerHeight": 568,
+            "label": "train-next"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 463,
+              "b": 511,
+              "l": 16,
+              "r": 304,
+              "w": 288,
+              "h": 48
+            },
+            "innerWidth": 320,
+            "innerHeight": 568,
+            "label": "summary"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 466,
+              "b": 514,
+              "l": 16,
+              "r": 155,
+              "w": 139,
+              "h": 48
+            },
+            "innerWidth": 320,
+            "innerHeight": 568,
+            "label": "share"
+          }
+        ]
+      },
+      "390x844": {
+        "allOk": true,
+        "steps": [
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 720,
+              "b": 774,
+              "l": 16,
+              "r": 374,
+              "w": 358,
+              "h": 54
+            },
+            "innerWidth": 390,
+            "innerHeight": 844,
+            "label": "home"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 774,
+              "b": 828,
+              "l": 16,
+              "r": 374,
+              "w": 358,
+              "h": 54
+            },
+            "innerWidth": 390,
+            "innerHeight": 844,
+            "label": "planEditor"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 774,
+              "b": 830,
+              "l": 16,
+              "r": 374,
+              "w": 358,
+              "h": 56
+            },
+            "innerWidth": 390,
+            "innerHeight": 844,
+            "label": "train"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 776,
+              "b": 830,
+              "l": 110,
+              "r": 374,
+              "w": 264,
+              "h": 54
+            },
+            "innerWidth": 390,
+            "innerHeight": 844,
+            "label": "rest"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 774,
+              "b": 830,
+              "l": 83,
+              "r": 374,
+              "w": 291,
+              "h": 56
+            },
+            "innerWidth": 390,
+            "innerHeight": 844,
+            "label": "train-next"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 474.5,
+              "b": 528.5,
+              "l": 16,
+              "r": 374,
+              "w": 358,
+              "h": 54
+            },
+            "innerWidth": 390,
+            "innerHeight": 844,
+            "label": "summary"
+          },
+          {
+            "overflow": 0,
+            "primaryOk": true,
+            "primaryBox": {
+              "t": 751.5,
+              "b": 803.5,
+              "l": 16,
+              "r": 190,
+              "w": 174,
+              "h": 52
+            },
+            "innerWidth": 390,
+            "innerHeight": 844,
+            "label": "share"
+          }
+        ]
+      }
+    },
+    "r4": {
+      "feiWarmupCheck": {
+        "hasPerch": true,
+        "spriteCount": 1,
+        "spriteOk": true
+      },
+      "feiActiveCheck": {
+        "imgCount": 1,
+        "imgOk": true
+      },
+      "reducedMotionOk": true,
+      "feiOffCount": 0,
+      "pass": true
+    },
+    "pageErrors": []
+  }
+}

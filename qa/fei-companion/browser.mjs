@@ -772,7 +772,7 @@ async function main() {
   assertCompactPerch(hintGeo, '360x475 warmupPrefillHint only');
   await assertRailControlsHit('hint-only', false);
 
-  // State 2: draftPlanNotice only (regular active train after skipping warmup)
+  // State 2: partial history keeps full plan structure (no #draftPlanNotice), regular active train after skipping warmup
   await resetPage();
   await setVpName('360x475');
   await installGeo();
@@ -780,43 +780,24 @@ async function main() {
   await injectHistorySets(benchHistSets);
   await evalJS(`newDraft(0,today(),false);render();true`);
   await sleep(220);
-  const warmBothUi = await readNoticeUi();
-  assert.ok(warmBothUi.hint && warmBothUi.notice, 'before skip: both hint and notice present');
-  await clickAny('[data-a="skipWarmup"]', 'skip warmup with draft plan notice');
-  await sleep(200);
-  await waitExpr(`!document.querySelector('.warmupPrefillHint') && !!document.querySelector('#draftPlanNotice')`, 'notice-only active state');
-  const noticeOnlyUi = await readNoticeUi();
-  assert.equal(noticeOnlyUi.hint, null, 'notice-only active: warmupPrefillHint absent');
-  assert.ok(noticeOnlyUi.notice && noticeOnlyUi.notice.h > 0 && noticeOnlyUi.notice.h <= 28, `notice-only: compact single-line notice height (${noticeOnlyUi.notice?.h})`);
-  assert.ok(noticeOnlyUi.notice.text.includes('已沿用上次训练动作') && noticeOnlyUi.notice.text.includes('上斜'), 'notice-only text: ' + noticeOnlyUi.notice.text);
-  assert.ok(noticeOnlyUi.restore && noticeOnlyUi.restore.w > 0, 'notice-only: restore button visible');
-  const noticeOnlyGeo = JSON.parse(await evalJS(`JSON.stringify(window.__qa.trainGeo())`));
-  assert.equal(noticeOnlyGeo.perchMode, 'active');
-  assertCompactPerch(noticeOnlyGeo, '360x475 draftPlanNotice only active');
-  await assertRailControlsHit('notice-only', true);
-
-  // State 3: both warmupPrefillHint and draftPlanNotice simultaneously (screenshot)
-  await resetPage();
-  await setVpName('360x475');
-  await installGeo();
-  await seedSpace();
-  await injectHistorySets(benchHistSets);
-  await evalJS(`newDraft(0,today(),false);render();true`);
-  await sleep(220);
-  await waitExpr(`!!document.querySelector('.warmupPrefillHint') && !!document.querySelector('#draftPlanNotice')`, 'both warmup hint and plan notice');
-  const bothUi = await readNoticeUi();
-  assert.ok(bothUi.hint && bothUi.hint.h > 0 && bothUi.hint.h <= 16, `both: compact single-line warmup hint (${bothUi.hint?.h})`);
-  assert.ok(bothUi.hint.text.includes('正式组已沿用上次成绩') && bothUi.hint.text.includes('55 kg'), 'both hint text: ' + bothUi.hint.text);
-  assert.ok(bothUi.notice && bothUi.notice.h > 0 && bothUi.notice.h <= 28, `both: compact single-line plan notice (${bothUi.notice?.h})`);
-  assert.ok(bothUi.notice.text.includes('已沿用上次训练动作') && bothUi.notice.text.includes('上斜'), 'both notice text: ' + bothUi.notice.text);
-  assert.ok(bothUi.restore && bothUi.restore.w > 0, 'both: restore button visible');
+  const warmPartialUi = await readNoticeUi();
+  assert.ok(warmPartialUi.hint && !warmPartialUi.notice && !warmPartialUi.restore, 'Phase 1: warmupPrefillHint present and #draftPlanNotice/restoreCommonPlanActions absent');
+  const partialExLen = await evalJS(`S().draft.ex.length`);
+  assert.equal(partialExLen, 2, 'Phase 1: partial history preserves full plan exercise list');
   const bothGeo = JSON.parse(await evalJS(`JSON.stringify(window.__qa.trainGeo())`));
   assert.equal(bothGeo.perchMode, 'warmup');
-  assertCompactPerch(bothGeo, '360x475 warmupPrefillHint + draftPlanNotice');
-  const bothRail = await assertRailControlsHit('both hint+notice', true);
-  assert.ok(bothRail.chips.length >= 3, 'both: warmup chip + current + pending set chips rendered (' + bothRail.chips.length + ')');
+  assertCompactPerch(bothGeo, '360x475 warmupPrefillHint with partial history');
+  const bothRail = await assertRailControlsHit('warmup hint partial history', false);
+  assert.ok(bothRail.chips.length >= 3, 'warmup chip + current + pending set chips rendered (' + bothRail.chips.length + ')');
   await screenshot('train-prefill-notice-360x475.png');
-  console.log('ok - 360x475 warmupPrefillHint / draftPlanNotice / both states fit <=475 with all rail controls and restore hittable');
+  await clickAny('[data-a="skipWarmup"]', 'skip warmup after partial history');
+  await sleep(200);
+  await waitExpr(`!document.querySelector('.warmupPrefillHint') && !document.querySelector('#draftPlanNotice')`, 'clean active state');
+  const activeGeo = JSON.parse(await evalJS(`JSON.stringify(window.__qa.trainGeo())`));
+  assert.equal(activeGeo.perchMode, 'active');
+  assertGeoFits(activeGeo, '360x475 active after skip warmup', { requirePerch: true });
+  await assertRailControlsHit('active clean', false);
+  console.log('ok - 360x475 warmupPrefillHint fits <=475, partial history keeps full plan, and #draftPlanNotice is absent');
 
   // -------------------------------------------------------------------------
   // Flow 2: Non-PR celebrate -> zen -> ready, tick DOM identity, 360x475 fit

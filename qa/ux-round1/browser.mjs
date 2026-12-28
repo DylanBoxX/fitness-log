@@ -401,13 +401,16 @@ async function main() {
       return {exIds:d.ex.map(r=>r[4]),planIds:S().plans[0].map(r=>r[4]),newSlot:newRow?.[5],toast:document.querySelector('#live').textContent.trim(),checklistOpen:$('#dlg').open,rowExists:!!el,rowClass:el?.className||'',rowText:el?.textContent||''};
     })())`));
     assert.ok(state.exIds.includes('cable_face_pull'));
-    assert.deepEqual(state.planIds, beforePlan, 'temporary add leaves common plan unchanged');
+    assert.deepEqual(state.planIds, [...beforePlan, 'cable_face_pull'], 'Phase 1: checklist add defaults to syncing back to plan');
     assert.equal(state.checklistOpen, true);
-    assert.ok(state.toast.includes('已加入本次训练（不影响常用计划）'));
+    assert.ok(state.toast.includes('已同步到推日计划'));
     assert.equal(state.rowExists, true);
     assert.ok(state.rowClass.includes('justAdded'));
     assert.ok(state.rowText.includes('新增'));
-    console.log(`ok - ${vp.name} temporary add from checklist explains plan impact, returns and highlights new row`);
+    // Undo toast reverts plan while keeping today draft addition
+    await clickAny('#dlg [data-a="undoPlanSyncBack"]', 'undo plan sync back');
+    await waitExpr(`S().plans[0].length===${beforePlan.length} && S().draft.ex.some(r=>r[4]==='cable_face_pull')`, 'undo keeps draft add and restores plan');
+    console.log(`ok - ${vp.name} add from checklist defaults to plan sync-back with undo-to-today and highlights new row`);
   }
 
   async function planDiffScenario(vp) {
@@ -422,20 +425,18 @@ async function main() {
       ],notes:{},samplePhotoId:''}],photos:[]};
       saveLocalOnly();newDraft(0,today(),false);handle('skipWarmup');render();
     })()`);
-    await waitExpr(`!!document.querySelector('.planDiffNotice')`, 'plan diff notice visible');
-    let text = await evalJS(`document.querySelector('.planDiffNotice').textContent.trim()`);
-    assert.ok(text.includes('已沿用上次训练动作，与常用计划不同') && text.includes('恢复常用计划动作'));
-    await clickAny('.trainTopActions [data-a="openTrainChecklist"]', 'open checklist with mismatch');
-    await waitExpr(`$('#dlg').open && $('#dlg').textContent.includes('恢复常用计划动作')`, 'checklist notice visible');
-    await clickAny('#dlg [data-a="restoreCommonPlanActions"]', 'restore common plan actions');
-    await waitExpr(`S().draft.ex.length===2 && S().draft.ex.some(r=>r[4]==='cable_chest_fly') && !document.querySelector('#dlg').textContent.includes('恢复常用计划动作')`, 'checklist restored without stale notice');
-    const restored = JSON.parse(await evalJS(`JSON.stringify({ex:S().draft.ex.map(r=>r[4]),dlgOpen:$('#dlg').open,toast:document.querySelector('#live').textContent.trim()})`));
-    assert.deepEqual(restored.ex, ['cable_chest_fly', 'barbell_bench_press']);
-    assert.equal(restored.dlgOpen, true, 'checklist stays open and refreshes after restore');
-    assert.ok(restored.toast.includes('已恢复常用计划动作'));
-    await clickAny('#dlg [data-a="close"]', 'close checklist');
-    await waitExpr(`!$('#dlg').open && !document.querySelector('.planDiffNotice')`, 'train notice gone after restore');
-    console.log(`ok - ${vp.name} seeded action-list mismatch notice + one-tap common plan restore`);
+    await waitExpr(`page==='train' && S().draft.ex.length===2`, 'Phase 1 keeps full plan structure');
+    const st = JSON.parse(await evalJS(`JSON.stringify((()=>{
+      let d=S().draft,bench=d.ex.find(r=>r[4]==='barbell_bench_press'),rows=ensureSetRows(d,bench).filter(x=>!x.warmup);
+      return {ex:d.ex.map(r=>r[4]),benchW:rows[0]?.w,benchR:rows[0]?.r,benchGroups:rows.length,notice:!!document.querySelector('#draftPlanNotice'),restore:!!document.querySelector('[data-a="restoreCommonPlanActions"]')};
+    })())`));
+    assert.deepEqual(st.ex, ['cable_chest_fly', 'barbell_bench_press']);
+    assert.equal(st.benchW, 40);
+    assert.equal(st.benchR, 8);
+    assert.equal(st.benchGroups, 3);
+    assert.equal(st.notice, false, 'Phase 1: #draftPlanNotice must not exist');
+    assert.equal(st.restore, false, 'Phase 1: restoreCommonPlanActions must not exist');
+    console.log(`ok - ${vp.name} partial history keeps full plan structure, prefills weights/reps, and renders no #draftPlanNotice`);
   }
 
   async function historyEditUndoScenario(vp) {

@@ -537,7 +537,7 @@ test('N-P1-3 历史单组编辑记录 editedAt，跨端并发合并不被无关�
   assert.equal(merged2.editedAt, edited.editedAt + 5000);
 });
 
-test('N-P1-4 仅本次替换再同步计划仍替换原计划槽位，不追加第 5 项', () => {
+test('N-P1-4 练中替换默认同步计划槽位不追加第 5 项，且可撤销同步仅保留今天', () => {
   const app = createApp(new MemoryStorage());
   run(app, `db.mode='blank';db.guided=true;db.realStarted=true;db.blank=normalizeSpace(null,false);db.demo=null;
     let b=db.blank;b.plans[0]=[
@@ -548,34 +548,26 @@ test('N-P1-4 仅本次替换再同步计划仍替换原计划槽位，不追加�
     ];db.blank=normalizeSpace(b,false);saveLocalOnly();newDraft(0,today(),false);handle('skipWarmup');`);
   const oldSlot = json(app, `S().draft.ex[0][5]`);
   run(app, `listScope();`);
-  const r1 = json(app, `changeRows(${JSON.stringify(oldSlot)},['cable_chest_fly'],false)`);
-  assert.equal(r1.planSynced, false);
-  let st = json(app, `(()=>{let d=S().draft,newRow=d.ex[0];return {ex:d.ex.map(r=>r[4]),slots:d.ex.map(r=>r[5]),plan:S().plans[0].map(r=>r[4]),planLen:S().plans[0].length,map:d.replacedFrom?.[newRow[5]]}})()`);
+  const r1 = json(app, `changeRows(${JSON.stringify(oldSlot)},['cable_chest_fly'])`);
+  assert.equal(r1.planSynced, true);
+  let st = json(app, `({ex:S().draft.ex.map(r=>r[4]),slots:S().draft.ex.map(r=>r[5]),plan:S().plans[0].map(r=>r[4]),planLen:S().plans[0].length})`);
+  assert.equal(st.ex[0], 'cable_chest_fly');
+  assert.deepEqual(st.plan, ['cable_chest_fly', 'incline_dumbbell_press', 'dumbbell_shoulder_press', 'cable_pushdown']);
+  assert.equal(st.planLen, 4);
+  // Undo sync back -> plan reverts to bench while draft keeps fly
+  run(app, `handle('undoPlanSyncBack');`);
+  st = json(app, `({ex:S().draft.ex.map(r=>r[4]),slots:S().draft.ex.map(r=>r[5]),plan:S().plans[0].map(r=>r[4]),planLen:S().plans[0].length})`);
   assert.equal(st.ex[0], 'cable_chest_fly');
   assert.deepEqual(st.plan, ['barbell_bench_press', 'incline_dumbbell_press', 'dumbbell_shoulder_press', 'cable_pushdown']);
   assert.equal(st.planLen, 4);
-  assert.equal(st.map?.planSlot, 'plan-bench');
-  assert.equal(st.map?.exerciseId, 'barbell_bench_press');
+  // Replace again -> syncs cleanly into 4-item plan without growing to 5
   const tempSlot = st.slots[0];
-  const r2 = json(app, `changeRows(${JSON.stringify(tempSlot)},['cable_face_pull'],true)`);
+  const r2 = json(app, `changeRows(${JSON.stringify(tempSlot)},['cable_face_pull'])`);
   assert.equal(r2.planSynced, true);
-  st = json(app, `(()=>{let d=S().draft,newRow=d.ex[0];return {ex:d.ex.map(r=>r[4]),slots:d.ex.map(r=>r[5]),plan:S().plans[0].map(r=>({id:r[4],slot:r[5]})),map:d.replacedFrom?.[newRow[5]]}})()`);
+  st = json(app, `({ex:S().draft.ex.map(r=>r[4]),plan:S().plans[0].map(r=>r[4]),planLen:S().plans[0].length})`);
   assert.equal(st.ex[0], 'cable_face_pull');
-  assert.deepEqual(st.plan.map(x => x.id), ['cable_face_pull', 'incline_dumbbell_press', 'dumbbell_shoulder_press', 'cable_pushdown']);
-  assert.equal(st.plan[0].slot, 'plan-bench', 'original plan slot preserved');
-  assert.equal(st.map?.planSlot, 'plan-bench');
-  assert.equal(st.map?.exerciseId, 'cable_face_pull');
-
-  // Replacing an extra temporary action not mapped to the plan must not silently append.
-  run(app, `listScope();changeRows('',['crunch']);`);
-  const extraSlot = json(app, `S().draft.ex.find(r=>r[4]==='crunch')?.[5]`);
-  assert.ok(extraSlot);
-  const r3 = json(app, `changeRows(${JSON.stringify(extraSlot)},['hanging_knee_raise'],true)`);
-  assert.equal(r3.planSynced, false);
-  st = json(app, `({plan:S().plans[0].map(r=>r[4]),hasCrunch:S().draft.ex.some(r=>r[4]==='hanging_knee_raise')})`);
-  assert.equal(st.plan.length, 4, 'plan length remains 4; no silent append');
   assert.deepEqual(st.plan, ['cable_face_pull', 'incline_dumbbell_press', 'dumbbell_shoulder_press', 'cable_pushdown']);
-  assert.equal(st.hasCrunch, true);
+  assert.equal(st.planLen, 4);
 });
 
 test('N-P1-5 并发删组墓碑合并不产生零正式行，空组重建/渲染兜底，rowId 精确绑定', () => {
@@ -664,7 +656,7 @@ test('N-P2-2 热身预填提示只输出一次重量与次数', () => {
   assert.equal(out.load, '40 kg');
   assert.equal(out.weight, '40 kg × 8');
   assert.ok(out.html.includes('正式组已沿用上次成绩：40 kg × 8 次'), 'hint shows load and reps exactly once');
-  assert.ok(out.html.includes('（共 2 组）'));
+  assert.ok(out.html.includes('（共 3 组）'), 'Phase 1: formal group count follows plan target (3)');
   assert.ok(!out.html.includes('× 8 × 8 次'), 'must not duplicate reps');
 });
 
@@ -725,7 +717,7 @@ test('N-P2-4 替换/移除正在休息的动作会结束休息，悬空休息可
   assert.ok(st.toast.includes('已结束休息'));
 });
 
-test('N-P2-5 恢复常用计划动作同步目标组次/次数，并提示目标与顺序差异', () => {
+test('N-P2-5 沿用上次保持完整计划动作与目标组次，且无旧计划差异提示条', () => {
   const app = createApp(new MemoryStorage());
   run(app, `db.mode='blank';db.guided=true;db.realStarted=true;db.blank=normalizeSpace(null,false);db.demo=null;
     let b=db.blank;b.plans[0]=[
@@ -737,32 +729,15 @@ test('N-P2-5 恢复常用计划动作同步目标组次/次数，并提示目标
     { id: 'p1', exerciseId: 'barbell_bench_press', name: '杠铃卧推', muscle: '胸', mode: 'raw', w: 40, r: 8, loggedAt: t - 1700000 }
   ], notes: {}, samplePhotoId: '' });
   run(app, `newDraft(0,today(),false);handle('skipWarmup');render();`);
-  let diff = json(app, `draftCommonPlanDiff(S().draft)`);
-  assert.ok(diff?.missing.some(r => r[4] === 'cable_chest_fly'));
-  assert.ok(diff?.targetDiffs?.length >= 1, 'target group/reps mismatch detected');
-  let notice = json(app, `draftPlanNotice(S().draft)`);
-  assert.ok(notice.includes('目标组次不同'));
-  // Complete the seeded bench set so restore must preserve logged progress while expanding to plan 3 groups.
-  logCurrent(app, { w: 42.5, r: 8 });
-  run(app, `handle('close');`);
-  run(app, `restoreCommonPlanActions();`);
-  const st = json(app, `(()=>{let d=S().draft,fly=d.ex.find(r=>r[4]==='cable_chest_fly'),bench=d.ex.find(r=>r[4]==='barbell_bench_press');let benchRows=ensureSetRows(d,bench);return {ex:d.ex.map(r=>r[4]),flyTarget:fly?.[2],flyReps:fly?.[3],benchTarget:bench?.[2],benchReps:bench?.[3],benchFormal:formalRowCount(benchRows),benchDone:benchRows.filter(r=>r.done).length,entries:d.entries[bench[5]].length,diff:draftCommonPlanDiff(d),notice:draftPlanNotice(d),replaced:d.replacedFrom||null,toast:$('#live').innerHTML}})()`);
+  const st = json(app, `(()=>{let d=S().draft,fly=d.ex.find(r=>r[4]==='cable_chest_fly'),bench=d.ex.find(r=>r[4]==='barbell_bench_press');let benchRows=ensureSetRows(d,bench).filter(x=>!x.warmup);return {ex:d.ex.map(r=>r[4]),flyTarget:fly?.[2],flyReps:fly?.[3],benchTarget:bench?.[2],benchReps:bench?.[3],benchFormal:benchRows.length,benchW:benchRows[0]?.w,html:train(),home:home()}})()`);
   assert.deepEqual(st.ex, ['cable_chest_fly', 'barbell_bench_press']);
   assert.equal(st.flyTarget, 2);
   assert.equal(st.flyReps, 12);
-  assert.equal(st.benchTarget, 3, 'retained bench adopts common plan target groups');
+  assert.equal(st.benchTarget, 3);
   assert.equal(st.benchReps, 8);
-  assert.equal(st.benchFormal, 3, 'rows expanded to plan target');
-  assert.equal(st.benchDone, 1, 'already logged set stays completed');
-  assert.equal(st.entries, 1);
-  assert.equal(st.diff, null);
-  assert.equal(st.notice, '');
-  assert.ok(st.toast.includes('已恢复常用计划动作'));
-
-  // Order mismatch is also reported and detected.
-  const orderDiff = json(app, `(()=>{let d=structuredClone(S().draft);d.ex=[d.ex[1],d.ex[0]];d.seededFrom=d.seededFrom||{date:'x'};d.replacedFrom=null;let diff=draftCommonPlanDiff(d);return {orderMismatch:!!diff?.orderMismatch,notice:draftPlanNotice(d)}})()`);
-  assert.equal(orderDiff.orderMismatch, true);
-  assert.ok(orderDiff.notice.includes('动作顺序不同'));
+  assert.equal(st.benchFormal, 3);
+  assert.equal(st.benchW, 40);
+  assert.ok(!st.html.includes('draftPlanNotice') && !st.home.includes('draftPlanNotice'));
 });
 
 test('N-P2-6 弹窗打开时间/遮罩按下起点状态记录，点击遮罩关闭需满足守卫条件', () => {

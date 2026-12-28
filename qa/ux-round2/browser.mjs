@@ -398,7 +398,7 @@ async function main() {
     await waitExpr(`!!document.querySelector('.warmupPrefillHint')`, 'warmup prefill hint');
     const hint = await evalJS(`document.querySelector('.warmupPrefillHint').textContent.trim()`);
     assert.ok(hint.includes('正式组已沿用上次成绩：40 kg × 8 次'), `warmup hint exact text: ${hint}`);
-    assert.ok(hint.includes('共 2 组'));
+    assert.ok(hint.includes('共 3 组'), 'Phase 1: plan target groups preserved');
     assert.ok(!hint.includes('× 8 × 8 次'), 'warmup hint must not duplicate reps: ' + hint);
     console.log(`ok - ${vp.name} warmup prefill hint shows load and reps once`);
   }
@@ -435,12 +435,12 @@ async function main() {
     await clickAny('#exerciseSettingsTrigger', 'open exercise settings while resting');
     await waitExpr(`$('#dlg').open && !!document.querySelector('#dlg [data-a="replace"][data-v="${slotFly}"]')`, 'settings replace button');
     await clickAny(`#dlg [data-a="replace"][data-v="${slotFly}"]`, 'open replace picker');
-    await waitExpr(`page==='library' && !!document.querySelector('button.librow[data-v="cable_face_pull"]')`, 'replace picker open');
+    await waitExpr(`page==='library'`, 'replace picker open');
+    await evalJS(`handle('clearSearch');true`);
+    await waitExpr(`!!document.querySelector('button.librow[data-v="cable_face_pull"]')`, 'face pull visible');
     await clickAny('button.librow[data-v="cable_face_pull"]', 'select face pull');
     await waitExpr(`document.querySelector('button.librow[data-v="cable_face_pull"]')?.getAttribute('aria-pressed')==='true'`, 'face pull selected');
     await clickAny('#addSelected', 'add selected replacement');
-    await waitExpr(`$('#dlg').open && !!document.querySelector('#dlg [data-a="replaceScope"][data-v="once"]')`, 'replace scope sheet');
-    await clickAny('#dlg [data-a="replaceScope"][data-v="once"]', 'replace this session only');
     await waitExpr(`page==='train' && S().draft.ex.some(r=>r[4]==='cable_face_pull') && !S().draft.deadline && !S().draft.activeSet`, 'replaced action and rest ended');
     const st = JSON.parse(await evalJS(`JSON.stringify((()=>{
       let d=S().draft,newRow=d.ex.find(r=>r[4]==='cable_face_pull');
@@ -471,21 +471,11 @@ async function main() {
       ],notes:{},samplePhotoId:''}],photos:[]};
       saveLocalOnly();newDraft(0,today(),false);handle('skipWarmup');render();
     })()`);
-    await waitExpr(`!!document.querySelector('.planDiffNotice')`, 'plan diff notice with target mismatch');
-    const notice = await evalJS(`document.querySelector('.planDiffNotice').textContent.replace(/\\s+/g,' ').trim()`);
-    assert.ok(notice.includes('已沿用上次训练动作，与常用计划不同'));
-    assert.ok(notice.includes('缺少 绳索飞鸟'));
-    assert.ok(notice.includes('目标组次不同'), 'notice includes target group/reps mismatch: ' + notice);
-    await logCurrent();
-    await waitExpr(`$('#dlg').open && S().draft.allDonePrompted===true`, 'finish confirm after logged seeded set');
-    await clickAny('#dlg [data-a="close"]', 'close finish confirm');
-    await waitExpr(`!$('#dlg').open`, 'finish confirm closed');
-    await clickAny('.planDiffNotice [data-a="restoreCommonPlanActions"]', 'restore common plan actions');
-    await waitExpr(`S().draft.ex.length===2 && !document.querySelector('.planDiffNotice')`, 'common plan restored and notice gone');
+    await waitExpr(`S().draft.ex.length===2 && !document.querySelector('#draftPlanNotice')`, 'Phase 1 keeps full plan without #draftPlanNotice');
     const st = JSON.parse(await evalJS(`JSON.stringify((()=>{
       let d=S().draft,fly=d.ex.find(r=>r[4]==='cable_chest_fly'),bench=d.ex.find(r=>r[4]==='barbell_bench_press');
-      let rows=ensureSetRows(d,bench);
-      return {ex:d.ex.map(r=>r[4]),flyTarget:fly?.[2],flyReps:fly?.[3],benchTarget:bench?.[2],benchReps:bench?.[3],formal:formalRowCount(rows),done:rows.filter(r=>r.done).length,entries:d.entries[bench[5]].length,toast:document.querySelector('#live').textContent.trim()};
+      let rows=ensureSetRows(d,bench).filter(x=>!x.warmup);
+      return {ex:d.ex.map(r=>r[4]),flyTarget:fly?.[2],flyReps:fly?.[3],benchTarget:bench?.[2],benchReps:bench?.[3],formal:rows.length,benchW:rows[0]?.w,hasNotice:!!document.querySelector('#draftPlanNotice')};
     })())`));
     assert.deepEqual(st.ex, ['cable_chest_fly', 'barbell_bench_press']);
     assert.equal(st.flyTarget, 2);
@@ -493,10 +483,9 @@ async function main() {
     assert.equal(st.benchTarget, 3);
     assert.equal(st.benchReps, 8);
     assert.equal(st.formal, 3);
-    assert.equal(st.done, 1, 'logged set kept done');
-    assert.equal(st.entries, 1);
-    assert.ok(st.toast.includes('已恢复常用计划动作'));
-    console.log(`ok - ${vp.name} restore common plan aligns target groups/reps and preserves logged progress`);
+    assert.equal(st.benchW, 40);
+    assert.equal(st.hasNotice, false);
+    console.log(`ok - ${vp.name} Phase 1 partial history keeps plan structure/targets and prefills weights without #draftPlanNotice`);
   }
 
   async function finishDoubleClickScenario(vp) {
@@ -588,36 +577,33 @@ async function main() {
     await clickAny('#exerciseSettingsTrigger', 'open settings for chain replace');
     await waitExpr(`$('#dlg').open && !!document.querySelector('#dlg [data-a="replace"][data-v="${slot}"]')`, 'replace button');
     await clickAny(`#dlg [data-a="replace"][data-v="${slot}"]`, 'open picker for chain replace');
-    await waitExpr(`page==='library' && !!document.querySelector('button.librow[data-v="cable_chest_fly"]')`, 'picker first');
+    await waitExpr(`page==='library'`, 'picker first');
+    await evalJS(`handle('clearSearch');true`);
+    await waitExpr(`!!document.querySelector('button.librow[data-v="cable_chest_fly"]')`, 'cable_chest_fly visible');
     await clickAny('button.librow[data-v="cable_chest_fly"]', 'pick cable chest fly');
     await waitExpr(`document.querySelector('button.librow[data-v="cable_chest_fly"]')?.getAttribute('aria-pressed')==='true'`, 'chest fly selected');
     await clickAny('#addSelected', 'confirm chest fly');
-    await waitExpr(`$('#dlg').open && !!document.querySelector('#dlg [data-a="replaceScope"][data-v="once"]')`, 'scope once');
-    await clickAny('#dlg [data-a="replaceScope"][data-v="once"]', 'replace once');
     await waitExpr(`page==='train' && S().draft.ex[0]?.[4]==='cable_chest_fly'`, 'first replacement applied');
+    // Click toast undo -> plan reverts to bench while draft keeps fly
+    await clickAny('#live [data-a="undoPlanSyncBack"]', 'undo sync back to today only');
+    await waitExpr(`S().plans[0][0][4]==='barbell_bench_press' && S().draft.ex[0]?.[4]==='cable_chest_fly'`, 'plan reverted, draft kept fly');
     const slot2 = await evalJS(`S().draft.ex[0][5]`);
-    const afterFirst = JSON.parse(await evalJS(`JSON.stringify({ex:S().draft.ex.map(r=>r[4]),plan:S().plans[0].map(r=>r[4]),map:S().draft.replacedFrom?.[${JSON.stringify(slot2)}]||null})`) );
-    assert.equal(afterFirst.ex[0], 'cable_chest_fly');
-    assert.deepEqual(afterFirst.plan, ['barbell_bench_press', 'incline_dumbbell_press', 'dumbbell_shoulder_press', 'cable_pushdown']);
-    assert.equal(afterFirst.map?.planSlot, 'plan-bench');
-    await clickAny('#exerciseSettingsTrigger', 'open settings after once replace');
+    await clickAny('#exerciseSettingsTrigger', 'open settings after undo');
     await waitExpr(`$('#dlg').open && !!document.querySelector('#dlg [data-a="replace"][data-v="${slot2}"]')`, 'second replace button');
     await clickAny(`#dlg [data-a="replace"][data-v="${slot2}"]`, 'open picker for second replace');
-    await waitExpr(`page==='library' && !!document.querySelector('button.librow[data-v="cable_face_pull"]')`, 'picker second');
+    await waitExpr(`page==='library'`, 'picker second');
+    await evalJS(`handle('clearSearch');true`);
+    await waitExpr(`!!document.querySelector('button.librow[data-v="cable_face_pull"]')`, 'face pull visible');
     await clickAny('button.librow[data-v="cable_face_pull"]', 'pick face pull');
     await waitExpr(`document.querySelector('button.librow[data-v="cable_face_pull"]')?.getAttribute('aria-pressed')==='true'`, 'face pull selected');
     await clickAny('#addSelected', 'confirm face pull');
-    await waitExpr(`$('#dlg').open && !!document.querySelector('#dlg [data-a="replaceScope"][data-v="sync"]')`, 'scope sync');
-    await clickAny('#dlg [data-a="replaceScope"][data-v="sync"]', 'replace and sync plan');
     await waitExpr(`page==='train' && S().draft.ex[0]?.[4]==='cable_face_pull'`, 'second replacement applied');
-    const final = JSON.parse(await evalJS(`JSON.stringify({ex:S().draft.ex.map(r=>r[4]),plan:S().plans[0].map(r=>({id:r[4],slot:r[5]})),toast:document.querySelector('#live').textContent.trim(),map:S().draft.replacedFrom?.[S().draft.ex[0][5]]||null})`));
+    const final = JSON.parse(await evalJS(`JSON.stringify({ex:S().draft.ex.map(r=>r[4]),plan:S().plans[0].map(r=>({id:r[4],slot:r[5]})),toast:document.querySelector('#live').textContent.trim()})`));
     assert.equal(final.ex[0], 'cable_face_pull');
     assert.equal(final.plan.length, 4, 'common plan length stays 4, no appended 5th item');
     assert.equal(final.plan[0].id, 'cable_face_pull');
-    assert.equal(final.plan[0].slot, 'plan-bench');
-    assert.equal(final.map?.planSlot, 'plan-bench');
-    assert.ok(final.toast.includes('已替换并同步更新常用计划'), 'sync toast reflects successful plan update: ' + final.toast);
-    console.log(`ok - ${vp.name} once-replace then sync plan replaces mapped plan slot without length growth`);
+    assert.ok(final.toast.includes('已同步到推日计划'), 'sync toast reflects plan sync-back: ' + final.toast);
+    console.log(`ok - ${vp.name} replace defaults to plan sync-back with undo-to-today and preserves 4-item plan length`);
   }
 
   async function conflictSyncScenario(vp) {

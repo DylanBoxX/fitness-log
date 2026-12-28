@@ -530,13 +530,15 @@ test('持久化：热身编辑/记录/跳过与完成记录在重开后完整恢
   const ctx3 = createApp(storage);
   const secondReload = json(ctx3, `(()=>{
     let d=S().draft,row=d.ex[0],rows=ensureSetRows(d,row),idx=activeRowIndex(d,row);
-    return {idx,curWarmup:!!rows[idx].warmup,skipped:!!rows[0].skipped,warmupRows:rows.filter(x=>x.warmup).length,formalRows:rows.filter(x=>!x.warmup).length};
+    return {idx,curWarmup:!!rows[idx].warmup,skipped:!!rows[0].skipped,warmupRows:rows.filter(x=>x.warmup).length,formalRows:rows.filter(x=>!x.warmup).length,planGroups:S().plans[0][0][2],firstFormalW:rows.find(x=>!x.warmup)?.w,firstFormalR:rows.find(x=>!x.warmup)?.r};
   })()`);
   assert.equal(secondReload.idx, 1);
   assert.equal(secondReload.curWarmup, false);
   assert.equal(secondReload.skipped, true);
   assert.equal(secondReload.warmupRows, 1);
-  assert.equal(secondReload.formalRows, 1, 'new draft prefills formal rows from last completed workout');
+  assert.equal(secondReload.formalRows, secondReload.planGroups, 'Phase 1: new draft formal row count follows plan structure');
+  assert.equal(secondReload.firstFormalW, 50, 'Phase 1: matching exercise prefills weight from last completed workout');
+  assert.equal(secondReload.firstFormalR, 8, 'Phase 1: matching exercise prefills reps from last completed workout');
   // 旧训练没有被新草稿覆盖
   const both = json(ctx3, `(()=>{let sess=S().days[today()].sessions[0];return sessionMetrics(sess).setCount})()`);
   assert.equal(both, 1);
@@ -565,23 +567,23 @@ test('与最新 main 预填整合：沿用上次正式组计划，但只在首�
     let d=S().draft,ref=previousSession(0);
     let r1=ensureSetRows(d,d.ex[0]),r2=ensureSetRows(d,d.ex[1]);
     return {
-      exCount:d.ex.length,refIds:ref.rows.map(s=>s.id),
+      exCount:d.ex.length,planCount:S().plans[0].length,refIds:ref.rows.map(s=>s.id),
       warmupSlotMatches:d.warmupSlot===d.ex[0][5],
       first:r1.map(x=>({warmup:!!x.warmup,w:x.w,r:x.r})),
       secondWarmups:r2.filter(x=>x.warmup).length,second:r2.map(x=>({warmup:!!x.warmup,w:x.w,r:x.r})),
       activeIdx:activeRowIndex(d,d.ex[0])
     };
   })()`);
-  assert.equal(seeded.exCount, 2, 'seeded draft follows last formal same-kind plan');
+  assert.equal(seeded.exCount, seeded.planCount, 'Phase 1: seeded draft follows current plan exercise structure');
   assert.deepEqual(seeded.refIds, ['fb-1', 'fb-2']);
   assert.equal(seeded.warmupSlotMatches, true);
-  assert.equal(seeded.first.length, 2, '1 preset warmup + 1 formal row from last formal session');
-  assert.deepEqual(seeded.first, [
+  assert.deepEqual(seeded.first.slice(0, 2), [
     { warmup: true, w: 110, r: 10 },
     { warmup: false, w: 40, r: 8 }
   ]);
+  assert.ok(seeded.first.filter(x => !x.warmup).every(x => x.w === 40 && x.r === 8), 'all planned formal sets prefill weight/reps from last formal session');
   assert.equal(seeded.secondWarmups, 0, 'other exercises from seeded plan never get preset warmup');
-  assert.deepEqual(seeded.second, [{ warmup: false, w: 20, r: 10 }]);
+  assert.ok(seeded.second.length >= 1 && seeded.second.every(x => !x.warmup && x.w === 20 && x.r === 10), 'second exercise prefills weight/reps without warmup');
   assert.equal(seeded.activeIdx, 0);
 });
 
