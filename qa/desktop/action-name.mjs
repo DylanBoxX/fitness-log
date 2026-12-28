@@ -299,9 +299,12 @@ try {
     await browser.setWidth(width);
     return browser.evalJS(`(()=>{
       S().override={date:today(),kind:1}; page='home'; render();
+      const badge=document.querySelector('.homeSplitTitle')?.innerText||'';
+      openHomeChecklist();
       const titles=[...document.querySelectorAll('#moveList .itemName b')].map(e=>e.textContent);
       const subs=[...document.querySelectorAll('#moveList .itemName small')].map(e=>e.textContent);
-      return {titles,subs,badge:document.querySelector('#homeSplitBadge')?.innerText||'',scrollWidth:document.documentElement.scrollWidth,innerWidth:window.innerWidth};
+      $('#dlg')?.close();
+      return {titles,subs,badge,scrollWidth:document.documentElement.scrollWidth,innerWidth:window.innerWidth};
     })()`);
   };
 

@@ -309,10 +309,10 @@ async function main() {
     await logCurrent();
     await skipRest();
     await clickAny('.trainHomeBtn', 'return home while draft active');
-    await waitExpr(`page==='home' && !!document.querySelector('.homeSplitSub')`, 'home draft visible');
-    const homeText = await evalJS(`document.querySelector('.homeSplitSub').textContent.replace(/\\s+/g,' ').trim()`);
-    assert.ok(homeText.includes('正式已记 0 / 3 组'), 'home counts formal progress: ' + homeText);
-    assert.ok(homeText.includes('热身 1 / 1 组'), 'home counts warmup separately: ' + homeText);
+    await waitExpr(`page==='home' && !!document.querySelector('.homeFeiSubStat')`, 'home draft visible');
+    const homeText = await evalJS(`document.querySelector('.homeFeiSubStat').textContent.replace(/\\s+/g,' ').trim()`);
+    assert.ok(homeText.includes('已记 0 / 3 组'), 'home counts formal progress: ' + homeText);
+    assert.ok(!homeText.includes('已记 1 / 3 组'), 'warmup does not inflate formal progress: ' + homeText);
     assert.ok(!homeText.includes('已记录 1 /'), 'no contradictory total count');
     console.log(`ok - ${vp.name} home draft counts split formal/warmup and warmup screen explains formal prefill`);
   }

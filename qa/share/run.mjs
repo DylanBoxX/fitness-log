@@ -526,7 +526,8 @@ test('保留方向 C 推拉腿固定视觉、默认底图、自选照片、保�
   assert.ok(result.defaultHtml.includes('保存图片'));
   assert.ok(result.defaultHtml.includes('分享'));
   assert.ok(result.defaultHtml.includes('选择练后照片'));
-  assert.ok(result.defaultHtml.includes('900 宽'));
+  assert.ok(!result.defaultHtml.includes('900 宽') && !result.defaultHtml.includes('Canvas'), 'AC3.5: share DOM hides developer copy');
+  assert.ok(result.defaultHtml.includes('高清运动杂志海报已生成'));
   assert.ok(result.photoHtml.includes('更换照片'));
   assert.ok(result.photoHtml.includes('还原默认视觉'));
   assert.ok(result.bgCalls > 0);

@@ -302,7 +302,7 @@ test('返回首页续练与离线重开复用同一绝对截止和持久化状�
   assert.equal(timing.k, null);
 
   run(app, `handle('trainHome');`);
-  const home = json(app, `(()=>{let d=S().draft;return {page,deadline:d.deadline,kind:d.restKind,current:d.currentSlot,setId:d.activeSet,hasResume:home().includes('继续训练')}})()`);
+  const home = json(app, `(()=>{let d=S().draft,h=home();return {page,deadline:d.deadline,kind:d.restKind,current:d.currentSlot,setId:d.activeSet,hasResume:h.includes('isResume')&&h.includes('继续')}})()`);
   assert.equal(home.page, 'home');
   assert.equal(home.deadline, timing.deadline);
   assert.equal(home.kind, 'exercise');

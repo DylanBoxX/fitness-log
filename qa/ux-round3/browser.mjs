@@ -604,8 +604,9 @@ async function main() {
     await A.resetPage();
     await A.evalJS(`(()=>{db.mode='blank';db.guided=true;db.realStarted=true;db.blank=normalizeSpace(null,false);db.demo=null;S().order=[0,1,2,3];S().pos=3;S().override=null;saveLocalOnly();page='home';render();return true})()`);
     await A.waitExpr(`document.querySelector('.homeSplitTitle')?.textContent.trim()==='休息日'`, 'home starts on rest day');
-    let home = await A.evalJS(`document.querySelector('#app').textContent.replace(/\\s+/g,' ')`);
-    assert.ok(home.includes('轮换 04 / 04'), 'home shows rotation 04/04 before removal: ' + home.slice(0, 160));
+    assert.equal(await A.evalJS(`S().pos`), 3, 'home starts on rotation pos 3 before removal');
+    await A.clickAny('#homeChecklistBarBtn', 'open home checklist drawer');
+    await A.waitExpr(`$('#dlg').open && !!document.querySelector('[data-a="manageCommon"]')`, 'home checklist open');
     await A.clickAny('[data-a="manageCommon"]', 'open manage plan');
     await A.waitExpr(`page==='planEditor'`, 'plan editor page');
     await A.clickAny('[data-a="openRotationSheet"]', 'open rotation sheet');
@@ -618,8 +619,7 @@ async function main() {
     await A.waitExpr(`!$('#dlg').open`, 'rotation sheet closed');
     await A.clickAny('[data-a="exitPlanEditor"]', 'back home from plan editor');
     await A.waitExpr(`page==='home' && document.querySelector('.homeSplitTitle')?.textContent.trim()==='休息日'`, 'home returns to rest day after undo');
-    home = await A.evalJS(`document.querySelector('#app').textContent.replace(/\\s+/g,' ')`);
-    assert.ok(home.includes('轮换 04 / 04'), 'home restores rotation 04/04 after undo: ' + home.slice(0, 160));
+    assert.equal(await A.evalJS(`S().pos`), 3, 'home restores rotation pos 3 after undo');
     await A.screenshot('r3-rotation-pos-undo-360x475.png');
     console.log('ok - R3-NEW-P2-1 rotation removal from last position then undo restores order/pos/override and home returns rest 04/04');
   }

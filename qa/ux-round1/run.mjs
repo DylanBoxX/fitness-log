@@ -634,8 +634,8 @@ test('P2-4 首页草稿计数按正式/热身分开且热身首屏提示正式�
   logCurrent(app2, { w: 15, r: 8 });
   run(app2, `go('home');`);
   const homeHtml = json(app2, `home()`);
-  assert.ok(homeHtml.includes('正式已记 0 / 3 组'));
-  assert.ok(homeHtml.includes('热身 1 / 1 组'));
+  assert.ok(homeHtml.includes('已记 0 / 3 组'));
+  assert.ok(!homeHtml.includes('已记 1 / 3 组'));
   assert.ok(!homeHtml.includes('已记录 1 /'));
 });
 

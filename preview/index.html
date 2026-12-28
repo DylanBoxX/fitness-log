@@ -75,7 +75,7 @@ body[data-split="rest"]{
  --split-mist:rgba(82,91,101,.05);
  --split-cta-icon:#9BA5B0;
 }
-body.training{
+body.training,body.darkSurface{
  color-scheme:dark;
  --bg:#0B0D0F;
  --surface:#13171B;
@@ -99,8 +99,9 @@ body.training{
  --warn-soft:rgba(244,194,116,.14);
  --danger:#F28B82;
  --danger-soft:rgba(242,139,130,.15);
+ --fei-accent-rgb:232,122,69;
 }
-body.training[data-split="push"]{
+body.training[data-split="push"],body.darkSurface[data-split="push"]{
  --accent:#F2A365;
  --accent-soft:rgba(242,163,101,.16);
  --accent-ink:#F2A365;
@@ -110,8 +111,9 @@ body.training[data-split="push"]{
  --accent-ring:rgba(242,163,101,.38);
  --lime:#F2A365;
  --lime-ink:#1A1008;
+ --fei-accent-rgb:232,122,69;
 }
-body.training[data-split="pull"]{
+body.training[data-split="pull"],body.darkSurface[data-split="pull"]{
  --accent:#6BB8F7;
  --accent-soft:rgba(107,184,247,.16);
  --accent-ink:#6BB8F7;
@@ -121,8 +123,9 @@ body.training[data-split="pull"]{
  --accent-ring:rgba(107,184,247,.38);
  --lime:#6BB8F7;
  --lime-ink:#081420;
+ --fei-accent-rgb:74,144,217;
 }
-body.training[data-split="legs"]{
+body.training[data-split="legs"],body.darkSurface[data-split="legs"]{
  --accent:#52D1A8;
  --accent-soft:rgba(82,209,168,.16);
  --accent-ink:#52D1A8;
@@ -132,8 +135,9 @@ body.training[data-split="legs"]{
  --accent-ring:rgba(82,209,168,.38);
  --lime:#52D1A8;
  --lime-ink:#071A14;
+ --fei-accent-rgb:52,179,153;
 }
-body.training[data-split="rest"]{
+body.training[data-split="rest"],body.darkSurface[data-split="rest"]{
  --accent:#9BA5B0;
  --accent-soft:rgba(155,165,176,.16);
  --accent-ink:#9BA5B0;
@@ -143,11 +147,17 @@ body.training[data-split="rest"]{
  --accent-ring:rgba(155,165,176,.34);
  --lime:#9BA5B0;
  --lime-ink:#111417;
+ --fei-accent-rgb:142,152,162;
 }
-body:not(.training)::before{
+body:not(.training):not(.darkSurface)::before{
  content:"";position:fixed;inset:0 0 auto 0;height:210px;
  background:linear-gradient(180deg,var(--split-mist) 0%,rgba(246,247,245,0) 100%);
  pointer-events:none;z-index:0;transition:background .24s ease;
+}
+body.darkSurface::before{
+ content:"";position:fixed;inset:0 0 auto 0;height:280px;
+ background:radial-gradient(ellipse 85% 65% at 50% -10%,rgba(var(--fei-accent-rgb,232,122,69),.20) 0%,rgba(var(--fei-accent-rgb,232,122,69),.05) 52%,rgba(11,13,15,0) 100%);
+ pointer-events:none;z-index:0;transition:background .28s ease;
 }
 main{position:relative;z-index:1}
 *{box-sizing:border-box}
@@ -2488,6 +2498,320 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
  .heroWeightNum{font-size:80px}
  .heroRepsNum{font-size:60px}
 }
+/* =========================================================
+   PHASE 3: DARK STUDIO HOME (FEI AS HOST) + RITUAL + SUMMARY + SHARE
+   ========================================================= */
+body.darkSurface aside#bottomNav{
+ background:rgba(11,13,15,.94);
+ border-color:rgba(255,255,255,.09);
+}
+body.darkSurface .navbtn{color:var(--muted)}
+body.darkSurface .navbtn.on{color:var(--accent);background:rgba(255,255,255,.06)}
+body.darkSurface .barhead{color:var(--ink)}
+body.darkSurface .gearIconBtn{color:var(--ink);background:rgba(255,255,255,.06)}
+body.darkSurface .gearIconBtn:hover{background:rgba(255,255,255,.12)}
+body.darkSurface .prime,body.darkSurface .prime:hover{background:var(--accent);color:var(--lime-ink)}
+body.darkSurface .pillSoft{background:rgba(255,255,255,.08);color:var(--ink)}
+body.darkSurface .pillSoft:hover{background:rgba(255,255,255,.14)}
+body.darkSurface .quiet{color:var(--muted)}
+body.darkSurface .quiet:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+body.darkSurface .feedbackFab{
+ background:rgba(26,32,38,.92);color:var(--ink);
+ border:1px solid rgba(255,255,255,.14);
+ box-shadow:0 8px 22px rgba(0,0,0,.44);
+}
+body.darkSurface .summaryActions,body.darkSurface .shareActions{
+ background:linear-gradient(180deg,rgba(11,13,15,0) 0%,rgba(11,13,15,.94) 30%,#0B0D0F 100%)!important;
+}
+body.darkSurface .pillAccent{background:var(--accent-soft);color:var(--accent)}
+body.darkSurface .pillAccent:hover{background:rgba(var(--fei-accent-rgb,232,122,69),.26)}
+body.darkSurface .feedbackFab.isEdgeTab{
+ width:20px;height:42px;min-width:20px;min-height:42px;min-inline-size:20px;
+ border-radius:10px 0 0 10px;
+ background:rgba(28,33,38,.78);
+ color:rgba(245,246,242,.74);
+ border:1px solid rgba(255,255,255,.14);
+ border-right:0;
+ box-shadow:0 4px 12px rgba(0,0,0,.35);
+ padding:0;
+}
+body.darkSurface .feedbackFab.isEdgeTab[data-side="left"]{
+ border-radius:0 10px 10px 0;border-right:1px solid rgba(255,255,255,.14);border-left:0;
+}
+body.darkSurface .feedbackFab.isEdgeTab .icon{width:12px;height:12px}
+body.darkSurface .feedbackFab.isEdgeTab .fbBadge{top:-4px;right:2px;min-width:14px;height:14px;font-size:9px;padding:0 3px}
+body.darkSurface .homeCtaWrap{
+ background:linear-gradient(180deg,rgba(11,13,15,0) 0%,rgba(11,13,15,.84) 38%,rgba(11,13,15,.98) 72%,#0B0D0F 100%);
+}
+body.darkSurface .homeStartBtn{
+ background:var(--accent);color:var(--lime-ink);font-weight:800;
+ box-shadow:0 10px 28px rgba(var(--fei-accent-rgb,232,122,69),.28);
+}
+body.darkSurface .homeStartBtn:hover{background:var(--accent-hover)}
+body.darkSurface .homeStartBtn .icon,body.darkSurface .homeStartBtn .ctaSplitTag{color:var(--lime-ink)}
+
+/* Home top bar minimal non-interactive date + sync dot */
+.homeTopMeta{
+ display:none;align-items:center;gap:6px;
+ font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;
+}
+.homeTopMetaDot{
+ width:6px;height:6px;border-radius:999px;background:var(--accent);flex:none;
+ box-shadow:0 0 8px rgba(var(--fei-accent-rgb,232,122,69),.65);
+}
+.homeTopMetaDot.isWarn{background:var(--warn);box-shadow:0 0 8px rgba(244,194,116,.6)}
+.homeTopMetaDot.isErr{background:var(--danger);box-shadow:0 0 8px rgba(242,139,130,.6)}
+body[data-page="home"] .barhead #space{display:none!important}
+body[data-page="home"] .homeTopMeta{display:inline-flex}
+body[data-page="home"] .barhead{padding:2px 0 4px;min-height:36px}
+body[data-page="home"] .barhead .gearIconBtn{min-height:36px;min-inline-size:36px;width:36px;height:36px}
+
+/* Phase 3 Home Stage: Fits 360x475 first screen without scrolling */
+body[data-page="home"] main{
+ padding-top:calc(4px + env(safe-area-inset-top));
+ padding-bottom:calc(120px + env(safe-area-inset-bottom));
+}
+@media(max-width:860px){
+ body[data-page="home"] .homeCtaWrap{
+  left:0;right:0;
+  bottom:calc(54px + env(safe-area-inset-bottom));
+  padding:8px 16px 8px;
+ }
+ body[data-page="home"] .homeStartBtn{min-height:48px;font-size:15.5px}
+ body[data-page="home"] aside#bottomNav{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+ body[data-page="home"] .navbtn{min-height:44px;padding:4px 8px}
+}
+.homeStage{
+ display:flex;flex-direction:column;gap:8px;max-width:680px;margin:0 auto;
+}
+.homeFeiStage{
+ position:relative;display:grid;grid-template-columns:116px minmax(0,1fr);
+ align-items:center;gap:10px;
+ min-height:112px;padding:2px 4px 2px!important;
+ background:transparent!important;border-radius:0!important;border:0!important;
+ overflow:visible;
+}
+.homeFeiStage.isNoFei{
+ grid-template-columns:minmax(0,1fr);min-height:46px;padding:6px 4px 2px;
+}
+.homeFeiVisual{
+ position:relative;width:116px;height:112px;
+ display:flex;align-items:flex-end;justify-content:center;
+ cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.homeFeiVisual::before{
+ content:"";position:absolute;left:50%;top:50%;width:128px;height:112px;
+ transform:translate(-50%,-46%);border-radius:50%;
+ background:radial-gradient(circle at 50% 52%,rgba(var(--fei-accent-rgb,232,122,69),.34) 0%,rgba(var(--fei-accent-rgb,232,122,69),.08) 56%,transparent 76%);
+ filter:blur(10px);pointer-events:none;z-index:0;
+}
+.homeFeiVisual::after{
+ content:"";position:absolute;left:50%;bottom:2px;width:78px;height:10px;
+ transform:translateX(-50%);
+ background:radial-gradient(ellipse at center,rgba(0,0,0,.84) 0%,rgba(0,0,0,.22) 66%,transparent 90%);
+ pointer-events:none;z-index:1;
+}
+.homeFeiVisual .fei-studio-img{
+ position:relative;z-index:2;height:108px;width:auto;max-width:114px;
+ object-fit:contain;
+ filter:drop-shadow(0 8px 14px rgba(0,0,0,.72)) drop-shadow(0 -2px 10px rgba(var(--fei-accent-rgb,232,122,69),.36));
+}
+.homeFeiVisual .fei-3d-actor{position:relative;z-index:2;width:102px;height:102px}
+.homeFeiVisual .fei-spin-egg{display:none;position:absolute;left:50%;bottom:2px;width:102px;height:102px;transform:translateX(-50%);z-index:3}
+.homeFeiVisual.is-spin-egg .fei-studio-img,.homeFeiVisual.is-spin-egg .fei-3d-actor:not(.fei-spin-egg){visibility:hidden}
+.homeFeiVisual.is-spin-egg .fei-spin-egg{display:block;animation:fei3dSpin16 .92s steps(1,end) 1}
+.homeFeiCopy{
+ display:grid;gap:4px;min-width:0;align-content:center;padding-right:4px;
+}
+.homeFeiTag{
+ display:inline-flex;align-items:center;gap:5px;
+ font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--accent);
+}
+.homeFeiTag::before{content:"";width:12px;height:1.5px;border-radius:2px;background:var(--accent);opacity:.85}
+.homeFeiGreeting{
+ margin:0;font-size:14.5px;font-weight:650;line-height:1.42;
+ color:var(--ink);letter-spacing:-.01em;
+}
+.homeFeiSubStat{
+ font-size:11.5px;color:var(--muted);line-height:1.35;
+}
+
+/* Sole Bordered Card Container on Home */
+.homeTodayCard{
+ border-radius:20px;
+ border:1px solid rgba(255,255,255,.11);
+ background:linear-gradient(168deg,rgba(255,255,255,.058) 0%,rgba(255,255,255,.022) 100%);
+ padding:11px 13px 8px;
+ display:grid;gap:8px;
+}
+.homeTodayHead{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.homeSplitSwapBtn{
+ display:inline-flex;align-items:baseline;gap:6px;
+ padding:2px 6px 2px 0;min-height:36px;min-inline-size:auto;
+ background:transparent;border-radius:10px;text-align:left;
+}
+.homeSplitSwapBtn:hover{background:rgba(255,255,255,.06)}
+.homeSplitSwapBtn .homeSplitTitle{
+ margin:0;font-size:26px;font-weight:800;letter-spacing:-.04em;line-height:1.05;color:var(--ink);
+}
+.homeSplitSwapCue{font-size:13px;font-weight:700;color:var(--accent);opacity:.9}
+.homeTodayEst{
+ font-size:12px;font-weight:650;color:var(--muted);white-space:nowrap;text-align:right;
+}
+.homeTodayHighlight{
+ display:flex;align-items:center;gap:6px;
+ font-size:12px;font-weight:600;line-height:1.35;color:var(--accent-sub);
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.homeTodayHighlight b{color:var(--ink);font-weight:700}
+
+/* 7-Dot Week Progress Strip (single lightweight button) */
+.homeWeekStrip{
+ width:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;
+ padding:7px 2px 6px;min-height:44px;min-inline-size:0;border-radius:12px;
+ background:rgba(255,255,255,.035);border-top:1px solid var(--hairline);
+ align-items:center;text-align:center;
+}
+.homeWeekStrip:hover{background:rgba(255,255,255,.07)}
+.homeWeekCell{
+ display:grid;justify-items:center;gap:3px;min-width:0;
+}
+.homeWeekCell small{font-size:10px;line-height:1;color:var(--subtle);font-weight:600}
+.homeWeekCell.isToday small{color:var(--accent);font-weight:750}
+.homeWeekDot{
+ width:10px;height:10px;border-radius:999px;
+ background:rgba(255,255,255,.14);border:1.5px solid transparent;
+ display:inline-block;transition:transform .15s;
+}
+.homeWeekCell.isDone .homeWeekDot{background:var(--dot-color,var(--accent));box-shadow:0 0 8px rgba(var(--fei-accent-rgb,232,122,69),.38)}
+.homeWeekCell.isRest .homeWeekDot{background:rgba(155,165,176,.48)}
+.homeWeekCell.isFuture .homeWeekDot{background:transparent;border-color:rgba(255,255,255,.26);border-style:dashed}
+.homeWeekCell.isToday .homeWeekDot{
+ width:13px;height:13px;background:var(--accent);
+ box-shadow:0 0 0 3px rgba(var(--fei-accent-rgb,232,122,69),.26);
+}
+.homeWeekCell.isPendingToday .homeWeekDot{
+ background:transparent;border:2px solid var(--accent);
+ box-shadow:0 0 0 3px rgba(var(--fei-accent-rgb,232,122,69),.22);
+}
+.homeWeekCell em{font-style:normal;font-size:9.5px;line-height:1;color:var(--muted);white-space:nowrap}
+.homeWeekCell.isToday em{color:var(--ink);font-weight:700}
+
+/* 1-Line Collapsed Today Checklist Entry */
+.homeChecklistBar{
+ width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+ min-height:38px;padding:6px 6px 4px;border-radius:10px;
+ background:transparent;border-top:1px solid var(--hairline);
+ color:var(--ink);font-size:13px;font-weight:650;text-align:left;
+}
+.homeChecklistBar:hover{background:rgba(255,255,255,.06)}
+.homeChecklistBarLeft{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}
+.homeChecklistBarTitle{white-space:nowrap;color:var(--ink)}
+.homeChecklistBarMeta{font-size:12px;color:var(--muted);font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.homeChecklistBarArrow{color:var(--accent);font-size:15px;font-weight:700;flex:none}
+
+/* Tall-screen Home Balance (320x568 / 390x844) */
+@media(min-height:540px){
+ .homeStage{gap:12px;padding-top:4px}
+ .homeFeiStage{min-height:142px;grid-template-columns:132px minmax(0,1fr);gap:12px}
+ .homeFeiVisual{width:132px;height:132px}
+ .homeFeiVisual .fei-studio-img{height:128px;max-width:130px}
+ .homeFeiVisual .fei-3d-actor,.homeFeiVisual .fei-spin-egg{width:118px;height:118px}
+ .homeTodayCard{padding:14px 16px 10px;gap:10px}
+ .homeWeekStrip{min-height:52px;padding:9px 4px}
+ .homeChecklistBar{min-height:44px}
+}
+@media(min-height:740px){
+ .homeStage{gap:18px;padding-top:14px}
+ .homeFeiStage{min-height:184px;grid-template-columns:156px minmax(0,1fr);gap:14px}
+ .homeFeiVisual{width:156px;height:164px}
+ .homeFeiVisual .fei-studio-img{height:158px;max-width:154px}
+ .homeFeiVisual .fei-3d-actor,.homeFeiVisual .fei-spin-egg{width:140px;height:140px}
+ .homeFeiGreeting{font-size:16px}
+ .homeTodayCard{padding:18px 18px 12px;gap:12px}
+ .homeSplitSwapBtn .homeSplitTitle{font-size:30px}
+}
+@media(max-width:340px){
+ .homeFeiStage{grid-template-columns:98px minmax(0,1fr);gap:8px}
+ .homeFeiVisual{width:98px;height:104px}
+ .homeFeiVisual .fei-studio-img{height:100px;max-width:96px}
+ .homeFeiVisual .fei-3d-actor,.homeFeiVisual .fei-spin-egg{width:92px;height:92px}
+ .homeFeiGreeting{font-size:13.5px}
+ .homeSplitSwapBtn .homeSplitTitle{font-size:23px}
+}
+
+/* Start-Workout 0.6s Lightweight Ritual Overlay */
+.startRitualOverlay{
+ position:fixed;inset:0;z-index:160;
+ background:radial-gradient(ellipse 80% 55% at 50% 38%,rgba(var(--fei-accent-rgb,232,122,69),.24) 0%,#0B0D0F 72%);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+ padding:24px;text-align:center;pointer-events:none;
+ animation:ritualFade .6s ease forwards;
+}
+.startRitualVisual{position:relative;width:136px;height:136px;display:flex;align-items:flex-end;justify-content:center}
+.startRitualVisual img{height:128px;width:auto;object-fit:contain;filter:drop-shadow(0 12px 24px rgba(0,0,0,.78)) drop-shadow(0 -2px 14px rgba(var(--fei-accent-rgb,232,122,69),.45));animation:ritualPop .42s cubic-bezier(.22,1,.36,1) both}
+.startRitualTag{font-size:12px;font-weight:750;letter-spacing:.08em;color:var(--accent);text-transform:uppercase;animation:ritualSlide .36s ease both}
+.startRitualTitle{font-size:26px;font-weight:800;letter-spacing:-.03em;color:#FFFFFF;animation:ritualSlide .42s ease .05s both}
+.startRitualSub{font-size:13px;color:var(--muted);animation:ritualSlide .42s ease .1s both}
+@keyframes ritualPop{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes ritualSlide{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes ritualFade{0%{opacity:0}18%{opacity:1}82%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.startRitualOverlay{display:none!important}}
+
+/* In-Workout Fei Data Linkage (lastSet stand-up + fatigue caring bubble, 0 extra height) */
+.fei-perch.is-lastSet .fei-studio-img{
+ transform:translateY(-2px) scale(1.03);
+ filter:drop-shadow(0 8px 14px rgba(0,0,0,.78)) drop-shadow(0 -2px 12px rgba(var(--fei-accent-rgb,232,122,69),.56));
+ animation:feiReadyLean 1.3s ease-in-out infinite;
+}
+.fei-perch.is-lastSet .fei-whisper-tag{color:var(--accent)}
+.fei-perch.is-fatigue .fei-studio-img{
+ filter:drop-shadow(0 8px 14px rgba(0,0,0,.78)) drop-shadow(0 -2px 12px rgba(244,194,116,.52));
+}
+.fei-perch.is-fatigue .fei-perch-copy{
+ background:rgba(244,194,116,.12);
+ border:1px solid rgba(244,194,116,.28);
+ border-radius:12px;
+ padding:5px 10px;
+}
+.fei-perch.is-fatigue .fei-whisper-tag{color:#F4C274}
+.fei-perch.is-fatigue .fei-whisper-line{color:#F9DFB2}
+
+/* Summary Celebration Hero & Dark Achievements */
+.fei-summary-hero{
+ position:relative;display:grid;grid-template-columns:108px minmax(0,1fr);
+ align-items:center;gap:12px;padding:6px 4px 2px;
+}
+.fei-summary-visual{
+ position:relative;width:108px;height:104px;display:flex;align-items:flex-end;justify-content:center;
+}
+.fei-summary-visual::before{
+ content:"";position:absolute;left:50%;top:50%;width:118px;height:102px;
+ transform:translate(-50%,-48%);border-radius:50%;
+ background:radial-gradient(circle,rgba(var(--fei-accent-rgb,232,122,69),.34) 0%,transparent 72%);
+ filter:blur(8px);pointer-events:none;
+}
+.fei-summary-visual .fei-studio-img{height:100px;width:auto;position:relative;z-index:2;filter:drop-shadow(0 8px 14px rgba(0,0,0,.75))}
+.fei-summary-visual .fei-3d-actor{width:98px;height:98px;position:relative;z-index:2}
+.summaryAchievePills{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.summaryAchievePill{
+ display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;
+ background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;
+}
+.summaryCompareDetails{
+ border-top:1px solid var(--hairline);padding-top:8px;
+}
+.summaryCompareGrid{
+ display:grid;gap:6px;padding:8px 0 4px;font-size:13px;color:var(--muted);
+}
+.summaryCompareRow{display:flex;justify-content:space-between;gap:10px}
+body.darkSurface .sharePreviewImg{box-shadow:0 20px 48px rgba(0,0,0,.64),0 0 0 1px rgba(255,255,255,.08)}
+body.darkSurface .sharePhotoBar,body.darkSurface .photoToggleRow{background:var(--surface);border:1px solid var(--hairline)}
+body.darkSurface .calDay.thisWeek{background:rgba(255,255,255,.05)}
+body.darkSurface .yearGrid button.isToday{background:var(--accent);color:var(--lime-ink)}
+body.darkSurface .yearGrid button.isToday small{color:var(--lime-ink);opacity:.8}
 </style>
 </head>
 <body>
@@ -2501,6 +2825,7 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
  <div class="mobile spread barhead">
   <div class="brand" id="mobileBrand"></div>
   <div class="barheadRight">
+   <span class="homeTopMeta" id="homeTopMeta" aria-hidden="true"><i class="homeTopMetaDot" id="homeTopMetaDot"></i><span id="homeTopMetaText"></span></span>
    <button class="quiet" data-a="storage" id="space"></button>
    <button type="button" class="gearIconBtn" id="openGlobalSettingsBtn" data-a="openGlobalSettings" aria-label="设置" title="设置"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>
@@ -3081,6 +3406,14 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
       tagTxt = o.tag || (isPR ? '★ 新纪录达成' : '完成本组');
       lineTxt = o.whisper || (isPR ? '突破个人最佳，原地转圈庆祝' : '这组拿下了，轻快转一圈');
       actorHtml = `${isPR ? '<span class="fei-pr-halo" aria-hidden="true"></span>' : ''}<div class="fei-3d-actor is-spin" role="img" aria-label="3D菲欢快转圈庆祝完成本组"></div>`;
+    } else if (mode === 'fatigue') {
+      tagTxt = o.tag || '状态提醒';
+      lineTxt = o.whisper || '连续力竭了，这组可以降一档保护状态';
+      actorHtml = `<img class="fei-studio-img" src="${base + ASSET_FILES.faceHd}" alt="菲关心提醒可以降一档保护状态" draggable="false"><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div>`;
+    } else if (mode === 'lastSet') {
+      tagTxt = o.tag || '最后一组';
+      lineTxt = o.whisper || '最后一组，稳稳拿下这一程';
+      actorHtml = `<img class="fei-studio-img" src="${base + ASSET_FILES.sideRight}" alt="菲站起蓄势陪你拿下最后一组" draggable="false"><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div>`;
     } else {
       actorHtml = `<img class="fei-studio-img" src="${base + ASSET_FILES.frontSit}" alt="胖三花菲大眼陪练" draggable="false"><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div>`;
     }
@@ -4078,9 +4411,11 @@ function commitTodayPlanStructureChange(kind,beforePlan,todayRowsSnapshot,opts={
  if(!isDraft){
   if(S().todayPlans?.date===today()&&S().todayPlans[kind])delete S().todayPlans[kind];
  }
+ const homeSheetOpen=!!($('#dlg').open&&$('#dlg').querySelector?.('#homeChecklistSheet'));
  save();
  render();
  if(opts.reopenChecklist&&$('#dlg').open)openTrainChecklist();
+ else if(homeSheetOpen)openHomeChecklist();
  toastPlanSync(kind,{
   kind,
   beforePlan:structuredClone(beforePlan||[]),
@@ -4102,9 +4437,11 @@ function undoPlanSyncBack(){
   S().todayPlans[kind]=structuredClone(keptTodayRows||[]);
   S().todayPlans.updatedAt=Math.max(Date.now(),(Number(S().todayPlans.updatedAt)||0)+1);
  }
+ const homeSheetOpen=!!($('#dlg').open&&$('#dlg').querySelector?.('#homeChecklistSheet'));
  save();
  render();
  if($('#dlg').open&&checklistSheetOpen)openTrainChecklist();
+ else if(homeSheetOpen)openHomeChecklist();
  toast('已撤销同步，仅今天生效');
  return true;
 }
@@ -4528,7 +4865,12 @@ function calendarCard(){
  let foot=cal.view==='week'?'':'<div class="calFoot">'+btn('calPrev','‹ 上一'+({month:'月',year:'年'}[cal.view]),'quiet')+(cal.stack.length?btn('calBack','返回上层','quiet'):'<small class="mono">'+f+'</small>')+btn('calNext','下一'+({month:'月',year:'年'}[cal.view])+' ›','quiet')+'</div>';
  return '<div class="calWrap calendar"><div class="calTop"><button class="calTitle" data-a="calExpand">'+title+(cal.view==='year'?'':' ›')+'</button>'+topNav+'</div><div class="calSurface" data-a="calExpand">'+body+'</div>'+foot+'</div>'
 }
-function showCal(){render();document.querySelector('.calendar')?.scrollIntoView({block:'nearest'})}
+function showCal(){
+ const inSheet=!!($('#dlg').open&&$('#dlg').querySelector?.('#homeCalendarSheet'));
+ render();
+ if(inSheet)openHomeCalendar();
+ else document.querySelector('.calendar')?.scrollIntoView({block:'nearest'});
+}
 function calendarAction(a,v){if(!a.startsWith('cal'))return false;
  if(a==='calDay'){
   let status=calendarStatus(v);
@@ -4591,23 +4933,261 @@ function discardDraftConflict(index){
  if(remaining.length)S().draftConflicts=remaining;else delete S().draftConflicts;
  save();render();toast('已忽略该冲突草稿');
 }
+/* =========================================================
+   PHASE 3: FEI GREETING ENGINE + STREAK/WEEK HELPERS + HOME
+   ========================================================= */
+function hashDateKey(str){
+ let h=2166136261;
+ for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}
+ return Math.abs(h>>>0);
+}
+function computeTrainingStreak(asOfDate=today()){
+ const hasLogged=d=>sessions(d).some(s=>completed(s)&&s.sets?.some(isFormalSet));
+ let cursor=hasLogged(asOfDate)?asOfDate:day(-1,dateObj(asOfDate));
+ let streak=0;
+ for(let i=0;i<365;i++){
+  if(hasLogged(cursor)){streak++;cursor=day(-1,dateObj(cursor))}
+  else break;
+ }
+ return streak;
+}
+function computeWeekTrainingStats(asOfDate=today()){
+ const dates=weekDates(asOfDate).filter(d=>d<=asOfDate);
+ let sessionCount=0,totalVolume=0;
+ for(const d of dates){
+  for(const s of sessions(d)){
+   if(!completed(s)||!s.sets?.some(isFormalSet))continue;
+   sessionCount++;
+   totalVolume+=sum(s.sets.filter(isFormalSet),x=>effectiveKg(x)*(Number(x.r)||0));
+  }
+ }
+ return {sessionCount,totalVolume:Math.round(totalVolume)};
+}
+function computeDaysSinceLastTraining(asOfDate=today()){
+ const past=allDates().filter(d=>d<=asOfDate&&sessions(d).some(s=>completed(s)&&s.sets?.some(isFormalSet)));
+ if(!past.length)return null;
+ return Math.max(0,daysApart(asOfDate,past.at(-1)));
+}
+function findRecentPr(asOfDate=today()){
+ const past=allDates().filter(d=>d<=asOfDate&&daysApart(asOfDate,d)<=3).reverse();
+ for(const d of past){
+  const list=sessions(d).filter(completed).slice().reverse();
+  for(const s of list){
+   const prSet=(s.sets||[]).slice().reverse().find(x=>x&&(x.pr==='weight'||x.pr==='reps'));
+   if(prSet){
+    return {
+     name:displayLabel(prSet.exerciseId,prSet.name),
+     weight:compactWeight(prSet,peekPreferences(prSet.exerciseId).unit),
+     daysAgo:daysApart(asOfDate,d)
+    };
+   }
+  }
+ }
+ return null;
+}
+function estimateWorkoutMinutes(ex,k){
+ if(k===3)return 0;
+ let sets=sum(ex||[],r=>Math.max(1,Number(r[2])||3));
+ return Math.max(15,Math.round(sets*2.8));
+}
+function computeTodayPrHighlight(k,ex,ref){
+ if(k===3)return '主动恢复 · 轻松拉伸，把状态养满';
+ if(ref&&ex&&ex.length){
+  for(const row of ex){
+   const prevRows=actualRows(ref,row[4]);
+   if(!prevRows.length)continue;
+   const best=prevRows.reduce((a,b)=>effectiveKg(b)>effectiveKg(a)?b:a,prevRows[0]);
+   const p=peekPreferences(row[4]),mode=activeLoadMode(row[4],p);
+   const title=displayLabel(row[4],row[0]);
+   if(mode==='pin'&&best.pin?.level&&best.pin.level<19){
+    return '有望破纪录 · <b>'+esc(title)+'</b> 可冲第 '+(best.pin.level+1)+' 档';
+   }
+   if(mode!=='body'&&effectiveKg(best)>0){
+    const step=p.stepKg||2.5,nextKg=Math.round((effectiveKg(best)+step)*10)/10;
+    return '有望破纪录 · <b>'+esc(title)+'</b> 可冲 '+nextKg+' kg';
+   }
+  }
+  const rows=ref.rows||[],vol=Math.round(sum(rows,s=>effectiveKg(s)*s.r));
+  return '上次'+splitFull[k]+' <b>'+rows.length+' 组</b> · '+formatVol(vol)+'，稳住节奏继续冲';
+ }
+ const sets=sum(ex||[],r=>Number(r[2])||0);
+ return '共 <b>'+(ex||[]).length+'</b> 个动作 · <b>'+sets+'</b> 组正式训练，准备开练';
+}
+const FEI_HOME_GREETINGS={
+ unfinishedDraft:[
+  c=>c.splitName+'还差 '+Math.max(1,(c.draftTotalSets||0)-(c.draftDoneSets||0))+' 组收工，我一直替你守着进度',
+  c=>'已记 '+(c.draftDoneSets||0)+'/'+(c.draftTotalSets||0)+' 组，回来把今天的'+c.splitName+'稳稳画上句号',
+  c=>c.splitName+'正热着呢，接着刚才那组继续，我在旁边数着'
+ ],
+ recentPr:[
+  c=>'刚在'+c.recentPrName+'刷出 '+c.recentPrWeight+' 新纪录！今天'+c.splitName+'趁热打铁',
+  c=>'还记得上次'+c.recentPrName+'的 '+c.recentPrWeight+' 吗？今天'+c.splitName+'继续保持手感',
+  c=>c.recentPrName+' '+c.recentPrWeight+' 新最佳到手，今天的'+c.splitName+'状态肯定在线'
+ ],
+ restDay:[
+  c=>(c.streakDays>=2?'连续打卡 '+c.streakDays+' 天啦，':'')+'今天安心休息，肌肉都是在恢复里长出来的',
+  c=>'休息日也算认真训练的一部分，喝够水、舒展开，下次更有劲',
+  c=>'今天轮到休息日，我在垫子边晒太阳等你；想加练也能随时切计划'
+ ],
+ longAbsence:[
+  c=>'隔了 '+(c.daysSinceLast||4)+' 天没见啦，今天'+c.splitName+'先轻热身找回节奏',
+  c=>'歇了 '+(c.daysSinceLast||4)+' 天刚好体力回满，今天'+c.splitName+'不赶进度，稳推就好',
+  c=>'欢迎回来！离上次已经 '+(c.daysSinceLast||4)+' 天，今天的'+c.splitName+'我陪你慢慢找手感'
+ ],
+ streak:[
+  c=>'连续第 '+(c.streakDays||2)+' 天打卡！今天的'+c.splitName+'节奏很顺，继续保持',
+  c=>'已经连练 '+(c.streakDays||2)+' 天了，状态稳得很，今天的'+c.splitName+'一起拿下',
+  c=>'连练 '+(c.streakDays||2)+' 天手感正烫，今天的'+c.splitName+'共有 '+(c.totalSets||0)+' 组，我陪你盯节奏'
+ ],
+ pending:[
+  c=>'今天是'+c.splitName+'，共 '+(c.moveCount||0)+' 个动作 '+(c.totalSets||0)+' 组，准备好了就开练',
+  c=>c.splitName+'清单已备齐'+(c.lastSessionVol?'（上次 '+formatVol(c.lastSessionVol)+'）':'')+'，热完身直接开冲',
+  c=>'轮到'+c.splitName+'啦，'+(c.totalSets||0)+' 组安排利落，我蹲在旁边陪你逐组打卡',
+  c=>'今天的'+c.splitName+'就位了，'+(c.moveCount||0)+' 个动作稳稳推进，我在场边看着你'
+ ]
+};
+function getFeiHomeGreeting(ctx){
+ const c=ctx||{};
+ const dateKey=String(c.date||today());
+ const splitKind=Number.isInteger(c.splitKind)?c.splitKind:0;
+ const splitName=c.splitName||splitFull[splitKind]||'推日';
+ let situation='pending';
+ if(c.hasDraft)situation='unfinishedDraft';
+ else if(c.recentPrName&&(c.recentPrDaysAgo==null||c.recentPrDaysAgo<=3))situation='recentPr';
+ else if(splitKind===3)situation='restDay';
+ else if(c.daysSinceLast!=null&&c.daysSinceLast>=4)situation='longAbsence';
+ else if(c.streakDays!=null&&c.streakDays>=2)situation='streak';
+ const pool=FEI_HOME_GREETINGS[situation]||FEI_HOME_GREETINGS.pending;
+ const idx=hashDateKey(dateKey+'|'+situation)%pool.length;
+ const normCtx={...c,splitKind,splitName};
+ const text=pool[idx](normCtx);
+ const poseMap={
+  unfinishedDraft:'sideRight',
+  recentPr:'frontSit',
+  restDay:'zen3dHero',
+  longAbsence:'faceHd',
+  streak:'frontSit',
+  pending:splitKind===1?'sideLeft':splitKind===2?'zen3dHero':'frontSit'
+ };
+ const tagMap={
+  unfinishedDraft:'训练进行中',
+  recentPr:'★ 近期新纪录',
+  restDay:'休息蓄力日',
+  longAbsence:'好久不见',
+  streak:'连练第 '+(c.streakDays||2)+' 天',
+  pending:'菲陪你开练'
+ };
+ return {situation,text,tag:tagMap[situation]||'菲陪你开练',pose:poseMap[situation]||'frontSit',index:idx};
+}
+function buildFeiHomeContext(k,ex,ref){
+ const d=S().draft;
+ const draftDoneSets=d?sum(d.ex,row=>formalEntryCount(d.entries?.[row[5]]||[])):0;
+ const draftTotalSets=d?sum(d.ex,row=>{let rows=d.setRows?.[row[5]];return rows&&rows.length?formalRowCount(rows):(row[2]||0)}):0;
+ const pr=findRecentPr(today());
+ const refRows=ref?.rows||[];
+ return {
+  date:today(),
+  splitKind:k,
+  splitName:splitFull[k]||'推日',
+  streakDays:computeTrainingStreak(today()),
+  daysSinceLast:computeDaysSinceLastTraining(today()),
+  hasDraft:!!d,
+  draftDoneSets,
+  draftTotalSets,
+  recentPrName:pr?.name||'',
+  recentPrWeight:pr?.weight||'',
+  recentPrDaysAgo:pr?.daysAgo??null,
+  moveCount:(ex||[]).length,
+  totalSets:sum(ex||[],r=>Number(r[2])||0),
+  lastSessionSets:refRows.length,
+  lastSessionVol:refRows.length?Math.round(sum(refRows,s=>effectiveKg(s)*s.r)):0
+ };
+}
+function renderHomeWeekStrip(){
+ const dt=dateObj(today()),tStr=today();
+ const splitColors={0:'#F2A365',1:'#6BB8F7',2:'#52D1A8',3:'#9BA5B0'};
+ const cells=Array.from({length:7},(_,i)=>{
+  const ds=day(i-3,dt),dObj=dateObj(ds),st=calendarStatus(ds);
+  const isToday=ds===tStr,isFuture=i>3;
+  const cls=['homeWeekCell',isToday?'isToday':'',st.state==='done'?'isDone':st.state==='rest'?'isRest':isFuture?'isFuture':'',isToday&&st.state!=='done'&&st.state!=='rest'?'isPendingToday':''].filter(Boolean).join(' ');
+  const dotCol=Number.isInteger(st.kind)?splitColors[st.kind]:'';
+  const shortTxt=isToday?'今':st.state==='done'?labels[st.kind]:st.state==='rest'?'休':st.text.replace(/^拟/,'');
+  return '<span class="'+cls+'"'+(dotCol?' style="--dot-color:'+dotCol+'"':'')+'><small>'+('日一二三四五六'[dObj.getDay()])+'</small><i class="homeWeekDot" aria-hidden="true"></i><em>'+esc(shortTxt)+'</em></span>';
+ }).join('');
+ return '<button type="button" class="homeWeekStrip" id="homeWeekStripBtn" data-a="openHomeCalendar" aria-label="近 7 天训练进度，点击展开月历与年历">'+cells+'</button>';
+}
+function openHomeChecklist(){
+ listScope();
+ let k=editKind,rows=planRows();
+ let rotBtn=btn('openRotationSheet','调整轮换顺序 ›','quiet');
+ let body='<div id="homeChecklistSheet" class="stackSm">'+sharedList()+'<div class="hairlineTop" style="padding-top:8px">'+rotBtn+'</div></div>';
+ modal('今日清单 · '+splitFull[k]+'（'+rows.length+' 动作）',body,'actionSheet settingsSheet');
+}
+function openHomeCalendar(){
+ let body='<div id="homeCalendarSheet" class="stackSm">'+calendarCard()+btn('close','完成','quiet')+'</div>';
+ modal('训练日历 · 7 天 / 月 / 年',body,'actionSheet settingsSheet');
+}
+let startRitualTimer=null;
+function dismissStartRitual(){
+ clearTimeout(startRitualTimer);startRitualTimer=null;
+ const el=document.getElementById('startRitualOverlay');
+ if(el)el.remove();
+}
+function triggerStartRitual(k,firstRow){
+ dismissStartRitual();
+ try{if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch{}
+ if(typeof document==='undefined'||!document.body||typeof document.body.appendChild!=='function')return;
+ const firstTitle=firstRow?displayLabel(firstRow[4],firstRow[0]):splitFull[k];
+ const poseFile=k===1?'fei-side-left.webp':k===2?'fei-3d-zen-hero.webp':'fei-front-sit.webp';
+ const overlay=document.createElement('div');
+ overlay.id='startRitualOverlay';
+ overlay.className='startRitualOverlay';
+ overlay.setAttribute('role','status');
+ overlay.setAttribute('aria-label','开练准备');
+ overlay.innerHTML=(feiCompanionEnabled()?'<div class="startRitualVisual"><img src="'+FEI_ASSET_BASE+poseFile+'" alt="菲陪你开练" draggable="false"></div>':'')+
+  '<div class="startRitualTag">'+esc(eng[k])+' · '+esc(splitFull[k])+'</div>'+
+  '<div class="startRitualTitle">'+esc(firstTitle)+'</div>'+
+  '<div class="startRitualSub">轻点跳过 · 马上进入第 1 组</div>';
+ document.addEventListener('pointerdown',dismissStartRitual,{once:true,capture:true});
+ document.body.appendChild(overlay);
+ startRitualTimer=setTimeout(dismissStartRitual,600);
+}
 function home(){
  let k=S().draft?.k??current(),ex=S().draft?.ex??todayRows(k),total=sum(ex,x=>x[2]),ref=previousSession(k);
  let guide=(isSelfHostOnly()||isDesktopSandbox())
   ?(typeof renderSelfHostUnlockCard==='function'?renderSelfHostUnlockCard():'')
   :(db.guided?'':'<div class="onboardStrip"><div class="spread"><h3>开启你的训练日志</h3>'+btn('mode','跳过','quiet','blank')+'</div><div class="btns">'+btn('mode','体验示例数据','prime','demo')+btn('mode','从空白开始','pillSoft','blank')+'</div></div>');
- const draftFormalDone=S().draft?sum(S().draft.ex,row=>formalEntryCount(S().draft.entries?.[row[5]]||[])):0;
- const draftFormalTotal=S().draft?sum(S().draft.ex,row=>{let rows=S().draft.setRows?.[row[5]];return rows&&rows.length?formalRowCount(rows):(row[2]||0)}):0;
- const draftWarmDone=S().draft?sum(S().draft.ex,row=>warmupEntryCount(S().draft.entries?.[row[5]]||[])):0;
- const draftWarmTotal=S().draft?sum(S().draft.ex,row=>{let rows=S().draft.setRows?.[row[5]];return rows?rows.filter(x=>x.warmup).length:0}):0;
- const subInfo=k===3?'<span>主动恢复 · 完成后推进轮换</span>':S().draft?('<span><b>训练进行中</b> · 正式已记 '+draftFormalDone+' / '+draftFormalTotal+' 组'+(draftWarmTotal?' · 热身 '+draftWarmDone+' / '+draftWarmTotal+' 组':'')+'</span>'):'<span><b>'+ex.length+'</b> 个动作 · <b>'+total+'</b> 组</span>';
- let ord=S().order?.length?S().order:[0],rotIdx=ord.indexOf(k);
- const rotLabel=rotIdx>=0?('轮换 '+pad(rotIdx+1)+' / '+pad(ord.length)):'临时计划';
- const mast='<div class="homeHero"><div class="homeMeta"><div class="row" style="gap:5px;min-width:0;flex-wrap:wrap"><span class="splitBadge" id="homeSplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[k]+'</span> · '+splitFull[k]+'</span><small class="eyebrow">'+dateText(today())+'</small><button type="button" class="homeRotBtn mono" data-a="openRotationSheet" aria-label="调整循环轮换顺序">'+rotLabel+' ›</button></div>'+(S().draft?'':btn('swap','换计划','quiet'))+'</div><div class="homeTitleRow"><div class="homeTitleLeft"><h1 class="homeSplitTitle">'+splitFull[k]+'</h1><div class="homeSplitSub">'+subInfo+'</div></div><span class="eyebrow mono" style="color:var(--accent);opacity:.82">'+eng[k]+'</span></div></div>';
- let ctaLabel=S().draft?('继续训练<span class="ctaSplitTag"> · '+splitFull[k]+'</span>'):k===3?'完成今日休息':('开始今日<span class="ctaSplitTag">'+splitFull[k]+'</span>训练');
- let ctaAria=S().draft?('继续训练 '+splitFull[k]):k===3?'完成今日休息':('开始今日'+splitFull[k]+'训练');
+ const ctx=buildFeiHomeContext(k,ex,ref);
+ const greet=getFeiHomeGreeting(ctx);
+ const feiOn=feiCompanionEnabled();
+ const poseFiles={frontSit:'fei-front-sit.webp',sideLeft:'fei-side-left.webp',sideRight:'fei-side-right.webp',zen3dHero:'fei-3d-zen-hero.webp',faceHd:'fei-face-hd.webp'};
+ const feiActorHtml=!feiOn?''
+  :(greet.pose==='zen3dHero'
+   ?'<div class="homeFeiVisual" data-fei-tap="spin" title="轻点菲转一圈"><div class="fei-3d-actor is-sway" role="img" aria-label="3D菲在首页陪你"></div><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div></div>'
+   :'<div class="homeFeiVisual" data-fei-tap="spin" title="轻点菲转一圈"><img class="fei-studio-img" src="'+FEI_ASSET_BASE+(poseFiles[greet.pose]||'fei-front-sit.webp')+'" alt="菲在首页等你开练" draggable="false"><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div></div>');
+ const wkCount=computeWeekTrainingStats(today()).sessionCount;
+ const subStat=ctx.hasDraft
+  ?('已记 '+ctx.draftDoneSets+' / '+ctx.draftTotalSets+' 组')
+  :(ctx.streakDays>=2?('连续打卡 '+ctx.streakDays+' 天 · '+(wkCount>0?'本周已练 '+wkCount+' 次':'本周首练待开')):(k===3?'四日循环 · 主动恢复':'预计 '+estimateWorkoutMinutes(ex,k)+' 分钟'));
+ const feiStage='<section class="homeFeiStage'+(feiOn?'':' isNoFei')+'" id="homeFeiStage">'+feiActorHtml+'<div class="homeFeiCopy"><span class="homeFeiTag">'+esc(greet.tag)+'</span><p class="homeFeiGreeting" id="homeFeiGreeting">'+esc(greet.text)+'</p><span class="homeFeiSubStat mono">'+esc(subStat)+'</span></div></section>';
+
+ const estText=k===3?'主动恢复':'约 '+estimateWorkoutMinutes(ex,k)+' 分钟';
+ const highlightHtml=computeTodayPrHighlight(k,ex,ref);
+ const checklistMeta=k===3?'休息日 · 也可加练或查看计划':(ex.length+' 动作 · '+total+' 组');
+ const swapTitleHtml=S().draft
+  ?'<div class="homeSplitSwapBtn"><h1 class="homeSplitTitle">'+splitFull[k]+'</h1><span class="homeSplitSwapCue">进行中</span></div>'
+  :'<button type="button" class="homeSplitSwapBtn" id="homeSplitSwapBtn" data-a="swap" aria-label="点击切换今日分化，当前'+splitFull[k]+'"><h1 class="homeSplitTitle">'+splitFull[k]+'</h1><span class="homeSplitSwapCue" aria-hidden="true">⌄</span></button>';
+ const todayCard='<section class="homeTodayCard" id="homeTodayCard">'+
+  '<div class="homeTodayHead">'+swapTitleHtml+'<span class="homeTodayEst mono">'+estText+'</span></div>'+
+  '<div class="homeTodayHighlight">'+highlightHtml+'</div>'+
+  renderHomeWeekStrip()+
+  '<button type="button" class="homeChecklistBar" id="homeChecklistBarBtn" data-a="openHomeChecklist" aria-label="展开今日清单，'+esc(checklistMeta)+'"><span class="homeChecklistBarLeft"><span class="homeChecklistBarTitle">今日清单</span><span class="homeChecklistBarMeta mono">· '+esc(checklistMeta)+'</span></span><span class="homeChecklistBarArrow" aria-hidden="true">›</span></button>'+
+ '</section>';
+
+ let ctaLabel=S().draft?('继续'+splitFull[k]):k===3?'今天休息 · 也可加练':('开始'+splitFull[k]);
+ let ctaAria=S().draft?('继续'+splitFull[k]+'训练'):k===3?'完成今日休息或加练':('开始今日'+splitFull[k]+'训练');
  let cta='<div class="homeCtaWrap"><div class="homeCtaInner"><button class="homeStartBtn'+(S().draft?' isResume':'')+'" data-a="start" aria-label="'+esc(ctaAria)+'">'+icon(S().draft?'arrow':k===3?'check':'play')+'<span>'+ctaLabel+'</span></button></div></div>';
- return '<div class="homeFlow">'+guide+draftConflictBanner()+mast+calendarCard()+previousStrip(k,ex,ref)+sharedList()+'</div>'+cta
+ return '<div class="homeStage" id="homeStage">'+guide+draftConflictBanner()+feiStage+todayCard+'</div>'+cta;
 }
 
 // Built-in Exercise Catalog
@@ -5965,14 +6545,33 @@ function feiRestDepthHTML(info,kind){
  return FeiStudioV2.renderRestDepthStage({state:info.state,split:splitKeys[kind]||'push',clock:info.clock,pct:info.pct,eyebrow:info.eyebrow,prLabel:info.prLabel,nextUp:info.nextUp,isPR:info.isPR,assetBase:FEI_ASSET_BASE});
 }
 function feiRestDepthFor(d,state,secondsLeft){return feiRestDepthHTML(feiRestDepthInfo(d,state,secondsLeft),d.k)}
-function feiPerchMode(curRow){
+function feiConsecutiveFailCount(d,row){
+ if(!d||!row)return 0;
+ const list=(d.entries?.[row[5]]||[]).filter(x=>x&&!x.warmup);
+ let cnt=0;
+ for(let i=list.length-1;i>=0;i--){
+  if(list[i].feel==='fail')cnt++;
+  else break;
+ }
+ return cnt;
+}
+function feiIsLastFormalSet(d,row,curRow){
+ if(!d||!row||!curRow||curRow.warmup||curRow.done)return false;
+ const rows=d.setRows?.[row[5]]||[];
+ const formal=rows.filter(x=>!x.warmup);
+ return formal.length>=2&&formal[formal.length-1]===curRow;
+}
+function feiPerchMode(curRow,d,row){
  if(feiCelebrateUntil>Date.now())return 'celebrate';
  if(curRow&&curRow.warmup&&!curRow.done)return 'warmup';
+ if(d&&row&&curRow&&!curRow.done&&feiConsecutiveFailCount(d,row)>=2)return 'fatigue';
+ if(d&&row&&feiIsLastFormalSet(d,row,curRow))return 'lastSet';
  return 'active';
 }
-function feiPerchHTML(d,curRow){
+function feiPerchHTML(d,curRow,rowArg){
  if(!feiCompanionEnabled()||typeof FeiStudioV2==='undefined')return '';
- let mode=feiPerchMode(curRow);
+ let row=rowArg||(d?.ex?.[currentIndex(d)]||null);
+ let mode=feiPerchMode(curRow,d,row);
  let isPR=mode==='celebrate'&&feiCelebratePR;
  return FeiStudioV2.renderTrainPerch({mode,split:splitKeys[d.k]||'push',isPR,assetBase:FEI_ASSET_BASE});
 }
@@ -6160,7 +6759,7 @@ function train(){
    ?('<div class="doneFeelRow" id="doneSetFeelRow" role="group" aria-label="修改本组体感">'+['easy','just','fail'].map(fk=>btn('setRowFeel',feelMeta[fk][0],'doneFeelPill'+(curRow.feel===fk?' on':''),fk)).join('')+'</div>')
    :'';
 
-  let feiPerch=feiPerchHTML(d,curRow);
+  let feiPerch=feiPerchHTML(d,curRow,row);
   hasFeiPerch=!!feiPerch;
   heroContent=auxHtml+weightBlock+repsBlock+doneFeelBlock+feiPerch;
  }
@@ -6524,9 +7123,23 @@ function restPacingNote(curM,prevM){
  return '平均组间休息 '+curM.avgRestSeconds+' 秒，较上次 '+(diff===0?'持平':(diff>0?'+':'−')+Math.abs(diff)+' 秒')+'，整体节奏平稳。'
 }
 
+function positivePosterDeltaText(m,pm,prev,date){
+ if(m.bodyweightOnly){
+  return '完成 '+m.totalReps+' 次'+(m.warmupSets?' · 热身 '+m.warmupSets+' 组':'')+(prev?'  ·  对照 '+prev.date.slice(5):'');
+ }
+ if(pm&&m.totalVolume>pm.totalVolume){
+  const volDiff=metricDiff(m.totalVolume,pm.totalVolume,' kg',{pct:true,fmt:n=>n.toLocaleString('zh-CN')+' kg'});
+  return volDiff.text+(prev?'  ·  对照 '+prev.date.slice(5):'');
+ }
+ const wk=computeWeekTrainingStats(date||today());
+ const streak=computeTrainingStreak(date||today());
+ const wkVol=Math.max(m.totalVolume,wk.totalVolume);
+ if(streak>=2)return '连续打卡 '+streak+' 天  ·  本周累计 '+wkVol.toLocaleString('zh-CN')+' kg';
+ return '本周第 '+Math.max(1,wk.sessionCount)+' 练  ·  本周累计 '+wkVol.toLocaleString('zh-CN')+' kg';
+}
 function summaryView(){
  let info=summaryInfo,date=info?.date||selected,sess=findSession(date,info?.sessionId);
- if(!sess)return '<div class="summaryFlow"><div class="summaryMast"><small class="eyebrow">练后收尾</small><h1>暂无可复盘的训练</h1></div><p class="note">完成一次训练后，这里会呈现舒展清爽的本次对照与分享卡片入口。</p>'+btn('nav','返回开练','prime','home')+'</div>';
+ if(!sess)return '<div class="summaryFlow"><div class="summaryMast"><small class="eyebrow">练后收尾</small><h1>暂无可复盘的训练</h1></div><p class="note">完成一次训练后，这里会呈现舒展清爽的本次成就与分享海报入口。</p>'+btn('nav','返回开练','prime','home')+'</div>';
  if(sess.kind===3){
   let past=!!sess.backfill;
   return '<div class="summaryFlow"><div class="summaryMast"><span class="splitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">REST</span> · 休息日</span><small class="eyebrow">'+(past?'补记休息 · ':'恢复日完成 · ')+dateText(date)+'</small><h1>'+(past?'已标为休息日':'今日休息已记录')+'</h1></div><p class="note">'+(past?('已将 '+dateText(date)+' 标为休息，不影响今日轮换；可返回日历或历史继续查看。'):'主动恢复也是渐进的一部分，四日训练轮换已推进至下一步。')+'</p><div class="summaryActions">'+btn('nav',past?'返回':'完成并返回','prime',past?'history':'home')+'</div></div>'
@@ -6538,23 +7151,51 @@ function summaryView(){
  let setD=metricDiff(curM.setCount,prevM?.setCount,' 组');
  let durD=!curM.durationSeconds?{text:'本次未记时长',cls:''}:prevM?.durationSeconds?metricDiff(Math.round(curM.durationSeconds/60),Math.round(prevM.durationSeconds/60),' 分钟'):{text:prevM?'上次未记时长':'首次基线',cls:''};
  let restD=curM.avgRestSeconds==null?{text:'本次未记录有效休息时长',cls:''}:metricDiff(curM.avgRestSeconds,prevM?.avgRestSeconds,' 秒',{rest:true});
+ let streak=computeTrainingStreak(date),wk=computeWeekTrainingStats(date);
+ let volGain=!!(prevM&&curM.totalVolume>prevM.totalVolume);
+ let heroSubDelta=volGain
+  ?('<div class="summaryDelta up">'+volD.text+'</div>')
+  :('<div class="summaryDelta up">'+(streak>=2?('连续打卡 '+streak+' 天 · 本周累计 '+Math.max(curM.totalVolume,wk.totalVolume).toLocaleString('zh-CN')+' kg'):('本周第 '+Math.max(1,wk.sessionCount)+' 练 · 本周累计 '+Math.max(curM.totalVolume,wk.totalVolume).toLocaleString('zh-CN')+' kg'))+'</div>');
+ let setSub=prevM&&curM.setCount>prevM.setCount?('<span class="up">'+setD.text+'</span>'):'<span>'+(curM.warmupSets?('另含热身 '+curM.warmupSets+' 组'):'扎实完成')+'</span>';
+ let durSub=curM.durationSeconds?'<span>有效专注时长</span>':'<span>未记录时长</span>';
+ let restSub=curM.avgRestSeconds!=null?('<span>共 '+curM.restSampleCount+' 段组间</span>'):'<span>自由节奏</span>';
+ let achievePills=[
+  '<span class="summaryAchievePill mono">完成 '+curM.setCount+' 组</span>',
+  streak>=1?'<span class="summaryAchievePill mono">连续打卡 '+streak+' 天</span>':'',
+  curM.prs.length?'<span class="summaryAchievePill">★ 刷新 '+curM.prs.length+' 项纪录</span>':''
+ ].filter(Boolean).join('');
+ let feiCelebrateHero=feiCompanionEnabled()
+  ?('<div class="fei-summary-hero" id="summaryFeiHero">'+
+     '<div class="fei-summary-visual" data-fei-tap="spin">'+(curM.prs.length?'<div class="fei-3d-actor is-spin" role="img" aria-label="菲欢快庆祝新纪录"></div>':'<img class="fei-studio-img" src="'+FEI_ASSET_BASE+'fei-front-sit.webp" alt="菲为你庆祝完成训练" draggable="false">')+'</div>'+
+     '<div class="summaryMast"><span class="splitBadge" id="summarySplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[sess.kind]+'</span> · '+splitFull[sess.kind]+'</span><h1>'+splitFull[sess.kind]+'训练已完成</h1><div class="summarySub"><span>'+dateText(date)+' · '+curM.exerciseCount+' 个动作</span></div><div class="summaryAchievePills">'+achievePills+'</div></div>'+
+    '</div>')
+  :('<div class="summaryMast"><span class="splitBadge" id="summarySplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[sess.kind]+'</span> · '+splitFull[sess.kind]+'</span><h1>'+splitFull[sess.kind]+'训练已完成</h1><div class="summarySub"><span>'+dateText(date)+' · '+curM.exerciseCount+' 个动作</span></div><div class="summaryAchievePills">'+achievePills+'</div></div>');
  let prHtml=curM.prs.length?'<div class="prEditorial"><small class="eyebrow">本次刷新个人纪录 · '+curM.prs.length+' 项</small>'+curM.prs.map(s=>'<div class="prItemRow"><div class="grow"><b>'+esc(displayLabel(s.exerciseId,s.name))+'</b><small style="display:block;margin-top:2px" class="mono">'+esc(weightText(s))+'</small></div><span class="prBadge">'+(s.pr==='weight'?'最重纪录':'最多次纪录')+'</span></div>').join('')+'</div>':'';
  let scene=sampleScenes.find(x=>x.id===sess.samplePhotoId);
  let photoRow=scene
   ?'<div class="photoToggleRow"><img src="'+sampleSceneThumbUrl(scene.id,sess.kind)+'" alt="'+esc(scene.name)+'"><div class="grow"><b>练后照片（内置示例）· '+esc(scene.name)+'</b><small style="display:block">无隐私合成照片 · 已叠加到分享卡片</small></div>'+btn('pickSamplePhoto','更换照片','quiet',date+'|'+sess.id)+'</div>'
-  :'<div class="spread" style="padding:2px 0"><small class="muted">分享卡片照片（内置示例）</small>'+btn('pickSamplePhoto','选择练后照片 ›','quiet',date+'|'+sess.id)+'</div>';
+  :'<div class="spread" style="padding:2px 0"><small class="muted">分享海报照片（内置示例）</small>'+btn('pickSamplePhoto','选择练后照片 ›','quiet',date+'|'+sess.id)+'</div>';
+ let compareFold=prevSess
+  ?('<details class="summaryCompareDetails" id="summaryDetailCompare"><summary>展开详细对比（对照上次 '+prev.date+'）</summary><div class="summaryCompareGrid">'+
+     '<div class="summaryCompareRow"><span>总训练量</span><b class="mono">'+esc(volD.text)+'</b></div>'+
+     '<div class="summaryCompareRow"><span>完成组数</span><b class="mono">'+esc(setD.text)+'</b></div>'+
+     '<div class="summaryCompareRow"><span>训练时长</span><b class="mono">'+esc(durD.text)+'</b></div>'+
+     '<div class="summaryCompareRow"><span>平均休息</span><b class="mono">'+esc(restD.text)+'</b></div>'+
+     '<p class="note" style="margin-top:4px">'+esc(restPacingNote(curM,prevM))+'</p>'+
+    '</div></details>')
+  :'';
  let cardRef='summary|'+date+'|'+sess.id;
  return '<div class="summaryFlow" id="postWorkoutReview">'+
-  '<div class="summaryMast"><span class="splitBadge" id="summarySplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[sess.kind]+'</span> · '+splitFull[sess.kind]+'</span><h1>'+splitFull[sess.kind]+'训练已完成</h1><div class="summarySub"><span>'+dateText(date)+' · '+curM.exerciseCount+' 个动作</span><span>'+(prevSess?'对照上次 '+prev.date:'首次同类基线')+'</span></div></div>'+
-  '<div class="summaryHeroVol"><small class="eyebrow">总训练量</small><div class="summaryHeroNum mono">'+curM.totalVolume.toLocaleString('zh-CN')+'<small>kg</small></div><div class="summaryDelta '+volD.cls+'">'+volD.text+'</div></div>'+
+  feiCelebrateHero+
+  '<div class="summaryHeroVol"><small class="eyebrow">本次总训练量</small><div class="summaryHeroNum mono">'+curM.totalVolume.toLocaleString('zh-CN')+'<small>kg</small></div>'+heroSubDelta+'</div>'+
   '<div class="summaryRow3">'+
-   '<div class="summaryStat"><small>完成组数</small><strong class="mono">'+curM.setCount+' 组</strong><span class="'+setD.cls+'">'+setD.text+'</span></div>'+
-   '<div class="summaryStat"><small>训练时长</small><strong class="mono">'+formatDuration(curM.durationSeconds)+'</strong><span class="'+durD.cls+'">'+durD.text+'</span></div>'+
-   '<div class="summaryStat"><small>平均休息</small><strong class="mono">'+(curM.avgRestSeconds!=null?curM.avgRestSeconds+' 秒':'—')+'</strong><span class="'+restD.cls+'">'+restD.text+'</span></div>'+
+   '<div class="summaryStat"><small>完成组数</small><strong class="mono">'+curM.setCount+' 组</strong>'+setSub+'</div>'+
+   '<div class="summaryStat"><small>训练时长</small><strong class="mono">'+formatDuration(curM.durationSeconds)+'</strong>'+durSub+'</div>'+
+   '<div class="summaryStat"><small>平均休息</small><strong class="mono">'+(curM.avgRestSeconds!=null?curM.avgRestSeconds+' 秒':'—')+'</strong>'+restSub+'</div>'+
   '</div>'+
-  '<div class="pacingQuote">'+restPacingNote(curM,prevM)+'</div>'+
   prHtml+photoRow+
   '<div class="summaryActions">'+btn('openShareCard','生成分享卡片','prime',cardRef)+'<div class="summarySecondaryRow">'+btn('finishReview','完成并返回','pillSoft')+btn('refDay','补记体重/查看明细','quiet',date)+'</div></div>'+
+  compareFold+
   '<div class="hairlineTop"><details><summary>本次逐组实录（正式 '+curM.setCount+' 组'+(curM.warmupSets?' · 热身 '+curM.warmupSets+' 组':'')+'）</summary>'+curM.rows.map(x=>'<div class="splitrow"><div class="grow"><b>'+(x.warmup?'<span class="warmBadge">热身</span> ':'')+esc(displayLabel(x.exerciseId,x.name))+'</b><p class="mono" style="font-size:13.5px">'+weightText(x)+(x.feel&&feelMeta[x.feel]?' · '+feelMeta[x.feel][0]:'')+'</p>'+restDetail(x)+'</div></div>').join('')+'</details></div>'+
  '</div>'
 }
@@ -6887,10 +7528,8 @@ function buildLegacyShareCardDataUrl(session,date,sceneId){
  ctx.fillStyle='#FFFFFF';ctx.fillText(volStr,M,844);
  let vw=ctx.measureText(volStr).width;
  ctx.fillStyle=acc;ctx.font='800 34px '+sans;ctx.fillText(m.bodyweightOnly?'组':'kg',M+vw+16,840);
- ctx.fillStyle=m.bodyweightOnly?acc:(volDiff.cls==='up'?acc:'#9BA5AE');ctx.font='600 20px '+sans;
- let heroDelta=m.bodyweightOnly
-  ?('完成 '+m.totalReps+' 次'+(m.warmupSets?' · 热身 '+m.warmupSets+' 组':'')+(prev?'  ·  对照 '+prev.date.slice(5):''))
-  :(volDiff.text+(prev?'  ·  对照 '+prev.date.slice(5):''));
+ ctx.fillStyle=m.bodyweightOnly?acc:((pm&&m.totalVolume>pm.totalVolume)?acc:'#9BA5AE');ctx.font='600 20px '+sans;
+ let heroDelta=positivePosterDeltaText(m,pm,prev,date);
  ctx.fillText(heroDelta,M,890);
 
  ctx.fillStyle='rgba(255,255,255,0.13)';ctx.fillRect(M,926,W-2*M,1.4);
@@ -6963,9 +7602,7 @@ function buildShareCardV2Data(session,date,sceneId){
  const hasPR=(session.sets||[]).some(s=>s&&(s.pr==='weight'||s.pr==='reps'));
  const prSet=(session.sets||[]).find(s=>s&&(s.pr==='weight'||s.pr==='reps'));
  const volStr=m.bodyweightOnly?String(m.setCount):m.totalVolume.toLocaleString('zh-CN');
- const deltaText=m.bodyweightOnly
-  ?('完成 '+m.totalReps+' 次'+(m.warmupSets?' · 热身 '+m.warmupSets+' 组':'')+(prev?'  ·  对照 '+prev.date.slice(5):''))
-  :(volDiff.text+(prev?'  ·  对照 '+prev.date.slice(5):''));
+ const deltaText=positivePosterDeltaText(m,pm,prev,date);
  const prName=prSet?displayLabel(prSet.exerciseId,prSet.name):'';
  const prDetail=prName?prName+' 刷新个人纪录':'';
  const prBadgeText=hasPR&&prSet?(prName+' · '+(prSet.pr==='weight'?'最重纪录':'最多次纪录')):'';
@@ -7021,7 +7658,7 @@ function shareCardView(){
  let photoBar=hasPhoto
   ?'<div class="sharePhotoBar"><div class="sharePhotoMeta"><img src="'+sampleSceneThumbUrl(sess.samplePhotoId,sess.kind)+'" alt="'+esc(scene?scene.name:'练后照片')+'"><div><b>已叠加练后照片'+(scene?' · '+esc(scene.name):'')+'</b><small>全出血居中铺底 · 可随时更换或还原默认海报视觉</small></div></div><div class="sharePhotoOps">'+btn('pickSamplePhoto','更换照片','pillSoft',ref)+btn('clearSharePhoto','还原默认视觉','quiet')+'</div></div>'
   :'<div class="sharePhotoBar"><div class="sharePhotoMeta"><div><b>选择练后照片</b><small>叠加练后实景照片，或保留默认极简杂志海报</small></div></div>'+btn('pickSamplePhoto','选择练后照片','pillSoft',ref)+'</div>';
- return '<div class="shareShell"><div class="spread">'+btn('backFromShare','← 返回'+(shareState.origin==='summary'?'收尾页':'记录'),'quiet')+'<small class="mono muted">'+shareState.date+' · '+splitFull[sess.kind]+'</small></div><div class="shareStage"><img id="shareCardImg" class="sharePreviewImg" alt="'+esc(splitFull[sess.kind]+'分享卡片 · 极简运动杂志海报')+'"><div class="shareTip">真实 Canvas 生成 PNG（900 宽 · 高度随动作明细延展，完整可读）· 手机端也可长按上方图片保存</div>'+(shareState.statusNote?'<div class="shareStatus" id="shareStatusNote">'+esc(shareState.statusNote)+'</div>':'')+'</div>'+photoBar+'<div class="shareActions"><div class="shareActionPair"><button type="button" class="prime" id="saveCardImgBtn" data-a="downloadShareCard">保存图片</button><button type="button" class="pillAccent" id="shareCardNativeBtn" data-a="shareCardNative">分享</button></div>'+btn('backFromShare','完成并返回','quiet shareDoneBtn')+'</div></div>'
+ return '<div class="shareShell"><div class="spread">'+btn('backFromShare','← 返回'+(shareState.origin==='summary'?'收尾页':'记录'),'quiet')+'<small class="mono muted">'+shareState.date+' · '+splitFull[sess.kind]+'</small></div><div class="shareStage"><img id="shareCardImg" class="sharePreviewImg" alt="'+esc(splitFull[sess.kind]+'分享卡片 · 极简运动杂志海报')+'"><div class="shareTip">高清运动杂志海报已生成 · 手机端可长按上方图片保存或直接分享</div>'+(shareState.statusNote?'<div class="shareStatus" id="shareStatusNote">'+esc(shareState.statusNote)+'</div>':'')+'</div>'+photoBar+'<div class="shareActions"><div class="shareActionPair"><button type="button" class="prime" id="saveCardImgBtn" data-a="downloadShareCard">保存图片</button><button type="button" class="pillAccent" id="shareCardNativeBtn" data-a="shareCardNative">分享</button></div>'+btn('backFromShare','完成并返回','quiet shareDoneBtn')+'</div></div>'
 }
 function refreshShareCardPreview(){
  if(page!=='shareCard'||!shareState)return Promise.resolve('');
@@ -7733,23 +8370,36 @@ function syncVisualViewport(){
 function render(){
  cancelHold();
  const isTrain=page==='train';
+ const isDark=['home','train','summary','shareCard'].includes(page);
  const isImmersive=['train','summary','shareCard','planEditor','library','settings'].includes(page);
  const isRecords=['history','trend','report','body'].includes(page);
  const splitK=activeSplitKind();
  document.body.dataset.split=splitKeys[splitK]||'push';
  document.body.dataset.page=page;
  document.body.classList.toggle('training',isTrain);
+ document.body.classList.toggle('darkSurface',isDark);
  document.body.classList.toggle('hideNav',isImmersive||page==='editor');
  document.body.classList.toggle('catalogPage',page==='library'||page==='editor'||page==='planEditor');
  document.body.classList.toggle('hideChrome',isImmersive);
  document.body.classList.toggle('cleanHead',['home','summary','shareCard','planEditor','library','settings'].includes(page));
  let metaTheme=document.querySelector('meta[name="theme-color"]');
- if(metaTheme)metaTheme.content=isTrain?'#0B0D0F':'#F6F7F5';
+ if(metaTheme)metaTheme.content=isDark?'#0B0D0F':'#F6F7F5';
  $('#brand').innerHTML=$('#mobileBrand').innerHTML='<span class="logo">'+icon('brand')+'</span>健身记录';
  if(typeof updateTopbarSyncControl==='function')updateTopbarSyncControl();
  else{
   $('#space').textContent=tag()+' ⌄';
   const deskLocal=$('.local');if(deskLocal)deskLocal.textContent=tag()+' ⌄';
+ }
+ {
+  const mt=$('#homeTopMetaText'),md=$('#homeTopMetaDot');
+  if(mt){
+   const dObj=dateObj(today()),wk='日一二三四五六'[dObj.getDay()];
+   mt.textContent=(dObj.getMonth()+1)+'/'+dObj.getDate()+' 周'+wk;
+  }
+  if(md&&typeof getSyncPillView==='function'){
+   const pv=(isDesktopSandbox()||isSelfHostOnly())?getSyncPillView():{tone:'ok'};
+   md.className='homeTopMetaDot'+(pv.tone==='warn'?' isWarn':pv.tone==='err'?' isErr':'');
+  }
  }
  $('nav').innerHTML=Object.entries(navs).map(([k,n])=>btn('nav',icon(k)+'<span>'+n+'</span>','navbtn '+((page===k||(k==='home'&&['train','library','planEditor','settings'].includes(page))||(k==='history'&&['trend','report','body','summary','shareCard'].includes(page)))?'on':''),k)).join('');
  $('.title').textContent=({editor:'编辑动作',library:picker?.replace?'替换动作':'动作库'}[page]||titles[page]);
@@ -8144,10 +8794,13 @@ function listAction(a,v){switch(a){
  case 'switchPlanDay':planEditorKind=+v;expandedTargetSlot=null;closeAllSwipes();render();return true;
  case 'exitPlanEditor':case 'exitManage':go('home');return true;
  case 'openRotationSheet':openRotationSheet();return true;
+ case 'openHomeChecklist':openHomeChecklist();return true;
+ case 'openHomeCalendar':openHomeCalendar();return true;
  case 'toggleMoveTarget':{
   expandedTargetSlot=expandedTargetSlot===v?null:v;
   closeAllSwipes();
   if($('#dlg').open&&checklistSheetOpen)openTrainChecklist();
+  else if($('#dlg').open&&$('#dlg').querySelector?.('#homeChecklistSheet'))openHomeChecklist();
   else render();
   return true;
  }
@@ -9339,7 +9992,7 @@ function buildSummaryInfo(date,sessionId){
  let prev=previousSession(sess.kind,date,sess.id);
  return {sessionId:sess.id,date,k:sess.kind,prevDate:prev?.date||null,prevSessionId:prev?.session?.id||null};
 }
-const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','setDefaultRestSeconds','toggleFeiCompanion','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetUnit','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','equipMode','equipUnit','equipUnits','equipPlateScope','equipPlateUnit','equipStepKg','equipStepLb','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','redoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','toggleMoveTarget','adjustMoveTarget','undoPlanSyncBack','customMode','customUnit','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnit','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName'];
+const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','setDefaultRestSeconds','toggleFeiCompanion','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetUnit','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','equipMode','equipUnit','equipUnits','equipPlateScope','equipPlateUnit','equipStepKg','equipStepLb','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','redoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','toggleMoveTarget','adjustMoveTarget','undoPlanSyncBack','customMode','customUnit','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnit','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName','calPrev','calNext','calToday','calExpand','calMonth','calBack'];
 function handle(a,v){
  let d=S().draft,k=current(),dlg=$('#dlg');
  let fromChecklist=checklistSheetOpen||(dlg.open&&!!dlg.querySelector?.('#trainChecklistList'));
@@ -9383,7 +10036,7 @@ function handle(a,v){
  case 'mode':if(isSelfHostOnly()||isDesktopSandbox())break;{let keepSettings=structuredClone(S().settings||{});if(v==='demo'&&db.demo.sequenceVersion!==3){db.legacyDemo??=db.demo;db.demo=fresh(true);migrate(db.demo)}db.mode=v;if(keepSettings&&Object.keys(keepSettings).length){let target=S();target.settings={...(target.settings||{}),...keepSettings}}db.guided=true;startContext(today());save();go(S().draft?'train':'home');}break;
  case 'swap':modal('切换今日计划','<p class="note">完成所选训练后进入该类型的下一步，常用轮换保持原样。</p><div class="pair">'+splitFull.map((n,i)=>btn('pick',n,i===k?'prime':'pillSoft',i)).join('')+'</div>','actionSheet');break;
  case 'pick':S().override={kind:+v,date:today()};save();render();break;
- case 'start':if(d){go('train');break}if(k===3){modal('完成今日休息？','<p class="note">保存主动恢复记录，并进入轮换下一步。</p>'+btn('restDone','确认完成','prime'),'actionSheet');break}newDraft(k,today(),false);break;
+ case 'start':if(d){go('train');break}if(k===3){modal('今天是休息日','<p class="note">保存主动恢复记录并进入轮换下一步，或者随时切换为今日加练。</p>'+btn('restDone','确认完成今日休息','prime')+btn('swap','切换计划加练一次','pillSoft'),'actionSheet');break}{let firstRow=todayRows(k)?.[0]||null;newDraft(k,today(),false);triggerStartRitual(k,firstRow);}break;
  case 'restDone':complete(3,[],today(),false);break;
  case 'adjust':{
   let row=d.ex[currentIndex(d)],id=row[4],p=preferences(id),mode=activeLoadMode(id,p),rows=ensureSetRows(d,row),idx=activeRowIndex(d,row),cur=rows[idx];
@@ -12053,9 +12706,9 @@ function fbRectsOverlap(a,b,pad=0){
 }
 function fbProtectedRects(){
  const vh=window.innerHeight||800,vw=window.innerWidth||390;
- const isTrain=document.body.classList.contains('training');
- const sels=isTrain
-  ?'#bottomNav,#app button,#app a,#app input,#app select,#app [role="button"],#app [data-a]'
+ const isStrict=document.body.classList.contains('training')||['home','summary','shareCard'].includes(page);
+ const sels=isStrict
+  ?'#bottomNav,.barhead button,#app button,#app a,#app input,#app select,#app [role="button"],#app [data-a],.homeTodayEst,.homeTodayHighlight,.homeFeiCopy,.photoToggleRow,.sharePhotoBar'
   :'#bottomNav,.homeStartBtn,.trainPrimaryBtn,.trainRestPreviewBtn,.planAddBtn,.pickerfoot,.summaryActions button,.shareActions button,.sharePhotoBar button,.shareTip,.stepCircle,.restCtrlBtn,.feelPill,.floatRestBar button,.setRailManageBtn,.setAddChip,.setRail,.trainTopBar button,.trainExTitleBtn,.trainExSubBtn,.heroAuxStrip button,.heroReadoutBlock button,.weightScopeTag,.doneFeelPill';
  const out=[];
  document.querySelectorAll(sels).forEach(el=>{
@@ -12072,7 +12725,8 @@ function positionFeedbackFab(){
  const fab=$('#feedbackFab');
  if(!fab||fbDrag?.moved)return;
  const vw=window.innerWidth||390,vh=window.innerHeight||800;
- const isTrainEdge=document.body.classList.contains('training');
+ const isTrainEdge=document.body.classList.contains('training')||(['home','summary','shareCard'].includes(page)&&vh<=600);
+ fab.classList.toggle('isEdgeTab',isTrainEdge&&!document.body.classList.contains('training'));
  const fabW=isTrainEdge?20:FB_SIZE;
  const fabH=isTrainEdge?42:FB_SIZE;
  const edgeGap=isTrainEdge?0:FB_EDGE_GAP;
@@ -12123,7 +12777,7 @@ function positionFeedbackFab(){
   }
   return null;
  };
- let placed=tryPlaceOnSide(prefSide)||(isTrainEdge?tryPlaceOnSide(prefSide==='right'?'left':'right'):null);
+ let placed=tryPlaceOnSide(prefSide)||((isTrainEdge||page==='home')?tryPlaceOnSide(prefSide==='right'?'left':'right'):null);
  if(!placed){
   fab.classList.add('isUnplaced');
   fab.style.pointerEvents='none';

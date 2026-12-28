@@ -367,7 +367,8 @@ async function main() {
       assert.ok(Math.abs(geo.imgHeight / geo.imgWidth - geo.naturalHeight / geo.naturalWidth) < 0.01, 'poster aspect ratio preserved');
       assert.ok(geo.saveVisible, 'save button visible at ' + width);
       assert.ok(geo.shareVisible, 'share button visible at ' + width);
-      assert.ok(geo.tip.includes('900 宽'));
+      assert.ok(!geo.tip.includes('900 宽') && !geo.tip.includes('Canvas'), 'AC3.5: no dev copy in share tip');
+      assert.ok(geo.tip.includes('高清运动杂志海报已生成'));
       const bytes = await screenshot(`mobile-${width}-few-default.png`);
       assert.ok(bytes > 1000);
       console.log(`ok - ${width}px mobile preview few/default (${Math.round(geo.imgWidth)}x${Math.round(geo.imgHeight)} CSS px screenshot)`);

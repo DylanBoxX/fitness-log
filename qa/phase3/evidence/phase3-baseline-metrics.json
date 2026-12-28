@@ -1,0 +1,172 @@
+{
+  "mode": "phase3-baseline",
+  "recordedAt": "2026-12-28T13:39:07.517Z",
+  "node": {
+    "ac3_3_greeting": {
+      "hasEngine": false,
+      "reason": "getFeiHomeGreeting not implemented",
+      "pass": false
+    },
+    "ac3_4_drop_protection": {
+      "summaryDefaultHasNeg": true,
+      "hasDetailCompare": false,
+      "v2DeltaText": "较上次 −2,080 kg (−52%)  ·  对照 12-25",
+      "v2DeltaHasNeg": true,
+      "v2GainDeltaText": "较上次 +2,880 kg (+150%)  ·  对照 12-28",
+      "gainShowsPlus": true,
+      "defaultSample": "PUSH · 推日 推日训练已完成 12月28日周一 · 1 个动作 对照上次 2026-12-25 总训练量 1,920 kg 较上次 −2,080 kg (−52%) 完成组数 3 组 较上次 −1 组 训练时长 10 分钟 较上次 −5 分钟 平均休息 — 本次未记录有效休息时长 本次未记录有效休息时长；下一次按休息计时完成组，可对照增重与休息节奏。 分享卡片照片（内置示例） 选择练后照片 › 生成分享卡片 完成并返回 补记体重/查看明细",
+      "legacyHasNeg": true,
+      "pass": false
+    },
+    "ac3_5_no_dev_copy": {
+      "hasDevCopy": true,
+      "matched": "Canvas",
+      "sample": "← 返回收尾页 2026-12-28 · 推日 真实 Canvas 生成 PNG（900 宽 · 高度随动作明细延展，完整可读）· 手机端也可长按上方图片保存 选择练后照片 叠加练后实景照片，或保留默认极简杂志海报 选择练后照片 保存图片 分享 完成并返回",
+      "pass": false
+    },
+    "train_fei_linkage": {
+      "hasLastSetMode": false,
+      "hasFatigueMode": false,
+      "hasDropHint": false,
+      "extraButtons": false,
+      "pass": false
+    },
+    "r6": {
+      "cacheName": "fitness-log-v23",
+      "feiAssets": 8,
+      "hasInstallSkipWaiting": false,
+      "pass": true
+    }
+  },
+  "browser": {
+    "mode": "phase3-baseline",
+    "recordedAt": "2026-12-28T13:38:41.110Z",
+    "ac3_1": {
+      "feiInFold": false,
+      "splitInFold": true,
+      "splitText": "推日",
+      "greetInFold": false,
+      "greetText": "",
+      "weekInFold": false,
+      "weekDots": 0,
+      "checklistInFold": false,
+      "ctaInFold": true,
+      "bgLum": 0.967,
+      "scrollWidth": 360,
+      "pass": false
+    },
+    "ac3_2": {
+      "clickableCount": 20,
+      "clickableLabels": [
+        "开练",
+        "记录",
+        "私有预览 ⌄",
+        "设置",
+        "调整循环轮换顺序",
+        "换计划",
+        "近期训练 · 月历 ›",
+        "‹",
+        "今天",
+        "›",
+        "五25休息六26已练推日27已练拉一28待训练二29拟拉三3",
+        "上次推日 12-26 · 3 组 · 1,440 kg明细 ",
+        "管理计划",
+        "移除",
+        "01卧推 · 杠铃胸 · 自由重量 kg",
+        "调整卧推 · 杠铃目标组次",
+        "替换卧推 · 杠铃",
+        "卧推 · 杠铃操作与排序",
+        "开始今日推日训练",
+        "意见反馈"
+      ],
+      "borderedCardCount": 0,
+      "borderedCards": [],
+      "fabIntersections": 2,
+      "fabHits": [
+        "refDay",
+        "manageCommon"
+      ],
+      "pass": false
+    },
+    "r7_nav": {
+      "navBtns": [
+        "开练",
+        "记录"
+      ],
+      "pass": true
+    },
+    "r3_home_viewports": {
+      "vp320": {
+        "sw": 320,
+        "ctaInFold": true,
+        "fabHits": 2
+      },
+      "vp390": {
+        "sw": 390,
+        "ctaInFold": true,
+        "fabHits": 0
+      },
+      "pass": false
+    },
+    "ac3_6_no_fei_home": {
+      "hasAnyFeiDom": 0,
+      "splitInFold": true,
+      "greetInFold": false,
+      "weekInFold": false,
+      "checklistInFold": false,
+      "ctaInFold": true,
+      "clickableCount": 20,
+      "pass": false
+    },
+    "home_checklist_and_ritual": {
+      "hasChecklistBar": false,
+      "pass": false
+    },
+    "train_fei_states": {
+      "lastSetInfo": {
+        "mode": "active",
+        "text": "菲陪你练\n        稳住节奏，我在旁边看着",
+        "sh": 475,
+        "clickables": 12
+      },
+      "fatigueInfo": {
+        "mode": "active",
+        "text": "菲陪你练\n        稳住节奏，我在旁边看着",
+        "sh": 475,
+        "clickables": 12
+      },
+      "pass": false
+    },
+    "ac3_4_summary_and_poster": {
+      "summary": {
+        "hasNegDefault": true,
+        "hasDetails": false,
+        "expandedHasNeg": false,
+        "bgLum": 0.967,
+        "hasFeiCelebration": false,
+        "sample": "PUSH · 推日推日训练已完成12月28日周一 · 1 个动作对照上次 2026-12-25总训练量1,920kg较上次 −2,080 kg (−52%)完成组数3 组较上次 −1 组训练时长10 分钟较上次 −5 分钟平均休息—本次未记录有效休息时长本次未记录有效休息时长；下一次按休息计时完成组，可对照增重与休息节奏。分享卡片照片（内置示例）选择练后照片 ›生成分享卡片完成并返回补记体重/查看明细"
+      },
+      "posterHasNeg": true,
+      "posterSample": [
+        "总训练量",
+        "kg",
+        "较上次 −2,080 kg (−52%)  ·  对照 12-25",
+        "平均重量 80 kg · 平均次数 8 次"
+      ],
+      "shareBgLum": 0.967,
+      "imgW": 900,
+      "imgH": 1260,
+      "pass": false
+    },
+    "ac3_5_share_dom": {
+      "hasDevCopy": true,
+      "devMatched": "Canvas",
+      "shareBgLum": 0.967,
+      "pass": false
+    },
+    "runtime_errors": {
+      "pageErrors": [],
+      "pass": true
+    }
+  }
+}

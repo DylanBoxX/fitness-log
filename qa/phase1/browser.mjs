@@ -443,8 +443,18 @@ try {
   // =========================================================================
   const ac12 = {};
 
-  // 2a. Edit target sets/reps from Home (<= 2 clicks, no text input)
+  // Helper: Phase 3 folds Today's Checklist into a 1-line Home bar (#homeChecklistBarBtn)
+  const ensureHomeListOpen = async () => {
+    const folded = await browser.evalJS(`!document.querySelector('#moveList') && !!document.querySelector('#homeChecklistBarBtn')`);
+    if (folded) {
+      await browser.clickEl('#homeChecklistBarBtn', 'open folded home checklist');
+      await browser.waitExpr(`$('#dlg').open && !!document.querySelector('#moveList')`, 'home checklist drawer open');
+    }
+  };
+
+  // 2a. Edit target sets/reps from Home (<= 2 clicks inside checklist, no text input)
   await seedCleanSpace();
+  await ensureHomeListOpen();
   const hasQuickTarget = await browser.evalJS(`!!document.querySelector('#moveList [data-a="toggleMoveTarget"]')`);
   if (hasQuickTarget) {
     let clicks = 0;
@@ -462,6 +472,7 @@ try {
 
   // 2b. Delete exercise from Home (left swipe + confirm <= 2 clicks)
   await seedCleanSpace();
+  await ensureHomeListOpen();
   {
     const beforeLen = await browser.evalJS(`S().plans[0].length`);
     let clicks = 0;
@@ -479,6 +490,7 @@ try {
 
   // 2c. Replace exercise from Home (<= 3 clicks including selection, prefilled search)
   await seedCleanSpace();
+  await ensureHomeListOpen();
   const hasRowReplace = await browser.evalJS(`!!document.querySelector('#moveList [data-a="replace"]')`);
   if (hasRowReplace) {
     let clicks = 0;
@@ -498,6 +510,7 @@ try {
 
   // 2d. Add exercise from Home (<= 3 clicks including selection)
   await seedCleanSpace();
+  await ensureHomeListOpen();
   {
     const beforeLen = await browser.evalJS(`S().plans[0].length`);
     let clicks = 0;
@@ -514,6 +527,7 @@ try {
 
   // 2e. Reorder from Home (= 1 long-press drag)
   await seedCleanSpace();
+  await ensureHomeListOpen();
   {
     const beforeOrder = await browser.evalJS(`S().plans[0].map(r=>r[5])`);
     await browser.longPressDrag('#moveList [data-sort="moves"] > [data-key="slot-bench"]', '#moveList [data-sort="moves"] > [data-key="slot-fly"]');
@@ -528,29 +542,30 @@ try {
   }
   recordCheck('AC1.2-reorderMove', ac12.reorderMove.pass, JSON.stringify(ac12.reorderMove));
 
-  // 2f. Edit rotation order from Home (<= 3 clicks)
+  // 2f. Edit rotation order from Home (<= 3 clicks: unified Settings gear = 1 click + drag)
   await seedCleanSpace();
   {
     let clicks = 0;
-    const directRotBtn = await browser.evalJS(`!!document.querySelector('.homeFlow [data-a="openRotationSheet"]')`);
-    if (directRotBtn) {
-      await browser.clickEl('.homeFlow [data-a="openRotationSheet"]', 'open rotation directly from home'); clicks++;
+    const hasSettingsGear = await browser.evalJS(`!!document.querySelector('#openGlobalSettingsBtn')`);
+    if (hasSettingsGear) {
+      await browser.clickEl('#openGlobalSettingsBtn', 'open unified settings from home gear'); clicks++;
+      await browser.waitExpr(`page==='settings' && !!document.querySelector('#rotationSortList')`, 'rotation list ready in settings');
     } else {
       await browser.clickEl('[data-a="manageCommon"]', 'open planEditor from home'); clicks++;
       await browser.waitExpr(`page==='planEditor'`, 'plan editor open');
       await browser.clickEl('[data-a="openRotationSheet"]', 'open rotation sheet'); clicks++;
+      await browser.waitExpr(`$('#dlg').open && !!document.querySelector('#rotationSortList')`, 'rotation sheet open');
     }
-    await browser.waitExpr(`$('#dlg').open && !!document.querySelector('#rotationSortList')`, 'rotation sheet open');
     const beforeOrd = await browser.evalJS(`S().order.slice()`);
-    // Long-press drag inside rotation sheet (0 extra clicks, 1 drag)
+    // Long-press drag inside rotation list (0 extra clicks, 1 drag)
     await browser.longPressDrag('#rotationSortList > [data-key="0"]', '#rotationSortList > [data-key="2"]');
     const afterOrd = await browser.evalJS(`S().order.slice()`);
     const changed = JSON.stringify(beforeOrd) !== JSON.stringify(afterOrd);
     // Test undo/redo still work
-    await browser.clickEl('#dlg [data-a="undoOrder"]', 'undo rotation reorder');
+    await browser.clickEl('[data-a="undoOrder"]', 'undo rotation reorder');
     const undoneOrd = await browser.evalJS(`S().order.slice()`);
     ac12.editRotation = {
-      directFromHome: directRotBtn,
+      directFromHome: hasSettingsGear,
       clicksToOpenAndEdit: clicks,
       beforeOrd, afterOrd, undoneOrd,
       changed,
@@ -661,6 +676,7 @@ try {
     if (!isBaseline) await browser.screenshot(`phase1-home-${vp.name}.png`);
 
     // Plan Editor
+    await ensureHomeListOpen();
     await browser.clickEl('[data-a="manageCommon"]', `${vp.name} open planEditor`);
     await browser.waitExpr(`page==='planEditor'`, `${vp.name} planEditor`);
     steps.push(await checkViewportFit('planEditor'));

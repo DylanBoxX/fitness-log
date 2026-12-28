@@ -1,0 +1,222 @@
+{
+  "mode": "phase3-final",
+  "recordedAt": "2026-12-28T13:59:14.267Z",
+  "node": {
+    "ac3_3_greeting": {
+      "allPass": true,
+      "summary": {
+        "pending": {
+          "variants": 4,
+          "sameDayStable": true,
+          "sitMatch": true,
+          "sample": [
+            "今天是推日，共 4 个动作 14 组，准备好了就开练",
+            "推日清单已备齐（上次 4,800 kg），热完身直接开冲",
+            "轮到推日啦，14 组安排利落，我蹲在旁边陪你逐组打卡"
+          ]
+        },
+        "streak": {
+          "variants": 3,
+          "sameDayStable": true,
+          "sitMatch": true,
+          "sample": [
+            "连练 4 天手感正烫，今天的拉日共有 14 组，我陪你盯节奏",
+            "已经连练 4 天了，状态稳得很，今天的拉日一起拿下",
+            "连续第 4 天打卡！今天的拉日节奏很顺，继续保持"
+          ]
+        },
+        "restDay": {
+          "variants": 3,
+          "sameDayStable": true,
+          "sitMatch": true,
+          "sample": [
+            "连续打卡 3 天啦，今天安心休息，肌肉都是在恢复里长出来的",
+            "今天轮到休息日，我在垫子边晒太阳等你；想加练也能随时切计划",
+            "休息日也算认真训练的一部分，喝够水、舒展开，下次更有劲"
+          ]
+        },
+        "unfinishedDraft": {
+          "variants": 3,
+          "sameDayStable": true,
+          "sitMatch": true,
+          "sample": [
+            "推日正热着呢，接着刚才那组继续，我在旁边数着",
+            "推日还差 9 组收工，我一直替你守着进度",
+            "已记 5/14 组，回来把今天的推日稳稳画上句号"
+          ]
+        },
+        "longAbsence": {
+          "variants": 3,
+          "sameDayStable": true,
+          "sitMatch": true,
+          "sample": [
+            "隔了 6 天没见啦，今天腿日先轻热身找回节奏",
+            "欢迎回来！离上次已经 6 天，今天的腿日我陪你慢慢找手感",
+            "歇了 6 天刚好体力回满，今天腿日不赶进度，稳推就好"
+          ]
+        },
+        "recentPr": {
+          "variants": 3,
+          "sameDayStable": true,
+          "sitMatch": true,
+          "sample": [
+            "刚在杠铃卧推刷出 65 kg 新纪录！今天推日趁热打铁",
+            "还记得上次杠铃卧推的 65 kg 吗？今天推日继续保持手感",
+            "杠铃卧推 65 kg 新最佳到手，今天的推日状态肯定在线"
+          ]
+        }
+      },
+      "pass": true
+    },
+    "ac3_4_drop_protection": {
+      "summaryDefaultHasNeg": false,
+      "hasDetailCompare": true,
+      "v2DeltaText": "本周第 1 练  ·  本周累计 1,920 kg",
+      "v2DeltaHasNeg": false,
+      "v2GainDeltaText": "较上次 +2,880 kg (+150%)  ·  对照 12-28",
+      "gainShowsPlus": true,
+      "defaultSample": "PUSH · 推日 推日训练已完成 12月28日周一 · 1 个动作 完成 3 组 连续打卡 1 天 本次总训练量 1,920 kg 本周第 1 练 · 本周累计 1,920 kg 完成组数 3 组 扎实完成 训练时长 10 分钟 有效专注时长 平均休息 — 自由节奏 分享海报照片（内置示例） 选择练后照片 › 生成分享卡片 完成并返回 补记体重/查看明细",
+      "legacyHasNeg": false,
+      "pass": true
+    },
+    "ac3_5_no_dev_copy": {
+      "hasDevCopy": false,
+      "matched": null,
+      "sample": "← 返回收尾页 2026-12-28 · 推日 高清运动杂志海报已生成 · 手机端可长按上方图片保存或直接分享 选择练后照片 叠加练后实景照片，或保留默认极简杂志海报 选择练后照片 保存图片 分享 完成并返回",
+      "pass": true
+    },
+    "train_fei_linkage": {
+      "hasLastSetMode": true,
+      "hasFatigueMode": true,
+      "hasDropHint": true,
+      "extraButtons": false,
+      "pass": true
+    },
+    "r6": {
+      "cacheName": "fitness-log-v23",
+      "feiAssets": 8,
+      "hasInstallSkipWaiting": false,
+      "pass": true
+    }
+  },
+  "browser": {
+    "mode": "phase3-final",
+    "recordedAt": "2026-12-28T13:59:07.580Z",
+    "ac3_1": {
+      "feiInFold": true,
+      "splitInFold": true,
+      "splitText": "推日",
+      "greetInFold": true,
+      "greetText": "卧推 · 杠铃 60 kg × 8 新最佳到手，今天的推日状态肯定在线",
+      "weekInFold": true,
+      "weekDots": 7,
+      "checklistInFold": true,
+      "ctaInFold": true,
+      "bgLum": 0.05,
+      "scrollWidth": 360,
+      "pass": true
+    },
+    "ac3_2": {
+      "clickableCount": 8,
+      "clickableLabels": [
+        "开练",
+        "记录",
+        "设置",
+        "点击切换今日分化，当前推日",
+        "近 7 天训练进度，点击展开月历与年历",
+        "展开今日清单，3 动作 · 9 组",
+        "开始今日推日训练",
+        "意见反馈"
+      ],
+      "borderedCardCount": 1,
+      "borderedCards": [
+        "homeTodayCard"
+      ],
+      "fabIntersections": 0,
+      "fabHits": [],
+      "pass": true
+    },
+    "r7_nav": {
+      "navBtns": [
+        "开练",
+        "记录"
+      ],
+      "pass": true
+    },
+    "r3_home_viewports": {
+      "vp320": {
+        "sw": 320,
+        "ctaInFold": true,
+        "fabHits": 0
+      },
+      "vp390": {
+        "sw": 390,
+        "ctaInFold": true,
+        "fabHits": 0
+      },
+      "pass": true
+    },
+    "ac3_6_no_fei_home": {
+      "hasAnyFeiDom": 0,
+      "splitInFold": true,
+      "greetInFold": true,
+      "weekInFold": true,
+      "checklistInFold": true,
+      "ctaInFold": true,
+      "clickableCount": 8,
+      "pass": true
+    },
+    "home_checklist_and_ritual": {
+      "drawerRows": 3,
+      "ritualShown": true,
+      "ritualSkippedRM": true,
+      "pass": true
+    },
+    "train_fei_states": {
+      "lastSetInfo": {
+        "mode": "lastSet",
+        "text": "最后一组\n        最后一组，稳稳拿下这一程",
+        "sh": 475,
+        "clickables": 12
+      },
+      "fatigueInfo": {
+        "mode": "fatigue",
+        "text": "状态提醒\n        连续力竭了，这组可以降一档保护状态",
+        "sh": 475,
+        "clickables": 12
+      },
+      "pass": true
+    },
+    "ac3_4_summary_and_poster": {
+      "summary": {
+        "hasNegDefault": false,
+        "hasDetails": true,
+        "expandedHasNeg": true,
+        "bgLum": 0.05,
+        "hasFeiCelebration": true,
+        "sample": "PUSH · 推日推日训练已完成12月28日周一 · 1 个动作完成 3 组连续打卡 1 天本次总训练量1,920kg本周第 1 练 · 本周累计 1,920 kg完成组数3 组扎实完成训练时长10 分钟有效专注时长平均休息—自由节奏分享海报照片（内置示例）选择练后照片 ›生成分享卡片完成并返回补记体重/查看明细"
+      },
+      "posterHasNeg": false,
+      "posterSample": [
+        "总训练量",
+        "kg",
+        "本周第 1 练  ·  本周累计 1,920 kg",
+        "平均重量 80 kg · 平均次数 8 次"
+      ],
+      "shareBgLum": 0.05,
+      "imgW": 900,
+      "imgH": 1260,
+      "pass": true
+    },
+    "ac3_5_share_dom": {
+      "hasDevCopy": false,
+      "devMatched": null,
+      "shareBgLum": 0.05,
+      "pass": true
+    },
+    "runtime_errors": {
+      "pageErrors": [],
+      "pass": true
+    }
+  }
+}
