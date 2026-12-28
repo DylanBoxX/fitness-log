@@ -462,7 +462,8 @@ async function main() {
     })()`);
     await waitExpr(`!!document.querySelector('.histEditBtn')`, 'history edit button rendered');
     await clickAny('.historySetSwipe .histEditBtn', 'edit first history set');
-    await waitExpr(`$('#dlg').open && !!document.querySelector('#histSetForm')`, 'history edit form opened');
+    // Phase 4 (AC4.2): single-set history editing happens inline inside History (no modal dialog).
+    await waitExpr(`!$('#dlg').open && !!document.querySelector('#historyDaySection #histSetForm')`, 'history edit form opened');
     await evalJS(`(()=>{const set=(id,v)=>{const el=document.querySelector(id);el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));};set('#histEditW',55);set('#histEditR',9);const f=document.querySelector('#histEditFeel');f.value='fail';f.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
     await clickAny('#histSetForm button.prime', 'save history edit');
     await waitExpr(`!$('#dlg').open && sessions(day(-1))[0].sets[0].w===55 && sessions(day(-1))[0].sets[0].pr==='weight'`, 'history edit persisted and PR recomputed');

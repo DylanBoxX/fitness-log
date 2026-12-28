@@ -1,0 +1,206 @@
+{
+  "mode": "phase4-baseline",
+  "recordedAt": "2026-12-28T16:24:43.873Z",
+  "node": {
+    "ac4_1_quick_backfill": {
+      "hasFn": false,
+      "pass": false
+    },
+    "ac4_2_inline_history": {
+      "dlgOpened": true,
+      "inlineFormInHistory": false,
+      "afterDel": 1,
+      "afterUndo": 2,
+      "uniqueIds": true,
+      "pass": false
+    },
+    "ac4_3_theme_color": {
+      "staticTheme": "#F6F7F5",
+      "pages": {
+        "home": "#0B0D0F",
+        "history": "#F6F7F5",
+        "trend": "#F6F7F5",
+        "report": "#F6F7F5",
+        "body": "#F6F7F5",
+        "settings": "#F6F7F5",
+        "planEditor": "#F6F7F5",
+        "summary": "#0B0D0F",
+        "shareCard": "#0B0D0F"
+      },
+      "pass": false
+    },
+    "ac4_4_css_and_toast": {
+      "radiusCount": 15,
+      "radii": [
+        "010px10px0",
+        "10px",
+        "10px0010px",
+        "12px",
+        "14px",
+        "16px",
+        "18px",
+        "20px",
+        "22px",
+        "24px24px00",
+        "2px",
+        "3px",
+        "50%",
+        "8px",
+        "999px"
+      ],
+      "borderColorCount": 28,
+      "borderColors": [
+        "#b54b26",
+        "#f2a365",
+        "rgba(155,90,18,.24)",
+        "rgba(17,19,21,.085)",
+        "rgba(17,19,21,.15)",
+        "rgba(181,55,42,.24)",
+        "rgba(181,55,42,.28)",
+        "rgba(235,194,118,.26)",
+        "rgba(235,194,118,.28)",
+        "rgba(235,194,118,.42)",
+        "rgba(235,194,118,.52)",
+        "rgba(235,194,118,.64)",
+        "rgba(242,163,101,.36)",
+        "rgba(244,194,116,.28)",
+        "rgba(255,255,255,.07)",
+        "rgba(255,255,255,.09)",
+        "rgba(255,255,255,.1)",
+        "rgba(255,255,255,.10)",
+        "rgba(255,255,255,.11)",
+        "rgba(255,255,255,.12)",
+        "rgba(255,255,255,.14)",
+        "rgba(255,255,255,.15)",
+        "rgba(255,255,255,.16)",
+        "rgba(255,255,255,.18)",
+        "rgba(255,255,255,.26)",
+        "rgba(27,110,89,.22)",
+        "rgba(31,86,137,.22)",
+        "rgba(var(--fei-accent-rgb,232,122,69)"
+      ],
+      "toastCalls": 146,
+      "v22Baseline": 133,
+      "reductionPct": -9.8,
+      "pass": false
+    },
+    "r6": {
+      "cacheName": "fitness-log-v23",
+      "feiAssets": 8,
+      "hasInstallSkipWaiting": false,
+      "pass": true
+    }
+  },
+  "browser": {
+    "mode": "phase4-baseline",
+    "recordedAt": "2026-12-28T16:24:39.565Z",
+    "ac4_1_quick_backfill": {
+      "hasQuickBackfill": false,
+      "note": "tapping past date does not open quick backfill sheet (legacy requires 12+ clicks)",
+      "pass": false
+    },
+    "ac4_2_inline_history": {
+      "inlineOpen": false,
+      "dlgOpen": true,
+      "pass": false
+    },
+    "ac4_3_all_pages_dark": {
+      "pageAudits": {
+        "home": {
+          "htmlLum": 0.967,
+          "bodyLum": 0.05,
+          "themeColor": "#0B0D0F",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 1
+        },
+        "history": {
+          "htmlLum": 0.967,
+          "bodyLum": 0.904,
+          "themeColor": "#F6F7F5",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "trend": {
+          "htmlLum": 0.967,
+          "bodyLum": 0.967,
+          "themeColor": "#F6F7F5",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "report": {
+          "htmlLum": 0.967,
+          "bodyLum": 0.967,
+          "themeColor": "#F6F7F5",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "body": {
+          "htmlLum": 0.967,
+          "bodyLum": 0.967,
+          "themeColor": "#F6F7F5",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "settings": {
+          "htmlLum": 0.967,
+          "bodyLum": 0.967,
+          "themeColor": "#F6F7F5",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "planEditor": {
+          "htmlLum": 0.967,
+          "bodyLum": 0.967,
+          "themeColor": "#F6F7F5",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "train": {
+          "htmlLum": 0.967,
+          "bodyLum": 0.05,
+          "themeColor": "#0B0D0F",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "summary": {
+          "htmlLum": 0.967,
+          "bodyLum": 0.05,
+          "themeColor": "#0B0D0F",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "shareCard": {
+          "htmlLum": 0.967,
+          "bodyLum": 0.05,
+          "themeColor": "#0B0D0F",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 1
+        }
+      },
+      "pass": false
+    },
+    "r3_r7_viewports": {
+      "home390Sw": 390,
+      "hist320Sw": 320,
+      "navBtns": [
+        "开练",
+        "记录"
+      ],
+      "pass": true
+    },
+    "runtime_errors": {
+      "pageErrors": [],
+      "pass": true
+    }
+  }
+}

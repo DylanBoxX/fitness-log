@@ -1,0 +1,196 @@
+{
+  "mode": "phase4-final",
+  "recordedAt": "2026-12-28T16:46:15.345Z",
+  "node": {
+    "ac4_1_quick_backfill": {
+      "hasFlowBtn": true,
+      "hasSaveBtn": true,
+      "sessionCount": 1,
+      "backfillFlag": true,
+      "totalSets": 9,
+      "benchFirstW": 62.5,
+      "benchFirstR": 8,
+      "posUnchanged": true,
+      "calState": "done",
+      "pass": true
+    },
+    "ac4_2_inline_history": {
+      "dlgOpened": false,
+      "inlineFormInHistory": true,
+      "afterDel": 1,
+      "afterUndo": 2,
+      "uniqueIds": true,
+      "pass": true
+    },
+    "ac4_3_theme_color": {
+      "staticTheme": "#0B0D0F",
+      "pages": {
+        "home": "#0B0D0F",
+        "history": "#0B0D0F",
+        "trend": "#0B0D0F",
+        "report": "#0B0D0F",
+        "body": "#0B0D0F",
+        "settings": "#0B0D0F",
+        "planEditor": "#0B0D0F",
+        "summary": "#0B0D0F",
+        "shareCard": "#0B0D0F"
+      },
+      "pass": true
+    },
+    "ac4_4_css_and_toast": {
+      "radiusCount": 4,
+      "radii": [
+        "10px",
+        "16px",
+        "22px",
+        "999px"
+      ],
+      "borderColorCount": 2,
+      "borderColors": [
+        "rgba(255,255,255,.08)",
+        "rgba(255,255,255,.16)"
+      ],
+      "toastCalls": 76,
+      "v22Baseline": 133,
+      "reductionPct": 42.9,
+      "pass": true
+    },
+    "r6": {
+      "cacheName": "fitness-log-v23",
+      "feiAssets": 8,
+      "hasInstallSkipWaiting": false,
+      "pass": true
+    }
+  },
+  "browser": {
+    "mode": "phase4-final",
+    "recordedAt": "2026-12-28T16:46:07.327Z",
+    "ac4_1_quick_backfill": {
+      "clicksBeforeSave": 2,
+      "totalWithSave": 3,
+      "hasFlowBtn": true,
+      "savedInfo": {
+        "count": 1,
+        "backfill": true,
+        "sets": 9,
+        "w0": 60,
+        "r0": 8,
+        "pos": 0
+      },
+      "pass": true
+    },
+    "ac4_2_inline_history": {
+      "editClicks": 2,
+      "inlineOpen": true,
+      "edited": {
+        "w": 62.5,
+        "r": 12,
+        "loggedAt": 1798390269255,
+        "formClosed": true
+      },
+      "afterUndoIds": [
+        "pl1",
+        "pl2"
+      ],
+      "pass": true
+    },
+    "ac4_3_all_pages_dark": {
+      "pageAudits": {
+        "home": {
+          "htmlLum": 0.05,
+          "bodyLum": 0.05,
+          "themeColor": "#0B0D0F",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "history": {
+          "htmlLum": 0.05,
+          "bodyLum": 0.05,
+          "themeColor": "#0B0D0F",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "trend": {
+          "htmlLum": 0.05,
+          "bodyLum": 0.05,
+          "themeColor": "#0B0D0F",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "report": {
+          "htmlLum": 0.05,
+          "bodyLum": 0.05,
+          "themeColor": "#0B0D0F",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "body": {
+          "htmlLum": 0.05,
+          "bodyLum": 0.05,
+          "themeColor": "#0B0D0F",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "settings": {
+          "htmlLum": 0.05,
+          "bodyLum": 0.05,
+          "themeColor": "#0B0D0F",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "planEditor": {
+          "htmlLum": 0.05,
+          "bodyLum": 0.05,
+          "themeColor": "#0B0D0F",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "train": {
+          "htmlLum": 0.05,
+          "bodyLum": 0.05,
+          "themeColor": "#0B0D0F",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "summary": {
+          "htmlLum": 0.05,
+          "bodyLum": 0.05,
+          "themeColor": "#0B0D0F",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 0
+        },
+        "shareCard": {
+          "htmlLum": 0.05,
+          "bodyLum": 0.05,
+          "themeColor": "#0B0D0F",
+          "sw": 360,
+          "vw": 360,
+          "maxCardDepth": 1
+        }
+      },
+      "pass": true
+    },
+    "r3_r7_viewports": {
+      "home390Sw": 390,
+      "hist320Sw": 320,
+      "navBtns": [
+        "开练",
+        "记录"
+      ],
+      "pass": true
+    },
+    "runtime_errors": {
+      "pageErrors": [],
+      "pass": true
+    }
+  }
+}

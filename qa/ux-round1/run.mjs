@@ -705,7 +705,8 @@ test('P2-10 历史单组编辑保留时间重算统计/PR，删除单组可短�
   assert.equal(before.pr, null);
   assert.equal(before.volume, 720);
   run(app, `handle('editHistorySet',${JSON.stringify(dTarget + '::edit-sess::0')});`);
-  assert.ok(json(app, `$('#dlg').innerHTML`).includes('histSetForm'));
+  // Phase 4 (AC4.2): single-set history editing happens inline inside History (no modal dialog).
+  assert.ok(json(app, `history()`).includes('histSetForm') && !json(app, `Boolean($('#dlg').open)`));
   app.element('#histEditW').value = '55';
   app.element('#histEditR').value = '9';
   app.element('#histEditFeel').value = 'fail';

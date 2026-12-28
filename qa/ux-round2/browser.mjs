@@ -787,7 +787,8 @@ async function main() {
     await setOffline(true);
     await evalJS(`window.dispatchEvent(new Event('offline'));true`);
     await evalJS(`handle('editHistorySet',${JSON.stringify(info.date + '::sess-edit::0')});true`);
-    await waitExpr(`$('#dlg').open && !!document.querySelector('#histSetForm')`, 'history edit form open offline');
+    // Phase 4 (AC4.2): single-set history editing happens inline inside History (no modal dialog).
+    await waitExpr(`!$('#dlg').open && !!document.querySelector('#historyDaySection #histSetForm')`, 'history edit form open offline');
     await evalJS(`(()=>{const w=document.querySelector('#histEditW'),r=document.querySelector('#histEditR'),f=document.querySelector('#histEditFeel');w.value='65';r.value='9';f.value='just';return true})()`);
     await clickAny('#histSetForm button.prime', 'save offline history edit');
     await waitExpr(`sessions(${JSON.stringify(info.date)})[0].sets[0].w===65 && sessions(${JSON.stringify(info.date)})[0].sets[0].feel==='just'`, 'offline edit applied locally');
