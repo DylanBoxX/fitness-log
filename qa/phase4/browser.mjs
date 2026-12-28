@@ -36,19 +36,64 @@ function startServer() {
     '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8',
     '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp'
   };
+  const syncStore = { exists: false, state: null, updatedAt: null, revision: 0, mutationId: null, postCount: 0 };
   const srv = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
+    if (url.pathname === '/api/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, authRequired: true, selfHostOnly: true, updatedAt: syncStore.updatedAt }));
+      return;
+    }
+    if (url.pathname === '/api/state') {
+      if (req.headers['x-access-key'] !== 'qa-phase4-key') {
+        res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'Unauthorized' }));
+        return;
+      }
+      if (req.method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: true, exists: syncStore.exists, state: syncStore.state, updatedAt: syncStore.updatedAt, revision: syncStore.revision }));
+        return;
+      }
+      if (req.method === 'POST') {
+        let body = '';
+        req.on('data', c => { body += c; });
+        req.on('end', () => {
+          const parsed = JSON.parse(body || '{}');
+          if (Number.isInteger(parsed.baseRevision) && parsed.baseRevision !== syncStore.revision) {
+            res.writeHead(409, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify({ ok: false, error: 'State revision changed', revision: syncStore.revision }));
+            return;
+          }
+          syncStore.exists = true;
+          syncStore.state = structuredClone(parsed.state);
+          syncStore.revision += 1;
+          syncStore.postCount += 1;
+          syncStore.updatedAt = new Date().toISOString();
+          syncStore.mutationId = parsed.mutationId || null;
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: true, exists: true, updatedAt: syncStore.updatedAt, revision: syncStore.revision, mutationId: syncStore.mutationId }));
+        });
+        return;
+      }
+    }
     const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'preview/index.html';
     const filePath = path.resolve(repoRoot, rel);
     if (!filePath.startsWith(path.resolve(repoRoot)) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
       res.writeHead(404); res.end('not found'); return;
+    }
+    if (url.searchParams.get('sync') === '1' && path.basename(filePath) === 'index.html') {
+      const injected = fs.readFileSync(filePath, 'utf8').replace('<head>', '<head>\n<script>window.__FITNESS_SELFHOST_ONLY__=true;</script>');
+      res.writeHead(200, { 'Content-Type': types['.html'], 'Cache-Control': 'no-store' });
+      res.end(injected);
+      return;
     }
     res.writeHead(200, { 'Content-Type': types[path.extname(filePath).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(fs.readFileSync(filePath));
   });
   return new Promise((resolve, reject) => {
     srv.on('error', reject);
-    srv.listen(0, '127.0.0.1', () => resolve({ server: srv, port: srv.address().port }));
+    srv.listen(0, '127.0.0.1', () => resolve({ server: srv, port: srv.address().port, syncStore }));
   });
 }
 
@@ -167,7 +212,7 @@ async function launchBrowser() {
 let activeServer = null, activeBrowser = null;
 
 async function main() {
-  const { server, port } = await startServer();
+  const { server, port, syncStore } = await startServer();
   activeServer = server;
   const browser = await launchBrowser();
   activeBrowser = browser;
@@ -372,16 +417,133 @@ async function main() {
   const allPagesDark = Object.values(pageAudits).every(p => p.htmlLum < 0.15 && p.bodyLum < 0.15 && p.themeColor === '#0B0D0F' && p.sw <= p.vw + 1 && p.maxCardDepth <= 1);
   record('ac4_3_all_pages_dark', allPagesDark, { pageAudits });
 
-  // Extra viewport screenshots: 390x844 home & 320x568 history
-  await browser.evalJS(`go('home');true`);
-  await browser.setVp(390, 844);
+  // 4. P1-1 + P1-3: Home computed borders/dots + tall-screen gaps <= 80px + FAB 0 overlap across 4 viewports (no-draft & with-draft)
+  await seedSpace();
+  await browser.setVp(360, 475);
   await sleep(140);
-  const home390Sw = await browser.evalJS(`document.documentElement.scrollWidth`);
-  if (!isBaseline) await browser.screenshot('phase4-home-390x844.png');
+  const homeStyleCheck = await browser.evalJS(`(()=>{
+    const card = document.querySelector('#homeTodayCard');
+    const futDot = document.querySelector('#homeWeekStripBtn .homeWeekCell.isFuture .homeWeekDot');
+    const pendDot = document.querySelector('#homeWeekStripBtn .homeWeekCell.isPendingToday .homeWeekDot');
+    const cCs = card ? getComputedStyle(card) : null;
+    const fCs = futDot ? getComputedStyle(futDot) : null;
+    const pCs = pendDot ? getComputedStyle(pendDot) : null;
+    return {
+      cardBorderW: cCs ? parseFloat(cCs.borderTopWidth) : 0,
+      futureStyle: fCs?.borderTopStyle || '',
+      futureColor: fCs?.borderTopColor || '',
+      pendingShadow: pCs?.boxShadow || ''
+    };
+  })()`);
+  const p1_1_pass = homeStyleCheck.cardBorderW >= 1 && homeStyleCheck.futureStyle === 'dashed' && homeStyleCheck.futureColor !== 'rgba(0, 0, 0, 0)' && homeStyleCheck.pendingShadow.includes('inset');
+  record('p1_1_home_borders_dots', p1_1_pass, homeStyleCheck);
 
+  const measureHomeLayout = async () => browser.evalJS(`(()=>{
+    const vis = el => {
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return null;
+      const r = el.getBoundingClientRect();
+      return (r.width >= 2 && r.height >= 2) ? r : null;
+    };
+    const blocks = ['.barhead', '#homeFeiStage', '#homeTodayCard', '.homeCtaWrap', '#bottomNav']
+      .map(s => ({ sel: s, r: vis(document.querySelector(s)) })).filter(x => x.r);
+    const gaps = [];
+    for (let i = 0; i < blocks.length - 1; i++) {
+      const g = +(blocks[i + 1].r.top - blocks[i].r.bottom).toFixed(1);
+      gaps.push({ from: blocks[i].sel, to: blocks[i + 1].sel, gap: g });
+    }
+    const maxGap = gaps.reduce((m, x) => Math.max(m, x.gap), 0);
+    const fab = document.querySelector('#feedbackFab');
+    const fabR = vis(fab);
+    const hits = [];
+    if (fabR) {
+      document.querySelectorAll('button,a,input,select,[data-a]').forEach(el => {
+        if (el === fab || fab.contains(el)) return;
+        const r = vis(el);
+        if (!r) return;
+        const ox = Math.min(fabR.right, r.right) - Math.max(fabR.left, r.left);
+        const oy = Math.min(fabR.bottom, r.bottom) - Math.max(fabR.top, r.top);
+        if (ox > 0.5 && oy > 0.5) hits.push({ id: el.id || el.dataset?.a || el.className, ox: +ox.toFixed(1), oy: +oy.toFixed(1) });
+      });
+    }
+    return {
+      vw: innerWidth, vh: innerHeight,
+      sw: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+      maxGap, gaps, fabOverlaps: hits
+    };
+  })()`);
+
+  const homeLayoutAudits = {};
+  for (const [w, h, shotName] of [[360, 475, null], [320, 568, null], [360, 764, 'phase4-home-360x764.png'], [390, 844, 'phase4-home-390x844.png']]) {
+    await browser.evalJS(`S().draft=null;go('home');true`);
+    await browser.setVp(w, h);
+    await sleep(220);
+    homeLayoutAudits[`noDraft_${w}x${h}`] = await measureHomeLayout();
+    if (!isBaseline && shotName) await browser.screenshot(shotName);
+  }
+  // With active draft on Home across all 4 viewports (specifically targets P1-3 home_withDraft_390x844)
+  await browser.evalJS(`newDraft(0,today(),false);go('home');true`);
+  for (const [w, h, shotName] of [[360, 475, null], [320, 568, null], [360, 764, null], [390, 844, 'phase4-home-draft-390x844.png']]) {
+    await browser.setVp(w, h);
+    await browser.evalJS(`render();true`);
+    await sleep(260);
+    homeLayoutAudits[`withDraft_${w}x${h}`] = await measureHomeLayout();
+    if (!isBaseline && shotName) await browser.screenshot(shotName);
+  }
+  const p1_3_pass = Object.entries(homeLayoutAudits).every(([k, v]) => {
+    const gapOk = k.includes('390x844') || k.includes('360x764') ? v.maxGap <= 80 : true;
+    return v.sw <= v.vw + 1 && v.fabOverlaps.length === 0 && gapOk;
+  });
+  record('p1_3_home_gaps_and_fab', p1_3_pass, homeLayoutAudits);
+
+  // 5. P1-2: Self-hosted sync discard empty draft must NOT resurrect or hijack back to train
+  syncStore.exists = false; syncStore.state = null; syncStore.revision = 0; syncStore.updatedAt = null; syncStore.postCount = 0;
+  await browser.setVp(360, 475);
+  await browser.evalJS(`(()=>{ localStorage.clear(); localStorage.setItem('training.selfhost.key.v1','qa-phase4-key'); return true; })()`);
+  await browser.cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/preview/index.html?sync=1&mobile=1` });
+  await browser.waitExpr(`typeof syncInitialized!=='undefined' && syncInitialized`, 'p1_2 real self-host sync ready', 12000);
+  // Flow A: Start workout -> push empty draft to server -> discard -> auto-sync + history nav + reload -> must stay null & off train
+  await browser.evalJS(`newDraft(0,today(),false);true`);
+  await browser.waitExpr(`page==='train' && !!S().draft`, 'empty draft created');
+  await waitFor(async () => !!(syncStore.state?.blank?.draft?.startedAt), 'empty draft pushed to server', 10000);
+  const pushedStartA = syncStore.state.blank.draft.startedAt;
+  await browser.evalJS(`handle('discard');true`);
+  await browser.waitExpr(`page==='home' && !S().draft`, 'discarded to home');
+  await waitFor(async () => syncStore.state?.blank?.draft === null, 'server draft cleared after discard', 10000);
+  // Simulate stale remote still having the discarded empty draft on a pull
+  const staleState = structuredClone(syncStore.state);
+  staleState.blank.draft = { k: 0, date: await browser.evalJS(`today()`), startedAt: pushedStartA, updatedAt: pushedStartA + 1000, ex: [], entries: {} };
+  syncStore.state = staleState;
+  syncStore.revision += 1;
+  syncStore.updatedAt = new Date(Date.now() + 2000).toISOString();
+  await browser.evalJS(`syncWithServer({ trigger: 'manual' })`);
+  await sleep(650);
+  const afterSyncA = await browser.evalJS(`({ page, hasDraft: !!S().draft, hasTomb: !!(S().discardedDraftIds && S().discardedDraftIds[${JSON.stringify(String(pushedStartA))}]) })`);
+  // Flow B: Quick backfill "按训练流程补录" -> push empty backfill draft -> discard -> sync -> never resurrects
+  await browser.evalJS(`openQuickBackfillSheet(day(-3), 0); handle('qbStartFlow'); true`);
+  await browser.waitExpr(`page==='train' && !!S().draft && !!S().draft.backfill`, 'backfill empty draft created');
+  await waitFor(async () => !!(syncStore.state?.blank?.draft?.backfill), 'backfill empty draft pushed', 10000);
+  await browser.evalJS(`handle('discard');true`);
+  await browser.waitExpr(`page==='home' && !S().draft`, 'backfill draft discarded to home');
+  await waitFor(async () => syncStore.state?.blank?.draft === null, 'server backfill draft cleared', 10000);
+  await browser.cdp.send('Page.reload', { ignoreCache: true });
+  await browser.waitExpr(`typeof syncInitialized!=='undefined' && syncInitialized`, 'reloaded after backfill discard', 12000);
+  await sleep(450);
+  const afterSyncB = await browser.evalJS(`({ page, hasDraft: !!S().draft, remoteDraftNull: ${JSON.stringify(syncStore.state?.blank?.draft === null)} })`);
+  const p1_2_pass = afterSyncA.page === 'home' && !afterSyncA.hasDraft && afterSyncA.hasTomb && afterSyncB.page === 'home' && !afterSyncB.hasDraft && afterSyncB.remoteDraftNull;
+  record('p1_2_sync_discard_no_resurrect', p1_2_pass, { afterSyncA, afterSyncB });
+  // Navigate back to isolated preview URL for remaining viewport check
+  await browser.evalJS(`localStorage.removeItem('training.selfhost.key.v1');true`);
+  await browser.cdp.send('Page.navigate', { url: baseUrl });
+  await browser.waitExpr(`typeof db!=='undefined' && typeof render==='function'`, 'returned to preview');
+
+  // Extra viewport screenshot: 320x568 history
+  await seedSpace();
   await browser.evalJS(`selected=day(-1);recordTab='history';go('history');true`);
   await browser.setVp(320, 568);
   await sleep(140);
+  const home390Sw = homeLayoutAudits.noDraft_390x844.sw;
   const hist320Sw = await browser.evalJS(`document.documentElement.scrollWidth`);
   if (!isBaseline) await browser.screenshot('phase4-history-320x568.png');
 

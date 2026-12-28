@@ -1,6 +1,6 @@
 {
   "mode": "phase4-final",
-  "recordedAt": "2026-12-28T16:46:15.345Z",
+  "recordedAt": "2026-12-28T17:26:04.707Z",
   "node": {
     "ac4_1_quick_backfill": {
       "hasFlowBtn": true,
@@ -55,6 +55,32 @@
       "reductionPct": 42.9,
       "pass": true
     },
+    "p1_1_css_syntax_and_p2_3": {
+      "brokenCount": 0,
+      "brokenLines": [],
+      "duplicateCount": 0,
+      "duplicateOverwrites": [],
+      "looseRadius2px": 0,
+      "pass": true
+    },
+    "p1_2_discard_draft_tombstone": {
+      "localDraftNull": true,
+      "hasTombstone": true,
+      "mergedSameDraftNull": true,
+      "mergedSameKeepsTombstone": true,
+      "mergedNewStartedAt": 1798478734976,
+      "expectedT2": 1798478734976,
+      "pass": true
+    },
+    "p2_1_p2_2_quick_backfill_edges": {
+      "restCountAfterTwo": 1,
+      "sessionCountAfterPush": 1,
+      "hasRestLeft": false,
+      "tombstonedRest": true,
+      "clampedKg": 1000,
+      "clampedLb": 2200,
+      "pass": true
+    },
     "r6": {
       "cacheName": "fitness-log-v23",
       "feiAssets": 8,
@@ -64,7 +90,7 @@
   },
   "browser": {
     "mode": "phase4-final",
-    "recordedAt": "2026-12-28T16:46:07.327Z",
+    "recordedAt": "2026-12-28T17:25:49.237Z",
     "ac4_1_quick_backfill": {
       "clicksBeforeSave": 2,
       "totalWithSave": 3,
@@ -85,7 +111,7 @@
       "edited": {
         "w": 62.5,
         "r": 12,
-        "loggedAt": 1798390269255,
+        "loggedAt": 1798392651091,
         "formClosed": true
       },
       "afterUndoIds": [
@@ -102,7 +128,7 @@
           "themeColor": "#0B0D0F",
           "sw": 360,
           "vw": 360,
-          "maxCardDepth": 0
+          "maxCardDepth": 1
         },
         "history": {
           "htmlLum": 0.05,
@@ -176,6 +202,261 @@
           "vw": 360,
           "maxCardDepth": 1
         }
+      },
+      "pass": true
+    },
+    "p1_1_home_borders_dots": {
+      "cardBorderW": 1,
+      "futureStyle": "dashed",
+      "futureColor": "rgba(255, 255, 255, 0.16)",
+      "pendingShadow": "rgb(242, 163, 101) 0px 0px 0px 2px inset, rgba(232, 122, 69, 0.22) 0px 0px 0px 3px",
+      "pass": true
+    },
+    "p1_3_home_gaps_and_fab": {
+      "noDraft_360x475": {
+        "vw": 360,
+        "vh": 475,
+        "sw": 360,
+        "maxGap": 8,
+        "gaps": [
+          {
+            "from": ".barhead",
+            "to": "#homeFeiStage",
+            "gap": 6
+          },
+          {
+            "from": "#homeFeiStage",
+            "to": "#homeTodayCard",
+            "gap": 8
+          },
+          {
+            "from": "#homeTodayCard",
+            "to": ".homeCtaWrap",
+            "gap": -6.7
+          },
+          {
+            "from": ".homeCtaWrap",
+            "to": "#bottomNav",
+            "gap": -1
+          }
+        ],
+        "fabOverlaps": []
+      },
+      "noDraft_320x568": {
+        "vw": 320,
+        "vh": 568,
+        "sw": 320,
+        "maxGap": 30.3,
+        "gaps": [
+          {
+            "from": ".barhead",
+            "to": "#homeFeiStage",
+            "gap": 10
+          },
+          {
+            "from": "#homeFeiStage",
+            "to": "#homeTodayCard",
+            "gap": 12
+          },
+          {
+            "from": "#homeTodayCard",
+            "to": ".homeCtaWrap",
+            "gap": 30.3
+          },
+          {
+            "from": ".homeCtaWrap",
+            "to": "#bottomNav",
+            "gap": -1
+          }
+        ],
+        "fabOverlaps": []
+      },
+      "noDraft_360x764": {
+        "vw": 360,
+        "vh": 764,
+        "sw": 360,
+        "maxGap": 49.8,
+        "gaps": [
+          {
+            "from": ".barhead",
+            "to": "#homeFeiStage",
+            "gap": 26
+          },
+          {
+            "from": "#homeFeiStage",
+            "to": "#homeTodayCard",
+            "gap": 20
+          },
+          {
+            "from": "#homeTodayCard",
+            "to": ".homeCtaWrap",
+            "gap": 49.8
+          },
+          {
+            "from": ".homeCtaWrap",
+            "to": "#bottomNav",
+            "gap": -1
+          }
+        ],
+        "fabOverlaps": []
+      },
+      "noDraft_390x844": {
+        "vw": 390,
+        "vh": 844,
+        "sw": 390,
+        "maxGap": 48.2,
+        "gaps": [
+          {
+            "from": ".barhead",
+            "to": "#homeFeiStage",
+            "gap": 28
+          },
+          {
+            "from": "#homeFeiStage",
+            "to": "#homeTodayCard",
+            "gap": 24
+          },
+          {
+            "from": "#homeTodayCard",
+            "to": ".homeCtaWrap",
+            "gap": 48.2
+          },
+          {
+            "from": ".homeCtaWrap",
+            "to": "#bottomNav",
+            "gap": -1
+          }
+        ],
+        "fabOverlaps": []
+      },
+      "withDraft_360x475": {
+        "vw": 360,
+        "vh": 475,
+        "sw": 360,
+        "maxGap": 8,
+        "gaps": [
+          {
+            "from": ".barhead",
+            "to": "#homeFeiStage",
+            "gap": 6
+          },
+          {
+            "from": "#homeFeiStage",
+            "to": "#homeTodayCard",
+            "gap": 8
+          },
+          {
+            "from": "#homeTodayCard",
+            "to": ".homeCtaWrap",
+            "gap": -6.7
+          },
+          {
+            "from": ".homeCtaWrap",
+            "to": "#bottomNav",
+            "gap": -1
+          }
+        ],
+        "fabOverlaps": []
+      },
+      "withDraft_320x568": {
+        "vw": 320,
+        "vh": 568,
+        "sw": 320,
+        "maxGap": 30.3,
+        "gaps": [
+          {
+            "from": ".barhead",
+            "to": "#homeFeiStage",
+            "gap": 10
+          },
+          {
+            "from": "#homeFeiStage",
+            "to": "#homeTodayCard",
+            "gap": 12
+          },
+          {
+            "from": "#homeTodayCard",
+            "to": ".homeCtaWrap",
+            "gap": 30.3
+          },
+          {
+            "from": ".homeCtaWrap",
+            "to": "#bottomNav",
+            "gap": -1
+          }
+        ],
+        "fabOverlaps": []
+      },
+      "withDraft_360x764": {
+        "vw": 360,
+        "vh": 764,
+        "sw": 360,
+        "maxGap": 49.8,
+        "gaps": [
+          {
+            "from": ".barhead",
+            "to": "#homeFeiStage",
+            "gap": 26
+          },
+          {
+            "from": "#homeFeiStage",
+            "to": "#homeTodayCard",
+            "gap": 20
+          },
+          {
+            "from": "#homeTodayCard",
+            "to": ".homeCtaWrap",
+            "gap": 49.8
+          },
+          {
+            "from": ".homeCtaWrap",
+            "to": "#bottomNav",
+            "gap": -1
+          }
+        ],
+        "fabOverlaps": []
+      },
+      "withDraft_390x844": {
+        "vw": 390,
+        "vh": 844,
+        "sw": 390,
+        "maxGap": 48.2,
+        "gaps": [
+          {
+            "from": ".barhead",
+            "to": "#homeFeiStage",
+            "gap": 28
+          },
+          {
+            "from": "#homeFeiStage",
+            "to": "#homeTodayCard",
+            "gap": 24
+          },
+          {
+            "from": "#homeTodayCard",
+            "to": ".homeCtaWrap",
+            "gap": 48.2
+          },
+          {
+            "from": ".homeCtaWrap",
+            "to": "#bottomNav",
+            "gap": -1
+          }
+        ],
+        "fabOverlaps": []
+      },
+      "pass": true
+    },
+    "p1_2_sync_discard_no_resurrect": {
+      "afterSyncA": {
+        "page": "home",
+        "hasDraft": false,
+        "hasTomb": true
+      },
+      "afterSyncB": {
+        "page": "home",
+        "hasDraft": false,
+        "remoteDraftNull": true
       },
       "pass": true
     },

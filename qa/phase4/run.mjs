@@ -262,7 +262,119 @@ function record(name, pass, detail) {
   });
 }
 
-// 5. R6: SW stays v23 with 8 Fei assets and no install skipWaiting
+// 5. P1-1 & P2-3: Strict CSS syntax validity (no bare vars, truncated props, duplicate overwrites, or loose 2px radius)
+{
+  const stripped = cssText.replace(/\/\*[\s\S]*?\*\//g, '');
+  const brokenLines = [];
+  cssText.split(/\r?\n/).forEach((line, idx) => {
+    if (/(?:^|[\{;\s])\(--/.test(line) || /(?:^|[\{;\s])-(?!-)(?!webkit-|moz-|ms-)[a-z-]+:/.test(line)) {
+      brokenLines.push({ line: idx + 1, text: line.trim() });
+    }
+  });
+  const duplicateOverwrites = [];
+  const ruleRe = /([^{}@]+)\{([^{}]+)\}/g;
+  let rm;
+  while ((rm = ruleRe.exec(stripped))) {
+    const sel = rm[1].trim();
+    const seen = new Map();
+    for (const decl of rm[2].split(';')) {
+      const t = decl.trim();
+      if (!t) continue;
+      const ci = t.indexOf(':');
+      if (ci < 0) continue;
+      const prop = t.slice(0, ci).trim().toLowerCase();
+      const val = t.slice(ci + 1).trim();
+      if (seen.has(prop)) {
+        const prevVal = seen.get(prop);
+        const isViewportFallback = (prop === 'min-height' || prop === 'max-height') && /(100vh|100dvh|86vh|var\(--app-vh|calc\()/i.test(prevVal + ' ' + val);
+        if (!isViewportFallback) duplicateOverwrites.push({ sel, prop, prevVal, val });
+      }
+      seen.set(prop, val);
+    }
+  }
+  const looseRadius2px = (html.match(/border-radius\s*:\s*2px\b/gi) || []).length;
+  const pass = brokenLines.length === 0 && duplicateOverwrites.length === 0 && looseRadius2px === 0;
+  record('p1_1_css_syntax_and_p2_3', pass, {
+    brokenCount: brokenLines.length,
+    brokenLines: brokenLines.slice(0, 5),
+    duplicateCount: duplicateOverwrites.length,
+    duplicateOverwrites: duplicateOverwrites.slice(0, 5),
+    looseRadius2px
+  });
+}
+
+// 6. P1-2: Discarded empty draft tombstone prevents sync resurrection without blocking new drafts
+{
+  const h = createHarness();
+  const check = vm.runInContext(`(() => {
+    db.mode = 'blank'; db.guided = true; db.realStarted = true;
+    db.blank = normalizeSpace(null, false);
+    newDraft(0, today(), false);
+    const t1 = S().draft.startedAt;
+    const remoteWithEmptyDraft = structuredClone(S());
+    // Local discards empty draft
+    handle('discard');
+    const localAfterDiscard = structuredClone(S());
+    const hasTombstone = !!(localAfterDiscard.discardedDraftIds && localAfterDiscard.discardedDraftIds[String(t1)] > 0);
+    // Merge against remote still holding the same empty draft (even if remote timestamp is newer)
+    const mergedSame = mergeRealSpaces(localAfterDiscard, remoteWithEmptyDraft, Date.now(), Date.now() + 5000);
+    // Merge against remote holding a brand-new workout with a different startedAt
+    const remoteWithNewDraft = structuredClone(remoteWithEmptyDraft);
+    const t2 = t1 + 60000;
+    remoteWithNewDraft.draft.startedAt = t2;
+    remoteWithNewDraft.draft.updatedAt = t2;
+    const mergedNew = mergeRealSpaces(localAfterDiscard, remoteWithNewDraft, Date.now(), Date.now() + 10000);
+    return {
+      localDraftNull: localAfterDiscard.draft === null,
+      hasTombstone,
+      mergedSameDraftNull: mergedSame.draft === null,
+      mergedSameKeepsTombstone: !!(mergedSame.discardedDraftIds && mergedSame.discardedDraftIds[String(t1)] > 0),
+      mergedNewStartedAt: mergedNew.draft?.startedAt ?? null,
+      expectedT2: t2
+    };
+  })()`, h.ctx);
+  const pass = check.localDraftNull && check.hasTombstone && check.mergedSameDraftNull && check.mergedSameKeepsTombstone && check.mergedNewStartedAt === check.expectedT2;
+  record('p1_2_discard_draft_tombstone', pass, check);
+}
+
+// 7. P2-1 & P2-2: Quick backfill upper weight clamp (0-1000kg / 0-2200lb) + rest-day dedup & placeholder cleanup
+{
+  const h = createHarness();
+  const check = vm.runInContext(`(() => {
+    db.mode = 'blank'; db.guided = true; db.realStarted = true;
+    db.blank = normalizeSpace(null, false);
+    const dTest = day(-4);
+    // Save rest day twice on same date -> must remain 1 rest session
+    openQuickBackfillSheet(dTest, 3);
+    saveQuickBackfill();
+    openQuickBackfillSheet(dTest, 3);
+    saveQuickBackfill();
+    const restCountAfterTwo = sessions(dTest).length;
+    const restSessId = sessions(dTest)[0]?.id || '';
+    // Now backfill Push day with extreme weights (kg & lb) -> clamp + clear pure rest placeholder
+    openQuickBackfillSheet(dTest, 0);
+    qbState.items[0].useLb = false; qbState.items[0].isPin = false; qbState.items[0].w = 999999;
+    qbState.items[1].useLb = true; qbState.items[1].isPin = false; qbState.items[1].lb = 999999;
+    saveQuickBackfill();
+    const ss = sessions(dTest);
+    const hasRestLeft = ss.some(s => s.kind === 3);
+    const tombstonedRest = (S().deletedSessionIds || []).some(t => (typeof t === 'string' ? t : t.id) === restSessId);
+    const kgSet = ss[0]?.sets?.find(x => x.exerciseId === qbState?.items?.[0]?.id || !x.loadUnit);
+    const lbSet = ss[0]?.sets?.find(x => x.loadUnit === 'lb');
+    return {
+      restCountAfterTwo,
+      sessionCountAfterPush: ss.length,
+      hasRestLeft,
+      tombstonedRest,
+      clampedKg: kgSet?.w ?? null,
+      clampedLb: lbSet?.lb ?? null
+    };
+  })()`, h.ctx);
+  const pass = check.restCountAfterTwo === 1 && check.sessionCountAfterPush === 1 && !check.hasRestLeft && check.tombstonedRest && check.clampedKg === 1000 && check.clampedLb === 2200;
+  record('p2_1_p2_2_quick_backfill_edges', pass, check);
+}
+
+// 8. R6: SW stays v23 with 8 Fei assets and no install skipWaiting
 {
   const cacheName = swCode.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/)?.[1] || null;
   const feiAssets = (swCode.match(/\.\/assets\/fei\/[^'"]+\.webp/g) || []).length;
