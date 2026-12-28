@@ -198,7 +198,7 @@ try {
   }, label, timeoutMs);
   const chipSnapshot = () => evalJS(`(() => ({
     title: document.querySelector('.trainExTitle')?.textContent || '',
-    progress: document.querySelector('.trainProgressBtnText')?.textContent || '',
+    progress: document.querySelector('.trainProgressBtn')?.textContent || '',
     hero: document.querySelector('.restHero')?.innerText || '',
     chips: [...document.querySelectorAll('.setRail .setChip')].map(el => ({
       cls: el.className,
@@ -256,7 +256,7 @@ try {
     await sleep(420);
   };
   const skipRest = async () => {
-    await evalJS(`(() => { const b = document.querySelector('.restCtrlBtn.skipBtn') || document.querySelector('.floatRestSkip'); if (b) b.click(); return true; })()`);
+    await evalJS(`(() => { const b = document.querySelector('[data-a="skip"]'); if (b) b.click(); return true; })()`);
     await waitExpr(`S().draft.deadline===0`, 'rest skipped', 5000);
     await sleep(120);
   };
@@ -286,11 +286,10 @@ try {
   assert.ok(between.hero.includes('接下来'));
   assert.ok(between.hero.includes(seeded.titleB));
   assert.equal(between.notes, 'KEEP');
-  let chips = await chipSnapshot();
-  const doneA = chips.chips.filter(c => c.cls.includes('isDone'));
-  assert.equal(doneA.length, 2, 'both completed A working sets show done state during between rest');
-  assert.ok(doneA.every(c => c.hasCheck && c.aria.includes('已完成')), 'completed A chips keep check marks and completed aria labels');
-  assert.ok(chips.chips.some(c => c.cls.includes('isSkipped') && c.aria.includes('已跳过')), 'skipped warmup chip state retained');
+  // Phase 2 AC2.2: set rail hides during calm breathing rest; verify A's 2 completed formal sets & skipped warmup in draft state
+  const draftStateA = JSON.parse(await evalJS(`JSON.stringify((()=>{const rows=S().draft.setRows[${JSON.stringify(seeded.slotA)}];return {doneFormal:rows.filter(r=>!r.warmup&&r.done).length,skippedWarmup:rows.some(r=>r.warmup&&r.skipped)}})())`));
+  assert.equal(draftStateA.doneFormal, 2, 'both completed A working sets recorded in draft during between rest');
+  assert.equal(draftStateA.skippedWarmup, true, 'skipped warmup state retained');
   await screenshot('between-rest-wake-lock-390x844.png');
   console.log('ok - entering between-exercise rest keeps active wake lock and completed-set state');
 
@@ -313,7 +312,7 @@ try {
   assert.equal(afterTransition.wake.active, true, 'wake lock stays held across between-exercise transition');
   assert.equal(afterTransition.wake.requestCount, 1, 'transition does not re-request the screen lock');
   assert.equal(afterTransition.notes, 'KEEP');
-  chips = await chipSnapshot();
+  let chips = await chipSnapshot();
   assert.equal(chips.chips.filter(c => c.cls.includes('isDone')).length, 0, 'B starts with no completed chips');
   assert.equal(chips.chips.length, 2);
   assert.ok(chips.chips[0].cls.includes('isCurrent') && chips.chips[0].current === 'true' && chips.chips[0].aria.includes('第 1 组') && chips.chips[0].aria.includes('当前组'));
@@ -329,7 +328,7 @@ try {
   await clickLog(4);
   await waitExpr(`S().draft.restKind==='exercise' && S().draft.currentSlot===${JSON.stringify(seeded.slotB)}`, 'B between rest active');
   assert.equal((await wake()).active, true, 'B between rest keeps wake lock');
-  await evalJS(`document.querySelector('.restCtrlBtn.skipBtn').click(); true`);
+  await evalJS(`document.querySelector('[data-a="skip"]').click(); true`);
   await waitExpr(`S().draft.currentSlot===${JSON.stringify(seeded.slotC)} && S().draft.deadline===0 && (S().draft.restKind||null)===null`, 'skip between rest advances to C', 5000);
   const afterSkip = JSON.parse(await evalJS(`JSON.stringify({
     title:document.querySelector('.trainExTitle')?.textContent||'',
@@ -347,7 +346,7 @@ try {
   assert.equal(afterSkip.bLastReason, 'skip');
   assert.equal(afterSkip.notes, 'KEEP');
   chips = await chipSnapshot();
-  assert.ok(chips.progress.includes('已完成 2/3'));
+  assert.ok(chips.progress.includes('清单 2/3'));
   assert.equal(chips.chips.length, 2);
   assert.ok(chips.chips[0].cls.includes('isCurrent') && chips.chips[0].aria.includes('当前组'));
   assert.ok(chips.chips[1].cls.includes('isPending') && chips.chips[1].aria.includes('待做'));

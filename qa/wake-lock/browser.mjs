@@ -438,7 +438,7 @@ try {
 
   // 6) Finish workout: release lock, keep saved session and notes, stay released on summary/home.
   const requestCountBeforeFinish = (await wake()).requestCount;
-  await evalJS(`(() => { const btn = document.querySelector('[data-a="finish"]'); if (btn) btn.click(); return true; })()`);
+  await evalJS(`(() => { const b = document.querySelector('[data-a="finish"]'); if (b) { b.click(); return true; } handle('finish'); return true; })()`);
   await waitFor(async () => { try { return await evalJS(`document.querySelector('#dlg').open && !!document.querySelector('[data-a="done"]')`); } catch { return false; } }, 'finish confirmation');
   await evalJS(`document.querySelector('[data-a="done"]').click(); true`);
   await waitFor(async () => { try { return await evalJS(`page==='summary' && !S().draft`); } catch { return false; } }, 'workout finished to summary');
@@ -466,7 +466,7 @@ try {
   const requestsBeforeEmpty = (await wake()).requestCount;
   await startWorkout();
   state = await waitWake((s) => s.active && s.requestCount === requestsBeforeEmpty + 1, 'empty draft acquires lock');
-  await evalJS(`document.querySelector('[data-a="finish"]').click(); true`);
+  await evalJS(`(() => { const b = document.querySelector('[data-a="finish"]'); if (b) { b.click(); return true; } handle('finish'); return true; })()`);
   await waitFor(async () => { try { return await evalJS(`document.querySelector('#dlg').open && !!document.querySelector('[data-a="discard"]')`); } catch { return false; } }, 'empty draft discard dialog');
   const releasesBeforeDiscard = (await wake()).releaseCount;
   await evalJS(`document.querySelector('[data-a="discard"]').click(); true`);
@@ -539,7 +539,7 @@ try {
   await logCurrentSet();
   await waitFor(async () => { try { return await evalJS(`recorded(S().draft).length === ${unsupportedBefore.entries + 1}`); } catch { return false; } }, 'logging works without wake lock');
   assert.equal((await wake()).requestCount, 0);
-  await evalJS(`document.querySelector('[data-a="finish"]').click(); true`);
+  await evalJS(`(() => { const b = document.querySelector('[data-a="finish"]'); if (b) { b.click(); return true; } handle('finish'); return true; })()`);
   await waitFor(async () => { try { return await evalJS(`document.querySelector('#dlg').open && !!document.querySelector('[data-a="done"]')`); } catch { return false; } }, 'unsupported finish confirmation');
   await evalJS(`document.querySelector('[data-a="done"]').click(); true`);
   await waitFor(async () => { try { return await evalJS(`page==='summary' && !S().draft`); } catch { return false; } }, 'unsupported finish saved');
@@ -570,7 +570,7 @@ try {
   await logCurrentSet();
   assert.ok(await evalJS(`S().draft.deadline > Date.now()`), 'rest timer still works after denial');
   const deniedBeforeNewSession = (await wake()).requestCount;
-  await evalJS(`document.querySelector('[data-a="finish"]').click(); true`);
+  await evalJS(`(() => { const b = document.querySelector('[data-a="finish"]'); if (b) { b.click(); return true; } handle('finish'); return true; })()`);
   await waitFor(async () => { try { return await evalJS(`!!document.querySelector('[data-a="done"]')`); } catch { return false; } }, 'denied finish dialog');
   await evalJS(`document.querySelector('[data-a="done"]').click(); true`);
   await waitFor(async () => { try { return await evalJS(`page==='summary' && !S().draft`); } catch { return false; } }, 'denied session saved');
@@ -593,7 +593,7 @@ try {
   assert.equal(state.lastError, '', 'successful retry clears last error');
   assert.equal(state.requestCount, deniedBeforeNewSession + 2);
   // Finish/discard that session so next scenario starts clean.
-  await evalJS(`document.querySelector('[data-a="finish"]').click(); true`);
+  await evalJS(`(() => { const b = document.querySelector('[data-a="finish"]'); if (b) { b.click(); return true; } handle('finish'); return true; })()`);
   await waitFor(async () => { try { return await evalJS(`document.querySelector('#dlg').open && (!!document.querySelector('[data-a="done"]') || !!document.querySelector('[data-a="discard"]'))`); } catch { return false; } }, 'cleanup dialog');
   await evalJS(`(() => { const b=document.querySelector('[data-a="discard"]')||document.querySelector('[data-a="done"]'); if(b)b.click(); return true; })()`);
   await waitFor(async () => { try { return await evalJS(`!S().draft`); } catch { return false; } }, 'cleanup draft closed');
@@ -607,7 +607,7 @@ try {
   state = await waitWake((s) => s.status === 'blocked' && s.lastError === 'NotAllowedError', 'sync throw recorded');
   assert.equal(state.active, false);
   assert.equal(state.requestCount, requestsBeforeThrow + 1);
-  await evalJS(`document.querySelector('[data-a="finish"]').click(); true`);
+  await evalJS(`(() => { const b = document.querySelector('[data-a="finish"]'); if (b) { b.click(); return true; } handle('finish'); return true; })()`);
   await waitFor(async () => { try { return await evalJS(`!!document.querySelector('[data-a="discard"]')`); } catch { return false; } }, 'throw discard dialog');
   await evalJS(`document.querySelector('[data-a="discard"]').click(); true`);
   await waitFor(async () => { try { return await evalJS(`page==='home' && !S().draft`); } catch { return false; } }, 'throw draft discarded');

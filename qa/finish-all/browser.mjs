@@ -210,7 +210,7 @@ try {
     // Log A's only formal set -> between-exercise rest, not finish confirmation.
     await evalJS(`lock=0;handle('log');true`);
     await waitExpr(`S().draft.restKind==='exercise' && !$('#dlg').open`, 'between rest after non-last exercise');
-    await evalJS(`document.querySelector('.restCtrlBtn.skipBtn').click();true`);
+    await evalJS(`document.querySelector('[data-a="skip"]').click();true`);
     await waitExpr(`S().draft.currentSlot===${JSON.stringify(slotB)} && S().draft.deadline===0`, 'advance to B');
   };
   const seeded = await seedDraft([1, 1], [20, 30]);

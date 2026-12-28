@@ -344,71 +344,56 @@ try {
   assert.ok(shared.histText.includes('插销高位下拉（我的）'), 'custom name preserved in history');
   assert.deepEqual(shared.shareNames, ['高位下拉', '插销高位下拉（我的）']);
 
-  // 4) Gear type is selectable in action settings without renaming the exercise, and pin/load hints stay intact.
+  // 4) Phase 2: Redundant gear dropdowns removed; 4-mode equipment config keeps exercise name clean & pin intact.
   await browser.evalJS(`(()=>{if(document.querySelector('#dlg').open)document.querySelector('#dlg').close();S().draft=null;S().override={date:today(),kind:1};page='home';render();targetForm('slot-lat')})()`);
-  await waitFor(() => browser.evalJS(`!!document.querySelector('#planGear')`), 'plan gear select');
-  const gearSelect = await browser.evalJS(`(()=>{const s=document.querySelector('#planGear');return {value:s.value,options:[...s.options].map(o=>o.value),title:displayLabel('selector_lat_pulldown',S().plans[1][0][0])}})()`);
-  assert.equal(gearSelect.value, '插销');
-  assert.ok(gearSelect.options.includes('哑铃'));
-  await browser.evalJS(`(()=>{
-    const s=document.querySelector('#planGear'); s.value='哑铃';
-    document.querySelector('#saveTargetBtn').click();
-  })()`);
+  await waitFor(() => browser.evalJS(`!!document.querySelector('#planEquipBox .modeGrid')`), 'plan 4-mode equip grid');
+  const equipInfo = await browser.evalJS(`({
+    hasPlanGear: !!document.querySelector('#planGear'),
+    modeCount: document.querySelectorAll('#planEquipBox .modeGrid button').length,
+    title: displayLabel('selector_lat_pulldown', S().plans[1][0][0])
+  })`);
+  assert.equal(equipInfo.hasPlanGear, false, 'Phase 2 removes redundant #planGear dropdown');
+  assert.equal(equipInfo.modeCount, 4, 'Phase 2 provides 4 equipment modes');
+  assert.equal(equipInfo.title, '高位下拉');
+  await browser.evalJS(`document.querySelector('#saveTargetBtn').click()`);
   await waitFor(() => browser.evalJS(`!document.querySelector('#dlg').open`), 'target form save');
-  const afterPlanGear = await browser.evalJS(`(()=>{
+  const afterPlanSave = await browser.evalJS(`(()=>{
     const sp=S();
-    const res={
-      pref:sp.preferences.selector_lat_pulldown,
-      gear:exerciseGear('selector_lat_pulldown'),
-      title:displayLabel('selector_lat_pulldown',sp.plans[1][0][0]),
-      storedName:sp.plans[1][0][0],
-      planRows:sp.plans[0].map(r=>displayLabel(r[4],r[0])),
-    };
-    openPicker();render();
-    const row=[...document.querySelectorAll('.librow')].find(b=>b.dataset.v==='selector_lat_pulldown');
-    res.pickerMeta=row?.querySelector('small')?.textContent||'';
-    return res;
+    return {pref:sp.preferences.selector_lat_pulldown,title:displayLabel('selector_lat_pulldown',sp.plans[1][0][0]),storedName:sp.plans[1][0][0]};
   })()`);
-  assert.equal(afterPlanGear.pref.gear, '哑铃');
-  assert.equal(afterPlanGear.pref.mode, 'pin');
-  assert.equal(afterPlanGear.pref.level, 17);
-  assert.equal(afterPlanGear.gear, '哑铃');
-  assert.equal(afterPlanGear.title, '高位下拉');
-  assert.equal(afterPlanGear.storedName, '高位下拉');
-  assert.ok(afterPlanGear.pickerMeta.includes('哑铃'), 'picker reflects saved gear override');
+  assert.equal(afterPlanSave.pref.mode, 'pin');
+  assert.equal(afterPlanSave.pref.level, 17);
+  assert.equal(afterPlanSave.title, '高位下拉');
+  assert.equal(afterPlanSave.storedName, '高位下拉');
 
-  // In-workout settings sheet select also persists gear and keeps the name clean.
-  await browser.evalJS(`(()=>{page='home';newDraft(1,today(),false);openSettingsSheet()})()`);
-  await waitFor(() => browser.evalJS(`!!document.querySelector('#settingsGear')`), 'settings gear select');
-  await browser.evalJS(`(()=>{const s=document.querySelector('#settingsGear');s.value='绳索';s.dispatchEvent(new Event('change',{bubbles:true}))})()`);
-  await waitFor(() => browser.evalJS(`preferences('selector_lat_pulldown').gear==='绳索' && document.querySelector('#dlg').open && document.querySelector('.trainExTitle')?.textContent==='高位下拉'`), 'settings gear change applied');
-  const afterSheetGear = await browser.evalJS(`(()=>{
+  // In-workout 4-mode equipment sheet also keeps the exercise name clean without #settingsGear.
+  await browser.evalJS(`(()=>{page='home';newDraft(1,today(),false);openEquipSheet()})()`);
+  await waitFor(() => browser.evalJS(`!!document.querySelector('#equipSheetGroup .modeGrid')`), 'in-workout 4-mode equip sheet');
+  const afterSheetEquip = await browser.evalJS(`(()=>{
     const draftTitle=document.querySelector('.trainExTitle')?.textContent||'';
-    const gear=exerciseGear('selector_lat_pulldown'),p=preferences('selector_lat_pulldown'),mode=p.mode,level=p.level;
-    const sheetGear=document.querySelector('#settingsGear')?.value||'';
+    const p=preferences('selector_lat_pulldown'),hasSettingsGear=!!document.querySelector('#settingsGear'),modeCount=document.querySelectorAll('#equipSheetGroup .modeGrid button').length;
     if(document.querySelector('#dlg').open)document.querySelector('#dlg').close();
-    return {gear,mode,level,sheetGear,draftTitle};
+    return {mode:p.mode,level:p.level,hasSettingsGear,modeCount,draftTitle};
   })()`);
-  assert.equal(afterSheetGear.gear, '绳索');
-  assert.equal(afterSheetGear.mode, 'pin');
-  assert.equal(afterSheetGear.level, 17);
-  assert.equal(afterSheetGear.sheetGear, '绳索');
-  assert.equal(afterSheetGear.draftTitle, '高位下拉');
+  assert.equal(afterSheetEquip.hasSettingsGear, false);
+  assert.equal(afterSheetEquip.modeCount, 4);
+  assert.equal(afterSheetEquip.mode, 'pin');
+  assert.equal(afterSheetEquip.level, 17);
+  assert.equal(afterSheetEquip.draftTitle, '高位下拉');
 
-  // Custom exercise gear remains editable too and its manual name stays unchanged.
-  const customGear = await browser.evalJS(`(()=>{
+  // Custom exercise target form saves cleanly without #planGear and keeps manual name unchanged.
+  const customSave = await browser.evalJS(`(()=>{
     S().draft=null;S().override={date:today(),kind:1};page='home';render();
     const before=spec('custom-manual').name;
     targetForm('slot-custom');
-    const sel=document.querySelector('#planGear');
-    sel.value='杠铃';
+    const hasPlanGear=!!document.querySelector('#planGear');
     document.querySelector('#saveTargetBtn').click();
-    return {before,name:spec('custom-manual').name,gear:spec('custom-manual').gear,actualGear:exerciseGear('custom-manual')};
+    return {before,name:spec('custom-manual').name,hasPlanGear};
   })()`);
   await waitFor(() => browser.evalJS(`!document.querySelector('#dlg').open`), 'custom target save');
-  assert.equal(customGear.before, '插销高位下拉（我的）');
-  assert.equal(customGear.name, '插销高位下拉（我的）');
-  assert.equal(customGear.actualGear, '杠铃');
+  assert.equal(customSave.hasPlanGear, false);
+  assert.equal(customSave.before, '插销高位下拉（我的）');
+  assert.equal(customSave.name, '插销高位下拉（我的）');
 
   assert.deepEqual(browser.pageErrors, [], 'page should have no runtime errors');
   console.log('ok - action names stay free of auto-concatenated gear labels, shared entry points reuse displayName logic, gear selection persists, old presets/custom names and pin history stay intact at 360/390');

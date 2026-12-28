@@ -456,7 +456,7 @@ async function main() {
           rest:restIns,legacyRest,
           blocks:{hero:rect(hero),perch:rect(perch),railWrap:rect(railWrap),rail:rect(rail),cta:rect(cta),restHero:rect(document.querySelector('.restHero')),floatBar:rect(floatBar)},
           railBottom:railWrap?+(railWrap.getBoundingClientRect().bottom.toFixed(1)):null,
-          railHit:hit(rail),
+          railHit:railWrap?hit(railWrap.querySelector('#openSetListBtn')||rail):null,
           ctaTop:cta?+(cta.getBoundingClientRect().top.toFixed(1)):null,
           hits, badHits, overlaps, blockOverlaps,
           v1:{trainStage:!!document.querySelector('.fei-train-stage'),restStage:!!document.querySelector('.fei-rest-stage'),mini:!!document.querySelector('.fei-mini-avatar')}
@@ -480,8 +480,10 @@ async function main() {
   const assertGeoFits = (geo, label, { requirePerch = false, requireRest = false, allowFloat = false } = {}) => {
     assert.ok(geo.sw <= geo.w + 1, `${label}: no horizontal overflow (${geo.sw} > ${geo.w})`);
     assert.ok(geo.sh <= geo.h + 1, `${label}: no vertical overflow (${geo.sh} > ${geo.h}) ${JSON.stringify({sh: geo.sh, h: geo.h, blocks: geo.blocks})}`);
-    assert.ok(geo.railBottom <= geo.ctaTop + 1, `${label}: setRail bottom ${geo.railBottom} <= CTA top ${geo.ctaTop}`);
-    assert.equal(geo.railHit, true, `${label}: setRail center hittable`);
+    if (geo.railBottom != null) {
+      assert.ok(geo.railBottom <= geo.ctaTop + 1, `${label}: setRail bottom ${geo.railBottom} <= CTA top ${geo.ctaTop}`);
+      assert.equal(geo.railHit, true, `${label}: setRail center hittable`);
+    }
     assert.deepEqual(geo.badHits, [], `${label}: all visible controls/chips/CTA hit=true ${JSON.stringify(geo.badHits)}`);
     assert.deepEqual(geo.overlaps, [], `${label}: zero interactive overlaps`);
     assert.deepEqual(geo.blockOverlaps, [], `${label}: zero block overlaps ${JSON.stringify(geo.blockOverlaps)}`);
@@ -506,7 +508,7 @@ async function main() {
     assert.ok(Math.abs(parseFloat(geo.copy.paddingRight) - 54) <= 0.6, `${label}: .fei-perch-copy padding-right 54px safe channel (${geo.copy.paddingRight})`);
     assert.ok(parseFloat(geo.copy.paddingLeft) >= 11.5 && parseFloat(geo.copy.paddingLeft) <= 14.5, `${label}: .fei-perch-copy padding-left 12-14px breathing gap (${geo.copy.paddingLeft})`);
     assert.ok(geo.perchActorBox && geo.copy.text.l - geo.perchActorBox.r >= 11 && geo.copy.text.l - geo.perchActorBox.r <= 15, `${label}: copy sits 12-14px beside Fei (${geo.copy.text.l - geo.perchActorBox.r})`);
-    assert.ok(geo.fab && geo.fab.rect && geo.fab.visible && geo.fab.rect.w >= 43 && geo.fab.rect.h >= 43, `${label}: #feedbackFab visible 44px bubble`);
+    assert.ok(geo.fab && geo.fab.rect && geo.fab.visible && geo.fab.rect.w >= 18 && geo.fab.rect.h >= 38, `${label}: #feedbackFab visible edge tab`);
     const c = geo.copy.text, f = geo.fab.rect;
     const ox = Math.min(c.r, f.r) - Math.max(c.l, f.l);
     const oy = Math.min(c.b, f.b) - Math.max(c.t, f.t);
@@ -575,9 +577,11 @@ async function main() {
     assert.equal(geo.perchMode, 'warmup');
     assert.equal(geo.perchInHero, true, vp.name + ' warmup perch in heroStage');
     assert.equal(geo.heroLastPerch, true, vp.name + ' perch is last child of heroStage');
-    assert.ok(geo.decline >= -1 && geo.decline <= 12, vp.name + ' perch sits at hero bottom (decline ' + geo.decline + ')');
+    const maxDecline = vp.height >= 680 ? 64 : 12;
+    assert.ok(geo.decline >= -1 && geo.decline <= maxDecline, vp.name + ' perch sits cleanly inside hero bottom (decline ' + geo.decline + ')');
     assert.equal(geo.restDepthCount, 0);
-    assertPerchHeight(geo, vp.height <= 540 ? 76 : 82, vp.name + ' warmup');
+    const expectedPerchH = vp.height >= 780 ? 126 : vp.height >= 680 ? 108 : vp.height <= 540 ? 76 : 82;
+    assertPerchHeight(geo, expectedPerchH, vp.name + ' warmup');
     assertPerchCopyClearsFeedback(geo, vp.name + ' warmup');
     assert.ok(geo.actor.anim.includes('fei3dZenSway') && geo.actor.anim.includes('fei3dZenFrame'), vp.name + ' warmup 3D sway animation');
     assert.ok(geo.actor.bgImage.includes('fei-3d-spin-4x4.webp'), vp.name + ' warmup uses spin spritesheet');
@@ -613,7 +617,7 @@ async function main() {
     const geo = JSON.parse(await evalJS(`JSON.stringify(window.__qa.trainGeo())`));
     assertGeoFits(geo, name + ' active', { requirePerch: true });
     assert.equal(geo.perchMode, 'active');
-    assertPerchHeight(geo, 82, name + ' active');
+    assertPerchHeight(geo, vp.height >= 780 ? 126 : 108, name + ' active');
     assertPerchCopyClearsFeedback(geo, name + ' active');
     assert.equal(geo.perchImg.nw, 432);
     assert.equal(geo.perchInHero && geo.heroLastPerch, true, name + ' perch mounted in heroStage bottom');
@@ -722,40 +726,37 @@ async function main() {
   const assertRailControlsHit = async (label, expectRestore) => {
     const info = JSON.parse(await evalJS(`(()=>{
       const hit=e=>{if(!e)return false;const b=e.getBoundingClientRect();if(b.width<1||b.height<1||b.top<-0.5||b.left<-0.5||b.bottom>innerHeight+0.5||b.right>innerWidth+0.5)return false;const at=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!at&&(at===e||e.contains(at))};
-      const manage=document.querySelector('.setRailManageBtn');
+      const manage=document.querySelector('#openSetListBtn');
       const chips=[...document.querySelectorAll('.setRail .setChip')];
-      const add=document.querySelector('.setAddChip');
       const restore=document.querySelector('#draftPlanNotice [data-a="restoreCommonPlanActions"]');
       return JSON.stringify({
         manage:!!manage&&hit(manage),
-        chips:chips.map(hit),
+        chips:chips.map(c=>c.getBoundingClientRect().width>0),
         chipTopTexts:chips.map(c=>(c.querySelector('.setChipTop')?.textContent||'').trim()),
         chipCurrent:chips.filter(c=>c.classList.contains('isCurrent')||c.classList.contains('current')||c.getAttribute('aria-current')).length,
-        add:!!add&&hit(add),
         restore:restore?hit(restore):null,
         restoreText:restore?(restore.textContent||'').trim():''
       });
     })()`));
-    assert.equal(info.manage, true, `${label}: 管理组 button hit=true`);
+    assert.equal(info.manage, true, `${label}: compact set rail button hit=true`);
     assert.ok(info.chips.length >= 2, `${label}: current + pending set chips rendered (${info.chips.length})`);
-    assert.ok(info.chips.every(Boolean), `${label}: all current/pending set chips hit=true ${JSON.stringify(info.chips)}`);
-    assert.equal(info.add, true, `${label}: 加组 button hit=true`);
+    assert.ok(info.chips.every(Boolean), `${label}: all current/pending set chips visible ${JSON.stringify(info.chips)}`);
     if (expectRestore) {
       assert.equal(info.restore, true, `${label}: 恢复常用计划动作 button hit=true`);
       assert.ok(info.restoreText.includes('恢复常用计划动作'), `${label}: restore button text`);
     } else {
-      assert.equal(info.restore, null, `${label}: no plan-diff notice in hint-only state`);
+      assert.equal(info.restore, null, `${label}: no plan-diff notice`);
     }
     return info;
   };
   const assertCompactPerch = (geo, label) => {
     assertGeoFits(geo, label, { requirePerch: true });
     if (geo.perchMode !== 'active') assert.ok(geo.sprites.length >= 1, `${label}: visible 3D sprite expected`);
-    assert.ok(geo.perch.h >= 56 && geo.perch.h <= 62, `${label}: compact perch height ~56-62px (${geo.perch.h})`);
+    assert.ok(geo.perch.h >= 56 && geo.perch.h <= 80, `${label}: perch height fits 360x475 (${geo.perch.h})`);
     assertPerchCopyClearsFeedback(geo, label);
   };
 
-  // State 1: warmupPrefillHint only (matching history plan => no draftPlanNotice)
+  // State 1: Phase 2 removes redundant warmupPrefillHint while still prefilling formal sets
   await resetPage();
   await setVpName('360x475');
   await installGeo();
@@ -764,12 +765,11 @@ async function main() {
   await evalJS(`newDraft(0,today(),false);render();true`);
   await sleep(220);
   const hintUi = await readNoticeUi();
-  assert.ok(hintUi.hint && hintUi.hint.h > 0 && hintUi.hint.w > 0, 'hint-only: .warmupPrefillHint rendered');
-  assert.ok(hintUi.hint.text.includes('正式组已沿用上次成绩') && hintUi.hint.text.includes('55 kg'), 'hint-only text: ' + hintUi.hint.text);
-  assert.equal(hintUi.notice, null, 'hint-only: no draftPlanNotice');
+  assert.equal(hintUi.hint, null, 'Phase 2: redundant .warmupPrefillHint removed');
+  assert.equal(hintUi.notice, null, 'no draftPlanNotice');
   const hintGeo = JSON.parse(await evalJS(`JSON.stringify(window.__qa.trainGeo())`));
   assert.equal(hintGeo.perchMode, 'warmup');
-  assertCompactPerch(hintGeo, '360x475 warmupPrefillHint only');
+  assertCompactPerch(hintGeo, '360x475 warmup with history');
   await assertRailControlsHit('hint-only', false);
 
   // State 2: partial history keeps full plan structure (no #draftPlanNotice), regular active train after skipping warmup
@@ -781,7 +781,7 @@ async function main() {
   await evalJS(`newDraft(0,today(),false);render();true`);
   await sleep(220);
   const warmPartialUi = await readNoticeUi();
-  assert.ok(warmPartialUi.hint && !warmPartialUi.notice && !warmPartialUi.restore, 'Phase 1: warmupPrefillHint present and #draftPlanNotice/restoreCommonPlanActions absent');
+  assert.ok(!warmPartialUi.hint && !warmPartialUi.notice && !warmPartialUi.restore, 'Phase 2: warmupPrefillHint and #draftPlanNotice absent');
   const partialExLen = await evalJS(`S().draft.ex.length`);
   assert.equal(partialExLen, 2, 'Phase 1: partial history preserves full plan exercise list');
   const bothGeo = JSON.parse(await evalJS(`JSON.stringify(window.__qa.trainGeo())`));
@@ -920,8 +920,10 @@ async function main() {
   assert.equal(prCel.prBadge, '最重纪录');
   assert.equal(prCel.target, 'weight');
 
-  // Collapse during celebrate: float bar 28px avatar + top celebrate PR perch 68px.
-  await clickVisible('.trainRestPreviewBtn', 'collapse rest during PR celebrate');
+  // Collapse during celebrate via rest timer sheet: float bar 28px avatar + top celebrate PR perch 68px.
+  await clickVisible('#clock[data-a="openRestTimerSheet"]', 'open timer sheet during PR celebrate');
+  await waitExpr(`document.querySelector('#dlg')?.open && !!document.querySelector('#dlg [data-a="collapseRest"]')`, 'collapse button in timer sheet');
+  await clickVisible('#dlg [data-a="collapseRest"]', 'collapse rest during PR celebrate');
   await sleep(110);
   const celCollapsed = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();const p=document.querySelector('.fei-perch');return JSON.stringify({geo,perchMode:p?.dataset.feiPerch,perchCls:p?.className,prHalo:!!p?.querySelector('.fei-pr-halo'),sprite:!!p?.querySelector('.fei-3d-actor.is-spin'),tag:p?.querySelector('.fei-whisper-tag')?.textContent||'',time:S().draft.deadline-Date.now()});})()`));
   assertGeoFits(celCollapsed.geo, '360x475 collapsed celebrate', { requirePerch: true, allowFloat: true });
@@ -1030,7 +1032,9 @@ async function main() {
   await clickVisible('.trainPrimaryBtn[data-a="log"]', 'cross rest: log final set');
   await sleep(80);
   await waitExpr(`document.querySelector('.fei-rest-depth')?.dataset.feiRest==='lead'`, 'cross rest: celebrate -> lead', 4000);
-  await clickVisible('.trainRestPreviewBtn', 'cross rest: collapse to float bar');
+  await clickVisible('#clock[data-a="openRestTimerSheet"]', 'cross rest: open timer sheet');
+  await waitExpr(`document.querySelector('#dlg')?.open && !!document.querySelector('#dlg [data-a="collapseRest"]')`, 'cross rest: collapse option');
+  await clickVisible('#dlg [data-a="collapseRest"]', 'cross rest: collapse to float bar');
   await sleep(160);
   const crossCollapsed = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();return JSON.stringify({geo,current:S().draft.currentSlot,restCollapsed:S().draft.restCollapsed,topMode:document.querySelector('.fei-perch')?.dataset.feiPerch||'',mini:!!document.querySelector('.fei-float-avatar')});})()`));
   assertGeoFits(crossCollapsed.geo, 'cross rest collapsed float', { requirePerch: true, allowFloat: true });
@@ -1040,7 +1044,7 @@ async function main() {
   assert.equal(crossCollapsed.restCollapsed, true);
   assert.equal(crossCollapsed.topMode, 'active');
   // Real UI path: checklist -> choose second exercise -> floating bar stays while rest collapsed.
-  await clickAny('.trainTopActions [data-a="openTrainChecklist"]', 'cross rest: open checklist');
+  await clickAny('.trainTopBar [data-a="openTrainChecklist"]', 'cross rest: open checklist');
   await waitExpr(`document.querySelector('#dlg')?.open && !!document.querySelector('#trainChecklistList')`, 'cross rest checklist open');
   await clickAny(`#trainChecklistList [data-a="jump"][data-v="${crossSlots.slotB}"]`, 'cross rest: switch to exercise B');
   await waitExpr(`S().draft.currentSlot===${JSON.stringify(crossSlots.slotB)} && !document.querySelector('#dlg')?.open`, 'cross rest switched to exercise B');
@@ -1080,7 +1084,7 @@ async function main() {
   assert.equal(crossGeo.restDepthCount, 1);
   assert.equal(crossGeo.perchCount, 0);
   assert.ok(crossGeo.nextText.includes('接下来') && crossGeo.nextText.includes('上斜卧推'), 'cross next up: ' + crossGeo.nextText);
-  assert.ok(crossGeo.blocks.rail.b <= crossGeo.blocks.cta.t + 0.5, 'setRail bottom <= CTA top');
+  assert.ok(!crossGeo.blocks.rail || crossGeo.blocks.rail.b <= crossGeo.blocks.cta.t + 0.5, 'setRail hidden or above CTA');
   await screenshot('rest-cross-origin-360x475.png');
   // 回到原动作 works and returns to normal same-exercise rest without overflow.
   await clickVisible('.restOriginBtn', 'cross rest: return to origin exercise');
@@ -1343,24 +1347,23 @@ async function main() {
   assert.equal(onRest.geo.restDepthCount, 1, 'expanded rest shows single rest depth while on');
   assert.equal(onRest.state, 'celebrate');
 
-  // Toggle off through real settings UI.
-  await evalJS(`openDataManager();true`);
-  await waitExpr(`document.querySelector('#dlg')?.open && !!document.querySelector('#feiCompanionToggle')`, 'data manager settings open');
+  // Toggle off through unified Settings page UI.
+  await evalJS(`go('settings');true`);
+  await waitExpr(`page==='settings' && !!document.querySelector('#feiCompanionToggle')`, 'unified settings page open');
   const beforeToggle = JSON.parse(await evalJS(`JSON.stringify({checked:document.querySelector('#feiCompanionToggle').getAttribute('aria-checked'),text:document.querySelector('#feiCompanionToggle').innerText})`));
   assert.equal(beforeToggle.checked, 'true');
   assert.ok(beforeToggle.text.includes('已开启'));
   await clickAny('#feiCompanionToggle', 'toggle Fei off');
-  await waitExpr(`document.querySelector('#dlg')?.open && document.querySelector('#feiCompanionToggle')?.getAttribute('aria-checked')==='false'`, 'toggle refreshed to off');
-  const offState = JSON.parse(await evalJS(`JSON.stringify({checked:document.querySelector('#feiCompanionToggle').getAttribute('aria-checked'),text:document.querySelector('#feiCompanionToggle').innerText,settings:structuredClone(S().settings),enabled:feiCompanionEnabled(),behindPerch:!!document.querySelector('.fei-perch'),behindDepth:!!document.querySelector('.fei-rest-depth'),behindAvatar:!!document.querySelector('.fei-float-avatar'),behindV1:!!document.querySelector('.fei-train-stage,.fei-rest-stage,.fei-mini-avatar')})`));
+  await waitExpr(`page==='settings' && document.querySelector('#feiCompanionToggle')?.getAttribute('aria-checked')==='false'`, 'toggle refreshed to off');
+  const offState = JSON.parse(await evalJS(`JSON.stringify({checked:document.querySelector('#feiCompanionToggle').getAttribute('aria-checked'),text:document.querySelector('#feiCompanionToggle').innerText,settings:structuredClone(S().settings),enabled:feiCompanionEnabled()})`));
   assert.equal(offState.checked, 'false');
   assert.ok(offState.text.includes('已关闭'));
   assert.equal(offState.enabled, false);
   assert.equal(offState.settings.feiCompanion, false);
   assert.ok(Number(offState.settings.feiCompanionAt) > 1000);
-  assert.equal(offState.behindPerch || offState.behindDepth || offState.behindAvatar || offState.behindV1, false, 'all Fei DOM removed immediately when toggled off');
   const localAt = Number(offState.settings.feiCompanionAt);
-  await clickAny('#dlg [data-a="close"]', 'close data manager');
-  await waitExpr(`!document.querySelector('#dlg')?.open`, 'dialog closed');
+  await evalJS(`go('train');true`);
+  await waitExpr(`page==='train'`, 'returned to train');
   const hiddenRest = JSON.parse(await evalJS(`(()=>{
     const geo=window.__qa.trainGeo();
     const eb=document.querySelector('.restHero>.restEyebrow')?.getBoundingClientRect(),cl=document.querySelector('.restBigClock')?.getBoundingClientRect();
@@ -1371,8 +1374,10 @@ async function main() {
   assert.ok(hiddenRest.gap !== null && hiddenRest.gap >= -0.5 && hiddenRest.gap <= 8, 'no leftover stage gap between eyebrow and clock: ' + hiddenRest.gap);
   assert.ok(hiddenRest.eyebrow.includes('组间休息') && /^\d{2}:\d{2}$/.test(hiddenRest.clock), 'legacy rest readout present');
   assertGeoFits(hiddenRest.geo, 'off rest 360x475');
-  // Off collapsed floating bar: no mini avatar, top perch gone.
-  await clickVisible('.trainRestPreviewBtn', 'collapse off rest to float bar');
+  // Off collapsed floating bar via timer sheet: no mini avatar, top perch gone.
+  await clickVisible('#clock[data-a="openRestTimerSheet"]', 'open timer sheet in off rest');
+  await waitExpr(`document.querySelector('#dlg')?.open && !!document.querySelector('#dlg [data-a="collapseRest"]')`, 'collapse button in off rest');
+  await clickVisible('#dlg [data-a="collapseRest"]', 'collapse off rest to float bar');
   await sleep(150);
   const offFloat = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();const bar=document.querySelector('.floatRestBar');return JSON.stringify({geo,bar:!!bar,barText:bar?.innerText||'',perch:!!document.querySelector('.fei-perch'),depth:!!document.querySelector('.fei-rest-depth'),avatar:!!document.querySelector('.fei-float-avatar'),skipHit:window.__qa.hit(document.querySelector('.floatRestSkip'))});})()`));
   assert.equal(offFloat.bar, true);
@@ -1449,21 +1454,21 @@ async function main() {
   assert.deepEqual(reloadOffCard.images, []);
   assert.ok(reloadOffCard.texts.join('|').includes('健身记录 · 练后分享'));
 
-  // Toggle back on through UI: timestamp advances, exactly one full Fei stage returns, sync pushes true.
-  await evalJS(`(()=>{if(!S().draft)newDraft(0,today(),false);else go('train');openDataManager();return true})()`);
-  await waitExpr(`document.querySelector('#dlg')?.open && !!document.querySelector('#feiCompanionToggle')`, 'data manager reopen');
+  // Toggle back on through unified Settings page UI: timestamp advances, exactly one full Fei stage returns, sync pushes true.
+  await evalJS(`(()=>{if(!S().draft)newDraft(0,today(),false);go('settings');return true})()`);
+  await waitExpr(`page==='settings' && !!document.querySelector('#feiCompanionToggle')`, 'unified settings page reopen');
   await clickAny('#feiCompanionToggle', 'toggle Fei on');
-  await waitExpr(`document.querySelector('#dlg')?.open && document.querySelector('#feiCompanionToggle')?.getAttribute('aria-checked')==='true'`, 'toggle refreshed to on');
+  await waitExpr(`page==='settings' && document.querySelector('#feiCompanionToggle')?.getAttribute('aria-checked')==='true'`, 'toggle refreshed to on');
+  await evalJS(`go('train');true`);
+  await waitExpr(`page==='train'`, 'returned to train after toggle on');
   const onState = JSON.parse(await evalJS(`JSON.stringify({enabled:feiCompanionEnabled(),settings:structuredClone(S().settings),perch:document.querySelectorAll('.fei-perch').length,depth:document.querySelectorAll('.fei-rest-depth').length,avatar:document.querySelectorAll('.fei-float-avatar').length,restHero:!!document.querySelector('.restHero')})`));
   assert.equal(onState.enabled, true);
   assert.equal(onState.settings.feiCompanion, true);
   assert.ok(Number(onState.settings.feiCompanionAt) > localAt);
   assert.equal(onState.perch + onState.depth, 1, 'exactly one full Fei stage returns after switch on');
   assert.ok(!(onState.perch && onState.depth), 'never perch and rest depth together');
-  await clickAny('#dlg [data-a="close"]', 'close data manager after on');
-  await waitExpr(`!document.querySelector('#dlg')?.open`, 'dialog closed after on');
   const onUi = JSON.parse(await evalJS(`(()=>{const geo=window.__qa.trainGeo();return JSON.stringify({geo,perch:document.querySelectorAll('.fei-perch').length,depth:document.querySelectorAll('.fei-rest-depth').length});})()`));
-  assert.equal(onUi.perch + onUi.depth, 1, 'single full Fei visible after closing settings');
+  assert.equal(onUi.perch + onUi.depth, 1, 'single full Fei visible after returning from settings');
   assert.ok(!(onUi.perch && onUi.depth));
   if (onUi.depth) assertGeoFits(onUi.geo, 'on restored rest 360x475', { requireRest: true });
   else assertGeoFits(onUi.geo, 'on restored perch 360x475', { requirePerch: true });

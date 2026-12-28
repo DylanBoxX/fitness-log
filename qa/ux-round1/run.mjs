@@ -626,8 +626,8 @@ test('P2-4 首页草稿计数按正式/热身分开且热身首屏提示正式�
     { id: 'pb3', exerciseId: 'barbell_bench_press', name: '杠铃卧推', muscle: '胸', mode: 'raw', w: 40, r: 8, loggedAt: doneAt - 1680000 }
   ], notes: {}, samplePhotoId: '' });
   run(app2, `newDraft(0,today(),false);`);
-  const first = json(app2, `(()=>{let html=train();return {hint:html.includes('正式组已沿用上次成绩'),html,rowW:S().draft.setRows[S().draft.ex[0][5]][1].w,rowR:S().draft.setRows[S().draft.ex[0][5]][1].r}})()`);
-  assert.equal(first.hint, true, 'warmup first screen explains formal sets are prefilled');
+  const first = json(app2, `(()=>{let html=train();return {noVerboseHint:!html.includes('warmupPrefillHint'),html,rowW:S().draft.setRows[S().draft.ex[0][5]][1].w,rowR:S().draft.setRows[S().draft.ex[0][5]][1].r}})()`);
+  assert.equal(first.noVerboseHint, true, 'Phase 2 removes redundant warmupPrefillHint while still prefilling formal sets');
   assert.equal(first.rowW, 40);
   assert.equal(first.rowR, 8);
   // Warmup log then home count separates formal/warmup.

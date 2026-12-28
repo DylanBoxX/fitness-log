@@ -525,7 +525,7 @@ test('动作间休息自动续练保留后续动作已有进度与待练组状�
   assert.equal(next.kind, null);
   assert.equal(next.activeRest, false);
   assert.ok(next.html.includes('上斜卧推'));
-  assert.ok(next.html.includes('共 3 组 · 已完成 1 组'));
+  assert.ok(next.html.includes('1/3 组'));
 
   logCurrent(app, { w: 35, r: 10 });
   const afterSecondB = json(app, `(()=>{

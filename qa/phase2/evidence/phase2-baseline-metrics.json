@@ -1,0 +1,402 @@
+{
+  "mode": "phase2-baseline",
+  "recordedAt": "2026-12-28T12:05:06.480Z",
+  "node": {
+    "ac2_4": {
+      "renderGlobalSettingsCallers": 4,
+      "hasRecordsDataManageBtn": true,
+      "hasGlobalRestSetting": false,
+      "pass": false
+    },
+    "ac2_5": {
+      "modeBtns": 5,
+      "hasLbPlateBtn": true,
+      "hasGearDropdowns": true,
+      "mig": {
+        "prefMode": "lbPlate",
+        "prefUnit": "lb",
+        "draftUsesLb": true,
+        "firstLb": 35,
+        "firstW": 15.9,
+        "firstR": 12,
+        "secondLb": 40,
+        "sessVol": 371.8,
+        "expectedVol": 371.8
+      },
+      "pass": false
+    },
+    "ac2_1_logic": {
+      "hasOldCompletedBtn": true,
+      "hasOldSettingsTrigger": true,
+      "hasOldSyncBtn": true,
+      "hasOldMicroGuide": false,
+      "hasOldWarmupHint": false,
+      "hasEquipSubTrigger": false,
+      "hasMergedChecklistTop": false,
+      "afterWPlus": {
+        "ws": [
+          62.5,
+          60,
+          60
+        ],
+        "hasUndoToast": false
+      },
+      "afterUndoAuto": null,
+      "afterDetach": null,
+      "showsPrevChip": false,
+      "switchesToPlusStep": false,
+      "pass": false
+    },
+    "ac2_3_rest": {
+      "clockClickable": false,
+      "noFeelGuide": false,
+      "prefSec": null,
+      "plannedSec": null,
+      "presetSaved": false,
+      "pass": false
+    },
+    "r6": {
+      "cacheName": "fitness-log-v23",
+      "feiAssets": 8,
+      "hasInstallSkipWaiting": false,
+      "pass": true
+    }
+  },
+  "browser": {
+    "mode": "phase2-baseline",
+    "recordedAt": "2026-12-28T12:05:06.480Z",
+    "ac2_1": {
+      "clickableCount": 23,
+      "clickableLabels": [
+        "回首页查看上次训练",
+        "查看今日已完成动作列表",
+        "清单",
+        "结束训练",
+        "卧推 · 杠铃近 5 次 ›",
+        "打开动作设置",
+        "轻点带入上次同序成绩",
+        "沿用上次",
+        "加一档",
+        "同步后续组",
+        "减重量",
+        "点击直接输入总重重量(kg)",
+        "加重量",
+        "减次数",
+        "点击直接输入次数",
+        "加次数",
+        "管理组 ⌄",
+        "热身组，已跳过，0kg，8 次",
+        "第 1 组，当前组，60kg，8 次",
+        "第 2 组，待做，60kg，8 次",
+        "第 3 组，待做，60kg，8 次",
+        "＋ 组",
+        "完成第 1 组"
+      ],
+      "explanatoryCount": 1,
+      "explanatoryTexts": [
+        "稳住节奏，我在旁边看着"
+      ],
+      "pass": false
+    },
+    "ac2_3_equip": {
+      "pass": false
+    },
+    "ac2_5_dom": {
+      "pass": false
+    },
+    "ac2_2": {
+      "clickableCount": 20,
+      "clickableLabels": [
+        "回首页查看上次训练",
+        "查看今日已完成动作列表",
+        "清单",
+        "结束训练",
+        "卧推 · 杠铃近 5 次 ›",
+        "打开动作设置",
+        "−15s",
+        "+15s",
+        "跳过",
+        "轻松",
+        "刚好",
+        "力竭",
+        "管理组 ⌄",
+        "热身组，已跳过，0kg，8 次",
+        "第 1 组，已完成，60kg，8 次",
+        "第 2 组，当前组，60kg，8 次",
+        "第 3 组，待做，60kg，8 次",
+        "＋ 组",
+        "撤销本组",
+        "下一组 · 第 2 组60 kg × 8"
+      ],
+      "explanatoryCount": 1,
+      "explanatoryTexts": [
+        "选一下本组体感，下次更好调重（选填）"
+      ],
+      "pass": false
+    },
+    "ac2_3_rest": {
+      "pass": false
+    },
+    "ac2_4": {
+      "pass": false
+    },
+    "ac2_6": {
+      "360x475": {
+        "trainFab": {
+          "exists": true,
+          "fabVis": true,
+          "fabBox": {
+            "l": 304,
+            "t": 288,
+            "r": 348,
+            "b": 332,
+            "w": 44,
+            "h": 44
+          },
+          "intersections": 0,
+          "hits": []
+        },
+        "restFab": {
+          "exists": true,
+          "fabVis": true,
+          "fabBox": {
+            "l": 304,
+            "t": 232,
+            "r": 348,
+            "b": 276,
+            "w": 44,
+            "h": 44
+          },
+          "intersections": 0,
+          "hits": []
+        },
+        "pass": true
+      },
+      "320x568": {
+        "trainFab": {
+          "exists": true,
+          "fabVis": true,
+          "fabBox": {
+            "l": 264,
+            "t": 376,
+            "r": 308,
+            "b": 420,
+            "w": 44,
+            "h": 44
+          },
+          "intersections": 0,
+          "hits": []
+        },
+        "restFab": {
+          "exists": true,
+          "fabVis": true,
+          "fabBox": {
+            "l": 264,
+            "t": 216,
+            "r": 308,
+            "b": 260,
+            "w": 44,
+            "h": 44
+          },
+          "intersections": 0,
+          "hits": []
+        },
+        "pass": true
+      },
+      "390x844": {
+        "trainFab": {
+          "exists": true,
+          "fabVis": true,
+          "fabBox": {
+            "l": 334,
+            "t": 584,
+            "r": 378,
+            "b": 628,
+            "w": 44,
+            "h": 44
+          },
+          "intersections": 0,
+          "hits": []
+        },
+        "restFab": {
+          "exists": true,
+          "fabVis": true,
+          "fabBox": {
+            "l": 334,
+            "t": 584,
+            "r": 378,
+            "b": 628,
+            "w": 44,
+            "h": 44
+          },
+          "intersections": 0,
+          "hits": []
+        },
+        "pass": true
+      }
+    },
+    "ac2_7": {
+      "390x844": {
+        "maxGap": 155.7,
+        "gaps": [
+          {
+            "from": ".trainTopBar",
+            "to": ".trainExHead",
+            "gap": 10
+          },
+          {
+            "from": ".trainExHead",
+            "to": ".heroAuxStrip",
+            "gap": 155.7
+          },
+          {
+            "from": ".heroAuxStrip",
+            "to": ".heroReadoutBlock",
+            "gap": 10.5
+          },
+          {
+            "from": ".heroReadoutBlock",
+            "to": ".fei-perch",
+            "gap": 92.7
+          },
+          {
+            "from": ".fei-perch",
+            "to": ".setRailWrap",
+            "gap": 18.4
+          },
+          {
+            "from": ".setRailWrap",
+            "to": ".trainCtaBar",
+            "gap": 12
+          }
+        ],
+        "blocks": [
+          {
+            "sel": ".trainTopBar",
+            "t": 8,
+            "b": 52,
+            "h": 44
+          },
+          {
+            "sel": ".trainExHead",
+            "t": 62,
+            "b": 106,
+            "h": 44
+          },
+          {
+            "sel": ".heroAuxStrip",
+            "t": 261.7,
+            "b": 333.7,
+            "h": 72
+          },
+          {
+            "sel": ".heroReadoutBlock",
+            "t": 344.2,
+            "b": 438.9,
+            "h": 94.7
+          },
+          {
+            "sel": ".fei-perch",
+            "t": 531.6,
+            "b": 613.6,
+            "h": 82
+          },
+          {
+            "sel": ".setRailWrap",
+            "t": 632,
+            "b": 752,
+            "h": 120
+          },
+          {
+            "sel": ".trainCtaBar",
+            "t": 764,
+            "b": 844,
+            "h": 80
+          }
+        ],
+        "pass": false
+      },
+      "360x764": {
+        "maxGap": 89.6,
+        "gaps": [
+          {
+            "from": ".trainTopBar",
+            "to": ".trainExHead",
+            "gap": 9.2
+          },
+          {
+            "from": ".trainExHead",
+            "to": ".heroAuxStrip",
+            "gap": 84.8
+          },
+          {
+            "from": ".heroAuxStrip",
+            "to": ".heroReadoutBlock",
+            "gap": 9.6
+          },
+          {
+            "from": ".heroReadoutBlock",
+            "to": ".fei-perch",
+            "gap": 89.6
+          },
+          {
+            "from": ".fei-perch",
+            "to": ".setRailWrap",
+            "gap": 16.8
+          },
+          {
+            "from": ".setRailWrap",
+            "to": ".trainCtaBar",
+            "gap": 12
+          }
+        ],
+        "blocks": [
+          {
+            "sel": ".trainTopBar",
+            "t": 8,
+            "b": 52,
+            "h": 44
+          },
+          {
+            "sel": ".trainExHead",
+            "t": 61.2,
+            "b": 105.2,
+            "h": 44
+          },
+          {
+            "sel": ".heroAuxStrip",
+            "t": 190,
+            "b": 262,
+            "h": 72
+          },
+          {
+            "sel": ".heroReadoutBlock",
+            "t": 271.6,
+            "b": 363.6,
+            "h": 92
+          },
+          {
+            "sel": ".fei-perch",
+            "t": 453.2,
+            "b": 535.2,
+            "h": 82
+          },
+          {
+            "sel": ".setRailWrap",
+            "t": 552,
+            "b": 672,
+            "h": 120
+          },
+          {
+            "sel": ".trainCtaBar",
+            "t": 684,
+            "b": 764,
+            "h": 80
+          }
+        ],
+        "pass": false
+      }
+    },
+    "pageErrors": []
+  }
+}

@@ -255,7 +255,8 @@ async function main() {
     assert.equal(state.kind, 'exercise');
     assert.equal(state.current, state.slotA);
     assert.equal(state.title, '卧推 · 杠铃');
-    assert.equal(state.doneChips, 2, 'bottom completed set chips remain visible during between rest');
+    // Phase 2 AC2.2: set rail hides during calm breathing rest (<= 7 clickables), completed sets remain in draft & reappear on collapse
+    assert.equal(state.doneChips, 0, 'calm breathing rest hides set rail for <=7 clickables');
     assert.ok(state.bodyText.includes('动作间休息'));
     assert.ok(state.bodyText.includes('接下来'));
     assert.ok(state.bodyText.includes('上斜卧推'));
@@ -291,33 +292,28 @@ async function main() {
         const rect=s=>{const el=document.querySelector(s);if(!el)return null;const b=el.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height}};
         const inView=r=>!!r&&r.width>0&&r.height>0&&r.left>=-0.5&&r.right<=window.innerWidth+0.5;
         const hero=rect('.restHero'),clock=rect('.restBigClock'),eyebrow=rect('.restEyebrow'),next=rect('.restNextUp'),
-          controls=rect('.restControlRow'),skip=rect('.restCtrlBtn.skipBtn'),cta=rect('.trainCtaBar'),preview=rect('.trainRestPreviewBtn'),
-          rail=rect('.setRail');
+          feel=rect('.restFeelRow'),skip=rect('.trainRestPreviewBtn[data-a="skip"]'),cta=rect('.trainCtaBar'),preview=rect('.trainRestPreviewBtn');
         return JSON.stringify({
           innerWidth:window.innerWidth,innerHeight:window.innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,
-          hero,clock,eyebrow,next,controls,skip,cta,preview,rail,
+          hero,clock,eyebrow,next,feel,skip,cta,preview,
           eyebrowText:document.querySelector('.restEyebrow')?.innerText||'',
           nextText:document.querySelector('.restNextUp')?.innerText||'',
           clockText:document.querySelector('#clock')?.textContent||'',
           previewText:document.querySelector('.trainRestPreviewBtn')?.innerText||'',
-          doneChips:document.querySelectorAll('.setChip.isDone').length,
-          inView:{hero:inView(hero),clock:inView(clock),eyebrow:inView(eyebrow),next:inView(next),controls:inView(controls),skip:inView(skip),preview:inView(preview)},
-          skipAboveCta:!!skip&&!!cta&&skip.bottom<=cta.top+0.5,
+          inView:{hero:inView(hero),clock:inView(clock),eyebrow:inView(eyebrow),next:inView(next),feel:inView(feel),skip:inView(skip),preview:inView(preview)},
           previewAboveCta:!!preview&&!!cta&&preview.top>=cta.top-0.5&&preview.bottom<=window.innerHeight+0.5
         });
       })()`));
       assert.equal(geo.innerWidth, width);
       assert.ok(geo.scrollWidth <= width, `no horizontal overflow at ${width}`);
-      assert.ok(geo.inView.hero && geo.inView.clock && geo.inView.eyebrow && geo.inView.next && geo.inView.controls && geo.inView.skip && geo.inView.preview,
-        `hero/controls/preview inside viewport at ${width}x${height}: ${JSON.stringify(geo)}`);
-      assert.ok(geo.skipAboveCta, `skip control not covered by fixed bottom bar at ${width}x${height}`);
+      assert.ok(geo.inView.hero && geo.inView.clock && geo.inView.eyebrow && geo.inView.next && geo.inView.feel && geo.inView.skip && geo.inView.preview,
+        `hero/feel/preview inside viewport at ${width}x${height}: ${JSON.stringify(geo)}`);
       assert.ok(geo.previewAboveCta, `bottom preview button visible above viewport bottom at ${width}x${height}`);
       assert.ok(geo.skip.height >= 44 && geo.preview.height >= 44, `touch targets usable at ${width}`);
       assert.ok(geo.eyebrowText.includes('动作间休息'), `eyebrow label at ${width}`);
       assert.ok(geo.nextText.includes('上斜卧推'), `next exercise hint at ${width}`);
       assert.ok(geo.previewText.includes('下一动作') && geo.previewText.includes('×'), `bottom preview shows next action load at ${width}`);
       assert.match(geo.clockText, /^\d{2}:\d{2}$/);
-      assert.equal(geo.doneChips, 2, `bottom completed chips intact at ${width}`);
       const bytes = await screenshot(`between-${width}x${height}.png`);
       assert.ok(bytes > 1000);
       console.log(`ok - ${width}x${height} between-rest layout, screenshot ${bytes} bytes`);
@@ -326,7 +322,7 @@ async function main() {
     // Skip from the main rest control continues to the next exercise.
     await setViewport(390, 844);
     state = await seedBetween([60, 90, 120], [2, 3, 2]);
-    await evalJS(`document.querySelector('.restCtrlBtn.skipBtn').click();true`);
+    await evalJS(`document.querySelector('[data-a="skip"]').click();true`);
     await sleep(180);
     const afterSkip = JSON.parse(await evalJS(`JSON.stringify((()=>{let d=S().draft,set=d.entries[${JSON.stringify(state.slotA)}].at(-1);return {current:d.currentSlot,slotB:${JSON.stringify(state.slotB)},kind:d.restKind||null,deadline:d.deadline,title:document.querySelector('.trainExTitle')?.textContent||'',hasHero:!!document.querySelector('.restHero'),reason:set.rest.reason,chips:document.querySelectorAll('.setChip.isDone').length,body:document.body.innerText}})())`));
     assert.equal(afterSkip.current, afterSkip.slotB);
@@ -342,7 +338,9 @@ async function main() {
     // Collapse to floating rest pill: still labeled between-exercise rest, bottom completed sets stay visible.
     await setViewport(320, 568);
     state = await seedBetween([60, 90, 120], [2, 3, 2]);
-    await evalJS(`document.querySelector('.trainRestPreviewBtn').click();true`);
+    await evalJS(`document.querySelector('#clock[data-a="openRestTimerSheet"]').click();true`);
+    await sleep(100);
+    await evalJS(`document.querySelector('#dlg [data-a="collapseRest"]').click();true`);
     await sleep(160);
     const collapsed = JSON.parse(await evalJS(`(()=>{
       const bar=document.querySelector('.floatRestBar');const skip=document.querySelector('.floatRestSkip');const b=skip?.getBoundingClientRect();
@@ -372,7 +370,7 @@ async function main() {
     state = await seedBetween([5, 90, 120], [2, 3, 2]);
     const naturalStart = JSON.parse(await evalJS(`JSON.stringify({deadline:S().draft.deadline,kind:S().draft.restKind,current:S().draft.currentSlot,clock:document.querySelector('#clock')?.textContent||''})`));
     assert.equal(naturalStart.kind, 'exercise');
-    await sleep(1200);
+    await sleep(1550);
     const naturalMid = JSON.parse(await evalJS(`JSON.stringify({deadline:S().draft.deadline,kind:S().draft.restKind||null,current:S().draft.currentSlot,clock:document.querySelector('#clock')?.textContent||'',hero:!!document.querySelector('.restHero')})`));
     assert.equal(naturalMid.deadline, naturalStart.deadline);
     assert.equal(naturalMid.kind, 'exercise');

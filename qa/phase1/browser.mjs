@@ -425,7 +425,7 @@ try {
   await browser.evalJS(`newDraft(0,today(),false);render();true`);
   await sleep(140);
   domAC11.train = await scanLegacyDom();
-  await browser.clickEl('.trainTopActions [data-a="openTrainChecklist"]', 'open checklist');
+  await browser.clickEl('.trainTopBar [data-a="openTrainChecklist"]', 'open checklist');
   await browser.waitExpr(`$('#dlg').open && !!document.querySelector('#trainChecklistList')`, 'checklist open');
   domAC11.checklist = await scanLegacyDom();
   await browser.evalJS(`$('#dlg').close();go('home');true`);
@@ -568,7 +568,7 @@ try {
   let ac13Result = { pass: false };
   await browser.clickEl('.homeStartBtn', 'start push workout');
   await browser.waitExpr(`page==='train'`, 'train page');
-  await browser.clickEl('.trainTopActions [data-a="openTrainChecklist"]', 'open train checklist');
+  await browser.clickEl('.trainTopBar [data-a="openTrainChecklist"]', 'open train checklist');
   await browser.waitExpr(`$('#dlg').open && !!document.querySelector('#trainChecklistList')`, 'train checklist open');
   const hasChecklistInline = await browser.evalJS(`!!document.querySelector('#trainChecklistList [data-a="toggleMoveTarget"]')`);
   if (hasChecklistInline) {
@@ -582,7 +582,8 @@ try {
     await browser.clickEl('#dlg [data-a="close"]', 'close checklist');
     await browser.clickEl('[data-a="skipWarmup"]', 'skip warmup');
     await browser.clickEl('.trainPrimaryBtn[data-a="log"]', 'log 1 set');
-    await browser.clickEl('.trainTopActions [data-a="finish"]', 'finish workout');
+    await browser.clickEl('[data-a="skip"]', 'skip rest A');
+    await browser.clickEl('.trainTopBar [data-a="finish"]', 'finish workout');
     await browser.clickEl('#dlg [data-a="done"]', 'confirm finish');
     await browser.waitExpr(`page==='summary'`, 'summary page');
     // Start next Push session
@@ -591,7 +592,7 @@ try {
     const nextAfterSync = await browser.evalJS(`({ draftG: S().draft.ex[0][2], planG: S().plans[0][0][2] })`);
 
     // Part B: edit target groups 4 -> 5, click Undo in toast -> plan reverts to 4, draft stays 5 -> finish -> next Push is 4!
-    await browser.clickEl('.trainTopActions [data-a="openTrainChecklist"]', 'open train checklist again');
+    await browser.clickEl('.trainTopBar [data-a="openTrainChecklist"]', 'open train checklist again');
     await browser.waitExpr(`$('#dlg').open && !!document.querySelector('#trainChecklistList')`, 'checklist open B');
     await browser.clickEl('#trainChecklistList [data-a="toggleMoveTarget"]', 'open inline target B');
     await browser.clickEl('#trainChecklistList [data-a="adjustMoveTarget"][data-v$="|groups|+1"]', 'checklist groups +1 B');
@@ -602,7 +603,8 @@ try {
     await browser.clickEl('#dlg [data-a="close"]', 'close checklist B');
     await browser.clickEl('[data-a="skipWarmup"]', 'skip warmup B');
     await browser.clickEl('.trainPrimaryBtn[data-a="log"]', 'log set B');
-    await browser.clickEl('.trainTopActions [data-a="finish"]', 'finish B');
+    await browser.clickEl('[data-a="skip"]', 'skip rest B');
+    await browser.clickEl('.trainTopBar [data-a="finish"]', 'finish B');
     await browser.clickEl('#dlg [data-a="done"]', 'confirm finish B');
     await browser.waitExpr(`page==='summary'`, 'summary B');
     await browser.evalJS(`newDraft(0,today(),false);render();true`);
@@ -689,7 +691,7 @@ try {
     steps.push(await checkViewportFit('train-next'));
 
     await browser.evalJS(`if($('#dlg').open)$('#dlg').close();true`);
-    await browser.clickEl('.trainTopActions [data-a="finish"]', `${vp.name} finish`);
+    await browser.clickEl('.trainTopBar [data-a="finish"]', `${vp.name} finish`);
     await browser.clickEl('#dlg [data-a="done"]', `${vp.name} confirm done`);
     await browser.waitExpr(`page==='summary'`, `${vp.name} summary`);
     await sleep(120);

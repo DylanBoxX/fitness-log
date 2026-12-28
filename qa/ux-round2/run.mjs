@@ -655,8 +655,8 @@ test('N-P2-2 热身预填提示只输出一次重量与次数', () => {
   const out = json(app, `({load:compactLoad({w:40,r:8,mode:'raw'},'kg'),weight:compactWeight({w:40,r:8,mode:'raw'},'kg'),html:train()})`);
   assert.equal(out.load, '40 kg');
   assert.equal(out.weight, '40 kg × 8');
-  assert.ok(out.html.includes('正式组已沿用上次成绩：40 kg × 8 次'), 'hint shows load and reps exactly once');
-  assert.ok(out.html.includes('（共 3 组）'), 'Phase 1: formal group count follows plan target (3)');
+  assert.ok(!out.html.includes('warmupPrefillHint'), 'Phase 2 removes verbose warmupPrefillHint');
+  assert.ok(out.html.includes('0/3 组'), 'Phase 1/2: formal group count follows plan target (3)');
   assert.ok(!out.html.includes('× 8 × 8 次'), 'must not duplicate reps');
 });
 

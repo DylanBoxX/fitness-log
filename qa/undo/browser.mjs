@@ -455,7 +455,7 @@ async function main() {
     assert.ok(resting.deadline > Date.now());
     assert.equal(resting.undoVisible, true);
     assert.ok(resting.undoText.includes('撤销本组'));
-    assert.equal(resting.doneChips, 1);
+    assert.equal(resting.entries, 1);
     await clickUndo();
     let s = await snap();
     assert.equal(s.entries, 0, 'normal set undo removes entry');
@@ -701,7 +701,7 @@ async function main() {
     const entryId = JSON.parse(await evalJS(`JSON.stringify(S().draft.entries[${JSON.stringify(slotLeg)}][0].id)`));
 
     // Open 训练进度 / 本次训练清单 from the rest screen, clear progress (two-step confirm).
-    await clickSelector('.trainTopActions [data-a="openTrainChecklist"]', '训练进度按钮');
+    await clickSelector('.trainTopBar [data-a="openTrainChecklist"]', '训练进度按钮');
     await waitExpr(`$('#dlg').open && !!document.querySelector('#trainChecklistList [data-a="checklistClearEx"]')`, 'training progress sheet open');
     const beforeClear = await evalJS(`document.querySelector('#trainChecklistList [data-a="checklistClearEx"]').textContent.trim()`);
     assert.ok(beforeClear.includes('清空进度'), 'training progress sheet exposes 清空进度');

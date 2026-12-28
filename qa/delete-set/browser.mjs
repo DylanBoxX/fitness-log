@@ -467,6 +467,12 @@ async function main() {
 
   async function openSetSheet() {
     await waitExpr(`typeof openSetListSheet==='function' && !!S().draft`, 'draft ready for set sheet');
+    if (await evalJS(`!document.querySelector('#openSetListBtn') && !!document.querySelector('#clock[data-a="openRestTimerSheet"]')`)) {
+      await clickAny('#clock[data-a="openRestTimerSheet"]', 'open rest timer sheet to collapse');
+      await waitExpr(`$('#dlg').open && !!document.querySelector('#dlg [data-a="collapseRest"]')`, 'collapse rest option');
+      await clickAny('#dlg [data-a="collapseRest"]', 'collapse rest');
+      await waitExpr(`!!document.querySelector('#openSetListBtn')`, 'set rail visible after collapse');
+    }
     await clickAny('#openSetListBtn', 'open set list');
     await waitExpr(`$('#dlg').open && !!document.querySelector('#trainSetList')`, 'set list sheet open');
     await sleep(60);
@@ -676,11 +682,13 @@ async function main() {
     assert.equal(s.formalRows, 3);
     assert.equal(s.entriesBySlot[slotFly], 2);
 
-    // Rail "+ 组" adds a group and updates draft target.
-    await clickSelector('[data-a="addSetRow"]', 'rail add set');
-    await waitExpr(`S().draft.setRows[${JSON.stringify(slotFly)}].length===5`, 'rail added set row');
+    // Phase 2: "+ 增加一组" lives in Set List Sheet (also handle('addSetRow') still works).
+    await openSetSheet();
+    await clickSelector('#dlg [data-a="addSetRowInSheet"]', 'sheet add set 1');
+    await waitExpr(`S().draft.setRows[${JSON.stringify(slotFly)}].length===5`, 'added set row');
+    await closeSheet();
     s = await snap();
-    assert.equal(s.formalRows, 4, 'rail add creates 4th formal group');
+    assert.equal(s.formalRows, 4, 'add creates 4th formal group');
     assert.equal(s.rowTarget, 4);
     const railAddedId = await evalJS(`S().draft.setRows[${JSON.stringify(slotFly)}].at(-1).id`);
 

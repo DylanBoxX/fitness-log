@@ -258,7 +258,7 @@ test('练中删待做组：目标组数立即减少，设置保存不回补，�
 
   const deleted = json(app, `(()=>{
     let d=S().draft,row=d.ex[0],rows=ensureSetRows(d,row);
-    let railHtml=train();
+    let wasCollapsed=d.restCollapsed;d.restCollapsed=true;let railHtml=train();d.restCollapsed=wasCollapsed;
     openSetListSheet();
     return {
       rowIds:rows.map(r=>r.id),formal:formalRowCount(rows),target:row[2],planTarget:S().plans[0][0][2],
@@ -278,9 +278,9 @@ test('练中删待做组：目标组数立即减少，设置保存不回补，�
   assert.equal(deleted.entries, 2);
   assert.ok(deleted.removedSetRowIds.includes(before.lastPendingId), 'pending row deletion records a row tombstone');
   assert.equal(deleted.activeId, before.activeId, 'deleting a later row keeps the current row stable');
-  assert.ok(deleted.railHtml.includes('共 3 组') && deleted.railHtml.includes('已完成 2 组'));
+  assert.ok(deleted.railHtml.includes('2/3 组'));
   assert.ok(deleted.sheetHtml.includes('正式 3 组'), 'set list sheet reflects remaining formal sets');
-  assert.ok(!deleted.html.includes('共 4 组'));
+  assert.ok(!deleted.html.includes('/4 组'));
 
   // Saving unrelated exercise settings (displayed target groups unchanged) must not readd the removed row.
   const shownGroups = submitTargetForm(app, slotFly, 'cable_chest_fly');
@@ -402,7 +402,7 @@ test('练中删已完成组：行与记录同时移除、组号重排，完成�
   assert.equal(deleted.activeId, before.nextId, 'deleting an earlier completed row keeps the same current row after index shift');
   assert.equal(deleted.target, 3);
   assert.equal(deleted.deadline, 0);
-  assert.ok(deleted.html.includes('共 3 组') && deleted.html.includes('已完成 1 组'));
+  assert.ok(deleted.html.includes('1/3 组'));
 
   // Stale remote newer or local newer must not revive either row or entry.
   const localDraft = json(app, `structuredClone(S().draft)`);
@@ -550,7 +550,7 @@ test('手动加一组：两个入口都同步目标组数，合并保留新增�
   const railAdded = json(app3, `(()=>{let d=S().draft,row=d.ex[0],rows=ensureSetRows(d,row);return {formal:formalRowCount(rows),target:row[2],html:train()}})()`);
   assert.equal(railAdded.formal, 4);
   assert.equal(railAdded.target, 4);
-  assert.ok(railAdded.html.includes('共 4 组'));
+  assert.ok(railAdded.html.includes('0/4 组'));
   const app3Reload = createApp(storage3);
   assert.equal(json(app3Reload, `(()=>{let d=S().draft,row=d.ex[0];return {formal:formalRowCount(ensureSetRows(d,row)),target:row[2]}})()`).formal, 4);
 });

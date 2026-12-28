@@ -441,8 +441,8 @@ test('单屏唯一菲：练中 perch 无框栖于 heroStage 底部；展开休�
       assert.ok(!htmlStr.includes(needle), `${label}: no ${needle} when switch off`);
     }
   }
-  assert.ok(r.offRest.includes('class="restBigClock num" id="clock"') && r.offRest.includes('class="restEyebrow"'), 'off rest keeps legacy readout');
-  assert.ok(r.offRest.includes('id="restProgress"') && r.offRest.includes('data-a="shorten"') && r.offRest.includes('data-a="extend"') && r.offRest.includes('data-a="skip"'));
+  assert.ok(r.offRest.includes('class="restBigClock num restClockBtn" id="clock"') && r.offRest.includes('class="restEyebrow"'), 'off rest keeps legacy readout with clickable timer');
+  assert.ok(r.offRest.includes('id="restProgress"') && r.offRest.includes('data-a="openRestTimerSheet"') && r.offRest.includes('data-a="skip"'));
   assert.ok(r.offFloat.includes('class="floatRestBar"') && r.offFloat.includes('class="floatRestMain"') && r.offFloat.includes('floatRestSkip'));
   assert.ok(r.offActive.includes('class="heroStage"') && !r.offActive.includes('class="heroStage has-fei-perch"'));
 });

@@ -395,12 +395,13 @@ async function main() {
       ],notes:{},samplePhotoId:''}],photos:[]};
       saveLocalOnly();newDraft(0,today(),false);render();
     })()`);
-    await waitExpr(`!!document.querySelector('.warmupPrefillHint')`, 'warmup prefill hint');
-    const hint = await evalJS(`document.querySelector('.warmupPrefillHint').textContent.trim()`);
-    assert.ok(hint.includes('正式组已沿用上次成绩：40 kg × 8 次'), `warmup hint exact text: ${hint}`);
-    assert.ok(hint.includes('共 3 组'), 'Phase 1: plan target groups preserved');
-    assert.ok(!hint.includes('× 8 × 8 次'), 'warmup hint must not duplicate reps: ' + hint);
-    console.log(`ok - ${vp.name} warmup prefill hint shows load and reps once`);
+    await sleep(120);
+    const st = JSON.parse(await evalJS(`JSON.stringify((()=>{let d=S().draft,rows=d.setRows[d.ex[0][5]].filter(x=>!x.warmup);return {hasHint:!!document.querySelector('.warmupPrefillHint'),formalCount:rows.length,w:rows[0]?.w,r:rows[0]?.r}})())`));
+    assert.equal(st.hasHint, false, 'Phase 2 removes redundant .warmupPrefillHint');
+    assert.equal(st.formalCount, 3, 'Phase 1: plan target groups preserved');
+    assert.equal(st.w, 40);
+    assert.equal(st.r, 8);
+    console.log(`ok - ${vp.name} formal sets prefilled cleanly without redundant warmupPrefillHint`);
   }
 
   async function lbMetricsScenario(vp) {
@@ -432,9 +433,9 @@ async function main() {
     const slotFly = seeded.slots[0];
     await logCurrent();
     await waitExpr(`S().draft.deadline>Date.now()`, 'rest active after set');
-    await clickAny('#exerciseSettingsTrigger', 'open exercise settings while resting');
-    await waitExpr(`$('#dlg').open && !!document.querySelector('#dlg [data-a="replace"][data-v="${slotFly}"]')`, 'settings replace button');
-    await clickAny(`#dlg [data-a="replace"][data-v="${slotFly}"]`, 'open replace picker');
+    await clickAny('.trainTopBar [data-a="openTrainChecklist"]', 'open checklist while resting');
+    await waitExpr(`$('#dlg').open && !!document.querySelector('#trainChecklistList [data-a="replace"][data-v="${slotFly}"]')`, 'checklist replace button');
+    await clickAny(`#trainChecklistList [data-a="replace"][data-v="${slotFly}"]`, 'open replace picker');
     await waitExpr(`page==='library'`, 'replace picker open');
     await evalJS(`handle('clearSearch');true`);
     await waitExpr(`!!document.querySelector('button.librow[data-v="cable_face_pull"]')`, 'face pull visible');
@@ -442,6 +443,8 @@ async function main() {
     await waitExpr(`document.querySelector('button.librow[data-v="cable_face_pull"]')?.getAttribute('aria-pressed')==='true'`, 'face pull selected');
     await clickAny('#addSelected', 'add selected replacement');
     await waitExpr(`page==='train' && S().draft.ex.some(r=>r[4]==='cable_face_pull') && !S().draft.deadline && !S().draft.activeSet`, 'replaced action and rest ended');
+    await evalJS(`if($('#dlg').open)$('#dlg').close();true`);
+    await sleep(60);
     const st = JSON.parse(await evalJS(`JSON.stringify((()=>{
       let d=S().draft,newRow=d.ex.find(r=>r[4]==='cable_face_pull');
       return {deadline:d.deadline||0,activeSet:d.activeSet||null,archived:d.archived.map(r=>r[5]),entries:(d.entries[${JSON.stringify(slotFly)}]||[]).length,newSlot:newRow?.[5],title:document.querySelector('.trainExTitle')?.textContent.trim(),hasRestHero:!!document.querySelector('.restHero'),hasOriginBtn:!!document.querySelector('[data-a="returnRestOrigin"]'),hasLogBtn:!!document.querySelector('.trainPrimaryBtn[data-a="log"]')};
@@ -492,11 +495,12 @@ async function main() {
     await resetPage();
     await seedWorkout({ flyGroups: 2, benchGroups: 1 });
     await logCurrent();
-    await clickAny('.trainTopActions [data-a="finish"]', 'finish training');
+    await clickAny('[data-a="skip"]', 'skip rest before finish test');
+    await clickAny('.trainTopBar [data-a="finish"]', 'finish training');
     await waitExpr(`$('#dlg').open && $('#dlg').textContent.includes('继续训练')`, 'finish confirm open');
     await clickAny('#dlg [data-a="close"]', 'continue training');
     await waitExpr(`!$('#dlg').open`, 'finish dialog closed');
-    const pos = JSON.parse(await evalJS(`(()=>{const b=document.querySelector('.trainTopActions [data-a="finish"]'),r=b.getBoundingClientRect();return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2})})()`));
+    const pos = JSON.parse(await evalJS(`(()=>{const b=document.querySelector('.trainTopBar [data-a="finish"]'),r=b.getBoundingClientRect();return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2})})()`));
     await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pos.x, y: pos.y, button: 'left', clickCount: 1 });
     await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pos.x, y: pos.y, button: 'left', clickCount: 1 });
     await sleep(70);
@@ -508,7 +512,7 @@ async function main() {
     assert.ok(st.text.includes('结束本次训练？'));
     await clickAny('#dlg [data-a="close"]', 'continue after double click');
     await waitExpr(`!$('#dlg').open`, 'dialog closed after continue');
-    await clickAny('.trainTopActions [data-a="finish"]', 'reopen finish');
+    await clickAny('.trainTopBar [data-a="finish"]', 'reopen finish');
     await waitExpr(`$('#dlg').open && $('#dlg').textContent.includes('结束本次训练？')`, 'finish reopen');
     await sleep(400);
     await evalJS(`(()=>{$('#dlg').click();return true})()`);
@@ -574,9 +578,9 @@ async function main() {
       ];db.blank=normalizeSpace(b,false);saveLocalOnly();newDraft(0,today(),false);handle('skipWarmup');render();
     })()`);
     const slot = await evalJS(`S().draft.ex[0][5]`);
-    await clickAny('#exerciseSettingsTrigger', 'open settings for chain replace');
-    await waitExpr(`$('#dlg').open && !!document.querySelector('#dlg [data-a="replace"][data-v="${slot}"]')`, 'replace button');
-    await clickAny(`#dlg [data-a="replace"][data-v="${slot}"]`, 'open picker for chain replace');
+    await clickAny('.trainTopBar [data-a="openTrainChecklist"]', 'open checklist for chain replace');
+    await waitExpr(`$('#dlg').open && !!document.querySelector('#trainChecklistList [data-a="replace"][data-v="${slot}"]')`, 'replace button');
+    await clickAny(`#trainChecklistList [data-a="replace"][data-v="${slot}"]`, 'open picker for chain replace');
     await waitExpr(`page==='library'`, 'picker first');
     await evalJS(`handle('clearSearch');true`);
     await waitExpr(`!!document.querySelector('button.librow[data-v="cable_chest_fly"]')`, 'cable_chest_fly visible');
@@ -584,13 +588,15 @@ async function main() {
     await waitExpr(`document.querySelector('button.librow[data-v="cable_chest_fly"]')?.getAttribute('aria-pressed')==='true'`, 'chest fly selected');
     await clickAny('#addSelected', 'confirm chest fly');
     await waitExpr(`page==='train' && S().draft.ex[0]?.[4]==='cable_chest_fly'`, 'first replacement applied');
+    await evalJS(`if($('#dlg').open)$('#dlg').close();true`);
+    await sleep(60);
     // Click toast undo -> plan reverts to bench while draft keeps fly
     await clickAny('#live [data-a="undoPlanSyncBack"]', 'undo sync back to today only');
     await waitExpr(`S().plans[0][0][4]==='barbell_bench_press' && S().draft.ex[0]?.[4]==='cable_chest_fly'`, 'plan reverted, draft kept fly');
     const slot2 = await evalJS(`S().draft.ex[0][5]`);
-    await clickAny('#exerciseSettingsTrigger', 'open settings after undo');
-    await waitExpr(`$('#dlg').open && !!document.querySelector('#dlg [data-a="replace"][data-v="${slot2}"]')`, 'second replace button');
-    await clickAny(`#dlg [data-a="replace"][data-v="${slot2}"]`, 'open picker for second replace');
+    await clickAny('.trainTopBar [data-a="openTrainChecklist"]', 'open checklist after undo');
+    await waitExpr(`$('#dlg').open && !!document.querySelector('#trainChecklistList [data-a="replace"][data-v="${slot2}"]')`, 'second replace button');
+    await clickAny(`#trainChecklistList [data-a="replace"][data-v="${slot2}"]`, 'open picker for second replace');
     await waitExpr(`page==='library'`, 'picker second');
     await evalJS(`handle('clearSearch');true`);
     await waitExpr(`!!document.querySelector('button.librow[data-v="cable_face_pull"]')`, 'face pull visible');
@@ -598,6 +604,8 @@ async function main() {
     await waitExpr(`document.querySelector('button.librow[data-v="cable_face_pull"]')?.getAttribute('aria-pressed')==='true'`, 'face pull selected');
     await clickAny('#addSelected', 'confirm face pull');
     await waitExpr(`page==='train' && S().draft.ex[0]?.[4]==='cable_face_pull'`, 'second replacement applied');
+    await evalJS(`if($('#dlg').open)$('#dlg').close();true`);
+    await sleep(60);
     const final = JSON.parse(await evalJS(`JSON.stringify({ex:S().draft.ex.map(r=>r[4]),plan:S().plans[0].map(r=>({id:r[4],slot:r[5]})),toast:document.querySelector('#live').textContent.trim()})`));
     assert.equal(final.ex[0], 'cable_face_pull');
     assert.equal(final.plan.length, 4, 'common plan length stays 4, no appended 5th item');

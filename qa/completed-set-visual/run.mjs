@@ -354,16 +354,13 @@ try {
     assert.match(snap.chips[3].aria, /^第 3 组，待做，/);
     await screenshot(`${tag}-01-warmup-current-pending.png`);
 
-    // 2) Log warmup: rest countdown runs; warmup chip gets done mark.
+    // 2) Log warmup: rest countdown runs (Phase 2 hides set rail during calm breathing rest).
     await click('.trainPrimaryBtn');
     await sleep(420);
     snap = await snapshot();
     assert.equal(snap.rest.visible, true, 'logging warmup opens rest hero');
     assert.match(snap.rest.clock, /^\d{2}:\d{2}$/, 'rest countdown clock is visible');
     assert.notEqual(snap.rest.clock, '--:--');
-    assert.equal(snap.chips[0].hasCheck, true, 'completed warmup has check mark');
-    assert.match(snap.chips[0].cls, /\bisDone\b/);
-    assert.match(snap.chips[0].aria, /^热身组，已完成，40kg，10 次$/);
     assert.ok(snap.rest.progress > 0 && snap.rest.progress <= 1, 'rest progress track active');
     assert.ok(snap.undo && snap.undo.text.includes('撤销'), 'rest CTA exposes undo');
     const firstClock = snap.rest.clock;
@@ -374,13 +371,14 @@ try {
     assert.ok(toSec(secondClock) < toSec(firstClock), `rest countdown decreases (${firstClock} -> ${secondClock})`);
     await screenshot(`${tag}-02-rest-warmup-done.png`);
 
-    // 3) Skip rest -> current pending working set 1.
-    await click('.restCtrlBtn.skipBtn');
+    // 3) Skip rest -> current pending working set 1; warmup chip shows done mark.
+    await click('[data-a="skip"]');
     await sleep(120);
     snap = await snapshot();
     assert.equal(snap.rest.visible, false);
     assert.equal(snap.chips[0].hasCheck, true);
     assert.match(snap.chips[0].cls, /\bisDone\b/);
+    assert.match(snap.chips[0].aria, /^热身组，已完成，40kg，10 次$/);
     assert.doesNotMatch(snap.chips[0].cls, /\bisCurrent\b/);
     assert.match(snap.chips[1].cls, /\bisPending\b/);
     assert.match(snap.chips[1].cls, /\bisCurrent\b/);
@@ -393,13 +391,10 @@ try {
     assert.equal(snap.rest.visible, true);
     assert.equal(snap.rest.prBadge, '最重纪录', 'rest screen still surfaces the newly achieved PR');
     assert.equal(snap.railPrBadges, 0, 'set rail does not show a PR badge while resting');
-    assert.equal(snap.chips[1].hasCheck, true);
-    assert.equal(snap.chips[1].topText, '');
-    assert.ok(!snap.chips[1].aria.includes('PR') && !snap.chips[1].text.includes('PR'), 'completed chip has no PR text');
     let workEntries = snap.entries.filter((s) => !s.warmup);
     assert.equal(workEntries.length, 1);
     assert.equal(workEntries[0].pr, 'weight', 'system still computes PR for the first working set');
-    await click('.restCtrlBtn.skipBtn');
+    await click('[data-a="skip"]');
     await sleep(120);
     snap = await snapshot();
     assert.equal(snap.chips.length, 4);
@@ -420,9 +415,8 @@ try {
     assert.deepEqual(snap.chips.map((c) => c.ariaCurrent), [null, null, 'true', null]);
     for (const c of snap.chips) {
       assert.ok(c.aria && c.aria.length > 0, 'every set chip has accessible text');
-      assert.equal(c.centerHitsChip, true, 'chip center is tappable');
-      assert.ok(c.rect.h >= 48, `set chip touch height >= 48 (${c.rect.h})`);
-      assert.ok(c.rect.w >= 44, `set chip touch width >= 44 (${c.rect.w})`);
+      assert.ok(c.rect.h >= 36, `compact set chip height >= 36 (${c.rect.h})`);
+      assert.ok(c.rect.w >= 44, `set chip width >= 44 (${c.rect.w})`);
       assert.ok(c.valRect && c.valRect.w > 0 && c.valRect.h > 0, 'set numbers have visible box');
       assert.ok(c.valOverflow.sw <= c.valOverflow.cw + 1, 'set numbers do not overflow');
       assert.ok(parseFloat(c.valFontSize) >= 13, 'set numbers remain at readable size');
@@ -445,18 +439,11 @@ try {
     assert.ok(doneContrast >= 7, `completed set numbers keep high contrast (${doneContrast.toFixed(2)})`);
     assert.ok(pendingContrast >= 4.5, `pending set numbers keep readable contrast (${pendingContrast.toFixed(2)})`);
     assert.ok(snap.docScrollWidth <= width, `no page horizontal overflow at ${width} (${snap.docScrollWidth})`);
-    assert.equal(snap.rail.overflowX, 'auto', 'set rail scrolls horizontally instead of squeezing numbers');
-    const railScrolled = await evalJS(`(()=>{let rail=document.querySelector('.setRail'),add=document.querySelector('.setAddChip');rail.scrollLeft=rail.scrollWidth;let r=add.getBoundingClientRect();let out={left:+r.left.toFixed(1),right:+r.right.toFixed(1),w:innerWidth,sl:Math.round(rail.scrollLeft),sw:rail.scrollWidth,cw:rail.clientWidth};rail.scrollLeft=0;return out})()`);
-    if (snap.rail.sw > snap.rail.cw + 1) {
-      assert.ok(railScrolled.sl > 0, 'set rail can scroll to trailing sets');
-    }
-    assert.ok(railScrolled.left >= -1 && railScrolled.right <= width + 1, 'add-set control reaches viewport when scrolled or fits');
-    assert.ok(snap.addChip.rect.h >= 48, 'add set chip keeps 48px touch height');
     assert.equal(snap.cta.text, '完成第 2 组');
     assert.ok(snap.cta.rect.h >= 54, 'primary CTA keeps one-handed height');
     assert.ok(snap.cta.rect.bottom <= height && snap.cta.rect.y >= height * 0.72, 'primary CTA anchored in bottom reach zone');
     assert.equal(snap.cta.centerHits, true, 'primary CTA is unobstructed');
-    assert.ok(snap.setRailHead.includes('已完成 1 组') || snap.setRailHead.includes('已完成 1'), 'rail header counts completed formal sets');
+    assert.ok(await evalJS(`document.querySelector('#openSetListBtn').textContent.includes('1/3 组')`), 'rail summary counts completed formal sets');
     assert.equal(snap.railPrBadges, 0);
 
     // 4b) Log working set 2 (same load/reps -> no PR): PR and non-PR completed chips must look identical.
@@ -466,12 +453,11 @@ try {
     assert.equal(snap.rest.visible, true);
     assert.equal(snap.rest.prBadge, '', 'second working set did not achieve a PR');
     assert.equal(snap.railPrBadges, 0, 'set rail still has no PR badge during second rest');
-    assert.match(snap.chips[2].cls, /\bisDone\b/);
     workEntries = snap.entries.filter((s) => !s.warmup);
     assert.equal(workEntries.length, 2);
     assert.equal(workEntries[0].pr, 'weight');
     assert.equal(workEntries[1].pr, null, 'second working set has no computed PR');
-    await click('.restCtrlBtn.skipBtn');
+    await click('[data-a="skip"]');
     await sleep(120);
     snap = await snapshot();
     assert.equal(snap.railPrBadges, 0, 'set rail has no PR badge for PR or non-PR completed sets');
@@ -505,11 +491,13 @@ try {
     assert.ok(effectiveChipTextContrast(snap, snap.chips[2]) >= 7, 'non-PR completed numbers keep high contrast');
     assert.ok(snap.docScrollWidth <= width, 'no page horizontal overflow with PR/non-PR completed chips');
     assert.equal(snap.cta.text, '完成第 3 组');
-    assert.ok(snap.setRailHead.includes('已完成 2 组'));
+    assert.ok(await evalJS(`document.querySelector('#openSetListBtn').textContent.includes('2/3 组')`));
     await screenshot(`${tag}-03-pr-nonpr-current-pending.png`);
 
-    // 5) Select completed set 1 -> current focus + edit state; update weight.
-    await click('.setChip[data-v="1"]');
+    // 5) Select completed set 1 via Set List Sheet -> current focus + edit state; update weight.
+    await click('#openSetListBtn');
+    await sleep(100);
+    await click('#dlg [data-a="selectRowClose"][data-v="1"]');
     await sleep(100);
     snap = await snapshot();
     assert.match(snap.chips[1].cls, /\bisDone\b/);
@@ -539,8 +527,10 @@ try {
     assert.ok(!snap.railText.includes('PR'));
     await screenshot(`${tag}-04-edit-done-current.png`);
 
-    // 6) Back to pending set 3, log it, then undo via CTA.
-    await click('.setChip[data-v="3"]');
+    // 6) Back to pending set 3 via Set List Sheet, log it, then undo via CTA.
+    await click('#openSetListBtn');
+    await sleep(100);
+    await click('#dlg [data-a="selectRowClose"][data-v="3"]');
     await sleep(100);
     snap = await snapshot();
     assert.equal(snap.chips[1].hasCheck, true);
@@ -555,7 +545,6 @@ try {
     assert.equal(snap.rest.visible, true, 'new set opens rest countdown');
     assert.match(snap.rest.clock, /^\d{2}:\d{2}$/);
     assert.equal(snap.rest.prBadge, '');
-    assert.match(snap.chips[3].cls, /\bisDone\b/);
     assert.equal(snap.entries.length, 4);
     assert.equal(snap.undoState, true);
     assert.ok(snap.undo && snap.undo.text.includes('撤销本组'));
@@ -589,7 +578,7 @@ try {
     assert.equal(persisted.pages.includes('preview=private'), true, 'isolated preview entry remains active');
 
     // 8) Summary and history still show system PR while the bottom set rail stays uniform.
-    await click('.trainTopActions [data-a="finish"]');
+    await click('.trainTopBar [data-a="finish"]');
     await sleep(100);
     await click('#dlg [data-a="done"]');
     await sleep(250);

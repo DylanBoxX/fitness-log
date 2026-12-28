@@ -221,8 +221,8 @@ test('跳过：直接到第1正式组，进度只算正式组，并持久化跳�
     return {
       idx,curWarmup:!!rows[idx].warmup,warmupSkipped:!!rows[0].skipped,
       cta:html.includes('完成第 1 组')&&!html.includes('完成热身组'),
-      progress:html.includes('共 4 组 · 已完成 0 组'),
-      skippedTag:html.includes('热身 已跳过'),
+      progress:html.includes('0/4 组'),
+      skippedTag:html.includes('isSkipped'),
       warmupRows:rows.filter(x=>x.warmup).length
     };
   })()`);
@@ -287,7 +287,7 @@ test('正式组计数/进度/PR/训练量/上次预填只读正式组，保存�
     return {
       entries:entries.map(s=>({warmup:!!s.warmup,w:s.w,r:s.r,pr:s.pr})),
       nextW:rows[1].w,nextR:rows[1].r,nextWarmup:!!rows[1].warmup,
-      progress:train().includes('共 4 组 · 已完成 0 组')&&train().includes('热身 已完成'),
+      progress:(()=>{d.restCollapsed=true;let h=train();d.restCollapsed=false;return h.includes('0/4 组')&&h.includes('isDone')})(),
       completed:completedExercisesInfo(d).done.length,
       info:completedExercisesInfo(d).pending.find(x=>x.slot===row[5])
     };
@@ -601,7 +601,7 @@ test('练中精简提示：副标题仅留设置入口，普通正式组无徽�
       topCount:(html.match(/class="setChipTop mono"/g)||[]).length,
       oldSubtitle:html.includes('6.5kg/档 · 正式组')||html.includes('· 休 120s · 设置')||html.includes('自由公斤 ±2.5kg · 热身组'),
       emptySep:sub.includes('·'),
-      weightSub:html.includes('插销第 7 档'),settings:html.includes('data-a="openExerciseSettings"')};
+      weightSub:html.includes('插销第 7 档'),equipSheet:html.includes('data-a="openEquipSheet"')};
   })()`);
   assert.equal(warm.sub, '设置 ›');
   assert.equal(warm.warmLabel, true);
@@ -609,7 +609,7 @@ test('练中精简提示：副标题仅留设置入口，普通正式组无徽�
   assert.equal(warm.oldSubtitle, false);
   assert.equal(warm.emptySep, false);
   assert.equal(warm.weightSub, true, 'actual pin level remains visible for weight adjustment');
-  assert.equal(warm.settings, true, 'settings entry remains available');
+  assert.equal(warm.equipSheet, true, 'Phase 2: weight subtitle opens 4-mode equipment sheet directly');
   run(ctx, `handle('skipWarmup');`);
   const formal = json(ctx, `(()=>{
     let html=train();

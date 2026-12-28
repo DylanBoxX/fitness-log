@@ -134,9 +134,9 @@ test('视口与练中结构：支持 Android 安全区/键盘缩放，并保留�
       hasAux:out.includes('class="heroAuxStrip"'),
       hasWeight:out.includes('class="heroReadoutBlock"')&&out.includes('id="heroWeightTrigger"'),
       hasReps:out.includes('id="heroRepsTrigger"'),
-      hasRail:out.includes('class="setRail"')&&out.includes('id="openSetListBtn"')&&out.includes('data-a="addSetRow"'),
+      hasRail:out.includes('class="setRail"')&&out.includes('id="openSetListBtn"'),
       hasCta:out.includes('class="trainPrimaryBtn" data-a="log"'),
-      hasSettings:out.includes('id="exerciseSettingsTrigger"')&&out.includes('data-a="openExerciseSettings"'),
+      hasEquipSub:out.includes('id="heroWeightSub"')&&out.includes('data-a="openEquipSheet"'),
       subtitle:exerciseSubtitle(S().draft.ex[0],ensureSetRows(S().draft,S().draft.ex[0])[0])
     };
   })()`);
@@ -146,7 +146,7 @@ test('视口与练中结构：支持 Android 安全区/键盘缩放，并保留�
   assert.equal(structure.hasReps, true);
   assert.equal(structure.hasRail, true, 'bottom current/completed set rail remains rendered');
   assert.equal(structure.hasCta, true, 'primary complete button remains rendered');
-  assert.equal(structure.hasSettings, true);
+  assert.equal(structure.hasEquipSub, true, 'Phase 2: clickable weight subtitle opens 4-mode equipment sheet');
   assert.equal(structure.subtitle, '设置 ›');
 });
 
@@ -154,18 +154,18 @@ test('重量档位与次数：自由重量/插销/挂片总重与单侧均保留
   const app = createApp(new MemoryStorage());
   seedTraining(app);
   const free = json(app, `(()=>{let html=train();return {
-    weight:html.includes('id="heroWeightTrigger"')&&html.includes('自由公斤 · ±2.5 kg')&&html.includes('data-v="w-"')&&html.includes('data-v="w+"'),
-    reps:html.includes('id="heroRepsTrigger"')&&html.includes('data-v="r-"')&&html.includes('data-v="r+"'),
-    warmupSkip:html.includes('data-a="skipWarmup"')&&html.includes('跳过热身 · 直达第1组'),
+    weight:html.includes('id="heroWeightTrigger"')&&html.includes('自由重量 kg · ±2.5 kg')&&html.includes('data-v="w-"')&&html.includes('data-v="w+"'),
+    reps:html.includes('id="heroRepsTrigger"')&&html.includes('data-a="quickNum" data-v="r"'),
+    warmupSkip:html.includes('data-a="skipWarmup"')&&html.includes('跳过热身'),
     warmupChip:html.includes('class="setChip isPending isCurrent"'),
     cta:html.includes('完成热身组')
   }})()`);
   assert.deepEqual(free, { weight: true, reps: true, warmupSkip: true, warmupChip: true, cta: true });
 
   const formal = json(app, `(()=>{handle('skipWarmup');let html=train();return {
-    cta:html.includes('完成第 1 组'),sync:html.includes('id="syncSubsequentBtn"'),skip:html.includes('data-a="skipWarmup"')
+    cta:html.includes('完成第 1 组'),syncBtnRemoved:!html.includes('id="syncSubsequentBtn"'),skip:html.includes('data-a="skipWarmup"')
   }})()`);
-  assert.deepEqual(formal, { cta: true, sync: true, skip: false });
+  assert.deepEqual(formal, { cta: true, syncBtnRemoved: true, skip: false });
 
   const pin = json(app, `(()=>{S().draft.currentSlot=S().draft.ex[1][5];render();let html=train();return {
     readout:html.includes('id="heroWeightReadout"')&&html.includes('data-a="pinPick"'),
@@ -197,10 +197,10 @@ test('组间与动作间休息入口：呼吸休息、折叠计时和跨动作�
   seedTraining(app);
   const breathing = json(app, `(()=>{handle('log');let html=train();return {
     hero:html.includes('class="restHero"')&&html.includes('id="restbox"'),
-    clock:html.includes('id="clock"')&&html.includes('id="restProgress"'),
-    controls:html.includes('data-a="shorten"')&&html.includes('data-a="extend"')&&html.includes('data-a="skip"'),
+    clock:html.includes('id="clock"')&&html.includes('data-a="openRestTimerSheet"')&&html.includes('id="restProgress"'),
+    controls:html.includes('data-a="skip"'),
     feel:html.includes('data-a="setLastFeel"')&&html.includes('feelPill feelOpt-easy'),
-    cta:html.includes('data-a="collapseRest"')&&html.includes('下一组 · 第 1 组')&&html.includes('0 kg')&&html.includes('× 8')
+    cta:html.includes('data-a="skip"')&&html.includes('下一组 · 第 1 组')&&html.includes('0 kg')&&html.includes('× 8')
   }})()`);
   assert.deepEqual(breathing, { hero: true, clock: true, controls: true, feel: true, cta: true });
 
