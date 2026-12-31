@@ -266,7 +266,7 @@ test('N-P0-1 同步下历史单组/整场删除墓碑持久化、撤销幂等且
   const app = createApp(new MemoryStorage());
   const { d1, d2 } = seedHistorySessions(app);
   const stale = json(app, `normalizeSpace(structuredClone(S()),false)`);
-  run(app, `selected=${JSON.stringify(d1)};page='history';executeUnifiedSwipeRemove('historySet',${JSON.stringify(d1 + '::sess-h::1')});`);
+  run(app, `selected=${JSON.stringify(d1)};page='history';executeUnifiedSwipeRemove('historySet',${JSON.stringify(d1 + '::sess-h::s2')});`);
   const deleted = json(app, `(()=>{let s=sessions(${JSON.stringify(d1)}).find(x=>x.id==='sess-h');return {ids:s.sets.map(x=>x.id),volume:sessionMetrics(s).totalVolume,pending:!!pendingHistoryUndo,toast:$('#live').innerHTML,tomb:(S().deletedSetKeys||[]).map(x=>({key:x.key,at:x.deletedAt})),selected,page}})()`);
   assert.deepEqual(deleted.ids, ['s1', 's3']);
   assert.equal(deleted.volume, 1080);
@@ -300,7 +300,7 @@ test('N-P0-1 同步下历史单组/整场删除墓碑持久化、撤销幂等且
   // Delete again, then undo after the tombstone has already been synced: restored editedAt must beat the old tombstone.
   const app2 = createApp(new MemoryStorage());
   const s2d = seedHistorySessions(app2);
-  run(app2, `selected=${JSON.stringify(s2d.d1)};page='history';executeUnifiedSwipeRemove('historySet',${JSON.stringify(s2d.d1 + '::sess-h::1')});`);
+  run(app2, `selected=${JSON.stringify(s2d.d1)};page='history';executeUnifiedSwipeRemove('historySet',${JSON.stringify(s2d.d1 + '::sess-h::s2')});`);
   const syncedTomb = json(app2, `normalizeSpace(structuredClone(S()),false)`);
   run(app2, `handle('undoHistorySetDelete');`);
   const undone = json(app2, `(()=>{let s=sessions(${JSON.stringify(s2d.d1)}).find(x=>x.id==='sess-h');let hit=s.sets.find(x=>x.id==='s2');return {ids:s.sets.map(x=>x.id),editedAt:hit?.editedAt||0,sessEditedAt:s.editedAt||0,tomb:(S().deletedSetKeys||[]).length,toast:$('#live').innerHTML}})()`);
@@ -343,7 +343,7 @@ test('N-P0-1 同步下历史单组/整场删除墓碑持久化、撤销幂等且
   // Deleting the final remaining set removes the session; undo after sync restores it once.
   const app4 = createApp(new MemoryStorage());
   const s4d = seedHistorySessions(app4);
-  run(app4, `selected=${JSON.stringify(s4d.d2)};page='history';executeUnifiedSwipeRemove('historySet',${JSON.stringify(s4d.d2 + '::sess-whole::0')});`);
+  run(app4, `selected=${JSON.stringify(s4d.d2)};page='history';executeUnifiedSwipeRemove('historySet',${JSON.stringify(s4d.d2 + '::sess-whole::w1')});`);
   const lastSetDel = json(app4, `(()=>({sessions:sessions(${JSON.stringify(s4d.d2)}).length,sessionTomb:(S().deletedSessionIds||[]).map(x=>x.id),setTomb:(S().deletedSetKeys||[]).map(x=>x.key),pending:!!pendingHistoryUndo}))()`);
   assert.equal(lastSetDel.sessions, 0);
   assert.ok(lastSetDel.sessionTomb.includes('sess-whole'));
@@ -672,8 +672,8 @@ test('N-P2-3 lb 混合训练的分享卡总训练量与历史/收尾口径一致
     return {sessionVol:sm.totalVolume,cardVol:cm.totalVolume,rows,lb35:lbKg(35),lb25:lbKg(25)};
   })()`);
   assert.equal(out.sessionVol, out.cardVol, 'history and share totals use identical ib rounding');
-  assert.equal(out.cardVol, 590);
-  assert.equal(out.sessionVol, 590);
+  assert.equal(out.cardVol, 589.8);
+  assert.equal(out.sessionVol, 589.8);
 });
 
 test('N-P2-4 替换/移除正在休息的动作会结束休息，悬空休息可回到原动作或被清理', () => {

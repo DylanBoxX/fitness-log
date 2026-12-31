@@ -415,16 +415,16 @@ async function main() {
       sp.days[day(-1)]={sessions:[{id:'lb-mix',kind:0,startedAt:t-900000,completedAt:t,durationSeconds:900,sets,notes:{},samplePhotoId:''}],photos:[]};
       saveLocalOnly();selected=day(-1);page='history';render();
     })()`);
-    await waitExpr(`page==='history' && document.querySelector('#app').textContent.includes('590')`, 'history lb volume rendered');
+    await waitExpr(`page==='history' && document.querySelector('#app').textContent.includes('589.8')`, 'history lb volume rendered');
     const info = JSON.parse(await evalJS(`JSON.stringify((()=>{
       const s=sessions(day(-1))[0];
       return {sessionVol:sessionMetrics(s).totalVolume,shareVol:shareCardMetrics(s).totalVolume,text:document.querySelector('#app').textContent.replace(/\\s+/g,' ')};
     })())`));
-    assert.equal(info.sessionVol, 590);
-    assert.equal(info.shareVol, 590);
+    assert.equal(info.sessionVol, 589.8);
+    assert.equal(info.shareVol, 589.8);
     assert.equal(info.shareVol, info.sessionVol);
-    assert.ok(info.text.includes('总量 590 kg'), 'history page shows rounded 590 kg total: ' + info.text.slice(0, 220));
-    console.log(`ok - ${vp.name} lb mixed history and share card totals both 590 kg`);
+    assert.ok(info.text.includes('总量 589.8 kg'), 'history page shows rounded 589.8 kg total: ' + info.text.slice(0, 220));
+    console.log(`ok - ${vp.name} lb mixed history and share card totals both 589.8 kg`);
   }
 
   async function replaceRestScenario(vp) {
@@ -707,7 +707,7 @@ async function main() {
     await waitExpr(`syncInitialized`, 'history sync initialized');
     await waitFor(async () => { const sp = backend.record.state?.blank; return !!(sp && sp.days?.[info.d1]?.sessions?.length && sp.days?.[info.d2]?.sessions?.length); }, 'history baseline uploaded', 12000);
     await forceSync('history baseline');
-    await evalJS(`selected=${JSON.stringify(info.d1)};page='history';render();executeUnifiedSwipeRemove('historySet',${JSON.stringify(info.d1 + '::sess-h::1')});true`);
+    await evalJS(`selected=${JSON.stringify(info.d1)};page='history';render();executeUnifiedSwipeRemove('historySet',${JSON.stringify(info.d1 + '::sess-h::s2')});true`);
     await waitExpr(`sessions(${JSON.stringify(info.d1)})[0].sets.length===2 && !!document.querySelector('.toastAct[data-a="undoHistorySetDelete"]')`, 'history set deleted with undo toast');
     const beforeSync = JSON.parse(await evalJS(`JSON.stringify((()=>{let s=sessions(${JSON.stringify(info.d1)})[0];return {ids:s.sets.map(x=>x.id),vol:sessionMetrics(s).totalVolume,selected,page}})())`));
     assert.deepEqual(beforeSync.ids, ['s1', 's3']);

@@ -609,6 +609,25 @@ async function readRequestBodyUtf8(req, maxBytes) {
   });
 }
 
+// Keep this JSON shape guard identical in preview and server. Unknown fields are allowed.
+function validJournal(state){
+ const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const list=(xs,test)=>Array.isArray(xs)&&xs.every(test);
+ const rows=xs=>list(xs,Array.isArray);
+ const sets=xs=>list(xs,obj);
+ const draft=d=>obj(d)&&rows(d.ex)&&(!d.archived||rows(d.archived))&&
+  (obj(d.entries)||Array.isArray(d.entries))&&Object.values(d.entries).every(sets)&&
+  (obj(d.inputs)||Array.isArray(d.inputs))&&
+  (d.setRows==null||(obj(d.setRows)&&Object.values(d.setRows).every(sets)));
+ const session=s=>obj(s)&&(s.sets===undefined||sets(s.sets));
+ const day=d=>obj(d)&&(d.sessions===undefined||list(d.sessions,session))&&
+  (d.photos===undefined||Array.isArray(d.photos));
+ const space=s=>obj(s)&&(s.days===undefined||(obj(s.days)&&Object.values(s.days).every(day)))&&
+  (s.plans===undefined||list(s.plans,rows))&&(s.custom===undefined||list(s.custom,obj))&&
+  (s.draft==null||draft(s.draft))&&(s.draftConflicts===undefined||list(s.draftConflicts,draft));
+ return space(state)&&(state.blank===undefined||space(state.blank))&&(state.demo==null||space(state.demo));
+}
+
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -1131,7 +1150,7 @@ async function startServer() {
               sendJson(req, res, 400, { ok: false, error: 'Invalid JSON' }, config.corsOrigins);
               return;
             }
-            if (!isPlainObject(parsed) || !isPlainObject(parsed.state)) {
+            if (!isPlainObject(parsed) || !validJournal(parsed.state)) {
               sendJson(
                 req,
                 res,
@@ -1454,6 +1473,10 @@ async function startServer() {
               schemaVersion = parsed.schemaVersion ?? null;
             }
 
+            if (!validJournal(statePayload)) {
+              sendJson(req, res, 400, { ok: false, error: 'Invalid journal structure' }, config.corsOrigins);
+              return;
+            }
             const baseRevision = parsed.baseRevision;
             if (baseRevision !== undefined && (!Number.isSafeInteger(baseRevision) || baseRevision < 0)) {
               sendJson(req, res, 400, { ok: false, error: 'Invalid base revision' }, config.corsOrigins);

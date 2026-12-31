@@ -339,7 +339,7 @@ async function main() {
     assert.equal(texts.mixedM.totalVolume, 450);
     assert.equal(texts.mixedM.totalVolume, texts.mixedS.totalVolume);
     assert.equal(texts.mixedList[0].scopeLabel, '单侧/总重');
-    assert.ok(texts.mixedTexts.join('|').includes('单侧/总重 · 平均重量 22.5 kg · 平均次数 10 次'));
+    assert.ok(texts.mixedTexts.join('|').includes('共 2 组 · 平均次数 10 次'));
     assert.equal(texts.bodyM.bodyweightOnly, true);
     assert.equal(texts.bodyM.totalReps, 47);
     const bodyJoined = texts.bodyTexts.join('|');
@@ -476,7 +476,7 @@ async function main() {
     assert.ok(edited.rowText.includes('55 kg × 9 次') && edited.rowText.includes('力竭'));
     assert.ok(edited.toast.includes('重算统计'));
 
-    const rowSel = `.swipeRow[data-swipe-action="historySet"][data-swipe-key="${await evalJS(`selected+'::edit-sess::0'`)}"]`;
+    const rowSel = `.swipeRow[data-swipe-action="historySet"][data-swipe-key="${await evalJS(`selected+'::edit-sess::e1'`)}"]`;
     await swipeRowDelete(rowSel);
     await waitExpr(`sessions(day(-1))[0].sets.length===1 && !!document.querySelector('.toastAct[data-a="undoHistorySetDelete"]')`, 'single set deleted with undo toast');
     await clickAny('.toastAct[data-a="undoHistorySetDelete"]', 'undo history set deletion');

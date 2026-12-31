@@ -1395,13 +1395,13 @@ async function main() {
   assertGeoFits(offActive.geo, 'off active 360x475');
 
   // Share card fallback to legacy cat-free design when off.
-  const offCard = JSON.parse(await evalJS(`(()=>{
+  const offCard = JSON.parse(await evalJS(`(async()=>{
     window.__cardTexts=[];window.__cardDrawnSrcs=[];window.__cardArcs=[];
     const sess=S().days['2026-12-20'].sessions[0];
     const ret=buildShareCardDataUrl(sess,'2026-12-20','');
-    return JSON.stringify({isPromise:!!(ret&&typeof ret.then==='function'),url:typeof ret==='string'?ret:'',texts:window.__cardTexts.slice(),images:window.__cardDrawnSrcs.slice(),arcs:window.__cardArcs.slice()});
+    return JSON.stringify({isPromise:!!(ret&&typeof ret.then==='function'),url:await ret,texts:window.__cardTexts.slice(),images:window.__cardDrawnSrcs.slice(),arcs:window.__cardArcs.slice()});
   })()`));
-  assert.equal(offCard.isPromise, false, 'off share card returns direct legacy PNG');
+  assert.equal(offCard.isPromise, true, 'off share card asynchronously encodes legacy PNG');
   assert.ok(offCard.url.startsWith('data:image/png;base64,'));
   assert.deepEqual(offCard.images, [], 'off share card draws no WebP');
   assert.equal(offCard.arcs.some(a => a[0] === 442 && a[1] === 214 && a[2] === 48), false, 'off share card has no PR seal');
@@ -1449,7 +1449,7 @@ async function main() {
   const reloadOffUi = JSON.parse(await evalJS(`JSON.stringify({perch:!!document.querySelector('.fei-perch'),depth:!!document.querySelector('.fei-rest-depth'),avatar:!!document.querySelector('.fei-float-avatar'),v1:!!document.querySelector('.fei-train-stage,.fei-rest-stage,.fei-mini-avatar')})`));
   assert.equal(reloadOffUi.perch || reloadOffUi.depth || reloadOffUi.avatar || reloadOffUi.v1, false, 'reloaded UI stays cat-free');
   await installCardHooks();
-  const reloadOffCard = JSON.parse(await evalJS(`(()=>{window.__cardTexts=[];window.__cardDrawnSrcs=[];const sess=S().days['2026-12-20'].sessions[0];const ret=buildShareCardDataUrl(sess,'2026-12-20','');return JSON.stringify({ok:typeof ret==='string'&&ret.startsWith('data:image/png;base64,'),images:window.__cardDrawnSrcs.slice(),texts:window.__cardTexts.slice()});})()`));
+  const reloadOffCard = JSON.parse(await evalJS(`(async()=>{window.__cardTexts=[];window.__cardDrawnSrcs=[];const sess=S().days['2026-12-20'].sessions[0];const ret=await buildShareCardDataUrl(sess,'2026-12-20','');return JSON.stringify({ok:typeof ret==='string'&&ret.startsWith('data:image/png;base64,'),images:window.__cardDrawnSrcs.slice(),texts:window.__cardTexts.slice()});})()`));
   assert.equal(reloadOffCard.ok, true);
   assert.deepEqual(reloadOffCard.images, []);
   assert.ok(reloadOffCard.texts.join('|').includes('健身记录 · 练后分享'));

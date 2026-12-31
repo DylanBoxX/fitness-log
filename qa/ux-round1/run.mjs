@@ -521,7 +521,7 @@ test('P1-5/P2-5/P2-9 分享口径统一：单侧不翻倍、自重训练文案�
   assert.equal(r.mixedMetrics.totalVolume, 450);
   assert.equal(r.mixedMetrics.totalVolume, r.mixedSession.totalVolume, 'share and history total volume agree');
   assert.equal(r.mixedList[0].scopeLabel, '单侧/总重');
-  assert.equal(r.mixedList[0].avgWeight, 22.5);
+  assert.equal(r.mixedList[0].avgWeight, null);
   assert.equal(r.bodyMetrics.bodyweightOnly, true);
   assert.equal(r.bodyMetrics.totalVolume, 0);
   assert.equal(r.bodyMetrics.totalReps, 47, 'bodyweight main metric exposes completed reps');
@@ -723,7 +723,7 @@ test('P2-10 历史单组编辑保留时间重算统计/PR，删除单组可短�
   assert.ok(edited.toast.includes('重算统计'));
 
   // Delete single set then undo within the short toast window.
-  run(app, `selected=${JSON.stringify(dTarget)};page='history';render();executeUnifiedSwipeRemove('historySet',${JSON.stringify(dTarget + '::edit-sess::0')});`);
+  run(app, `selected=${JSON.stringify(dTarget)};page='history';render();executeUnifiedSwipeRemove('historySet',${JSON.stringify(dTarget + '::edit-sess::e1')});`);
   let deleted = json(app, `(()=>{let s=sessions(${JSON.stringify(dTarget)})[0];return {sets:s.sets.length,toast:$('#live').innerHTML,pending:!!pendingHistoryUndo}})()`);
   assert.equal(deleted.sets, 1);
   assert.ok(deleted.pending);
@@ -738,7 +738,7 @@ test('P2-10 历史单组编辑保留时间重算统计/PR，删除单组可短�
   assert.ok(undone.toast.includes('已撤销删除该组记录'));
 
   // Delete final remaining set removes session; undo restores session and set.
-  run(app, `executeUnifiedSwipeRemove('historySet',${JSON.stringify(dTarget + '::edit-sess::0')});executeUnifiedSwipeRemove('historySet',${JSON.stringify(dTarget + '::edit-sess::0')});`);
+  run(app, `executeUnifiedSwipeRemove('historySet',${JSON.stringify(dTarget + '::edit-sess::e1')});executeUnifiedSwipeRemove('historySet',${JSON.stringify(dTarget + '::edit-sess::e2')});`);
   assert.equal(json(app, `sessions(${JSON.stringify(dTarget)}).length`), 0);
   run(app, `handle('undoHistorySetDelete');`);
   const restored = json(app, `(()=>{let s=sessions(${JSON.stringify(dTarget)})[0];return {sessions:sessions(${JSON.stringify(dTarget)}).length,sets:s?.sets?.length||0,id:s?.sets?.[0]?.id||null,sessionId:s?.id||null}})()`);

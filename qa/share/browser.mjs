@@ -344,11 +344,11 @@ async function main() {
     assert.equal(few.metrics.setCount, 7);
     assert.equal(few.metrics.warmupSets, 1);
     assert.deepEqual(few.plan.exercises.map(ex => [ex.id, ex.formalCount, ex.warmupCount, ex.avgWeight, ex.avgWeightUnit, ex.avgReps, ex.scopeLabel]), [
-      ['plate_iso_shoulder_press', 4, 1, 22.5, 'kg', 9.5, '单侧/总重'],
+      ['plate_iso_shoulder_press', 4, 1, null, null, 9.5, '单侧/总重'],
       ['cable_pushdown', 3, 0, 36.67, 'lb', 11.33, '']
     ]);
     const fewJoined = few.texts.join('|');
-    assert.ok(fewJoined.includes('单侧/总重 · 平均重量 22.5 kg · 平均次数 9.5 次'));
+    assert.ok(fewJoined.includes('共 4 组 · 平均次数 9.5 次'));
     assert.ok(fewJoined.includes('平均重量 36.67 lb · 平均次数 11.33 次'));
     assert.ok(!fewJoined.includes('× 10 次') && !fewJoined.includes('× 12 次'), 'real poster must not show per-set rows');
     for (const label of ['总训练量','完成组数','训练时长','平均休息','平均重量','平均次数','练后海报']) assert.ok(fewJoined.includes(label), 'real poster label ' + label);

@@ -182,7 +182,7 @@ function record(name, pass, detail) {
     const dlgOpened = !!$('#dlg').open;
     const inlineFormInHistory = html.includes('id="histSetForm"') && html.includes('id="histEditW"') && html.includes('id="histEditR"');
     // Swipe delete & undo still clean
-    executeUnifiedSwipeRemove('historySet', dPast + '::sess-inline::1');
+    executeUnifiedSwipeRemove('historySet', dPast + '::sess-inline::hi2');
     const afterDel = sessions(dPast)[0].sets.length;
     handle('undoHistorySetDelete');
     const afterUndo = sessions(dPast)[0].sets.length;
@@ -337,7 +337,7 @@ function record(name, pass, detail) {
   record('p1_2_discard_draft_tombstone', pass, check);
 }
 
-// 7. P2-1 & P2-2: Quick backfill upper weight clamp (0-1000kg / 0-2200lb) + rest-day dedup & placeholder cleanup
+// 7. P2-1 & P2-2: Quick backfill reject invalid weights then accept exact limits + rest-day dedup & placeholder cleanup
 {
   const h = createHarness();
   const check = vm.runInContext(`(() => {
@@ -351,10 +351,16 @@ function record(name, pass, detail) {
     saveQuickBackfill();
     const restCountAfterTwo = sessions(dTest).length;
     const restSessId = sessions(dTest)[0]?.id || '';
-    // Now backfill Push day with extreme weights (kg & lb) -> clamp + clear pure rest placeholder
+    // Now backfill Push day with extreme weights (kg & lb) -> reject, then clear pure rest placeholder
     openQuickBackfillSheet(dTest, 0);
     qbState.items[0].useLb = false; qbState.items[0].isPin = false; qbState.items[0].w = 999999;
     qbState.items[1].useLb = true; qbState.items[1].isPin = false; qbState.items[1].lb = 999999;
+    saveQuickBackfill();
+    const rejectedKg = !!qbState && sessions(dTest)[0]?.kind === 3;
+    qbState.items[0].w = 1000;
+    saveQuickBackfill();
+    const rejectedLb = !!qbState && sessions(dTest)[0]?.kind === 3;
+    qbState.items[1].lb = 2204.62;
     saveQuickBackfill();
     const ss = sessions(dTest);
     const hasRestLeft = ss.some(s => s.kind === 3);
@@ -366,21 +372,21 @@ function record(name, pass, detail) {
       sessionCountAfterPush: ss.length,
       hasRestLeft,
       tombstonedRest,
-      clampedKg: kgSet?.w ?? null,
-      clampedLb: lbSet?.lb ?? null
+      rejectedKg, rejectedLb, acceptedKg: kgSet?.w ?? null,
+      acceptedLb: lbSet?.lb ?? null
     };
   })()`, h.ctx);
-  const pass = check.restCountAfterTwo === 1 && check.sessionCountAfterPush === 1 && !check.hasRestLeft && check.tombstonedRest && check.clampedKg === 1000 && check.clampedLb === 2200;
+  const pass = check.restCountAfterTwo === 1 && check.sessionCountAfterPush === 1 && !check.hasRestLeft && check.tombstonedRest && check.rejectedKg && check.rejectedLb && check.acceptedKg === 1000 && check.acceptedLb === 2204.62;
   record('p2_1_p2_2_quick_backfill_edges', pass, check);
 }
 
-// 8. R6: SW stays v23 with 8 Fei assets and no install skipWaiting
+// 8. R6: SW stays v24 with 8 Fei assets and no install skipWaiting
 {
   const cacheName = swCode.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/)?.[1] || null;
   const feiAssets = (swCode.match(/\.\/assets\/fei\/[^'"]+\.webp/g) || []).length;
   const installBlock = swCode.match(/addEventListener\('install'[\s\S]*?\}\);/)?.[0] || '';
   const hasInstallSkipWaiting = /skipWaiting\s*\(/.test(installBlock);
-  record('r6', cacheName === 'fitness-log-v23' && feiAssets === 8 && !hasInstallSkipWaiting, { cacheName, feiAssets, hasInstallSkipWaiting });
+  record('r6', cacheName === 'fitness-log-v24' && feiAssets === 8 && !hasInstallSkipWaiting, { cacheName, feiAssets, hasInstallSkipWaiting });
 }
 
 fs.mkdirSync(evidenceDir, { recursive: true });

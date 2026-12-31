@@ -287,8 +287,8 @@ test('真实负重：单侧按填入重量记录不翻倍，总重不乘，左�
   })()`);
   assert.equal('lines' in grouped[0], false);
   assert.equal(grouped[0].formalCount, 5);
-  assert.equal(grouped[0].avgWeight, 20.5);
-  assert.equal(grouped[0].avgWeightUnit, 'kg');
+  assert.equal(grouped[0].avgWeight, null);
+  assert.equal(grouped[0].avgWeightUnit, null);
   assert.equal(grouped[0].avgReps, 9.6);
   assert.equal(grouped[0].scopeLabel, '单侧/总重');
 });
@@ -527,7 +527,7 @@ test('保留方向 C 推拉腿固定视觉、默认底图、自选照片、保�
   assert.ok(result.defaultHtml.includes('分享'));
   assert.ok(result.defaultHtml.includes('选择练后照片'));
   assert.ok(!result.defaultHtml.includes('900 宽') && !result.defaultHtml.includes('Canvas'), 'AC3.5: share DOM hides developer copy');
-  assert.ok(result.defaultHtml.includes('高清运动杂志海报已生成'));
+  assert.ok(result.defaultHtml.includes('正在生成分享卡片'));
   assert.ok(result.photoHtml.includes('更换照片'));
   assert.ok(result.photoHtml.includes('还原默认视觉'));
   assert.ok(result.bgCalls > 0);

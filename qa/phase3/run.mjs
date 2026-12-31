@@ -302,14 +302,14 @@ function record(name, pass, detail) {
   record('train_fei_linkage', pass, check);
 }
 
-// 5. R6: SW stays v23 with 8 Fei assets and no install skipWaiting
+// 5. R6: SW stays v24 with 8 Fei assets and no install skipWaiting
 {
   const cacheMatch = swCode.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
   const cacheName = cacheMatch ? cacheMatch[1] : null;
   const feiAssets = (swCode.match(/\.\/assets\/fei\/[^'"]+\.webp/g) || []).length;
   const installBlock = swCode.match(/addEventListener\('install'[\s\S]*?\}\);/)?.[0] || '';
   const hasInstallSkipWaiting = /skipWaiting\s*\(/.test(installBlock);
-  const pass = cacheName === 'fitness-log-v23' && feiAssets === 8 && !hasInstallSkipWaiting;
+  const pass = cacheName === 'fitness-log-v24' && feiAssets === 8 && !hasInstallSkipWaiting;
   record('r6', pass, { cacheName, feiAssets, hasInstallSkipWaiting });
 }
 

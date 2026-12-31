@@ -337,7 +337,7 @@ async function main() {
       return {w:s.w,r:s.r,loggedAt:s.loggedAt,formClosed:!document.querySelector('#historyDaySection #histSetForm')};
     })()`);
     // Left-swipe delete & undo
-    const rowSel = await browser.evalJS(`'.swipeRow[data-swipe-action="historySet"][data-swipe-key="'+selected+'::'+sessions(selected)[0].id+'::1"]'`);
+    const rowSel = await browser.evalJS(`'.swipeRow[data-swipe-action="historySet"][data-swipe-key="'+selected+'::'+sessions(selected)[0].id+'::'+sessions(selected)[0].sets[1].id+'"]'`);
     await browser.swipeLeftRow(rowSel);
     await browser.clickEl(`${rowSel} .swipeDelBtn`, 'arm swipe delete');
     await browser.clickEl(`${rowSel} .swipeDelBtn`, 'confirm swipe delete');

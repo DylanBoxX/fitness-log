@@ -99,7 +99,7 @@ try {
     const sw = fs.readFileSync(swFile, 'utf8');
     fs.writeFileSync(swFile, sw.replace(/const CACHE_NAME = '[^']+';/, `const CACHE_NAME = '${name}';`), 'utf8');
   };
-  setCache('fitness-log-v17');
+  setCache('fitness-log-v23');
   stamp('sw-v1');
 
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -163,7 +163,7 @@ try {
     marker: window.__pageInstanceMarker = 'V1_' + Math.random(),
   }))()`));
   assert.equal(v1.build, 'sw-v1');
-  assert.ok(v1.caches.includes('fitness-log-v17'));
+  assert.ok(v1.caches.includes('fitness-log-v23'));
 
   // Offline retains the last cache and still opens the app.
   await setOffline(true);
@@ -184,15 +184,15 @@ try {
   await evalJS(`(() => { window.__pageInstanceMarker='V1_IN_PROGRESS'; S().draft.exNotes=S().draft.exNotes||{}; S().draft.exNotes.inProgressMarker='UPDATE_MUST_NOT_INTERRUPT'; save(); return true; })()`);
   const loggedSetsBefore = await evalJS(`recorded(S().draft).length`);
 
-  // Publish candidate update v18 (same file paths, new SW + HTML).
+  // Publish candidate update v24 (same file paths, new SW + HTML).
   stamp('sw-v2');
-  setCache('fitness-log-v18');
+  setCache('fitness-log-v24');
   await evalJS(`(async()=>{ const reg=await navigator.serviceWorker.getRegistration(); await reg.update(); return true; })()`);
   await waitFor(async () => {
     try {
       return await evalJS(`(async()=>{ const reg=await navigator.serviceWorker.getRegistration(); return !!(reg&&reg.waiting) && !document.querySelector('#pwaUpdateBar').hidden; })()`);
     } catch { return false; }
-  }, 'candidate v18 waiting without applying', 15000);
+  }, 'candidate v24 waiting without applying', 15000);
   const waitingState = JSON.parse(await evalJS(`(async()=>JSON.stringify({
     build: document.querySelector('meta[name="qa-build"]').content,
     marker: window.__pageInstanceMarker,
@@ -210,7 +210,7 @@ try {
   assert.equal(waitingState.note, 'UPDATE_MUST_NOT_INTERRUPT');
   assert.ok(waitingState.banner.includes('不会打断当前训练'));
   assert.equal(waitingState.waiting, true);
-  assert.ok(waitingState.caches.includes('fitness-log-v17') && waitingState.caches.includes('fitness-log-v18'), 'old cache retained until safe switch');
+  assert.ok(waitingState.caches.includes('fitness-log-v23') && waitingState.caches.includes('fitness-log-v24'), 'old cache retained until safe switch');
 
   // Finish the workout; once safe (home page, no draft/modal) update applies and reloads to v2.
   await evalJS(`handle('finish'); handle('done'); true`);
@@ -223,7 +223,7 @@ try {
   }, 'safe update switches to v2', 20000);
   await waitFor(async () => {
     try { return await evalJS(`!!navigator.serviceWorker.controller && !!(window.__fitnessPwaUpdateState) && !window.__fitnessPwaUpdateState.waiting`); } catch { return false; }
-  }, 'v18 service worker active', 15000);
+  }, 'v24 service worker active', 15000);
   const after = JSON.parse(await evalJS(`(async()=>JSON.stringify({
     build: document.querySelector('meta[name="qa-build"]').content,
     caches: await caches.keys(),
@@ -233,8 +233,8 @@ try {
     page,
   }))()`));
   assert.equal(after.build, 'sw-v2');
-  assert.ok(after.caches.includes('fitness-log-v18'));
-  assert.ok(!after.caches.includes('fitness-log-v17'), 'old cache pruned after safe activation');
+  assert.ok(after.caches.includes('fitness-log-v24'));
+  assert.ok(!after.caches.includes('fitness-log-v23'), 'old cache pruned after safe activation');
   assert.equal(after.hasDraft, false);
   assert.ok(after.sessionCount >= 1, 'completed mobile record preserved across update');
   assert.equal(after.notePreserved, true, 'in-progress notes preserved across update');
@@ -243,7 +243,7 @@ try {
   await setOffline(true);
   await cdp.send('Page.reload');
   await waitFor(async () => { try { return await evalJS(`${bootExpr} && document.querySelector('meta[name="qa-build"]')?.content==='sw-v2'`); } catch { return false; } }, 'offline v2 boot from cache', 15000);
-  console.log('ok - candidate SW v17->v18 cache switch, offline cache retention, update deferred during in-progress workout');
+  console.log('ok - candidate SW v23->v24 cache switch, offline cache retention, update deferred during in-progress workout');
 } finally {
   if (cdp) cdp.close();
   if (browserProc) { try { browserProc.kill(); } catch {} }
