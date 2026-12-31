@@ -2182,6 +2182,17 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
 }
 
 /* Compact 360x475 Safeguards */
+/* Keep the PR badge and clock beside Fei, with full-width text above and below. */
+@media(max-width:390px) and (max-height:600px){
+ .largeText .trainStage.is-breathing-rest .heroStage{padding-block:0}
+ .largeText .trainStage.is-breathing-rest .restHero{gap:var(--sp-1)}
+ .largeText .fei-rest-depth:has(.fei-rest-pr-chip){row-gap:0;line-height:1.1}
+ .largeText .fei-rest-depth:has(.fei-rest-pr-chip) .fei-rest-visual{grid-area:2/1/4/2}
+ .largeText .fei-rest-readout:has(.fei-rest-pr-chip),.largeText .fei-rest-meta:has(.fei-rest-pr-chip){display:contents}
+ .largeText .fei-rest-meta:has(.fei-rest-pr-chip)>span:first-child,
+ .largeText .fei-rest-depth:has(.fei-rest-pr-chip) .fei-rest-whisper{grid-column:1/-1;justify-self:center;text-align:center}
+ .largeText .fei-rest-pr-chip,.largeText .fei-rest-depth:has(.fei-rest-pr-chip) .fei-rest-clock{grid-column:2;justify-self:end}
+}
 @media(max-height:540px){
  .fei-perch{height:74px}
  .fei-perch-actor{width:80px;height:76px}
@@ -13458,7 +13469,7 @@ function fbRectsOverlap(a,b,pad=0){
 }
 function fbProtectedRects(){
  const vh=window.innerHeight||800,vw=window.innerWidth||390;
- const sels='#bottomNav,.barhead button,#app button,#app a,#app input,#app select,#app textarea,#app summary,#app [role="button"],#app [data-a],.homeTodayEst,.homeTodayHighlight,.homeFeiCopy,.homeFeiVisual,.photoToggleRow,.sharePhotoBar,.shareTip,.fei-perch-copy,.fei-rest-readout,#live .toast';
+ const sels='#bottomNav,.barhead button,#app button,#app a,#app input,#app select,#app textarea,#app summary,label.file,label:has(input[type="file"]),#app [role="button"],#app [data-a],.homeTodayEst,.homeTodayHighlight,.homeFeiCopy,.homeFeiVisual,.photoToggleRow,.sharePhotoBar,.shareTip,.fei-perch-copy,.fei-rest-readout,.fei-rest-meta>span,.fei-rest-whisper,#live .toast';
  const out=[];
  document.querySelectorAll(sels).forEach(el=>{
   const st=getComputedStyle(el);

@@ -321,12 +321,35 @@ await withServer(async base=>{
  const fabCheck=async label=>{
   await sleep(160);
   await verify(label,`
-   const b=box('#feedbackFab'),fab=$('#feedbackFab');
-   const blocked=[...document.querySelectorAll('#app button,#app input,#app select,#app summary,.barhead button,#bottomNav button')].filter(el=>intersects(b,el.getBoundingClientRect()));
+   const fab=$('#feedbackFab'),b=fab.getBoundingClientRect();
+   const intersects=(x,y)=>y.width&&y.height&&x.top<y.bottom&&x.bottom>y.top&&x.left<y.right&&x.right>y.left;
+   const blocked=[...document.querySelectorAll('#app button,#app a,#app input,#app select,#app textarea,#app summary,#app [role="button"],label.file,label:has(input[type=file]),.barhead button,#bottomNav button')].filter(el=>intersects(b,el.getBoundingClientRect()));
    return b.width>=44&&b.height>=44&&b.left>=0&&b.right<=innerWidth&&b.bottom<=innerHeight&&
     fab.contains(document.elementFromPoint(b.x+22,b.y+22))&&!blocked.length&&document.documentElement.scrollWidth<=innerWidth||
     [b.toJSON(),getComputedStyle(fab).visibility,blocked.map(x=>x.dataset.a),document.documentElement.scrollWidth];
   `);
+ };
+ const touchFeel=async (w,pr,visible)=>{
+  const point=await evalJS(`(()=>{
+   const d=S().draft,s=activeRest(d),notice=box('#live .toast'),bar=box('.trainCtaBar');
+   const buttons=[...document.querySelectorAll('.feelPill')];
+   const hit=buttons.every(el=>{
+    const r=el.getBoundingClientRect();
+    return r.bottom<=bar.top&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   });
+   const r=box('.feelOpt-just');
+   return {x:r.x+r.width/2,y:r.y+r.height/2,hit,gap:bar.top-r.bottom,deadline:d.deadline,
+    weight:s.w,pr:s.pr,visible:!!notice,text:$('#live .toast')?.innerText,
+    safe:!notice||(notice.top>=box('.trainTopBar').bottom&&notice.bottom<=box('.restEyebrow span').top)};
+  })()`);
+  console.log('rest',w,pr,visible,point);
+  assert.equal(point.visible,visible);
+  assert.equal(point.weight,pr?5:2.5);
+  if(pr&&visible)assert.equal(point.text,'第 2 组已完成 · 刷新最大重量纪录');
+  assert.ok(point.hit&&point.safe&&point.gap>=0);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:point.x,y:point.y}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await waitExpr(`activeRest(sp.draft)?.feel==='just'&&sp.draft.deadline===${point.deadline}&&sp.draft.deadline>Date.now()&&!activeRest(sp.draft).rest.skipped`,'just preserves rest');
  };
  for(const [w,h] of [[320,568],[360,475],[390,844],[1280,900]]){
   await setViewport(w,h);
@@ -364,7 +387,7 @@ await withServer(async base=>{
   }
   if(w===320||w===360){
    await run("document.documentElement.style.fontSize='200%'");await sleep(180);
-   await run("lock=0;handle('log')");
+   await run("lock=0;handle('adjust','w+');handle('log')");
    await shot(w+'-rest-200');
    await verify('200% toast '+w,`
     const b=box('#live .toast'),label=$('.trainRestPreviewLabel');
@@ -373,6 +396,17 @@ await withServer(async base=>{
       box('.trainRestPreviewBtn').bottom<=innerHeight&&document.documentElement.scrollWidth<=innerWidth||
       [b?.toJSON(),box('.trainTopBar').bottom,box('.restEyebrow')?.top,label.clientWidth,label.scrollWidth,document.documentElement.scrollWidth,box('.restFeelBlock').bottom,box('.trainCtaInner').top];
    `);
+   for(const pr of [false,true]){
+    if(pr){
+     await run("handle('skip');handle('adjust','w+');handle('log')");
+     await shot(w+'-pr-200');
+    }
+    await touchFeel(w,pr,true);
+    await run("$('.feelOpt-easy').click()");
+    await waitExpr("!$('#live .toast')",'toast cleared');
+    if(pr)await shot(w+'-pr-after-200');
+    await touchFeel(w,pr,false);
+   }
   }
   await run("document.documentElement.style.fontSize='100%';sp.draft=null;go('home')");
   if(w===390)for(const page of ['trend','settings']){
@@ -393,6 +427,28 @@ await withServer(async base=>{
    &&!$('.heroWeightNum').getAnimations().length&&getComputedStyle($('.setChip.isCurrent')).animationName==='none'||[style.outline,style.outlineOffset];
  `);
  console.log('Measured',await evalJS('qaStats'));
+ await cdp.send('Emulation.setEmulatedMedia',{features:[]});
+ // The self-hosted settings page has no sample backup button beneath the file label.
+ url=base+'/preview/index.html?mobile=1';
+ await setViewport(390,844);
+ await navigate();
+ await waitExpr('isSelfHostOnly()&&syncHealth.checked','self-host initialization');
+ await run("go('settings')");
+ await waitExpr("!!$('#importBackupFile')",'backup control');
+ const end=await evalJS('document.documentElement.scrollHeight-innerHeight');
+ for(let y=0;y<end;y+=40){
+  await run('window.scrollTo(0,'+y+')');
+  await fabCheck('settings FAB '+y);
+ }
+ await run('window.scrollTo(0,document.documentElement.scrollHeight)');
+ await fabCheck('settings bottom');
+ await shot('390-settings-bottom');
+ await verify('import right edge and center',`
+  const label=$('#importBackupFile').closest('label'),r=label.getBoundingClientRect();
+  return scrollY>=${end}-1&&r.bottom<=innerHeight&&r.top>=0&&
+   [r.right-12,r.left+r.width/2].every(x=>label.contains(document.elementFromPoint(x,r.top+r.height/2)));
+ `);
+ console.log('settings bottom',end);
  assert.deepEqual(failures,[]);
 
  assert.deepEqual(pageErrors,[]);
