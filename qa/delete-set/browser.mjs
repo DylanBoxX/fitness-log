@@ -699,6 +699,7 @@ async function main() {
     assert.equal(s.formalRows, 3);
     assert.equal(s.rowTarget, 3);
     assert.ok(s.removedSetRowIds.includes(railAddedId));
+    const pendingBeforeAdd = s.activeRowId;
     await clickSelector('#dlg [data-a="addSetRowInSheet"]', 'sheet add set');
     await waitExpr(`S().draft.setRows[${JSON.stringify(slotFly)}].length===5`, 'sheet added set row');
     await sleep(120);
@@ -708,7 +709,7 @@ async function main() {
     assert.ok(s.dlgText.includes('正式 4 组'));
     const sheetAddedId = await evalJS(`S().draft.setRows[${JSON.stringify(slotFly)}].at(-1).id`);
     assert.notEqual(sheetAddedId, railAddedId);
-    assert.equal(s.activeRowId, sheetAddedId, 'newly added pending group becomes current');
+    assert.equal(s.activeRowId, pendingBeforeAdd, 'the current pending group stays selected');
     await closeSheet();
 
     // Refresh preserves the manually added row and the earlier deleted-row tombstone.
@@ -720,12 +721,12 @@ async function main() {
     assert.ok(reloaded.removedSetRowIds.includes(railAddedId));
     assert.equal(reloaded.entriesBySlot[slotFly], 2);
 
-    await clickLog(); // log the newly added 4th group while 3rd remains pending
+    await clickLog(); // log the third group while the added fourth remains pending
     s = await snap();
     assert.deepEqual([s.entriesBySlot[slotFly], s.restKind, s.dialogOpen, s.finishDialog], [3, null, false, false]);
     assert.equal(s.formalRows, 4);
     await clickSkipRest();
-    await clickLog(); // remaining 3rd formal group -> action complete
+    await clickLog(); // remaining 4th formal group -> action complete
     s = await snap();
     assert.deepEqual([s.entriesBySlot[slotFly], s.restKind, s.dialogOpen], [4, 'exercise', false]);
     assert.ok(s.deadline > Date.now());

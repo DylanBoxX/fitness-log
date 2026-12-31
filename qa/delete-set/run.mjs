@@ -477,7 +477,7 @@ test('手动加一组：两个入口都同步目标组数，合并保留新增�
   }})()`);
   assert.equal(added.formal, 4);
   assert.equal(added.target, 4, 'manual add updates current draft target groups');
-  assert.equal(added.activeId, added.newId, 'add set makes new pending set current when not resting');
+  assert.equal(added.activeId, staleBeforeAdd.setRows[slotFly].at(-1).id, 'add set preserves the current pending group');
   assert.ok(added.sheet.includes('正式 4 组'));
   assert.equal(added.removed, null, 'adding rows creates no row tombstones');
 
