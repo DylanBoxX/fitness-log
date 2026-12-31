@@ -613,8 +613,11 @@ async function readRequestBodyUtf8(req, maxBytes) {
 function validJournal(state){
  const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
  const list=(xs,test)=>Array.isArray(xs)&&xs.every(test);
- const rows=xs=>list(xs,Array.isArray);
- const sets=xs=>list(xs,obj);
+ const positive=n=>Number.isFinite(n)&&n>0;
+ const rows=xs=>list(xs,row=>Array.isArray(row)&&typeof row[0]==='string'&&row[0].trim()!==''&&
+  typeof row[1]==='string'&&positive(row[2])&&positive(row[3]));
+ const sets=xs=>list(xs,s=>obj(s)&&(s.w==null||Number.isFinite(s.w))&&(s.r==null||Number.isFinite(s.r))&&
+  (s.name===undefined||typeof s.name==='string')&&(s.id===undefined||typeof s.id==='string'));
  const draft=d=>obj(d)&&rows(d.ex)&&(!d.archived||rows(d.archived))&&
   (obj(d.entries)||Array.isArray(d.entries))&&Object.values(d.entries).every(sets)&&
   (obj(d.inputs)||Array.isArray(d.inputs))&&

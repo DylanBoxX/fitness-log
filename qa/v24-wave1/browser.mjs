@@ -52,7 +52,7 @@ class CDP {
 }
 
 
-await withServer(async base=>{
+await withServer(async (base,key)=>{
  const profileDir=await fsp.mkdtemp(path.join(os.tmpdir(),'wave1-browser-'));
  let browser,cdp,peer;
  try{
@@ -316,14 +316,42 @@ await withServer(async base=>{
   Storage.prototype.setItem=original;
   return failed&&saveLocalOnly()&&!warning;
  `);
+ await check('late rows respect newer edits, draft removals, history tombstones and PR',seed+`
+  const draft=start();
+  const first=make('first',40),late=make('late',70),deleted=make('deleted',100);
+  late.loggedAt++;draft.entries.bench=[first,late,deleted,make('removed',101)];
+  draft.removedEntryIds=['removed'];
+  const completedSpace=normalizeSpace(null,false),sid=draftSessionId(draft);
+  const done={id:sid,kind:0,startedAt:draft.startedAt,draftStartedAt:draft.startedAt,completedAt:Date.now(),sets:[{...first,w:50,editedAt:Date.now()}]};
+  completedSpace.days[date]={sessions:[done]};
+  markHistorySetDeleted(completedSpace,sid,deleted.id);
+  for(const args of [[completedSpace,sp],[sp,completedSpace]]){
+   const merged=mergeRealSpaces(...args),sess=merged.days[date].sessions[0];
+   if(merged.draft||sess.sets.map(s=>s.w).join()!=='50,70'||sess.volume!==960||sess.sets[1].pr!=='weight'||!sess.editedAt)return sess;
+  }
+  return true;
+ `);
  const reload=async()=>{
   const marker=await evalJS('performance.timeOrigin');
   await cdp.send('Page.reload');
   await waitExpr("performance.timeOrigin!=="+marker+"&&document.readyState==='complete'&&typeof handle==='function'",'reload');
  };
- for(const text of ['{"blank":', '{"blank":{"days":{"bad":{"sessions":{}}}}}', '{"days":{"x":{"sessions":[{"sets":false}]}}}', '{"plans":{}}']){
+ const invalidStates=[
+  {blank:{plans:[[[]],[],[],[]]}},
+  {blank:{plans:[[['bench','chest',{},8,'barbell_bench_press','slot']],[],[],[]]}},
+  {blank:{days:{'2027-01-01':{sessions:[{sets:[{id:'s',exerciseId:'barbell_bench_press',name:'卧推',w:{},r:8}]}]}}}}
+ ];
+ const headers={'Content-Type':'application/json','X-Access-Key':key};
+ const state=async()=>await (await fetch(base+'/api/state',{headers})).json();
+ const originalState=await state();
+ for(const bad of invalidStates){
+  const res=await fetch(base+'/api/state',{headers,method:'POST',body:JSON.stringify({state:bad})});
+  assert.equal(res.status,400);assert.deepEqual(await state(),originalState);
+ }
+ for(const text of [...invalidStates.map(x=>JSON.stringify(x)),'{"blank":', '{"blank":{"days":{"bad":{"sessions":{}}}}}', '{"days":{"x":{"sessions":[{"sets":false}]}}}', '{"plans":{}}']){
   await evalJS('localStorage.setItem(storageKey,'+JSON.stringify(text)+')');
   await reload();
+  assert.equal(await evalJS("localStorage.getItem(storageKey)"),text);
   assert.equal(await evalJS("!saveLocalOnly()&&$('#app textarea').value===localStorage.getItem(storageKey)"),true);
  }
  console.log('PASS damaged storage stays intact');
@@ -350,6 +378,53 @@ await withServer(async base=>{
  assert.deepEqual(await other("[sessions(day(-3))[0]?.id,draftLoggedSetCount(S().draft)]"),['fallback',1]);
  console.log('PASS stale write without Web Locks');
 
+
+ // Run each ordering from an independent journal. Only fixture preparation
+ // uses script handles. Exercise and finish commands use Chromium hit testing.
+ await peer.send('Page.navigate',{url:'about:blank'});
+ await waitFor(()=>other("location.href==='about:blank'"),'peer reset');
+ const hit=async (tab,read,sel)=>{
+  await tab.send('Page.bringToFront');
+  const point=await waitFor(()=>read("(()=>{const el=document.querySelector("+JSON.stringify(sel)+");if(!el||el.disabled||Date.now()<lock)return null;const b=el.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2;return el.contains(document.elementFromPoint(x,y))?{x,y}:null})()"),sel);
+  for(const type of ['mousePressed','mouseReleased'])await tab.send('Input.dispatchMouseEvent',{type,...point,button:'left',clickCount:1});
+  await read(flush);
+ };
+ const finish=async(tab,read)=>{
+  await hit(tab,read,'.trainTopBar [data-a=finish]');
+  await hit(tab,read,'#dlg [data-a=done]');
+  await waitFor(()=>read("page==='summary'&&!pendingLocalWrite"),'finish saved');
+ };
+ await peer.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,mobile:true,deviceScaleFactor:1});
+ for(const scenario of ['log-first','finish-first','double-finish']){
+  await evalJS('localStorage.removeItem(storageKey)');await reload();
+  await evalJS('(()=>{'+seed+'newDraft(0,date,false);render();return true})()');
+  await hit(cdp,evalJS,'[data-a=skipWarmup]');
+  await hit(cdp,evalJS,'.trainPrimaryBtn');
+  await hit(cdp,evalJS,'.trainRestPreviewBtn');
+  const draft=await evalJS("structuredClone(S().draft)");
+  const first=draft.entries.bench[0].id;
+  await peer.send('Page.navigate',{url});
+  await waitFor(async()=>{try{return await other("document.readyState==='complete'&&typeof S==='function'&&peerPresent&&draftLoggedSetCount(S().draft)===1")}catch{return false}},'same draft');
+  if(await other("page==='home'"))await hit(peer,other,'.homeStartBtn');
+  assert.equal(await other('S().draft.startedAt'),draft.startedAt);
+  if(scenario==='log-first'){
+   await hit(cdp,evalJS,'.trainPrimaryBtn');
+   assert.equal(await evalJS('draftLoggedSetCount(JSON.parse(localStorage.getItem(storageKey)).blank.draft)'),2);
+  }else await finish(cdp,evalJS);
+  assert.equal(await other('draftLoggedSetCount(S().draft)'),1);
+  if(scenario==='finish-first')await hit(peer,other,'.trainPrimaryBtn');
+  else await finish(peer,other);
+  await other(flush);await evalJS(flush);
+  await reload();
+  const result=await evalJS('(()=>{const log=sessions(today()),s=log[0];return {sessions:log.length,sets:s?.sets.map(x=>x.id),draft:S().draft,start:s?.draftStartedAt,volume:s?.volume,expected:s&&sessionMetrics(s).totalVolume}})()');
+  assert.equal(result.sessions,1);assert.equal(result.draft,null);
+  assert.equal(result.start,draft.startedAt);assert.equal(result.volume,result.expected);
+  assert.equal(result.sets[0],first);assert.equal(result.sets.length,scenario==='double-finish'?1:2);
+  assert.equal(new Set(result.sets).size,result.sets.length);
+  console.log('PASS real clicks + reload',scenario,result.sessions,result.sets.length);
+  await peer.send('Page.navigate',{url:'about:blank'});
+  await waitFor(async()=>{try{return await other("location.href==='about:blank'")}catch{return false}},'peer reset');
+ }
  assert.deepEqual(pageErrors,[]);
  }finally{
   peer?.close();cdp?.close();browser?.kill();

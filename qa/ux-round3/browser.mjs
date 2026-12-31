@@ -240,10 +240,12 @@ async function main() {
     const resetPage = async ({ sync = false } = {}) => {
       await setOffline(false);
       const url = sync ? `${base}/preview/index.html?mobile=1` : `${base}/preview/index.html?preview=private&mobile=1`;
+      // Never boot the previous case's journal with its old sync key against
+      // the new backend. An eager startup push can restore the last draft.
+      await cdp.send('Page.navigate', { url: 'about:blank' });
+      await waitExpr("location.href==='about:blank'",'old page detached');
+      await cdp.send('Storage.clearDataForOrigin', { origin: base, storageTypes: 'local_storage' });
       await cdp.send('Page.navigate', { url });
-      await waitExpr(bootExpr, 'initial app boot');
-      await evalJS(`(()=>{try{localStorage.clear()}catch{};return true})()`);
-      await cdp.send('Page.reload', { ignoreCache: true });
       await waitExpr(bootExpr, 'clean app boot');
       await evalJS(`render();true`);
     };
@@ -304,12 +306,19 @@ async function main() {
   const collectErrors = () => { pageErrors.push(...A.pageErrors); if (B) pageErrors.push(...B.pageErrors); };
 
   async function initSync(ui, label) {
-    await ui.evalJS(`localStorage.setItem('training.selfhost.key.v1','qa-key');initSelfHostSync();true`);
-    await ui.waitExpr(`syncInitialized`, label + ' sync initialized');
+    await ui.evalJS(`localStorage.setItem('training.selfhost.key.v1','qa-key');initSelfHostSync()`);
+    await ui.waitExpr(`syncInitialized && !syncInFlight`, label + ' sync initialized');
   }
 
-  async function r3DeadrowsLogLossScenario() {
+  async function resetDevices() {
+    for (const ui of [A,B].filter(Boolean)) {
+      await ui.cdp.send('Page.navigate', { url: 'about:blank' });
+      await ui.waitExpr("location.href==='about:blank'", 'previous device detached');
+    }
     backend.reset();
+  }
+  async function r3DeadrowsLogLossScenario() {
+    await resetDevices();
     await A.setVp(360, 475);
     await A.resetPage({ sync: true });
     const optB = await ensureB();
@@ -392,8 +401,9 @@ async function main() {
 
     // Refresh both A and B pages; both must still show the kept logged set.
     for (const [ui, label] of [[A, 'A refresh'], [optB, 'B refresh']]) {
+      const beforeReload=await ui.evalJS('performance.timeOrigin');
       await ui.cdp.send('Page.reload', { ignoreCache: true });
-      await ui.waitExpr(ui.bootExpr, label + ' boot');
+      await ui.waitExpr('performance.timeOrigin!=='+beforeReload+' && '+ui.bootExpr, label + ' boot');
       await ui.waitExpr(`syncInitialized`, label + ' sync init');
       await ui.forceSync(label + ' pull');
       await check(ui, label);
@@ -404,7 +414,7 @@ async function main() {
   }
 
   async function r3PostWorkoutSyncScenario() {
-    backend.reset();
+    await resetDevices();
     await A.setVp(360, 475);
     await A.resetPage({ sync: true });
     await A.evalJS(`(()=>{
@@ -413,8 +423,9 @@ async function main() {
       db.blank=normalizeSpace(b,false);saveLocalOnly();render();return true;
     })()`);
     await initSync(A, 'postworkout');
+    assert.equal(await A.evalJS('!!S().draft'), false, 'startup must not restore the preceding device fixture');
     await A.evalJS(`newDraft(0,today(),false);render();true`);
-    await A.waitExpr(`page==='train' && !!S().draft`, 'postworkout draft open');
+    await A.waitExpr(`page==='train' && !!S().draft && !!document.querySelector('[data-a="skipWarmup"]')`, 'postworkout draft open');
     await A.clickAny('[data-a="skipWarmup"]', 'skip warmup');
     await A.waitExpr(`!!document.querySelector('.trainPrimaryBtn[data-a="log"]')`, 'log ready');
     await A.logCurrent('log only formal set');
@@ -483,7 +494,7 @@ async function main() {
   }
 
   async function r3OverwriteImportSyncScenario() {
-    backend.reset();
+    await resetDevices();
     await A.setVp(360, 475);
     await A.resetPage({ sync: true });
     const dOld = await A.evalJS(`day(-1)`), dNew = await A.evalJS(`day(-2)`);
@@ -546,8 +557,9 @@ async function main() {
     const localAfter = await readOverwriteState(A);
     assertOverwriteState(localAfter, dNew, 'local after sync');
 
+    const oldDocument = await A.evalJS('performance.timeOrigin');
     await A.cdp.send('Page.reload', { ignoreCache: true });
-    await A.waitExpr(A.bootExpr, 'overwrite reload boot');
+    await A.waitExpr('performance.timeOrigin!=='+oldDocument+' && '+A.bootExpr, 'overwrite reload boot');
     await A.waitExpr(`syncInitialized`, 'overwrite reload sync init');
     await A.forceSync('overwrite reload pull');
     await sleep(200);

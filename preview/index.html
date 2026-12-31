@@ -1674,28 +1674,14 @@ body.training .pinGrid button.selected{background:var(--accent-soft);color:var(-
  box-shadow:0 6px 20px rgba(17,19,21,.18);
  touch-action:none;user-select:none;-webkit-user-select:none;
  cursor:grab;
- transition:left .24s cubic-bezier(.22,1,.36,1),top .24s cubic-bezier(.22,1,.36,1),opacity .2s ease,background-color .2s ease,transform .14s ease,box-shadow .2s ease;
+ transition:opacity .2s ease,background-color .2s ease,transform .14s ease,box-shadow .2s ease;
 }
 .feedbackFab:hover{background:rgba(17,19,21,.88);box-shadow:0 8px 24px rgba(17,19,21,.24)}
 .feedbackFab:active{transform:scale(.95)}
 .feedbackFab.isDragging{transition:none!important;cursor:grabbing;transform:scale(1.06);box-shadow:0 12px 28px rgba(17,19,21,.28)}
 .feedbackFab .icon{width:19px;height:19px;stroke-width:1.85}
-body.training .feedbackFab{
- width:20px;height:42px;min-height:42px;min-inline-size:20px;
- border-radius:var(--r-sm);padding:0;
- background:rgba(26,32,38,.56);
- color:rgba(245,246,242,.62);
- border:1px solid var(--hairline);border-right:0;
- box-shadow:0 4px 12px rgba(0,0,0,.22);
- opacity:.68;
-}
-body.training .feedbackFab[data-side="left"]{
- border-radius:var(--r-sm);border:1px solid var(--hairline);border-left:0;
-}
+body.training .feedbackFab{color:var(--secondary)}
 body.training .feedbackFab .icon{width:13px;height:13px;stroke-width:2}
-body.training .feedbackFab:hover,body.training .feedbackFab.isDragging{
- opacity:.96;background:rgba(32,40,48,.88);color:rgba(245,246,242,.94);
-}
 .feedbackFab.isUnplaced,body.training .feedbackFab.isUnplaced{
  opacity:0!important;pointer-events:none!important;visibility:hidden;
 }
@@ -2454,21 +2440,19 @@ body.darkSurface .summaryActions{
 }
 body.darkSurface .pillAccent{background:var(--accent-soft);color:var(--accent)}
 body.darkSurface .pillAccent:hover{background:rgba(var(--fei-accent-rgb,232,122,69),.26)}
-body.darkSurface .feedbackFab.isEdgeTab{
- width:20px;height:42px;min-width:20px;min-height:42px;min-inline-size:20px;
- border-radius:var(--r-sm);
- background:rgba(28,33,38,.78);
- color:rgba(245,246,242,.74);
- border:1px solid var(--hairline-strong);
- border-right:0;
- box-shadow:0 4px 12px rgba(0,0,0,.35);
- padding:0;
+/* The edge tab is visually slim. Its outer button owns all 44 pixels. */
+#feedbackFab.isEdgeTab{
+ width:var(--hit);height:var(--hit);border:0;background:transparent;
+ box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none
 }
-body.darkSurface .feedbackFab.isEdgeTab[data-side="left"]{
- border-radius:var(--r-sm);border:1px solid var(--hairline-strong);border-left:0;
+#feedbackFab.isEdgeTab:before{
+ content:"";position:absolute;right:0;width:20px;height:42px;
+ background:var(--surface-soft);border:1px solid var(--hairline);border-radius:var(--r-sm)
 }
-body.darkSurface .feedbackFab.isEdgeTab .icon{width:12px;height:12px}
-body.darkSurface .feedbackFab.isEdgeTab .fbBadge{top:-4px;right:2px;min-width:14px;height:14px;font-size:var(--text-label);padding:0 3px}
+#feedbackFab.isEdgeTab .icon{position:absolute;right:4px;width:13px;height:13px}
+#feedbackFab.isEdgeTab[data-side="left"]:before{left:0;right:auto}
+#feedbackFab.isEdgeTab[data-side="left"] .icon{left:4px;right:auto}
+#feedbackFab.isEdgeTab .fbBadge{top:-4px;right:2px;min-width:14px;height:14px;font-size:var(--text-label);padding:0 3px}
 body.darkSurface .homeCtaWrap{
  background:linear-gradient(180deg,rgba(11,13,15,0) 0%,rgba(11,13,15,.84) 38%,rgba(11,13,15,.98) 72%,#0B0D0F 100%);
 }
@@ -2503,7 +2487,7 @@ body[data-page="home"] main{
 @media(max-width:860px){
  body[data-page="home"] .homeCtaWrap{
   left:0;right:0;
-  bottom:calc(54px + env(safe-area-inset-bottom));
+  bottom:var(--home-nav-height,calc(54px + env(safe-area-inset-bottom)));
   padding:8px 16px 8px;
  }
  body[data-page="home"] .homeStartBtn{min-height:48px;font-size:var(--text-body)}
@@ -2830,7 +2814,7 @@ body,button,input,select,.num{font-variant-numeric:tabular-nums}
 .setChip.isPending:not(.isCurrent),.setChip.isSkipped:not(.isCurrent){opacity:.92}
 .librow:disabled .choice{opacity:.55}
 .librow:disabled>small{color:var(--secondary);flex:none}
-body.training #live .toast:not(.hasAction){top:calc(56px + env(safe-area-inset-top));padding:var(--sp-1) var(--sp-3)}
+body.training #live .toast:not(.hasAction){top:var(--notice-top,env(safe-area-inset-top));padding:var(--sp-1) var(--sp-3)}
 body.darkSurface .shareShell .shareActions{background:var(--surface-page)!important}
 #shareCardImg{cursor:zoom-in}
 #dlg.posterZoom{width:100vw;max-width:100vw;padding:var(--sp-2);margin:auto;overflow:auto}
@@ -2931,6 +2915,40 @@ body:has(#histSetForm input:focus) main{padding-bottom:calc(180px + var(--app-vv
 .monthPicker,.trendResult,.chartbox,#trendExerciseSelector{min-width:0}
 .monthPicker{max-width:100%}
 body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
+
+#heroWeightTrigger,#heroWeightReadout,#heroRepsTrigger{min-height:var(--hit);min-inline-size:var(--hit)}
+@media(max-height:520px){
+ body.training:has(.has-float-rest) main{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ .trainStage.has-float-rest{gap:0}
+ .trainStage.has-float-rest .heroStage{padding-block:0}
+ .trainStage.has-float-rest .trainHeading .trainExTitleBtn{padding-block:0}
+}
+@media(min-width:861px){
+ body[data-page="home"] .homeCtaWrap{position:static;margin:var(--sp-6) auto 0;max-width:680px;padding-inline:0}
+ .trainStage:not(.is-breathing-rest) .heroStage{padding-top:var(--sp-1);gap:var(--sp-3)}
+}
+.largeText body.training .trainTopBar{margin-bottom:var(--notice-room,0px)}
+.largeText .trainCtaInner:has(.trainRestPreviewBtn){flex-wrap:nowrap;gap:var(--sp-1)}
+.largeText .trainCtaInner .undoBtn{padding-inline:var(--sp-2);font-size:var(--text-label);max-width:32%}
+.largeText .trainRestPreviewBtn{flex-direction:column;padding-inline:var(--sp-2);font-size:var(--text-label)}
+.largeText .trainRestPreviewLabel,.largeText .trainRestPreviewBtn strong{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.largeText .trainRestPreviewLabel{flex:none}
+.largeText body[data-page="home"] main{padding-bottom:calc(var(--home-nav-height,60px) + 120px)}
+
+
+.largeText .restFeelRow.isCompact{flex-wrap:nowrap;gap:var(--sp-1)}
+.largeText .restFeelRow.isCompact .feelPill{padding-inline:var(--sp-1);font-size:var(--text-label);display:flex;align-items:center}
+.largeText .fei-rest-whisper{white-space:normal;overflow:visible}
+.largeText .trainCtaInner .undoBtn{max-width:34%;padding-inline:var(--sp-1);text-wrap:balance}
+
+@media(max-height:540px){
+ .largeText .trainStage.is-breathing-rest .heroStage{padding-block:0;gap:0}
+ .largeText .trainStage.is-breathing-rest .restHero{gap:var(--sp-1)}
+ .largeText .fei-rest-readout{line-height:1.1;padding-bottom:0}
+ .largeText .trainCtaBar{padding-top:var(--sp-1)}
+ .largeText .trainRestPreviewBtn{line-height:1.1}
+ .largeText .restEyebrow{line-height:1.1}
+}
 </style>
 </head>
 <body>
@@ -4456,8 +4474,11 @@ const legacyStorageKeys=isolatedPreview||desktopSandboxMode?[]:['training.journa
 function validJournal(state){
  const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
  const list=(xs,test)=>Array.isArray(xs)&&xs.every(test);
- const rows=xs=>list(xs,Array.isArray);
- const sets=xs=>list(xs,obj);
+ const positive=n=>Number.isFinite(n)&&n>0;
+ const rows=xs=>list(xs,row=>Array.isArray(row)&&typeof row[0]==='string'&&row[0].trim()!==''&&
+  typeof row[1]==='string'&&positive(row[2])&&positive(row[3]));
+ const sets=xs=>list(xs,s=>obj(s)&&(s.w==null||Number.isFinite(s.w))&&(s.r==null||Number.isFinite(s.r))&&
+  (s.name===undefined||typeof s.name==='string')&&(s.id===undefined||typeof s.id==='string'));
  const draft=d=>obj(d)&&rows(d.ex)&&(!d.archived||rows(d.archived))&&
   (obj(d.entries)||Array.isArray(d.entries))&&Object.values(d.entries).every(sets)&&
   (obj(d.inputs)||Array.isArray(d.inputs))&&
@@ -4538,10 +4559,11 @@ function serializeRealSpace(adjustOnly=false){
  }
  return JSON.stringify(metadata).slice(0,-1)+',"days":'+daysText+'}';
 }
+let closingJournal=false;
 function saveLocalOnly(signature){
  if(recoveryText!==null)return false;
  // Keep single-tab saves synchronous for immediate navigation and offline reload.
- if(peerPresent&&navigator.locks?.request&&syncInitialized){
+ if(!closingJournal&&peerPresent&&navigator.locks?.request&&syncInitialized){
   if(pendingLocalWrite){pendingLocalWrite.signature=signature;return true}
   pendingLocalWrite={signature};
   try{navigator.locks.request(storageKey,flushLocalWrite).catch(flushLocalWrite)}
@@ -4575,7 +4597,8 @@ function writeJournal(signature){
    for(const candidate of [local.draft,remote.draft]){
     if(!draftHasLoggedSets(candidate)||isDraftDiscarded(candidate,db.blank.discardedDraftIds))continue;
     if(db.blank.draft?.startedAt===candidate.startedAt)continue;
-    if(Object.values(db.blank.days).some(day=>day.sessions?.some(s=>s.startedAt===candidate.startedAt)))continue;
+    if(db.blank.days[candidate.date]?.sessions?.some(s=>s.startedAt===candidate.startedAt)||
+       db.blank.deletedSessionIds?.some(item=>item.id===draftSessionId(candidate)))continue;
     if(!db.blank.draft)db.blank.draft=structuredClone(candidate);
     else db.blank.draftConflicts=normalizeDraftConflicts([...(db.blank.draftConflicts||[]),candidate]);
    }
@@ -4627,7 +4650,7 @@ function planSyncBannerHTML(){
  if(!pendingPlanSyncUndo||pendingPlanSyncUndo.expiresAt<=Date.now())return '';
  return '<div class="dlgToastBanner" id="dlgPlanSyncToast"><span>已同步到'+esc(splitFull[pendingPlanSyncUndo.kind])+'计划</span><button type="button" class="toastAct" data-a="undoPlanSyncBack">仅今天</button></div>';
 }
-function toast(s){clearPlanSyncUndo();$('#live').innerHTML='<div class="toast">'+esc(s)+'</div>';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#live').innerHTML='',1800)}
+function toast(s){clearPlanSyncUndo();$('#live').innerHTML='<div class="toast">'+esc(s)+'</div>';if(page==='train')measureTrainingNotice();clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#live').innerHTML='',1800)}
 function toastUndo(message){
  clearPlanSyncUndo();
  $('#live').innerHTML='<div class="toast hasAction"><span>'+esc(message)+'</span><button type="button" class="toastAct" data-a="undoHistorySetDelete">撤销</button></div>';
@@ -6601,11 +6624,11 @@ function computePRFromPrior(cand,priorRows){
  if(sameW.length&&cand.r>Math.max(...sameW.map(x=>x.r)))return 'reps';
  return null
 }
-function recomputeAllPrs(){
+function recomputeAllPrs(space=S()){
  let prior=[];
- for(const dt of allDates().sort()){
+ for(const dt of Object.keys(space.days).sort()){
   if(dt>today())continue;
-  let list=sessions(dt).filter(completed).slice().sort((a,b)=>(Number(a.startedAt||a.completedAt)||0)-(Number(b.startedAt||b.completedAt)||0));
+  let list=(space.days[dt]?.sessions||[]).filter(completed).slice().sort((a,b)=>(Number(a.startedAt||a.completedAt)||0)-(Number(b.startedAt||b.completedAt)||0));
   for(const sess of list){
    let sets=(sess.sets||[]).filter(s=>validSet(s)&&!s.warmup).slice().sort((a,b)=>(a.loggedAt||0)-(b.loggedAt||0));
    for(const s of sets){s.pr=computePRFromPrior(s,prior);prior.push(s)}
@@ -10181,7 +10204,7 @@ function trainingAction(a,value){
   
   return true
  }
- case 'collapseRest':d.restCollapsed=true;save();render();return true;
+ case 'collapseRest':d.restCollapsed=true;$('#live').innerHTML='';save();render();return true;
  case 'expandRest':{
   d.restCollapsed=false;save();render();return true
  }
@@ -10592,12 +10615,58 @@ function markRestDay(date){
  if(!date||date>=today()||S().draft||sessions(date).some(s=>completed(s)))return;
  complete(3,[],date,true);
 }
+function draftSessionId(d){return 'sess-draft-'+d.date+'-'+d.startedAt}
+function finishDraft(d){
+ // Keep the read, draft merge and final save in one critical section.
+ const commit=()=>{
+  if(S().draft?.startedAt!==d.startedAt)return;
+  closingJournal=true;
+  try{
+   if(S()===db.blank){
+    let raw;
+    try{raw=localStorage.getItem(storageKey)}catch{} // Quota/storage errors surface on save.
+    if(raw!=null&&raw!==journalBaseline){
+     let latest;
+     try{latest=readJournal(raw)}catch{quarantine(raw);renderRecovery();return}
+     const remote=latest.blank||latest;
+     // A peer may have completed this workout before our confirmation.
+     // Preserve its completion time, photo, and any more recent set edits.
+     const done=remote.days?.[d.date]?.sessions?.find(s=>s.kind===d.k&&(s.draftStartedAt??s.startedAt)===d.startedAt);
+     if(done){
+      db.blank=mergeRealSpaces(db.blank,remote,{localTs:Date.now(),remoteTs:Date.now()});
+      summaryInfo=buildSummaryInfo(d.date,done.id);
+      startContext(d.date);save();go(summaryInfo?'summary':'history');
+      return;
+     }
+     if(remote.draft?.startedAt===d.startedAt&&remote.draft.date===d.date){
+      S().draft=mergeDraftState(S().draft,remote.draft,true);
+     }
+    }
+   }
+   const current=S().draft;
+   endRest(current,'finish');
+   complete(current.k,recorded(current),current.date,current.backfill);
+  }finally{closingJournal=false}
+ };
+ if(peerPresent&&navigator.locks?.request&&syncInitialized){
+  return navigator.locks.request(storageKey,commit).catch(err=>{
+   if(err.name==='AbortError'||err.name==='SecurityError')commit();
+   else throw err;
+  });
+ }
+ return commit();
+}
 function complete(k,list,d,backfill){
  if(k===3&&sessions(d).some(s=>s.kind===3||completed(s)))return;
  let now=Date.now(),startedAt=S().draft?.startedAt||list[0]?.loggedAt||now;
  if(k===3&&backfill&&d!==today())now=startedAt=dateObj(d).getTime();
- let sid='sess-'+uid(),prev=previousSession(k,d,sid);
+ const source=k!==3&&S().draft?.startedAt?S().draft:null;
+ let sid=source?draftSessionId(source):'sess-'+uid(),prev=previousSession(k,d,sid);
  let session={id:sid,kind:k,backfill:!!backfill,startedAt,completedAt:now,durationSeconds:0,sets:list,notes:structuredClone(S().draft?.exNotes||{}),samplePhotoId:''};
+ if(source){
+  session.draftStartedAt=source.startedAt;
+  for(const id of removedDraftEntryIds(source))markHistorySetDeleted(S(),sid,id);
+ }
  session.durationSeconds=sessionDurationSeconds(session);
  const dayRec=rec(d);
  if(k!==3){
@@ -10608,6 +10677,7 @@ function complete(k,list,d,backfill){
   }
  }
  dayRec.sessions.push(session);
+ if(source){session.volume=sessionMetrics(session).totalVolume;recomputeAllPrs()}
  let draftPrefs=S().draft?.prefs,draftBase=S().draft?.prefsBase;
  if(draftPrefs){
   let all=S().preferences??={};
@@ -10756,7 +10826,7 @@ function handle(a,v){
  }
  case 'undoHistorySetDelete':undoHistorySetDelete();break;
  case 'discard':if(d&&!recorded(d).length){markDraftDiscarded(S(),d);S().draft=null;save();go('home')}break;
- case 'done':if(!d)break;endRest(d,'finish');complete(d.k,recorded(d),d.date,d.backfill);break;
+ case 'done':if(d)finishDraft(d);break;
  case 'selectday':editingHistorySetKey=null;startContext(v);render();break;
  case 'backfill':openBackfillSheet(selected);break;
  case 'backfillDay':openBackfillSheet(v);break;
@@ -12016,6 +12086,26 @@ function mergeDraftState(localDraft,remoteDraft,localNewer){
  if(normalized.length)out.conflictDrafts=normalized;else delete out.conflictDrafts;
  return out;
 }
+// Reconcile both orderings: finishing a draft twice, or logging from a stale
+// tab after its peer already finished. Never match unrelated quick backfills.
+function absorbFinishedDraft(days,draft,tombstones,deletedSessions){
+ if(!draft?.startedAt)return false;
+ const session=days[draft.date]?.sessions?.find(s=>s.kind!==3&&
+  (s.draftStartedAt===draft.startedAt||(!s.draftStartedAt&&s.startedAt===draft.startedAt&&s.kind===draft.k)));
+ if(!session)return deletedSessions.has(draftSessionId(draft));
+ const removed=new Set(removedDraftEntryIds(draft));
+ const entries=recorded(draft).filter(set=>set.id&&!removed.has(set.id));
+ const before=session.sets||[];
+ const merged=pickBetterSession(session,{...session,sets:entries},true,tombstones);
+ const old=new Map(before.map(set=>[set.id,set]));
+ if(merged.sets.some(set=>set.id&&(!old.has(set.id)||(set.editedAt||0)>(old.get(set.id).editedAt||0)))){
+  session.sets=merged.sets;
+  session.editedAt=Math.max(sessionLatestTs(session),draftStamp(draft),Number(session.editedAt||0)+1);
+  session.volume=sessionMetrics(session).totalVolume;
+  session.durationSeconds=sessionDurationSeconds(session);
+ }
+ return true;
+}
 function mergeRealSpaces(localRaw,remoteRaw,opts={}){
  const localNorm=stripDemoFromSpace(normalizeSpace(localRaw,false));
  const remoteNorm=stripDemoFromSpace(normalizeSpace(remoteRaw,false));
@@ -12047,6 +12137,7 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
  // 1. Days union by date, sessions union by session.id
  const allDayKeys=[...new Set([...Object.keys(remoteNorm.days||{}),...Object.keys(localNorm.days||{})])].sort();
  const mergedDays={};
+ let refreshRecords=false;
  for(const dt of allDayKeys){
   const rDay=remoteNorm.days?.[dt]||null;
   const lDay=localNorm.days?.[dt]||null;
@@ -12069,6 +12160,12 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
     const existing=sessMap.get(copy.id);
     const hadSets=!!((Array.isArray(copy.sets)&&copy.sets.length)||(Array.isArray(existing.sets)&&existing.sets.length));
     const merged=pickBetterSession(copy,existing,localNewer,deletedSetTombstoneMap);
+    if(merged.draftStartedAt&&(merged.sets.length!==(copy.sets?.length||0)||merged.sets.length!==(existing.sets?.length||0)||
+       copy.editedAt!==existing.editedAt||merged.sets.some((s,i)=>s.id!==copy.sets[i]?.id||s.id!==existing.sets[i]?.id||s.editedAt!==copy.sets[i]?.editedAt||s.editedAt!==existing.sets[i]?.editedAt))){
+     merged.volume=sessionMetrics(merged).totalVolume;
+     merged.editedAt=sessionLatestTs(merged);
+     refreshRecords=true;
+    }
     if(merged.kind!==3&&hadSets&&(!Array.isArray(merged.sets)||!merged.sets.length))sessMap.delete(copy.id);
     else sessMap.set(copy.id,merged);
    }else{
@@ -12215,8 +12312,16 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
   }
  }
  const keptDiscardedDrafts=normalizeDiscardedDraftIds(mergedDiscardedRaw);
- const effLocalDraft=isDraftDiscarded(localNorm.draft,keptDiscardedDrafts)?null:localNorm.draft;
- const effRemoteDraft=isDraftDiscarded(remoteNorm.draft,keptDiscardedDrafts)?null:remoteNorm.draft;
+ const pendingDraft=draft=>{
+  if(isDraftDiscarded(draft,keptDiscardedDrafts))return null;
+  if(absorbFinishedDraft(mergedDays,draft,deletedSetTombstoneMap,deletedSessionTombstoneMap)){
+   refreshRecords=true;
+   return null;
+  }
+  return draft;
+ };
+ const effLocalDraft=pendingDraft(localNorm.draft);
+ const effRemoteDraft=pendingDraft(remoteNorm.draft);
  let mergedDraft=mergeDraftState(effLocalDraft,effRemoteDraft,localNewer);
  if(mergedDraft&&isDraftDiscarded(mergedDraft,keptDiscardedDrafts))mergedDraft=null;
  const conflictCandidates=[];
@@ -12228,10 +12333,7 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
  const activeDraftStart=mergedDraft?.startedAt;
  const mergedDraftConflicts=normalizeDraftConflicts(conflictCandidates).filter(c=>!dismissedSet.has(c.conflictId)&&!isDraftDiscarded(c,keptDiscardedDrafts)&&(!mergedDraft||(c.conflictId!==activeDraftConflictId&&(activeDraftStart==null||c.startedAt!==activeDraftStart))));
  if(mergedDraft&&Array.isArray(mergedDraft.conflictDrafts))delete mergedDraft.conflictDrafts;
- if(mergedDraft&&mergedDraft.startedAt!=null){
-  const draftStart=mergedDraft.startedAt;
-  if(Object.values(mergedDays).some(day=>day.sessions.some(s=>s&&s.startedAt===draftStart)))mergedDraft=null;
- }
+
 
  const out={
   ...(localNewer?localNorm:remoteNorm),
@@ -12271,6 +12373,7 @@ function mergeRealSpaces(localRaw,remoteRaw,opts={}){
  const mergedResetAt=Math.max(localReset,remoteReset);
  if(mergedResetAt>0)out.spaceResetAt=mergedResetAt;else delete out.spaceResetAt;
  if(mergedPlansUpdatedAt>0)out.plansUpdatedAt=mergedPlansUpdatedAt;else delete out.plansUpdatedAt;
+ if(refreshRecords)recomputeAllPrs(out);
  return out;
 }
 function canonicalJson(val){
@@ -13231,7 +13334,7 @@ function initSelfHostSync(){
  syncStatus='checking';
  syncStatusDetail='';
  refreshSyncUi();
- (async()=>{
+ return (async()=>{
   if(syncNeedsSave){
    const ok=persistSyncState();
    if(!ok){refreshSyncUi();scheduleSyncRetry();return}
@@ -13355,10 +13458,7 @@ function fbRectsOverlap(a,b,pad=0){
 }
 function fbProtectedRects(){
  const vh=window.innerHeight||800,vw=window.innerWidth||390;
- const isStrict=document.body.classList.contains('training')||['home','summary','shareCard'].includes(page);
- const sels=isStrict
-  ?'#bottomNav,.barhead button,#app button,#app a,#app input,#app select,#app [role="button"],#app [data-a],.homeTodayEst,.homeTodayHighlight,.homeFeiCopy,.homeFeiVisual,.photoToggleRow,.sharePhotoBar'
-  :'#bottomNav,.homeStartBtn,.trainPrimaryBtn,.trainRestPreviewBtn,.planAddBtn,.pickerfoot,.summaryActions button,.shareActions button,.sharePhotoBar button,.shareTip,.stepCircle,.restCtrlBtn,.feelPill,.floatRestBar button,.setRailManageBtn,.setAddChip,.setRail,.trainTopBar button,.trainExTitleBtn,.trainExSubBtn,.heroAuxStrip button,.heroReadoutBlock button,.weightScopeTag,.doneFeelPill';
+ const sels='#bottomNav,.barhead button,#app button,#app a,#app input,#app select,#app textarea,#app summary,#app [role="button"],#app [data-a],.homeTodayEst,.homeTodayHighlight,.homeFeiCopy,.homeFeiVisual,.photoToggleRow,.sharePhotoBar,.shareTip,.fei-perch-copy,.fei-rest-readout,#live .toast';
  const out=[];
  document.querySelectorAll(sels).forEach(el=>{
   const st=getComputedStyle(el);
@@ -13366,18 +13466,25 @@ function fbProtectedRects(){
   const r=el.getBoundingClientRect();
   if(r.width<2||r.height<2)return;
   if(r.bottom<=0||r.top>=vh||r.right<=0||r.left>=vw)return;
-  out.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,isNav:el.id==='bottomNav'});
+  out.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,height:r.height,isNav:el.id==='bottomNav'});
  });
  return out;
 }
+function measureTrainingNotice(){
+ const bar=$('.trainTopBar'),notice=$('#live .toast:not(.hasAction)');
+ if(!bar?.getBoundingClientRect)return;
+ const room=notice?notice.offsetHeight+8:0;
+ bar.style.setProperty('--notice-room',room+'px');
+ if(notice)notice.style.setProperty('--notice-top',Math.ceil(bar.getBoundingClientRect().bottom+4)+'px');
+}
 function positionFeedbackFab(){
+ measureTrainingNotice();
  const fab=$('#feedbackFab');
  if(!fab||fbDrag?.moved)return;
  const vw=window.innerWidth||390,vh=window.innerHeight||800;
  const isTrainEdge=document.body.classList.contains('training')||vh<=600;
- fab.classList.toggle('isEdgeTab',isTrainEdge&&!document.body.classList.contains('training'));
- const fabW=isTrainEdge?20:FB_SIZE;
- const fabH=isTrainEdge?42:FB_SIZE;
+ fab.classList.toggle('isEdgeTab',isTrainEdge);
+ const fabW=FB_SIZE,fabH=FB_SIZE;
  const edgeGap=isTrainEdge?0:FB_EDGE_GAP;
  const protectedRects=fbProtectedRects();
  const navRect=protectedRects.find(r=>r.isNav);
@@ -13414,7 +13521,7 @@ function positionFeedbackFab(){
   }
   const step=4;
   for(let y=minTop;y<=vh-fabH-4;y+=step)candidates.push(y);
-  for(const pad of (isTrainEdge?[4,2]:[8,4,2])){
+  for(const pad of [6,2,0]){
    let best=null,bestDist=Infinity;
    for(const y of candidates){
     if(fits(y,pad)){
@@ -13426,7 +13533,7 @@ function positionFeedbackFab(){
   }
   return null;
  };
- let placed=tryPlaceOnSide(prefSide)||((isTrainEdge||page==='home')?tryPlaceOnSide(prefSide==='right'?'left':'right'):null);
+ let placed=tryPlaceOnSide(prefSide)||tryPlaceOnSide(prefSide==='right'?'left':'right');
  if(!placed){
   fab.classList.add('isUnplaced');
   fab.style.pointerEvents='none';
@@ -14142,10 +14249,14 @@ try{
  const layoutObserver=new ResizeObserver(entries=>requestAnimationFrame(()=>{
   for(const {target} of entries){
    if(target===probe)document.documentElement.classList.toggle('largeText',probe.offsetWidth>19);
+   else if(target.id==='bottomNav')document.documentElement.style.setProperty('--home-nav-height',target.offsetHeight+'px');
    else if(target.isConnected)document.documentElement.style.setProperty('--cta-height',target.offsetHeight+'px');
   }
+  scheduleFabPosition();
  }));
  layoutObserver.observe(probe);
+ layoutObserver.observe($('#bottomNav'));
+ new MutationObserver(scheduleFabPosition).observe($('#live'),{childList:true});
  let observedBar;
  const observeBar=()=>{
   const bar=document.querySelector('.trainCtaBar,.shareActions');

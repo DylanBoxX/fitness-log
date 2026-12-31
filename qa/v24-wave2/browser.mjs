@@ -315,6 +315,74 @@ await withServer(async base=>{
   go('home');openPicker();const row=$('.librow[disabled]');
   return !!row&&row.innerText.includes('已在计划')&&contrast()===true||[row?.innerText,contrast()];
  `);
+
+ // No prior history, a single exercise and the original blind-audit viewports.
+ await run("sp.days={};sp.draft=null;sp.settings.feiCompanion=true;sp.todayPlans={};sp.override={date:t,k:0,kind:0};go('home')");
+ const fabCheck=async label=>{
+  await sleep(160);
+  await verify(label,`
+   const b=box('#feedbackFab'),fab=$('#feedbackFab');
+   const blocked=[...document.querySelectorAll('#app button,#app input,#app select,#app summary,.barhead button,#bottomNav button')].filter(el=>intersects(b,el.getBoundingClientRect()));
+   return b.width>=44&&b.height>=44&&b.left>=0&&b.right<=innerWidth&&b.bottom<=innerHeight&&
+    fab.contains(document.elementFromPoint(b.x+22,b.y+22))&&!blocked.length&&document.documentElement.scrollWidth<=innerWidth||
+    [b.toJSON(),getComputedStyle(fab).visibility,blocked.map(x=>x.dataset.a),document.documentElement.scrollWidth];
+  `);
+ };
+ for(const [w,h] of [[320,568],[360,475],[390,844],[1280,900]]){
+  await setViewport(w,h);
+  await run("sp.draft=null;go('home')");
+  const gaps=[];
+  for(const pct of [100,150,200]){
+   await run("document.documentElement.style.fontSize='"+pct+"%'");
+   await sleep(180);
+   const gap=await evalJS("box('#bottomNav').top-box('.homeStartBtn').bottom");
+   if(w<861){gaps.push(gap);assert.ok(gap>=0,w+' home bottom '+pct+'% '+gap)}
+   if(pct===200&&w===320)await shot('320-home-200');
+   if(w===1280&&pct===100){
+    await shot('1280-home');
+    const space=await evalJS("box('.homeCtaWrap').top-box('#homeTodayCard').bottom");
+    console.log('desktop home gap',space);assert.ok(space>=0&&space<=80);
+   }
+  }
+  if(gaps.length)console.log('home gaps',w,gaps);
+  await run("document.documentElement.style.fontSize='100%';startWorkout();render()");
+  await sleep(240);
+  if(w===1280){
+   await shot('1280-train');
+   const space=await evalJS("box('.heroReadoutBlock').top-box('.trainExHead').bottom");
+   console.log('desktop train gap',space);assert.ok(space>=0&&space<=80);
+  }
+  if(w===360){
+   await fabCheck('active FAB');
+   await verify('direct entry', "return targets('#heroWeightTrigger,#heroRepsTrigger,#feedbackFab,#heroWeightSub')");
+   await run("lock=0;handle('log');handle('collapseRest')");
+   await fabCheck('collapsed FAB');
+   await shot('360-collapsed');
+   await verify('collapsed entry', "return targets('#heroWeightTrigger,#heroRepsTrigger,#feedbackFab,#heroWeightSub,.floatRestMain,.floatRestSkip')");
+   console.log('collapsed heights',await evalJS("['#heroWeightTrigger','#heroRepsTrigger','#feedbackFab'].map(s=>box(s).height)"));
+   await run('sp.draft=null;startWorkout()');
+  }
+  if(w===320||w===360){
+   await run("document.documentElement.style.fontSize='200%'");await sleep(180);
+   await run("lock=0;handle('log')");
+   await shot(w+'-rest-200');
+   await verify('200% toast '+w,`
+    const b=box('#live .toast'),label=$('.trainRestPreviewLabel');
+    return b&&b.top>=box('.trainTopBar').bottom&&!intersects(b,box('.restEyebrow'))&&
+      box('.restFeelBlock').bottom<=box('.trainCtaInner').top&&label.scrollWidth<=label.clientWidth+1&&label.scrollHeight<=label.clientHeight+1&&
+      box('.trainRestPreviewBtn').bottom<=innerHeight&&document.documentElement.scrollWidth<=innerWidth||
+      [b?.toJSON(),box('.trainTopBar').bottom,box('.restEyebrow')?.top,label.clientWidth,label.scrollWidth,document.documentElement.scrollWidth,box('.restFeelBlock').bottom,box('.trainCtaInner').top];
+   `);
+  }
+  await run("document.documentElement.style.fontSize='100%';sp.draft=null;go('home')");
+  if(w===390)for(const page of ['trend','settings']){
+   await run("go('"+page+"')");
+   await fabCheck(page+' FAB');
+   await shot('390-'+page+'-empty');
+   await run("window.scrollBy(0,175)");
+   await fabCheck(page+' FAB after scroll');
+  }
+ }
  await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  await run("go('home');startWorkout();$('#heroWeightSub').focus();handle('adjust','w+')");
  await cdp.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
