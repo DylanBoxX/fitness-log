@@ -40,7 +40,7 @@ assert.equal(vars.get('--r-md'),'16px');
 assert.equal(vars.get('--r-lg'),'22px');
 assert.equal(vars.get('--r-pill'),'999px');
 assert.ok(html.match(/\btoast\(/g).length<=79);
-assert.match(read('sw.js'),/fitness-log-v24/);
+assert.match(read('sw.js'),/fitness-log-v25/);
 
 await withServer(async base=>{
  const res=await fetch(base+'/preview/index.html?preview=private&mobile=1');

@@ -18,7 +18,7 @@ const markerIndex = scriptMatch[1].indexOf(bootstrapMarker);
 assert.ok(markerIndex > 0, 'preview script V2 bootstrap marker not found');
 const coreScript = scriptMatch[1].slice(0, markerIndex);
 
-const EXPECTED_ASSETS = [
+const STUDIO_WEBP_ASSETS = [
   'fei-front-sit.webp',
   'fei-side-left.webp',
   'fei-side-right.webp',
@@ -28,6 +28,11 @@ const EXPECTED_ASSETS = [
   'fei-avatar-128.webp',
   'fei-paw-hd.webp'
 ];
+const EXPECTED_ASSETS = [
+  ...STUDIO_WEBP_ASSETS,
+  'fei-rest-spin-squint.gif',
+  'fei-rest-spin-squint-static.webp'
+];
 const ASSET_DIMS = {
   'fei-front-sit.webp': [432, 560],
   'fei-side-left.webp': [620, 550],
@@ -36,7 +41,9 @@ const ASSET_DIMS = {
   'fei-3d-spin-4x4.webp': [768, 768],
   'fei-face-hd.webp': [357, 360],
   'fei-avatar-128.webp': [128, 128],
-  'fei-paw-hd.webp': [144, 300]
+  'fei-paw-hd.webp': [144, 300],
+  'fei-rest-spin-squint.gif': [400, 400],
+  'fei-rest-spin-squint-static.webp': [400, 400]
 };
 
 class MemoryStorage {
@@ -220,24 +227,28 @@ test('V2 内联引擎与 8 枚 WebP 资产：零外链、SW v22 预缓存、保�
   assert.ok(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/.test(block), 'reduced-motion media query stays');
   assert.ok(!/scaleX\(\s*-1\s*\)/.test(block), 'no mirror flip in V2 engine');
 
-  // Physical asset pack: exact 8 files, realistic sizes, total within offline budget.
+  // Physical asset pack: exact 10 files (8 studio WebP + rest spin GIF + static WebP).
   const files = fs.readdirSync(assetDir).sort();
-  assert.deepEqual(files, [...EXPECTED_ASSETS].sort(), 'preview/assets/fei contains exactly the 8 V2 WebP assets');
-  let total = 0;
+  assert.deepEqual(files, [...EXPECTED_ASSETS].sort(), 'preview/assets/fei contains 8 studio WebP + rest spin GIF + static WebP');
+  let studioWebpTotal = 0;
   for (const file of EXPECTED_ASSETS) {
     const stat = fs.statSync(assetDir + file);
-    assert.ok(stat.size > 3000, `${file} has real WebP bytes (${stat.size})`);
+    assert.ok(stat.size > 3000, `${file} has real bytes (${stat.size})`);
     const fd = fs.openSync(assetDir + file, 'r');
     const head = Buffer.alloc(12);
     fs.readSync(fd, head, 0, 12, 0);
     fs.closeSync(fd);
-    assert.equal(head.subarray(0, 4).toString('ascii'), 'RIFF', `${file} RIFF header`);
-    assert.equal(head.subarray(8, 12).toString('ascii'), 'WEBP', `${file} WEBP header`);
-    total += stat.size;
+    if (file.endsWith('.gif')) {
+      assert.equal(head.subarray(0, 6).toString('ascii'), 'GIF89a', `${file} GIF89a header`);
+    } else {
+      assert.equal(head.subarray(0, 4).toString('ascii'), 'RIFF', `${file} RIFF header`);
+      assert.equal(head.subarray(8, 12).toString('ascii'), 'WEBP', `${file} WEBP header`);
+      if (STUDIO_WEBP_ASSETS.includes(file)) studioWebpTotal += stat.size;
+    }
   }
-  assert.ok(total > 200 * 1024 && total <= 400 * 1024, `total WebP size within budget (${total} bytes)`);
+  assert.ok(studioWebpTotal > 200 * 1024 && studioWebpTotal <= 400 * 1024, `studio 8 WebP size within budget (${studioWebpTotal} bytes)`);
 
-  assert.ok(/CACHE_NAME\s*=\s*['"]fitness-log-v24['"]/.test(sw), 'service worker cache is fitness-log-v24');
+  assert.ok(/CACHE_NAME\s*=\s*['"]fitness-log-v25['"]/.test(sw), 'service worker cache is fitness-log-v25');
   for (const file of EXPECTED_ASSETS) {
     const rel = `'./assets/fei/${file}'`;
     assert.ok(sw.includes(rel), 'SW precache includes ' + rel);
@@ -290,7 +301,7 @@ test('FeiStudioV2 API 与渲染：perch 三态、rest 四态、28px 头像、16 
     };
   })()`);
   assert.equal(r.version, '2.0.0');
-  assert.deepEqual(r.assetKeys, ['avatar128', 'faceHd', 'frontSit', 'pawHd', 'sideLeft', 'sideRight', 'spin3dSprite', 'zen3dHero']);
+  assert.deepEqual(r.assetKeys, ['avatar128', 'faceHd', 'frontSit', 'pawHd', 'restSpinGif', 'restSpinStatic', 'sideLeft', 'sideRight', 'spin3dSprite', 'zen3dHero']);
   assert.equal(r.assetUrl, './assets/fei/fei-paw-hd.webp');
   assert.equal(r.quips.length, 5);
   for (const q of r.quips) assert.ok(!/[A-Za-z]/.test(q) && q.length >= 5, 'tap quip is Chinese: ' + q);
@@ -307,28 +318,37 @@ test('FeiStudioV2 API 与渲染：perch 三态、rest 四态、28px 头像、16 
   assert.ok(r.perchCel.includes('fei-3d-actor is-spin') && r.perchCel.includes('完成本组'));
   assert.ok(r.perchPR.includes('fei-perch is-celebrate is-pr"') && r.perchPR.includes('fei-pr-halo') && r.perchPR.includes('★ 新纪录达成'));
 
+  const assertRestSpinMarkup = (markup, label) => {
+    assert.ok(markup.includes('<picture class="fei-rest-spin-picture">'), `${label}: uses spin picture element`);
+    assert.ok(markup.includes('media="(prefers-reduced-motion: reduce)" srcset="./assets/fei/fei-rest-spin-squint-static.webp"'), `${label}: reduced-motion static WebP source`);
+    assert.ok(markup.includes('class="fei-rest-spin-img" src="./assets/fei/fei-rest-spin-squint.gif"'), `${label}: animated spinning squinting GIF`);
+    assert.ok(!markup.includes('fei-3d-actor') && !markup.includes('fei-studio-img') && !markup.includes('fei-front-sit.webp') && !markup.includes('fei-side-right.webp'), `${label}: rest depth never falls back to legacy sprite or static WebP`);
+  };
+
   assert.ok(r.restCel.includes('class="fei-rest-depth is-celebrate"') && r.restCel.includes('data-fei-rest="celebrate"') && r.restCel.includes('data-fei-pr="0"'));
   assert.ok(r.restCel.includes('fei-rest-halo"') && !r.restCel.includes('fei-rest-halo is-pr'));
-  assert.ok(r.restCel.includes('fei-3d-actor is-spin') && !r.restCel.includes('fei-studio-img'));
+  assertRestSpinMarkup(r.restCel, 'restCel');
   assert.ok(r.restCel.includes('本组拿下 · 菲在庆祝') && r.restCel.includes('>01:20<'));
   assert.ok(r.restCel.includes('fei-rest-rail-fill" style="width:50%"'));
   assert.ok(r.restCel.includes('id="restProgress"') && r.restCel.includes('class="fei-rest-progress-sr"'));
 
   assert.ok(r.restCelPR.includes('fei-rest-depth is-celebrate is-pr"') && r.restCelPR.includes('data-fei-pr="1"'));
   assert.ok(r.restCelPR.includes('fei-rest-halo is-pr'));
+  assertRestSpinMarkup(r.restCelPR, 'restCelPR');
   assert.ok(r.restCelPR.includes('新纪录 · 菲来庆祝') && r.restCelPR.includes('<span class="restNextUp">接下来 · <b>上斜哑铃卧推</b></span>'));
   assert.ok(r.restCelPR.includes('<span class="fei-rest-pr-chip prBadge">最重纪录</span>'));
 
   assert.ok(r.restZen.includes('fei-rest-depth is-zen"') && r.restZen.includes('data-fei-rest="zen"'));
-  assert.ok(r.restZen.includes('fei-3d-actor is-sway') && !r.restZen.includes('fei-studio-img'));
+  assert.ok(!r.restZen.includes('fei-rest-halo'));
+  assertRestSpinMarkup(r.restZen, 'restZen');
   assert.ok(r.restZen.includes('闭眼蓄力中 · 轻点转圈'));
 
   assert.ok(r.restReady.includes('fei-rest-depth is-ready"') && r.restReady.includes('data-fei-rest="ready"'));
-  assert.ok(r.restReady.includes('src="./assets/fei/fei-front-sit.webp"') && r.restReady.includes('准备下一组'));
+  assertRestSpinMarkup(r.restReady, 'restReady');
   assert.ok(r.restReady.includes('睁眼盯你 · 准备上场'));
 
   assert.ok(r.restLead.includes('fei-rest-depth is-lead"') && r.restLead.includes('data-fei-rest="lead"'));
-  assert.ok(r.restLead.includes('src="./assets/fei/fei-side-right.webp"'));
+  assertRestSpinMarkup(r.restLead, 'restLead');
   assert.ok(r.restLead.includes('fei-rest-whisper restNextUp') && r.restLead.includes('接下来 · <b>上斜哑铃卧推</b>'));
 
   assert.ok(r.avatar.includes('class="fei-float-avatar"') && r.avatar.includes('src="./assets/fei/fei-avatar-128.webp"'));
@@ -427,12 +447,12 @@ test('单屏唯一菲：练中 perch 无框栖于 heroStage 底部；展开休�
   assert.ok(r.zcelPR.includes('class="fei-perch is-celebrate is-pr"') && r.zcelPR.includes('fei-pr-halo') && r.zcelPR.includes('★ 新纪录达成'));
   assert.ok(!r.zcelPR.includes('restHero'), 'zero-second celebrate renders active hero, not rest hero');
 
-  // After celebrate: zen >10s group rest, lead >10s between rest, ready <=10s.
+  // After celebrate: zen >10s group rest, lead >10s between rest, ready <=10s — all use spinning squinting GIF + reduced-motion static WebP.
   assert.ok(r.zen.includes('class="fei-rest-depth is-zen"') && r.zen.includes('data-fei-rest="zen"'));
-  assert.ok(r.zen.includes('fei-3d-actor is-sway') && r.zen.includes('闭眼蓄力中 · 轻点转圈'));
+  assert.ok(r.zen.includes('src="./assets/fei/fei-rest-spin-squint.gif"') && r.zen.includes('srcset="./assets/fei/fei-rest-spin-squint-static.webp"') && r.zen.includes('闭眼蓄力中 · 轻点转圈'));
   assert.equal(countOccurrences(r.zen, 'class="fei-perch '), 0);
-  assert.ok(r.lead.includes('class="fei-rest-depth is-lead"') && r.lead.includes('src="./assets/fei/fei-side-right.webp"') && r.lead.includes('接下来 · <b>上斜卧推</b>'), 'lead whisper snippet: '+r.leadSnippet);
-  assert.ok(r.ready.includes('class="fei-rest-depth is-ready"') && r.ready.includes('src="./assets/fei/fei-front-sit.webp"') && r.ready.includes('睁眼盯你 · 准备上场'));
+  assert.ok(r.lead.includes('class="fei-rest-depth is-lead"') && r.lead.includes('src="./assets/fei/fei-rest-spin-squint.gif"') && !r.lead.includes('fei-side-right.webp') && r.lead.includes('接下来 · <b>上斜卧推</b>'), 'lead whisper snippet: '+r.leadSnippet);
+  assert.ok(r.ready.includes('class="fei-rest-depth is-ready"') && r.ready.includes('src="./assets/fei/fei-rest-spin-squint.gif"') && !r.ready.includes('fei-front-sit.webp') && r.ready.includes('睁眼盯你 · 准备上场'));
   assert.ok(r.backZen.includes('class="fei-rest-depth is-zen"'), 'toggling back on restores V2 rest depth');
 
   // Setting off: zero Fei DOM in rest/float/active and legacy rest readout remains.
@@ -519,10 +539,10 @@ test('分享卡 V2：WebP 预加载映射、PR 箔印 (442,214)、腿日柔光�
   };
   const basename = src => String(src || '').split('/').pop();
 
-  // Preload covers all 8 WebP assets exactly once.
+  // Preload covers all 10 Fei assets exactly once (share cards still only draw the studio WebP assets).
   const loadedFiles = [...new Set(r.imageSrcs.map(s => s.split('/').pop()))].sort();
-  assert.deepEqual(loadedFiles, [...EXPECTED_ASSETS].sort(), 'share card preloads all 8 WebP assets');
-  assert.equal(r.imageSrcs.length, 8, 'asset cache loads each WebP once');
+  assert.deepEqual(loadedFiles, [...EXPECTED_ASSETS].sort(), 'preload covers all 10 Fei assets');
+  assert.equal(r.imageSrcs.length, 10, 'asset cache loads each Fei asset once');
 
   const spec = [
     { key: 'push', asset: 'fei-front-sit.webp', isPR: false, seal: null, expect: ['健身记录', '菲陪你练 · 视觉特刊', '推完收工', '撑过来了', '稳推每一组，胸肩在线', '总训练量', '完成组数', '训练明细', '健身记录 · 菲陪你练', '推日 · 练后海报'] },

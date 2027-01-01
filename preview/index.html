@@ -2083,30 +2083,41 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
 .fei-rest-visual .fei-studio-img{
  height:104px;
 }
-.fei-rest-depth.is-ready .fei-rest-visual .fei-studio-img{
+.fei-rest-spin-picture{
+ position:relative;
+ z-index:2;
+ display:block;
+ width:106px;
  height:106px;
+ aspect-ratio:1/1;
+ flex:none;
+}
+.fei-rest-spin-img{
+ display:block;
+ width:100%;
+ height:100%;
+ aspect-ratio:1/1;
+ object-fit:contain;
+ transform:translateY(5px);
+ filter:
+  drop-shadow(0 7px 12px rgba(0,0,0,.76))
+  drop-shadow(-2px -2px 8px rgba(var(--fei-accent-rgb,232,122,69),.34));
+ transform-origin:50% 92%;
+}
+.fei-rest-depth.is-ready .fei-rest-spin-img{
  filter:
   drop-shadow(0 8px 14px rgba(0,0,0,.78))
   drop-shadow(0 -2px 12px rgba(var(--fei-accent-rgb,232,122,69),.58));
- animation:feiReadyLean 1.15s ease-in-out infinite;
 }
 
-/* Between-Exercise Full-Width Leading Track (HD Right-Profile Fei gliding forward!) */
-.fei-rest-depth.is-lead{
- grid-template-columns:130px minmax(0,1fr);
- gap:6px;
+/* Between-Exercise Rest Ambient Accent (same 1:1 spinning Fei, zero layout shift) */
+.fei-rest-depth.is-lead::before{
+ background:radial-gradient(ellipse at 54% 64%,rgba(var(--fei-accent-rgb,74,144,217),.32) 0%,rgba(var(--fei-accent-rgb,74,144,217),.08) 54%,transparent 76%);
 }
-.fei-rest-depth.is-lead .fei-rest-visual{
- width:130px;
- height:100px;
- overflow:visible;
-}
-.fei-rest-depth.is-lead .fei-studio-img{
- height:94px;
- animation:feiLeadStride 2.6s ease-in-out infinite;
+.fei-rest-depth.is-lead .fei-rest-spin-img{
  filter:
-  drop-shadow(-10px 4px 12px rgba(var(--fei-accent-rgb,74,144,217),.36))
-  drop-shadow(0 6px 10px rgba(0,0,0,.75));
+  drop-shadow(-8px 4px 12px rgba(var(--fei-accent-rgb,74,144,217),.38))
+  drop-shadow(0 7px 12px rgba(0,0,0,.76));
 }
 
 .fei-rest-readout{
@@ -2202,6 +2213,7 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  .fei-rest-visual{width:104px;height:98px}
  .fei-rest-visual .fei-3d-actor{width:98px;height:98px}
  .fei-rest-visual .fei-studio-img{height:96px}
+ .fei-rest-visual .fei-rest-spin-picture{width:98px;height:98px}
  .fei-rest-clock{font-size:clamp(38px,3.125rem,68px)}
 }
 /* Even tighter safeguard when cross-exercise .restOriginSwitch banner is active at 360x475 */
@@ -2212,6 +2224,7 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
 .has-cross-origin .fei-rest-visual{width:94px;height:86px}
 .has-cross-origin .fei-rest-visual .fei-3d-actor{width:86px;height:86px}
 .has-cross-origin .fei-rest-visual .fei-studio-img{height:86px}
+.has-cross-origin .fei-rest-visual .fei-rest-spin-picture{width:86px;height:86px}
 .has-cross-origin .fei-rest-clock{font-size:clamp(33px,2.75rem,59px)}
 
 /* Keyframes */
@@ -2277,7 +2290,7 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  100%    {background-position:0% 0%}
 }
 @media(prefers-reduced-motion:reduce){
- .fei-studio-img,.fei-3d-actor,.fei-pr-halo,.fei-rest-depth::before,
+ .fei-studio-img,.fei-3d-actor,.fei-pr-halo,.fei-rest-halo,.fei-rest-depth::before,.fei-rest-spin-picture,.fei-rest-spin-img,
  .fei-perch-actor.is-nod .fei-studio-img,.fei-perch-actor.is-nod .fei-3d-actor{animation:none!important}
 }
 /* === Fei V2 app integration overrides === */
@@ -2375,12 +2388,10 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
  .restHero.has-cross-origin .restOriginSwitch .grow{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .restHero.has-cross-origin .restOriginBtn{min-height:24px;min-inline-size:0;padding:2px 8px;font-size:var(--text-label);line-height:1.1;flex:none;white-space:nowrap}
  .restHero.has-cross-origin .fei-rest-depth{grid-template-columns:92px minmax(0,1fr);gap:6px;padding:2px 2px 6px}
- .restHero.has-cross-origin .fei-rest-depth.is-lead{grid-template-columns:98px minmax(0,1fr)}
- .restHero.has-cross-origin .fei-rest-visual,
- .restHero.has-cross-origin .fei-rest-depth.is-lead .fei-rest-visual{width:92px;height:84px}
+ .restHero.has-cross-origin .fei-rest-visual{width:92px;height:84px}
  .restHero.has-cross-origin .fei-rest-visual .fei-3d-actor{width:84px;height:84px}
- .restHero.has-cross-origin .fei-rest-visual .fei-studio-img,
- .restHero.has-cross-origin .fei-rest-depth.is-lead .fei-rest-visual .fei-studio-img{height:84px}
+ .restHero.has-cross-origin .fei-rest-visual .fei-studio-img{height:84px}
+ .restHero.has-cross-origin .fei-rest-visual .fei-rest-spin-picture{width:84px;height:84px}
  .restHero.has-cross-origin .fei-rest-clock{font-size:clamp(33px,2.75rem,59px)}
  .restHero.has-cross-origin .fei-rest-meta{font-size:var(--text-label)}
  .restHero.has-cross-origin .fei-rest-whisper{font-size:var(--text-label)}
@@ -3019,7 +3030,9 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     avatar128: 'fei-avatar-128.webp',
     pawHd: 'fei-paw-hd.webp',
     zen3dHero: 'fei-3d-zen-hero.webp',
-    spin3dSprite: 'fei-3d-spin-4x4.webp'
+    spin3dSprite: 'fei-3d-spin-4x4.webp',
+    restSpinGif: 'fei-rest-spin-squint.gif',
+    restSpinStatic: 'fei-rest-spin-squint-static.webp'
   });
 
   const SPLITS = Object.freeze({
@@ -3333,30 +3346,41 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
 .fei-rest-visual .fei-studio-img{
  height:104px;
 }
-.fei-rest-depth.is-ready .fei-rest-visual .fei-studio-img{
+.fei-rest-spin-picture{
+ position:relative;
+ z-index:2;
+ display:block;
+ width:106px;
  height:106px;
+ aspect-ratio:1/1;
+ flex:none;
+}
+.fei-rest-spin-img{
+ display:block;
+ width:100%;
+ height:100%;
+ aspect-ratio:1/1;
+ object-fit:contain;
+ transform:translateY(5px);
+ filter:
+  drop-shadow(0 7px 12px rgba(0,0,0,.76))
+  drop-shadow(-2px -2px 8px rgba(var(--fei-accent-rgb,232,122,69),.34));
+ transform-origin:50% 92%;
+}
+.fei-rest-depth.is-ready .fei-rest-spin-img{
  filter:
   drop-shadow(0 8px 14px rgba(0,0,0,.78))
   drop-shadow(0 -2px 12px rgba(var(--fei-accent-rgb,232,122,69),.58));
- animation:feiReadyLean 1.15s ease-in-out infinite;
 }
 
-/* Between-Exercise Full-Width Leading Track (HD Right-Profile Fei gliding forward!) */
-.fei-rest-depth.is-lead{
- grid-template-columns:130px minmax(0,1fr);
- gap:6px;
+/* Between-Exercise Rest Ambient Accent (same 1:1 spinning Fei, zero layout shift) */
+.fei-rest-depth.is-lead::before{
+ background:radial-gradient(ellipse at 54% 64%,rgba(var(--fei-accent-rgb,74,144,217),.32) 0%,rgba(var(--fei-accent-rgb,74,144,217),.08) 54%,transparent 76%);
 }
-.fei-rest-depth.is-lead .fei-rest-visual{
- width:130px;
- height:100px;
- overflow:visible;
-}
-.fei-rest-depth.is-lead .fei-studio-img{
- height:94px;
- animation:feiLeadStride 2.6s ease-in-out infinite;
+.fei-rest-depth.is-lead .fei-rest-spin-img{
  filter:
-  drop-shadow(-10px 4px 12px rgba(var(--fei-accent-rgb,74,144,217),.36))
-  drop-shadow(0 6px 10px rgba(0,0,0,.75));
+  drop-shadow(-8px 4px 12px rgba(var(--fei-accent-rgb,74,144,217),.38))
+  drop-shadow(0 7px 12px rgba(0,0,0,.76));
 }
 
 .fei-rest-readout{
@@ -3441,6 +3465,7 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
  .fei-rest-visual{width:104px;height:98px}
  .fei-rest-visual .fei-3d-actor{width:98px;height:98px}
  .fei-rest-visual .fei-studio-img{height:96px}
+ .fei-rest-visual .fei-rest-spin-picture{width:98px;height:98px}
  .fei-rest-clock{font-size:clamp(38px,3.125rem,68px)}
 }
 /* Even tighter safeguard when cross-exercise .restOriginSwitch banner is active at 360x475 */
@@ -3451,6 +3476,7 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
 .has-cross-origin .fei-rest-visual{width:94px;height:86px}
 .has-cross-origin .fei-rest-visual .fei-3d-actor{width:86px;height:86px}
 .has-cross-origin .fei-rest-visual .fei-studio-img{height:86px}
+.has-cross-origin .fei-rest-visual .fei-rest-spin-picture{width:86px;height:86px}
 .has-cross-origin .fei-rest-clock{font-size:clamp(33px,2.75rem,59px)}
 
 /* Keyframes */
@@ -3516,7 +3542,7 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
  100%    {background-position:0% 0%}
 }
 @media(prefers-reduced-motion:reduce){
- .fei-studio-img,.fei-3d-actor,.fei-pr-halo,.fei-rest-depth::before,
+ .fei-studio-img,.fei-3d-actor,.fei-pr-halo,.fei-rest-halo,.fei-rest-depth::before,.fei-rest-spin-picture,.fei-rest-spin-img,
  .fei-perch-actor.is-nod .fei-studio-img,.fei-perch-actor.is-nod .fei-3d-actor{animation:none!important}
 }
 `;
@@ -3582,10 +3608,8 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     return `<img class="fei-float-avatar" style="--fei-accent-rgb:${split.accentRgb}" src="${base + ASSET_FILES.avatar128}" alt="菲" draggable="false">`;
   }
 
-  function renderRestDepthStage(opts) {
+  function restDepthStateMeta(opts) {
     const o = opts || {};
-    const split = resolveSplit(o.split);
-    const base = o.assetBase || DEFAULT_ASSET_BASE;
     const state = o.state || 'zen'; // 'celebrate' | 'zen' (>10s) | 'ready' (<=10s) | 'lead' (between exercises)
     const clock = o.clock || '01:08';
     const pct = o.pct != null ? o.pct : 75;
@@ -3593,36 +3617,92 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     const isPR = !!o.isPR;
     const prBadge = o.prLabel ? `<span class="fei-rest-pr-chip prBadge">${o.prLabel}</span>` : '';
 
-    let visualHtml = '';
     let whisperHtml = '';
+    let altText = '旋转眯眼菲禅意蓄力中';
 
     if (state === 'celebrate') {
-      visualHtml = `<span class="fei-rest-halo${isPR ? ' is-pr' : ''}" aria-hidden="true"></span><div class="fei-3d-actor is-spin" role="img" aria-label="${isPR ? '3D菲欢快转圈庆祝新纪录' : '3D菲欢快转圈庆祝完成本组'}"></div>`;
+      altText = isPR ? '旋转眯眼菲庆祝新纪录' : '旋转眯眼菲庆祝完成本组';
       whisperHtml = o.whisper || (isPR ? '新纪录 · 菲来庆祝' : '本组拿下 · 菲在庆祝');
       if (!o.whisper && o.nextUp) whisperHtml += ` · <span class="restNextUp">接下来 · <b>${o.nextUp}</b></span>`;
     } else if (state === 'ready') {
-      visualHtml = `<img class="fei-studio-img" src="${base + ASSET_FILES.frontSit}" alt="菲睁大黄琥珀眼准备下一组" draggable="false">`;
+      altText = '旋转眯眼菲陪你准备下一组';
       whisperHtml = o.whisper || '睁眼盯你 · 准备上场';
     } else if (state === 'lead') {
-      visualHtml = `<img class="fei-studio-img" src="${base + ASSET_FILES.sideRight}" alt="菲轻快带路前往下一动作" draggable="false">`;
+      altText = '旋转眯眼菲带路前往下一动作';
       whisperHtml = o.nextUp ? `接下来 · <b>${o.nextUp}</b>` : '带路换项 · 准备下一动作';
     } else {
-      visualHtml = `<div class="fei-3d-actor is-sway" role="img" aria-label="3D眯眼菲禅意蓄力中"></div>`;
+      altText = '旋转眯眼菲禅意蓄力中';
       whisperHtml = o.whisper || '闭眼蓄力中 · 轻点转圈';
     }
 
     const pctClamped = Math.max(0, Math.min(100, Number(pct) || 0));
     const whisperCls = 'fei-rest-whisper' + (state === 'lead' ? ' restNextUp' : '');
-    return `<div class="fei-rest-depth is-${state}${state === 'celebrate' && isPR ? ' is-pr' : ''}" style="--fei-accent-rgb:${split.accentRgb}" data-fei-rest="${state}"${state === 'celebrate' ? ` data-fei-pr="${isPR ? '1' : '0'}"` : ''}>
+    return { state, clock, pctClamped, eyebrow, isPR, prBadge, whisperHtml, whisperCls, altText };
+  }
+
+  function renderRestDepthStage(opts) {
+    const o = opts || {};
+    const split = resolveSplit(o.split);
+    const base = o.assetBase || DEFAULT_ASSET_BASE;
+    const m = restDepthStateMeta(o);
+
+    const haloHtml = m.state === 'celebrate'
+      ? `<span class="fei-rest-halo${m.isPR ? ' is-pr' : ''}" aria-hidden="true"></span>`
+      : '';
+    const visualHtml = `${haloHtml}<picture class="fei-rest-spin-picture"><source media="(prefers-reduced-motion: reduce)" srcset="${base + ASSET_FILES.restSpinStatic}"><img class="fei-rest-spin-img" src="${base + ASSET_FILES.restSpinGif}" alt="${m.altText}" draggable="false"></picture>`;
+
+    return `<div class="fei-rest-depth is-${m.state}${m.state === 'celebrate' && m.isPR ? ' is-pr' : ''}" style="--fei-accent-rgb:${split.accentRgb}" data-fei-rest="${m.state}"${m.state === 'celebrate' ? ` data-fei-pr="${m.isPR ? '1' : '0'}"` : ''}>
       <div class="fei-rest-visual" data-fei-tap="spin">${visualHtml}</div>
       <div class="fei-rest-readout">
-        <div class="fei-rest-meta restEyebrow"><span>${eyebrow}</span>${prBadge}</div>
-        <button type="button" class="fei-rest-clock restBigClock mono restClockBtn" id="clock" data-a="openRestTimerSheet" aria-label="点击调整休息时长">${clock}</button>
-        <div class="${whisperCls}">${whisperHtml}</div>
+        <div class="fei-rest-meta restEyebrow"><span>${m.eyebrow}</span>${m.prBadge}</div>
+        <button type="button" class="fei-rest-clock restBigClock mono restClockBtn" id="clock" data-a="openRestTimerSheet" aria-label="点击调整休息时长">${m.clock}</button>
+        <div class="${m.whisperCls}">${m.whisperHtml}</div>
       </div>
-      <div class="fei-rest-rail" aria-hidden="true"><div class="fei-rest-rail-fill" style="width:${pctClamped}%"></div></div>
-      <progress id="restProgress" class="fei-rest-progress-sr" max="1" value="${(pctClamped / 100).toFixed(4)}" aria-label="剩余休息时间"></progress>
+      <div class="fei-rest-rail" aria-hidden="true"><div class="fei-rest-rail-fill" style="width:${m.pctClamped}%"></div></div>
+      <progress id="restProgress" class="fei-rest-progress-sr" max="1" value="${(m.pctClamped / 100).toFixed(4)}" aria-label="剩余休息时间"></progress>
     </div>`;
+  }
+
+  function syncRestDepthStage(depthEl, opts) {
+    if (!depthEl || typeof depthEl.querySelector !== 'function') return false;
+    const visual = depthEl.querySelector('.fei-rest-visual');
+    const picture = visual && visual.querySelector('.fei-rest-spin-picture');
+    const img = picture && picture.querySelector('.fei-rest-spin-img');
+    const metaEl = depthEl.querySelector('.fei-rest-meta');
+    const clockEl = depthEl.querySelector('#clock');
+    const whisperEl = depthEl.querySelector('.fei-rest-whisper');
+    const fillEl = depthEl.querySelector('.fei-rest-rail-fill');
+    const progEl = depthEl.querySelector('#restProgress');
+    if (!visual || !picture || !img || !metaEl || !clockEl || !whisperEl) return false;
+    const m = restDepthStateMeta(opts);
+    const split = resolveSplit((opts || {}).split);
+    depthEl.className = `fei-rest-depth is-${m.state}${m.state === 'celebrate' && m.isPR ? ' is-pr' : ''}`;
+    if (depthEl.style && typeof depthEl.style.setProperty === 'function') {
+      depthEl.style.setProperty('--fei-accent-rgb', split.accentRgb);
+    }
+    depthEl.setAttribute('data-fei-rest', m.state);
+    if (m.state === 'celebrate') depthEl.setAttribute('data-fei-pr', m.isPR ? '1' : '0');
+    else if (typeof depthEl.removeAttribute === 'function') depthEl.removeAttribute('data-fei-pr');
+    let halo = visual.querySelector('.fei-rest-halo');
+    if (m.state === 'celebrate') {
+      if (!halo && typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        halo = document.createElement('span');
+        halo.setAttribute('aria-hidden', 'true');
+        visual.insertBefore(halo, picture);
+      }
+      if (halo) halo.className = `fei-rest-halo${m.isPR ? ' is-pr' : ''}`;
+    } else if (halo && typeof halo.remove === 'function') {
+      halo.remove();
+    }
+    if (img.getAttribute('alt') !== m.altText) img.setAttribute('alt', m.altText);
+    const metaHtml = `<span>${m.eyebrow}</span>${m.prBadge}`;
+    if (metaEl.innerHTML !== metaHtml) metaEl.innerHTML = metaHtml;
+    if (clockEl.textContent !== m.clock) clockEl.textContent = m.clock;
+    if (whisperEl.className !== m.whisperCls) whisperEl.className = m.whisperCls;
+    if (whisperEl.innerHTML !== m.whisperHtml) whisperEl.innerHTML = m.whisperHtml;
+    if (fillEl && fillEl.style) fillEl.style.width = `${m.pctClamped}%`;
+    if (progEl) progEl.value = m.pctClamped / 100;
+    return true;
   }
 
   /* ==========================================================================
@@ -4294,7 +4374,7 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
       const whisper = perch && perch.querySelector('.fei-whisper-line');
       if (whisper) {
         whisper.textContent = TAP_QUIPS[quipIdx++ % TAP_QUIPS.length];
-      } else if (restDepth && restDepth.classList.contains('is-zen')) {
+      } else if (restDepth) {
         const rw = restDepth.querySelector('.fei-rest-whisper');
         if (rw) rw.textContent = TAP_QUIPS[restQuipIdx++ % TAP_QUIPS.length];
       }
@@ -4312,6 +4392,7 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     renderTrainPerch,
     renderFloatAvatar,
     renderRestDepthStage,
+    syncRestDepthStage,
     assetUrl,
     loadAssetImage,
     preloadAll,
@@ -6964,6 +7045,13 @@ function feiBindInteractive(){
  FeiStudioV2.bindInteractive(root);
  feiBindInteractive._bound=true;
 }
+function feiSyncRestDepth(depthEl,d,state,secondsLeft){
+ let info=feiRestDepthInfo(d,state,secondsLeft);
+ if(!info||!feiCompanionEnabled()||typeof FeiStudioV2==='undefined')return false;
+ if(typeof FeiStudioV2.syncRestDepthStage==='function'&&FeiStudioV2.syncRestDepthStage(depthEl,{state:info.state,split:splitKeys[d.k]||'push',clock:info.clock,pct:info.pct,eyebrow:info.eyebrow,prLabel:info.prLabel,nextUp:info.nextUp,isPR:info.isPR,assetBase:FEI_ASSET_BASE}))return true;
+ depthEl.outerHTML=feiRestDepthHTML(info,d.k);
+ return true;
+}
 function feiOnCelebrateTimeout(){
  feiCelebrateTimer=null;
  if(page!=='train'||!feiCompanionEnabled())return;
@@ -6973,7 +7061,7 @@ function feiOnCelebrateTimeout(){
  if(oldDepth){
   let s=Math.max(0,Math.ceil((d.deadline-Date.now())/1000));
   let want=feiRestState(s,d.restKind==='exercise');
-  oldDepth.outerHTML=feiRestDepthFor(d,want,s);
+  feiSyncRestDepth(oldDepth,d,want,s);
  }
  let oldPerch=document.querySelector('.fei-perch.is-celebrate');
  if(oldPerch){
@@ -9814,7 +9902,7 @@ function tick(event){
   let wantPR=celebrating&&!!feiCelebratePR;
   let curPR=!!(depth.classList&&depth.classList.contains('is-pr'));
   if(depth.getAttribute('data-fei-rest')!==want||(want==='celebrate'&&curPR!==wantPR)){
-   depth.outerHTML=feiRestDepthFor(d,want,s);
+   feiSyncRestDepth(depth,d,want,s);
   }
  }
 }
@@ -10234,7 +10322,12 @@ function trainingAction(a,value){
   let nextFeel=act.feel===value?'':value;act.feel=nextFeel;
   let targetRows=d.setRows?.[act.slotId];
   if(targetRows){let hit=targetRows.find(x=>x.loggedSetId===act.id);if(hit)hit.feel=nextFeel}
-  save();render();return true
+  save();
+  let pills=document.querySelectorAll('.restFeelRow .feelPill[data-a="setLastFeel"]');
+  if(pills.length){
+   pills.forEach(btn=>{let on=btn.dataset.v===nextFeel;btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on))});
+  }else render();
+  return true
  }
  case 'setRowFeel':{
   let nextFeel=curRow.feel===value?'':value;

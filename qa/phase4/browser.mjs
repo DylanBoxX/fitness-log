@@ -34,7 +34,7 @@ function startServer() {
   const types = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
     '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8',
-    '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp'
+    '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif'
   };
   const syncStore = { exists: false, state: null, updatedAt: null, revision: 0, mutationId: null, postCount: 0 };
   const srv = http.createServer((req, res) => {

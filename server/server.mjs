@@ -40,6 +40,7 @@ const MIME_TYPES = Object.freeze({
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.gif': 'image/gif',
   '.txt': 'text/plain; charset=utf-8',
 });
 

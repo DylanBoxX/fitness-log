@@ -36,7 +36,7 @@ function startServer() {
   const types = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
     '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8',
-    '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp'
+    '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif'
   };
   const srv = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
