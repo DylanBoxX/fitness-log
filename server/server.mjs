@@ -17,6 +17,14 @@ const MAX_STATE_BODY_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_FEEDBACK_BODY_BYTES = 1 * 1024 * 1024; // 1 MB
 const WEBHOOK_TIMEOUT_MS = 8000;
 const FEEDBACK_LIST_LIMIT = 20;
+const WORKOUT_WEBHOOK_SENT_LIMIT = 200;
+const WORKOUT_BACKFILL_BURST_THRESHOLD = 3;
+const WORKOUT_SPLIT_NAMES = Object.freeze({
+  0: '推日',
+  1: '拉日',
+  2: '腿日',
+  3: '休息日',
+});
 const SERVER_APP_VERSION = 'pwa-2026-12-21-action-name.1';
 
 const MIME_TYPES = Object.freeze({
@@ -246,6 +254,9 @@ async function loadRuntimeConfig() {
 
   const webhookRaw = process.env.ORCA_WEBHOOK_URL ?? fileEnv.ORCA_WEBHOOK_URL ?? '';
   const webhookUrl = validateWebhookUrl(webhookRaw);
+  const workoutDoneWebhookRaw =
+    process.env.WORKOUT_DONE_WEBHOOK_URL ?? fileEnv.WORKOUT_DONE_WEBHOOK_URL ?? '';
+  const workoutDoneWebhookUrl = validateWebhookUrl(workoutDoneWebhookRaw);
 
   const corsRaw = process.env.CORS_ORIGIN ?? fileEnv.CORS_ORIGIN ?? '';
   const corsOrigins = parseCorsOrigins(corsRaw);
@@ -270,11 +281,13 @@ async function loadRuntimeConfig() {
     port,
     maxBackups,
     webhookUrl,
+    workoutDoneWebhookUrl,
     corsOrigins,
     accessKeyDigest,
     stateFile: path.join(dataDir, 'sync-state.json'),
     backupsDir: path.join(dataDir, 'sync-backups'),
     feedbackFile: path.join(dataDir, 'feedback.jsonl'),
+    workoutWebhookSentFile: path.join(dataDir, 'workout-webhook-sent.json'),
     sandboxDir,
     snapshotSourceFile,
     snapshotFile: path.join(sandboxDir, 'real-snapshot.json'),
@@ -741,6 +754,257 @@ async function forwardFeedbackToWebhook(webhookUrl, record) {
   }
 }
 
+function isValidWorkoutSet(set) {
+  return (
+    isPlainObject(set) &&
+    typeof set.exerciseId === 'string' &&
+    set.exerciseId.trim() !== '' &&
+    Number.isFinite(set.w) &&
+    set.w >= 0 &&
+    set.w <= 1000 &&
+    Number.isInteger(set.r) &&
+    set.r > 0 &&
+    set.r <= 999
+  );
+}
+
+function effectiveWorkoutSetKg(set) {
+  if (isPlainObject(set.pin) && Number.isFinite(set.pin.kg)) {
+    return set.pin.kg;
+  }
+  return Number.isFinite(set.w) ? set.w : 0;
+}
+
+function isWorkoutSessionCompleted(session) {
+  if (!isPlainObject(session)) return false;
+  if (session.completed === false || session.draft) return false;
+  if (session.status && !['done', 'completed', 'finished'].includes(session.status)) {
+    return false;
+  }
+  if (session.completedAt !== undefined && session.completedAt !== null) {
+    const completedAt = Number(session.completedAt);
+    if (Number.isFinite(completedAt) && completedAt > Date.now()) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function workoutSessionSortTime(session, dayKey) {
+  for (const value of [session.completedAt, session.startedAt]) {
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (typeof value === 'string' && value.trim()) {
+      const parsed = Date.parse(value);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+  const parsedDay = Date.parse(`${dayKey}T00:00:00Z`);
+  return Number.isFinite(parsedDay) ? parsedDay : 0;
+}
+
+function collectWorkoutCandidates(state) {
+  if (!isPlainObject(state)) return [];
+  let space = null;
+  if (isPlainObject(state.blank)) {
+    space = state.blank;
+  } else if (isPlainObject(state.days) && state.mode !== 'demo') {
+    space = state;
+  }
+  if (!space || !isPlainObject(space.days)) return [];
+
+  const candidates = [];
+  for (const [dayKey, day] of Object.entries(space.days)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey) || !isPlainObject(day)) continue;
+    const sessions = Array.isArray(day.sessions) ? day.sessions : [];
+    for (const session of sessions) {
+      if (!isPlainObject(session)) continue;
+      if (session.id === undefined || session.id === null) continue;
+      const sessionId = String(session.id).trim();
+      if (!sessionId) continue;
+      if (!Number.isInteger(session.kind) || session.kind < 0 || session.kind > 3) continue;
+      if (session.kind === 3) continue;
+      if (!isWorkoutSessionCompleted(session)) continue;
+      const rawSets = Array.isArray(session.sets) ? session.sets : [];
+      const hasFormalSet = rawSets.some(
+        (set) => isValidWorkoutSet(set) && !set.warmup
+      );
+      if (!hasFormalSet) continue;
+      candidates.push({
+        sessionId,
+        dayKey,
+        session,
+        space,
+        sortTime: workoutSessionSortTime(session, dayKey),
+      });
+    }
+  }
+  return candidates;
+}
+
+function workoutPlateScope(set) {
+  if (typeof set.plateScope === 'string' && set.plateScope.trim()) {
+    return set.plateScope.trim();
+  }
+  if (set.side === 'total') return 'total';
+  if (set.side === 'both') return 'perSide';
+  if (typeof set.side === 'string' && set.side.trim()) {
+    return set.side.trim();
+  }
+  return null;
+}
+
+function workoutCompletedAtIso(session) {
+  const raw = session.completedAt;
+  let date = null;
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    date = new Date(raw);
+  } else if (typeof raw === 'string' && raw.trim()) {
+    const parsed = Date.parse(raw);
+    if (Number.isFinite(parsed)) date = new Date(parsed);
+  }
+  if (!date || !Number.isFinite(date.getTime())) return null;
+  return date.toISOString();
+}
+
+function workoutDurationSeconds(session) {
+  const stored = Number(session.durationSeconds);
+  if (Number.isFinite(stored) && stored > 0) return Math.round(stored);
+  const parseMs = (value) => {
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (typeof value === 'string' && value.trim()) {
+      const parsed = Date.parse(value);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+    return null;
+  };
+  const started = parseMs(session.startedAt);
+  const completed = parseMs(session.completedAt);
+  if (started !== null && completed !== null && completed > started) {
+    return Math.max(1, Math.round((completed - started) / 1000));
+  }
+  return 0;
+}
+
+function buildWorkoutCompletedPayload(candidate, triggeredAt, forceBackfill) {
+  const { session, dayKey, space, sessionId } = candidate;
+  const rawSets = Array.isArray(session.sets) ? session.sets : [];
+  const validSets = rawSets.filter(isValidWorkoutSet);
+  const formalSets = validSets.filter((set) => !set.warmup);
+  const warmupSets = validSets.filter((set) => !!set.warmup);
+  if (formalSets.length === 0) return null;
+
+  const displayNames = isPlainObject(space.displayNames) ? space.displayNames : null;
+  const exerciseMap = new Map();
+  let volumeRaw = 0;
+  const prKeys = new Set();
+
+  for (const set of formalSets) {
+    const exerciseId = set.exerciseId;
+    const okName =
+      typeof set.name === 'string' && set.name.trim() ? set.name.trim() : exerciseId;
+    const displayName =
+      displayNames &&
+      typeof displayNames[exerciseId] === 'string' &&
+      displayNames[exerciseId].trim()
+        ? displayNames[exerciseId].trim()
+        : null;
+    let entry = exerciseMap.get(exerciseId);
+    if (!entry) {
+      entry = {
+        name: displayName || okName,
+        sets: 0,
+        maxWeight: 0,
+        repsList: [],
+        feels: [],
+        unit: 'kg',
+        plateScope: null,
+      };
+      exerciseMap.set(exerciseId, entry);
+    }
+    const weight = effectiveWorkoutSetKg(set);
+    volumeRaw += weight * set.r;
+    entry.sets += 1;
+    if (entry.sets === 1 || weight > entry.maxWeight) {
+      entry.maxWeight = Math.round(weight * 100) / 100;
+    }
+    entry.repsList.push(set.r);
+    entry.feels.push(typeof set.feel === 'string' ? set.feel : '');
+    if (entry.plateScope === null) {
+      entry.plateScope = workoutPlateScope(set);
+    }
+    if (set.pr === 'weight' || set.pr === 'reps') {
+      prKeys.add(`${exerciseId}|${set.pr}`);
+    }
+  }
+
+  return {
+    event: 'workout_completed',
+    source: 'fitness-log-selfhost',
+    triggeredAt,
+    dayKey,
+    sessionId,
+    kind: session.kind,
+    splitName: WORKOUT_SPLIT_NAMES[session.kind] || '训练日',
+    isBackfill: Boolean(session.backfill) || Boolean(forceBackfill),
+    completedAt: workoutCompletedAtIso(session),
+    formalSetsCount: formalSets.length,
+    warmupSetsCount: warmupSets.length,
+    volume: Math.round(volumeRaw * 10) / 10,
+    durationSeconds: workoutDurationSeconds(session),
+    prCount: prKeys.size,
+    exercises: Array.from(exerciseMap.values()),
+  };
+}
+
+async function readWorkoutWebhookSentIds(sentFile) {
+  const record = await readJsonFileSafe(sentFile);
+  if (!record || !Array.isArray(record.sessionIds)) return [];
+  return record.sessionIds
+    .filter((id) => typeof id === 'string' && id.trim())
+    .slice(-WORKOUT_WEBHOOK_SENT_LIMIT);
+}
+
+async function rememberWorkoutWebhookSentId(sentFile, sessionId) {
+  const existing = await readWorkoutWebhookSentIds(sentFile);
+  const next = existing.filter((id) => id !== sessionId);
+  next.push(sessionId);
+  const trimmed = next.slice(-WORKOUT_WEBHOOK_SENT_LIMIT);
+  await writePrivateFile(
+    sentFile,
+    `${JSON.stringify({ version: 1, sessionIds: trimmed }, null, 2)}\n`,
+    0o600
+  );
+}
+
+async function sendWorkoutDoneWebhook(webhookUrl, payload) {
+  try {
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'User-Agent': 'fitness-sync-server/1.0',
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
+    });
+    try {
+      await response.arrayBuffer();
+    } catch {
+      // Ignore response body errors; delivery result is determined by status.
+    }
+    if (response.ok) {
+      return { forwarded: true, status: response.status };
+    }
+    return { forwarded: false, status: response.status, reason: `http_${response.status}` };
+  } catch (err) {
+    const isTimeout = err && (err.name === 'TimeoutError' || err.name === 'AbortError');
+    return {
+      forwarded: false,
+      reason: isTimeout ? 'timeout' : 'network_error',
+    };
+  }
+}
+
 function splitRawUrl(rawUrl) {
   const input = typeof rawUrl === 'string' ? rawUrl : '/';
   const hashIdx = input.indexOf('#');
@@ -968,11 +1232,77 @@ async function startServer() {
   let feedbackWriteQueue = Promise.resolve();
   let sandboxWriteQueue = Promise.resolve();
   let sandboxFeedbackWriteQueue = Promise.resolve();
+  let workoutWebhookQueue = Promise.resolve();
 
   function runStateWrite(taskFn) {
     const run = stateWriteQueue.then(taskFn, taskFn);
     stateWriteQueue = run.catch(() => {});
     return run;
+  }
+
+  function runWorkoutWebhookTask(taskFn) {
+    const run = workoutWebhookQueue.then(taskFn, taskFn);
+    workoutWebhookQueue = run.catch(() => {});
+    return run;
+  }
+
+  function scheduleWorkoutCompletionNotifications({ previousState, nextState }) {
+    if (!config.workoutDoneWebhookUrl) return;
+    const previousIds = new Set(
+      collectWorkoutCandidates(previousState).map((candidate) => candidate.sessionId)
+    );
+    const freshCandidates = collectWorkoutCandidates(nextState).filter(
+      (candidate) => !previousIds.has(candidate.sessionId)
+    );
+    if (freshCandidates.length === 0) return;
+
+    let selected = freshCandidates;
+    let burstProtected = false;
+    if (freshCandidates.length > WORKOUT_BACKFILL_BURST_THRESHOLD) {
+      const newest = freshCandidates.slice().sort((a, b) => {
+        if (b.sortTime !== a.sortTime) return b.sortTime - a.sortTime;
+        if (b.dayKey !== a.dayKey) return b.dayKey.localeCompare(a.dayKey);
+        return b.sessionId.localeCompare(a.sessionId);
+      })[0];
+      selected = newest ? [newest] : [];
+      burstProtected = true;
+    } else {
+      selected = freshCandidates.slice().sort((a, b) => {
+        if (a.sortTime !== b.sortTime) return a.sortTime - b.sortTime;
+        return a.sessionId.localeCompare(b.sessionId);
+      });
+    }
+    if (selected.length === 0) return;
+
+    void runWorkoutWebhookTask(async () => {
+      for (const candidate of selected) {
+        try {
+          const sentIds = await readWorkoutWebhookSentIds(config.workoutWebhookSentFile);
+          if (sentIds.includes(candidate.sessionId)) continue;
+          const payload = buildWorkoutCompletedPayload(
+            candidate,
+            new Date().toISOString(),
+            burstProtected
+          );
+          if (!payload) continue;
+          const result = await sendWorkoutDoneWebhook(config.workoutDoneWebhookUrl, payload);
+          if (result.forwarded) {
+            await rememberWorkoutWebhookSentId(
+              config.workoutWebhookSentFile,
+              candidate.sessionId
+            );
+          } else {
+            console.error(
+              `[sync-server] Workout webhook delivery failed: ${result.reason || 'unknown'}`
+            );
+          }
+        } catch (err) {
+          console.error(
+            `[sync-server] Workout webhook error: ${err && err.code ? err.code : 'INTERNAL'}`
+          );
+        }
+      }
+    });
   }
 
   function runFeedbackWrite(taskFn) {
@@ -1365,6 +1695,7 @@ async function startServer() {
             {
               ok: true,
               hasWebhook: Boolean(config.webhookUrl),
+              hasWorkoutWebhook: Boolean(config.workoutDoneWebhookUrl),
               authRequired: true,
               selfHostOnly: true,
               updatedAt,
@@ -1486,14 +1817,14 @@ async function startServer() {
               return;
             }
             const mutationId = typeof parsed.mutationId === 'string' ? parsed.mutationId : null;
-            const saved = await runStateWrite(async () => {
+            const saveResult = await runStateWrite(async () => {
               const existing = await readStateRecord(config.stateFile);
               const prevRevision =
                 existing && Number.isInteger(existing.revision) && existing.revision >= 0
                   ? existing.revision
                   : 0;
               if (mutationId && existing && existing.mutationId === mutationId) {
-                return existing;
+                return { record: existing, previousState: null, created: false };
               }
               if (baseRevision !== undefined && baseRevision !== prevRevision) return null;
               const revision = prevRevision + 1;
@@ -1518,13 +1849,18 @@ async function startServer() {
                 console.error('[sync-server] Could not prune state backups:', err.code || 'unknown error');
               });
 
-              return record;
+              return {
+                record,
+                previousState: existing && isPlainObject(existing.state) ? existing.state : null,
+                created: true,
+              };
             });
 
-            if (!saved) {
+            if (!saveResult) {
               sendJson(req, res, 409, { ok: false, error: 'State revision changed' }, config.corsOrigins);
               return;
             }
+            const saved = saveResult.record;
 
             sendJson(
               req,
@@ -1541,6 +1877,12 @@ async function startServer() {
               },
               config.corsOrigins
             );
+            if (saveResult.created) {
+              scheduleWorkoutCompletionNotifications({
+                previousState: saveResult.previousState,
+                nextState: saved.state,
+              });
+            }
             return;
           }
 
@@ -1866,7 +2208,7 @@ async function startServer() {
   console.log(`[sync-server] Desktop test entry: http://${displayHost}:${actualPort}/desktop (isolated storage)`);
   console.log(`[sync-server] Desktop sandbox dir: ${formatDisplayPath(config.sandboxDir)} | Snapshot source: ${formatDisplayPath(config.snapshotSourceFile)} (read-only)`);
   console.log(
-    `[sync-server] Auth: enabled (authRequired=true) | Webhook: ${config.webhookUrl ? 'enabled (hasWebhook=true)' : 'disabled (hasWebhook=false)'}`
+    `[sync-server] Auth: enabled (authRequired=true) | Webhook: ${config.webhookUrl ? 'enabled (hasWebhook=true)' : 'disabled (hasWebhook=false)'} | Workout webhook: ${config.workoutDoneWebhookUrl ? 'enabled (hasWorkoutWebhook=true)' : 'disabled (hasWorkoutWebhook=false)'}`
   );
   console.log(
     `[sync-server] EnvFile: ${formatDisplayPath(config.envFile)} | DataDir: ${formatDisplayPath(config.dataDir)} | MaxBackups: ${config.maxBackups}`
