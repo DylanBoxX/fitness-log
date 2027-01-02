@@ -3039,6 +3039,8 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
 }
 .mediaIconBtn:hover{background:rgba(255,255,255,.13);color:var(--ink)}
 .mediaIconBtn.hasMedia{background:var(--accent-soft);color:var(--accent);border-color:var(--hairline-strong)}
+.mediaIconBtn.isUploading{background:var(--accent-soft);color:var(--accent);border-color:var(--hairline-strong)}
+.mediaIconBtn.hasUploadErr{background:var(--danger-soft);color:var(--danger);border-color:var(--hairline-strong)}
 .mediaCamIcon{width:19px;height:19px;flex:none}
 .mediaCountBadge{
  position:absolute;top:-3px;right:-3px;
@@ -3049,6 +3051,7 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
  font-size:var(--text-label);font-weight:700;line-height:1;
  pointer-events:none;
 }
+.mediaCountBadge.isErr{background:var(--danger);color:var(--bg)}
 .restTopActions{display:inline-flex;align-items:center;gap:6px;flex:none;max-width:100%}
 .trainTopBar .restMediaBtn{width:44px;height:44px;padding:0}
 .largeText .trainTopBar.isRestTopBar{flex-wrap:nowrap;gap:4px}
@@ -3153,11 +3156,25 @@ dialog.inAppCamDlg h2{
  position:absolute;inset:0;width:100%;height:100%;
  object-fit:cover;background:#000;
 }
-.inAppCamTop{
+.inAppCamHeader{
  position:relative;z-index:2;
+ display:flex;flex-direction:column;gap:6px;
+ padding:calc(10px + env(safe-area-inset-top)) 12px 8px;
+ background:linear-gradient(180deg,rgba(11,13,15,.86) 0%,rgba(11,13,15,.36) 72%,rgba(11,13,15,0) 100%);
+}
+.inAppCamTop{
  display:flex;align-items:center;justify-content:space-between;gap:8px;
- padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
- background:linear-gradient(180deg,rgba(11,13,15,.82) 0%,rgba(11,13,15,0) 100%);
+}
+.inAppCamSubRow{
+ display:flex;align-items:center;justify-content:center;min-height:24px;
+}
+.inAppCamSubPill{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ max-width:100%;padding:3px 10px;
+ border-radius:var(--r-pill);border:1px solid var(--hairline);
+ background:rgba(11,13,15,.78);color:var(--ink);
+ font-size:var(--text-label);font-weight:600;line-height:1.3;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .inAppCamTopBtn{
  min-height:44px;min-inline-size:44px;padding:6px 12px;
@@ -3279,6 +3296,84 @@ dialog.inAppCamDlg h2{
 .mediaPreviewImg{display:block;width:100%;max-height:220px;object-fit:cover}
 .mediaPreviewVideo{display:block;width:100%;max-height:260px;background:#000}
 .mediaPreviewPlaceholder{padding:12px;text-align:center;font-size:var(--text-caption);color:var(--secondary)}
+
+/* Background Media Upload Status & Queue (v29) */
+.bgUploadBar{
+ position:relative;
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ width:100%;min-height:44px;padding:6px 12px 9px;margin-bottom:6px;
+ border-radius:var(--r-md);
+ background:var(--surface-soft);color:var(--ink);
+ border:1px solid var(--hairline-strong);
+ font-size:var(--text-caption);font-weight:600;text-align:left;
+ overflow:hidden;flex:none;
+}
+.bgUploadBar[hidden]{display:none}
+.bgUploadBar:hover{background:var(--surface-hover);color:var(--ink)}
+.bgUploadBar.isErr{background:var(--danger-soft);color:var(--ink)}
+.bgUploadMain{display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1}
+.bgUploadDot{width:8px;height:8px;border-radius:var(--r-pill);background:var(--accent);flex:none}
+.bgUploadBar.isErr .bgUploadDot{background:var(--danger)}
+.bgUploadText{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bgUploadCue{font-size:var(--text-label);font-weight:700;color:var(--accent);white-space:nowrap;flex:none}
+.bgUploadBar.isErr .bgUploadCue{color:var(--danger)}
+.bgUploadTrack{position:absolute;left:10px;right:10px;bottom:3px;height:3px;display:block;border-radius:var(--r-pill);background:rgba(255,255,255,.12);overflow:hidden;pointer-events:none}
+.bgUploadFill{display:block;height:100%;border-radius:var(--r-pill);background:var(--accent);width:0%;transition:width 120ms linear}
+.largeText .bgUploadText{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+@keyframes bgUploadPulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media(prefers-reduced-motion:no-preference){
+ .bgUploadBar.isUploading .bgUploadDot{animation:bgUploadPulse 1.2s ease-in-out infinite}
+}
+@media(max-height:540px){
+ body.training:has(#bgMediaUploadBar:not([hidden])) main{padding-top:calc(3px + env(safe-area-inset-top));padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .bgUploadBar{margin-bottom:2px;padding:4px 10px 7px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .trainStage{gap:1px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .trainTopBar{min-height:36px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .trainTopBar .quiet,
+ body.training:has(#bgMediaUploadBar:not([hidden])) .trainProgressBtn{min-height:34px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .trainHeading .trainExTitleBtn{min-height:36px;padding-block:0}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .trainStage .heroStage{gap:0;padding-block:0}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .heroNumTrigger,
+ body.training:has(#bgMediaUploadBar:not([hidden])) .heroPinBtn{min-height:44px;padding:0 8px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .heroWeightNum{font-size:clamp(28px,2.3rem,46px)}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .heroRepsNum{font-size:var(--text-display)}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .heroRepsTrigger{min-height:44px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .heroWeightSub{font-size:var(--text-label);min-height:14px;line-height:1.15}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .fei-perch{height:48px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .fei-perch-actor{width:52px;height:50px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .fei-studio-img{height:50px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .fei-action-img{height:50px;max-width:52px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .fei-3d-actor,
+ body.training:has(#bgMediaUploadBar:not([hidden])) .fei-perch-actor .fei-spin-egg{width:48px;height:48px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .trainStage .setRailWrap{padding-top:0;gap:0}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .trainStage .setRailSummaryBtn{padding-block:0;min-height:44px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .trainStage .setChip{padding-block:2px;min-height:32px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .trainStage .restHero{gap:2px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .trainStage .fei-rest-depth{gap:2px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .trainStage .fei-rest-visual .fei-action-img{width:92px;height:92px;max-width:92px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .trainStage .fei-rest-spin-img{width:112px;height:112px}
+ body.training:has(#bgMediaUploadBar:not([hidden])) .trainCtaBar{padding-top:4px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+}
+.mediaQueueList{display:grid;gap:8px}
+.mediaQueueCard{
+ display:grid;gap:6px;padding:10px;
+ border-radius:var(--r-md);background:var(--surface-soft);border:1px solid var(--hairline);
+}
+.mediaQueueCard.isErr{background:var(--danger-soft);border-color:var(--hairline-strong)}
+.mediaQueueCard.isErr .mediaDelBtn{background:var(--surface);color:var(--danger)}
+.mediaQueueHead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.mediaQueueOps{display:flex;align-items:center;gap:6px;flex:none}
+.mediaQueueErr{font-size:var(--text-label);color:var(--danger);line-height:1.4;overflow-wrap:anywhere}
+.mediaRetryBtn{
+ min-height:44px;min-inline-size:44px;padding:6px 12px;
+ border-radius:var(--r-sm);background:var(--accent);color:var(--lime-ink);
+ font-size:var(--text-caption);font-weight:700;
+}
+.mediaCancelBtn{
+ min-height:44px;min-inline-size:44px;padding:6px 10px;
+ border-radius:var(--r-sm);background:var(--surface-hover);color:var(--ink);
+ font-size:var(--text-caption);font-weight:600;
+}
 </style>
 </head>
 <body>
@@ -3299,6 +3394,7 @@ dialog.inAppCamDlg h2{
  </div>
  <div id="desktopTestBar" class="desktopTestBar" hidden></div>
  <div id="notice" role="alert"></div>
+ <button type="button" id="bgMediaUploadBar" class="bgUploadBar" data-a="openBgMediaQueue" hidden></button>
  <header class="spread pageHead"><h1 class="title"></h1><div class="pageHeadRight"><small id="context"></small><span id="pageHeadAction"></span></div></header>
  <div id="app"></div>
 </main>
@@ -8628,10 +8724,24 @@ function draftExerciseMediaCount(d,exerciseId){
  if(!exerciseId)return d.media.length;
  return d.media.filter(m=>m&&m.exerciseId===exerciseId).length;
 }
+function mediaButtonVisualState(savedCount){
+ const counts=typeof getMediaUploadCounts==='function'?getMediaUploadCounts():{active:0,failed:0};
+ if(counts.active>0){
+  return {cls:' isUploading',badgeText:'↑'+counts.active,badgeErr:false};
+ }
+ if(counts.failed>0){
+  return {cls:' hasUploadErr',badgeText:'!',badgeErr:true};
+ }
+ if(savedCount>0){
+  return {cls:' hasMedia',badgeText:String(savedCount),badgeErr:false};
+ }
+ return {cls:'',badgeText:'',badgeErr:false};
+}
 function trainTopBar(checklistLabel,restTitle,restMediaCount=0){
  if(restTitle!=null){
-  let badge=restMediaCount>0?'<span class="mediaCountBadge mono">'+restMediaCount+'</span>':'';
-  return '<div class="trainTopBar isRestTopBar"><span class="trainExTitle restTopTitle">'+esc(restTitle)+'</span><div class="restTopActions"><button type="button" class="mediaIconBtn restMediaBtn'+(restMediaCount>0?' hasMedia':'')+'" id="restMediaBtn" data-a="openMovementMedia" data-v="draft" aria-label="拍摄或上传动作视频和照片">'+MEDIA_CAMERA_SVG+badge+'</button><button type="button" class="quiet trainProgressBtn mono" id="trainChecklistTopBtn" data-a="openTrainChecklist" aria-label="打开训练清单">'+esc(checklistLabel)+'</button></div></div>';
+  let mv=mediaButtonVisualState(restMediaCount);
+  let badge=mv.badgeText?'<span class="mediaCountBadge mono'+(mv.badgeErr?' isErr':'')+'">'+esc(mv.badgeText)+'</span>':'';
+  return '<div class="trainTopBar isRestTopBar"><span class="trainExTitle restTopTitle">'+esc(restTitle)+'</span><div class="restTopActions"><button type="button" class="mediaIconBtn restMediaBtn'+mv.cls+'" id="restMediaBtn" data-a="openMovementMedia" data-v="draft" aria-label="拍摄或上传动作视频和照片">'+MEDIA_CAMERA_SVG+badge+'</button><button type="button" class="quiet trainProgressBtn mono" id="trainChecklistTopBtn" data-a="openTrainChecklist" aria-label="打开训练清单">'+esc(checklistLabel)+'</button></div></div>';
  }
  return '<div class="trainTopBar"><button type="button" class="quiet trainHomeBtn" data-a="trainHome" aria-label="返回首页" title="返回首页">'+icon('back')+' 首页</button><button type="button" class="quiet trainProgressBtn mono" id="trainChecklistTopBtn" data-a="openTrainChecklist" aria-label="打开训练清单">'+esc(checklistLabel)+'</button><button type="button" class="quiet" data-a="finish" aria-label="结束训练">结束</button></div>';
 }
@@ -8788,8 +8898,9 @@ function train(){
 
  // Exercise Title (tap for last 5 history, minimal history icon + restrained camera button; hidden during calm breathing rest)
  let histIcon='<svg class="trainExHistIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>';
- let mediaBadge=curMediaCount>0?'<span class="mediaCountBadge mono">'+curMediaCount+'</span>':'';
- let exHead=isBreathingRest?'':('<div class="trainExHead"><button type="button" class="trainExTitleBtn" data-a="exerciseHistory" data-v="'+esc(id)+'" aria-label="查看'+esc(displayLabel(id,name))+'近 5 次历史"><span class="trainExTitle">'+esc(displayLabel(id,name))+'</span>'+histIcon+'</button><button type="button" class="mediaIconBtn'+(curMediaCount>0?' hasMedia':'')+'" id="trainMediaBtn" data-a="openMovementMedia" data-v="draft" aria-label="拍摄或上传动作视频和照片">'+MEDIA_CAMERA_SVG+mediaBadge+'</button></div>');
+ let mvTrain=mediaButtonVisualState(curMediaCount);
+ let mediaBadge=mvTrain.badgeText?'<span class="mediaCountBadge mono'+(mvTrain.badgeErr?' isErr':'')+'">'+esc(mvTrain.badgeText)+'</span>':'';
+ let exHead=isBreathingRest?'':('<div class="trainExHead"><button type="button" class="trainExTitleBtn" data-a="exerciseHistory" data-v="'+esc(id)+'" aria-label="查看'+esc(displayLabel(id,name))+'近 5 次历史"><span class="trainExTitle">'+esc(displayLabel(id,name))+'</span>'+histIcon+'</button><button type="button" class="mediaIconBtn'+mvTrain.cls+'" id="trainMediaBtn" data-a="openMovementMedia" data-v="draft" aria-label="拍摄或上传动作视频和照片">'+MEDIA_CAMERA_SVG+mediaBadge+'</button></div>');
 
  // Hero Stage Content (either Breathing Rest OR Active Core Readouts)
  let heroContent='';
@@ -10797,6 +10908,7 @@ function render(){
  if(page==='trend')renderTrendExerciseList();
  showResults();tick();notice();
  if(typeof renderDesktopBanner==='function')renderDesktopBanner();
+ if(typeof refreshMediaUploadBar==='function')refreshMediaUploadBar();
  if(typeof updateFeedbackFabUI==='function')updateFeedbackFabUI();
  syncTrainingWakeLock('render');
  try{window.__fitnessPwaMaybeUpdate?.()}catch{}
@@ -11127,6 +11239,7 @@ function executeUnifiedSwipeRemove(action,key){
   let removed=recDay.sessions.splice(idx,1)[0];
   const deletedAt=Math.max(Date.now(),Number(removed.editedAt)||0);
   markHistorySessionDeleted(S(),sid,deletedAt);
+  if(typeof onSessionDeleted==='function')onSessionDeleted(sid);
   pendingHistoryUndo={date,sid,whole:true,session:structuredClone(removed),sessionIndex:idx,deletedAt};
   if(!recDay.sessions.length&&!(recDay.kg!=null&&recDay.kg!=='')&&!(recDay.cm!=null&&recDay.cm!=='')&&!(recDay.body&&Object.keys(recDay.body).length)&&!(recDay.photos&&recDay.photos.length))delete S().days[date];
   recomputeAllPrs();save();render();toastUndo('已删除整场训练');
@@ -12517,6 +12630,7 @@ function finishDraft(d){
      const done=remote.days?.[d.date]?.sessions?.find(s=>s.kind===d.k&&(s.draftStartedAt??s.startedAt)===d.startedAt);
      if(done){
       db.blank=mergeRealSpaces(db.blank,remote,{localTs:Date.now(),remoteTs:Date.now()});
+      if(typeof registerDraftFinalized==='function')registerDraftFinalized(d.startedAt,done.id,d.date);
       summaryInfo=buildSummaryInfo(d.date,done.id);
       startContext(d.date);save();go(summaryInfo?'summary':'history');
       return;
@@ -12563,7 +12677,10 @@ function complete(k,list,d,backfill){
   }
  }
  dayRec.sessions.push(session);
- if(source){session.volume=sessionMetrics(session).totalVolume;recomputeAllPrs()}
+ if(source){
+  if(typeof registerDraftFinalized==='function')registerDraftFinalized(source.startedAt,sid,d);
+  session.volume=sessionMetrics(session).totalVolume;recomputeAllPrs()
+ }
  let draftPrefs=S().draft?.prefs,draftBase=S().draft?.prefsBase;
  if(draftPrefs){
   let all=S().preferences??={};
@@ -12592,7 +12709,7 @@ function buildSummaryInfo(date,sessionId){
  let prev=previousSession(sess.kind,date,sess.id);
  return {sessionId:sess.id,date,k:sess.kind,prevDate:prev?.date||null,prevSessionId:prev?.session?.id||null};
 }
-const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','setDefaultRestSeconds','toggleFeiCompanion','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetUnit','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','equipMode','equipUnit','equipUnits','equipPlateScope','equipPlateUnit','equipStepKg','equipStepLb','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','redoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','toggleMoveTarget','adjustMoveTarget','undoPlanSyncBack','customMode','customUnit','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnit','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName','calPrev','calNext','calToday','calExpand','calMonth','calBack','qbPickKind','qbSetCount','qbScope','qbUnit','qbSave','openMovementMedia','mediaOpenInAppRecorder','mediaPickCameraVideo','mediaPickCameraPhoto','mediaPickAlbum','mediaDelete','mediaTogglePreview','inAppCamClose','inAppCamToggleRecord','inAppCamSetZoom','inAppCamSwitchDevice','inAppCamCycleLens','inAppCamFallbackNative'];
+const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','setDefaultRestSeconds','toggleFeiCompanion','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetUnit','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','equipMode','equipUnit','equipUnits','equipPlateScope','equipPlateUnit','equipStepKg','equipStepLb','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','redoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','toggleMoveTarget','adjustMoveTarget','undoPlanSyncBack','customMode','customUnit','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnit','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName','calPrev','calNext','calToday','calExpand','calMonth','calBack','qbPickKind','qbSetCount','qbScope','qbUnit','qbSave','openMovementMedia','openBgMediaQueue','mediaOpenInAppRecorder','mediaPickCameraVideo','mediaPickCameraPhoto','mediaPickAlbum','mediaDelete','mediaTogglePreview','mediaCancelUpload','mediaRetryUpload','mediaRemoveUpload','inAppCamClose','inAppCamToggleRecord','inAppCamSetZoom','inAppCamSwitchDevice','inAppCamCycleLens','inAppCamFallbackNative'];
 function handle(a,v){
  if(recoveryText!==null){
   if(a==='rawJournal')triggerTextDownload('journal-recovery.txt',recoveryText,'text/plain;charset=utf-8');
@@ -12714,7 +12831,7 @@ function handle(a,v){
   break;
  }
  case 'undoHistorySetDelete':undoHistorySetDelete();break;
- case 'discard':if(d&&!recorded(d).length){markDraftDiscarded(S(),d);S().draft=null;save();go('home')}break;
+ case 'discard':if(d&&!recorded(d).length){markDraftDiscarded(S(),d);if(typeof onDraftDiscarded==='function')onDraftDiscarded(d);S().draft=null;save();go('home')}break;
  case 'done':if(d)finishDraft(d);break;
  case 'selectday':editingHistorySetKey=null;startContext(v);render();break;
  case 'backfill':openBackfillSheet(selected);break;
@@ -12746,12 +12863,16 @@ function handle(a,v){
  case 'sample':if(isSelfHostOnly()||isDesktopSandbox())break;rec(selected).photos.push(samplePhoto);save();render();break;
  case 'range':if(page==='trend')route().basis='';range=+v;render();break;
  case 'openMovementMedia':openMovementMediaSheet(v);break;
+ case 'openBgMediaQueue':openBgMediaQueueSheet();break;
  case 'mediaOpenInAppRecorder':void openInAppVideoRecorder();break;
  case 'mediaPickCameraVideo':$('#mediaInputVideo')?.click();break;
  case 'mediaPickCameraPhoto':$('#mediaInputPhoto')?.click();break;
  case 'mediaPickAlbum':$('#mediaInputAlbum')?.click();break;
  case 'mediaTogglePreview':toggleMovementMediaPreview(v);break;
  case 'mediaDelete':deleteMovementMediaItem(v);break;
+ case 'mediaCancelUpload':cancelMediaUploadTask(v);break;
+ case 'mediaRetryUpload':retryMediaUploadTask(v);break;
+ case 'mediaRemoveUpload':removeMediaUploadTask(v);break;
  case 'inAppCamClose':closeInAppVideoRecorder();break;
  case 'inAppCamToggleRecord':toggleInAppVideoRecording();break;
  case 'inAppCamSetZoom':void applyInAppCameraZoomPreset(Number(v));break;
@@ -15420,7 +15541,7 @@ function fbRectsOverlap(a,b,pad=0){
 }
 function fbProtectedRects(){
  const vh=window.innerHeight||800,vw=window.innerWidth||390;
- const sels='#bottomNav,.barhead button,#app button,#app a,#app input,#app select,#app textarea,#app summary,label.file,label:has(input[type="file"]),#app [role="button"],#app [data-a],.homeTodayEst,.homeTodayHighlight,.homeFeiCopy,.homeFeiVisual,.photoToggleRow,.sharePhotoBar,.shareTip,.fei-perch-copy,.fei-rest-readout,.fei-rest-meta>span,.fei-rest-whisper,#live .toast';
+ const sels='#bottomNav,.barhead button,#bgMediaUploadBar:not([hidden]),#app button,#app a,#app input,#app select,#app textarea,#app summary,label.file,label:has(input[type="file"]),#app [role="button"],#app [data-a],.homeTodayEst,.homeTodayHighlight,.homeFeiCopy,.homeFeiVisual,.photoToggleRow,.sharePhotoBar,.shareTip,.fei-perch-copy,.fei-rest-readout,.fei-rest-meta>span,.fei-rest-whisper,#live .toast';
  const out=[];
  document.querySelectorAll(sels).forEach(el=>{
   const st=getComputedStyle(el);
@@ -16195,7 +16316,7 @@ window.__fitnessWakeLockDebug=()=>{
  };
 };
 /* =========================================================
-   MOVEMENT MEDIA CAPTURE / UPLOAD & PREVIEW DRAWER (v26)
+   MOVEMENT MEDIA CAPTURE / NON-BLOCKING BACKGROUND QUEUE (v29)
    ========================================================= */
 const MEDIA_ALLOWED_MIMES=new Set([
  'video/mp4','video/webm','video/quicktime','video/3gpp',
@@ -16206,6 +16327,7 @@ const MEDIA_EXT_TO_MIME={
  '.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.heic':'image/heic','.heif':'image/heif'
 };
 const MEDIA_MAX_CLIENT_BYTES=200*1024*1024;
+const MEDIA_UPLOAD_TIMEOUT_MS=180000;
 const MEDIA_LARGE_VIDEO_HINT_BYTES=25*1024*1024;
 const INAPP_CAM_PREF_KEY='training.inappCam.lens.v1';
 const INAPP_CAM_TARGET_ZOOM=0.6;
@@ -16225,6 +16347,7 @@ const INAPP_CAM_MIME_CANDIDATES=[
  'video/webm'
 ];
 let mediaSheetState=null;
+let mediaLastLargeHintMsg='';
 const mediaBlobCache=new Map();
 let inAppCamState=null;
 
@@ -16372,6 +16495,21 @@ function formatRecTimer(ms){
  return pad(Math.floor(sec/60))+':'+pad(sec%60);
 }
 
+// In-memory serial background upload queue (concurrency = 1)
+const mediaUploadQueue=[];
+let mediaUploadActiveId='';
+let mediaUploadSeq=0;
+let mediaUploadBatchCompleted=0;
+let mediaUploadLastCompletedKind='video';
+const draftToFinalizedSessionMap=new Map();
+const discardedDraftIdSet=new Set();
+const deletedSessionIdSet=new Set();
+let mediaBeforeUnloadBound=false;
+
+function mediaToast(msg){
+ if(!msg)return;
+ toast(msg);
+}
 function inferMovementMediaMime(file){
  const rawType=String(file?.type||'').split(';')[0].trim().toLowerCase();
  if(MEDIA_ALLOWED_MIMES.has(rawType))return rawType;
@@ -16406,11 +16544,208 @@ function movementMediaUploadEligibility(){
  }
  return {allowed:true,reason:'ok',message:''};
 }
+function getMediaUploadCounts(){
+ let uploading=0,queued=0,failed=0,activeTask=null;
+ for(const t of mediaUploadQueue){
+  if(t.status==='uploading'){uploading++;activeTask=t;}
+  else if(t.status==='queued'){queued++;}
+  else if(t.status==='failed'){failed++;}
+ }
+ return {uploading,queued,active:uploading+queued,failed,total:mediaUploadQueue.length,activeTask};
+}
+function hasActiveMediaUploads(){
+ return mediaUploadQueue.some(t=>t.status==='uploading'||t.status==='queued');
+}
+function handleMediaUploadBeforeUnload(e){
+ if(!hasActiveMediaUploads())return;
+ e.preventDefault();
+ e.returnValue='动作视频/照片仍在后台上传，离开页面将中断上传。';
+ return e.returnValue;
+}
+function syncMediaBeforeUnload(){
+ const active=hasActiveMediaUploads();
+ if(active&&!mediaBeforeUnloadBound){
+  try{window.addEventListener('beforeunload',handleMediaUploadBeforeUnload)}catch{}
+  mediaBeforeUnloadBound=true;
+ }else if(!active&&mediaBeforeUnloadBound){
+  try{window.removeEventListener('beforeunload',handleMediaUploadBeforeUnload)}catch{}
+  mediaBeforeUnloadBound=false;
+ }
+}
+function registerDraftFinalized(draftStartedAt,sessionId,dayKey){
+ if(draftStartedAt==null||!sessionId)return;
+ const draftId=String(draftStartedAt);
+ draftToFinalizedSessionMap.set(draftId,{sessionId,dayKey:dayKey||today(),finalizedAt:Date.now()});
+ for(const t of mediaUploadQueue){
+  if(t.targetType==='draft'&&t.draftId===draftId){
+   t.finalizedSessionId=sessionId;
+   if(dayKey)t.dayKey=dayKey;
+  }
+ }
+}
+function onDraftDiscarded(draft){
+ if(!draft||draft.startedAt==null)return;
+ const draftId=String(draft.startedAt);
+ discardedDraftIdSet.add(draftId);
+ let changed=false;
+ for(let i=mediaUploadQueue.length-1;i>=0;i--){
+  const t=mediaUploadQueue[i];
+  if(t.targetType==='draft'&&t.draftId===draftId){
+   t._discardCancelled=true;
+   if(t.xhr){try{t.xhr.abort()}catch{}}
+   t.xhr=null;
+   if(mediaUploadActiveId===t.id)mediaUploadActiveId='';
+   mediaUploadQueue.splice(i,1);
+   changed=true;
+  }
+ }
+ if(changed){
+  syncMediaBeforeUnload();
+  refreshMediaUploadUI({skipRender:true});
+  void pumpMediaUploadQueue();
+ }
+}
+function onSessionDeleted(sessionId){
+ if(!sessionId)return;
+ deletedSessionIdSet.add(sessionId);
+ let changed=false;
+ for(let i=mediaUploadQueue.length-1;i>=0;i--){
+  const t=mediaUploadQueue[i];
+  const matchesDirect=t.targetType==='session'&&t.sessionId===sessionId;
+  const mapped=t.targetType==='draft'&&t.draftId?draftToFinalizedSessionMap.get(t.draftId):null;
+  const matchesMapped=!!(mapped&&mapped.sessionId===sessionId)||t.finalizedSessionId===sessionId;
+  if(matchesDirect||matchesMapped){
+   t._discardCancelled=true;
+   if(t.xhr){try{t.xhr.abort()}catch{}}
+   t.xhr=null;
+   if(mediaUploadActiveId===t.id)mediaUploadActiveId='';
+   mediaUploadQueue.splice(i,1);
+   changed=true;
+  }
+ }
+ if(changed){
+  syncMediaBeforeUnload();
+  refreshMediaUploadUI({skipRender:true});
+  void pumpMediaUploadQueue();
+ }
+}
+function isDraftIdDiscarded(draftId){
+ if(!draftId)return false;
+ if(discardedDraftIdSet.has(draftId))return true;
+ const discMap=S()?.discardedDraftIds;
+ return !!(discMap&&Number(discMap[draftId])>0);
+}
+function isSessionIdDeleted(sessionId){
+ if(!sessionId)return false;
+ if(deletedSessionIdSet.has(sessionId))return true;
+ const list=S()?.deletedSessionIds;
+ return Array.isArray(list)&&list.some(item=>(typeof item==='string'?item:item?.id)===sessionId);
+}
+function resolveUploadTaskDestination(task){
+ if(!task)return {type:'orphaned'};
+ if(task.targetType==='draft'){
+  const draftId=String(task.draftId||'');
+  if(draftId&&isDraftIdDiscarded(draftId))return {type:'discarded'};
+  const curDraft=S()?.draft;
+  if(curDraft&&(!draftId||String(curDraft.startedAt)===draftId)){
+   return {type:'draft',draft:curDraft,dayKey:curDraft.date||task.dayKey};
+  }
+  const mapped=draftId?draftToFinalizedSessionMap.get(draftId):null;
+  const candidateSid=mapped?.sessionId||task.finalizedSessionId||task.sessionId||'';
+  const candidateDay=mapped?.dayKey||task.dayKey;
+  if(candidateSid&&isSessionIdDeleted(candidateSid))return {type:'discarded'};
+  if(candidateSid&&candidateDay){
+   const sess=findSession(candidateDay,candidateSid);
+   if(sess)return {type:'session',session:sess,dayKey:candidateDay,promotedFromDraft:true};
+  }
+  if(task.dayKey&&S()?.days?.[task.dayKey]?.sessions){
+   const sess=S().days[task.dayKey].sessions.find(s=>s&&((candidateSid&&s.id===candidateSid)||(draftId&&String(s.draftStartedAt??s.startedAt)===draftId)));
+   if(sess){
+    if(isSessionIdDeleted(sess.id))return {type:'discarded'};
+    return {type:'session',session:sess,dayKey:task.dayKey,promotedFromDraft:true};
+   }
+  }
+  if(draftId){
+   for(const [dk,dayObj] of Object.entries(S()?.days||{})){
+    const sess=(dayObj?.sessions||[]).find(s=>s&&((candidateSid&&s.id===candidateSid)||String(s.draftStartedAt??s.startedAt)===draftId));
+    if(sess){
+     if(isSessionIdDeleted(sess.id))return {type:'discarded'};
+     return {type:'session',session:sess,dayKey:dk,promotedFromDraft:true};
+    }
+   }
+  }
+  return {type:'orphaned'};
+ }
+ if(task.targetType==='session'){
+  if(task.sessionId&&isSessionIdDeleted(task.sessionId))return {type:'discarded'};
+  const sess=findSession(task.dayKey,task.sessionId);
+  if(sess)return {type:'session',session:sess,dayKey:task.dayKey,promotedFromDraft:false};
+  return {type:'orphaned'};
+ }
+ return {type:'orphaned'};
+}
+function attachUploadedMediaToDestination(task,savedMedia){
+ const normalized=normalizeMediaItem(savedMedia);
+ if(!normalized)return {attached:false,reason:'invalid_media'};
+ // Lock captured exercise & set context (Boundary A)
+ if(task.exerciseId&&!normalized.exerciseId)normalized.exerciseId=task.exerciseId;
+ if(task.exerciseName&&!normalized.exerciseName)normalized.exerciseName=task.exerciseName;
+ if(Number.isInteger(task.setIndex)&&task.setIndex>=1&&normalized.setIndex==null)normalized.setIndex=task.setIndex;
+ if(task.note&&!normalized.note)normalized.note=task.note;
+ if(task.dayKey&&!normalized.dayKey)normalized.dayKey=task.dayKey;
+
+ const dest=resolveUploadTaskDestination(task);
+ if(dest.type==='discarded'||dest.type==='orphaned'){
+  return {attached:false,reason:dest.type};
+ }
+ const now=Date.now();
+ if(dest.type==='draft'&&dest.draft){
+  dest.draft.media=Array.isArray(dest.draft.media)?dest.draft.media:[];
+  if(!dest.draft.media.some(x=>x.id===normalized.id))dest.draft.media.push(normalized);
+  dest.draft.updatedAt=Math.max(now,(Number(dest.draft.updatedAt)||0)+1);
+  save();
+  return {attached:true,targetType:'draft',dayKey:dest.dayKey,item:normalized};
+ }
+ if(dest.type==='session'&&dest.session){
+  dest.session.media=Array.isArray(dest.session.media)?dest.session.media:[];
+  if(!dest.session.media.some(x=>x.id===normalized.id))dest.session.media.push(normalized);
+  dest.session.mediaEditedAt=now;
+  dest.session.editedAt=Math.max(Number(dest.session.editedAt)||0,now);
+  save();
+  // Immediately sync finalized session state to /api/state so history/summary/remote see it right away (Boundary B)
+  if(syncInitialized&&canUseSelfHostApi()&&!isolatedPreview&&!isDesktopSandbox()&&getSelfHostKey()&&!syncAuthFailed){
+   void pushSelfHostState('media-upload');
+  }
+  return {attached:true,targetType:'session',sessionId:dest.session.id,dayKey:dest.dayKey,promotedFromDraft:!!dest.promotedFromDraft,item:normalized};
+ }
+ return {attached:false,reason:'unknown'};
+}
+function formatMediaUploadError(err,fileName){
+ const status=Number(err?.status)||0;
+ if(status===401)return '口令校验失败（401），请检查同步口令后重试';
+ if(status===413)return (fileName||'文件')+' 超过服务端体积上限（413）';
+ if(status===415)return (fileName||'文件')+' 格式不受支持（415）';
+ if(status===408)return '上传超时，原文件已保留，可点重试';
+ if(status>=500)return '服务端异常（HTTP '+status+'），原文件已保留，可点重试';
+ if(status===0)return '网络异常中断，原文件已保留，可点重试';
+ return (err?.message||'上传失败')+'（HTTP '+status+'），可点重试';
+}
 function resolveMediaSheetContext(state){
  if(!state)return null;
  if(state.mode==='draft'){
   const d=S().draft;
-  if(!d)return null;
+  if(!d){
+   // If draft was finalized while sheet is open, seamlessly fall back to finalized session!
+   const mapped=state.draftId?draftToFinalizedSessionMap.get(String(state.draftId)):null;
+   if(mapped){
+    const sess=findSession(mapped.dayKey,mapped.sessionId);
+    if(sess){
+     state.mode='session';state.date=mapped.dayKey;state.sessionId=sess.id;
+     return resolveMediaSheetContext(state);
+    }
+   }
+   return null;
+  }
   const exercises=(d.ex||[]).map(row=>({
    id:row[4],
    name:displayLabel(row[4],row[0]),
@@ -16420,11 +16755,25 @@ function resolveMediaSheetContext(state){
    kind:'draft',
    title:'练中 · '+(splitFull[d.k]||'训练'),
    dayKey:d.date||today(),
+   draftId:d.startedAt!=null?String(d.startedAt):'',
    sessionId:d.startedAt?draftSessionId(d):null,
    draft:d,
    session:null,
    exercises,
    mediaList:Array.isArray(d.media)?d.media:[]
+  };
+ }
+ if(state.mode==='queue'){
+  return {
+   kind:'queue',
+   title:'后台上传队列',
+   dayKey:today(),
+   draftId:'',
+   sessionId:null,
+   draft:null,
+   session:null,
+   exercises:[],
+   mediaList:[]
   };
  }
  const sess=findSession(state.date,state.sessionId);
@@ -16446,6 +16795,7 @@ function resolveMediaSheetContext(state){
   kind:'session',
   title:(page==='summary'?'练后收尾':'历史补传')+' · '+state.date,
   dayKey:state.date,
+  draftId:'',
   sessionId:sess.id,
   draft:null,
   session:sess,
@@ -16453,30 +16803,122 @@ function resolveMediaSheetContext(state){
   mediaList:Array.isArray(sess.media)?sess.media:[]
  };
 }
-function refreshMovementMediaBadges(){
+function refreshMediaUploadBar(){
+ const bar=$('#bgMediaUploadBar');
+ if(!bar)return;
+ const counts=getMediaUploadCounts();
+ if(counts.active===0&&counts.failed===0){
+  const wasVisible=!bar.hidden;
+  bar.hidden=true;
+  bar.className='bgUploadBar';
+  bar.innerHTML='';
+  if(wasVisible)scheduleFabPosition();
+  return;
+ }
+ const wasHidden=bar.hidden;
+ const isUploading=counts.active>0;
+ const isErrOnly=!isUploading&&counts.failed>0;
+ const pct=counts.activeTask?Math.round(counts.activeTask.progressPct||0):0;
+ let text='';
+ if(isUploading){
+  if(counts.active===1){
+   text='后台上传中 '+pct+'%';
+  }else{
+   const completedInBatch=mediaUploadBatchCompleted;
+   const totalInRun=completedInBatch+counts.active;
+   const currentIdx=completedInBatch+1;
+   text='上传中 '+currentIdx+'/'+totalInRun+' · '+pct+'%';
+  }
+  if(counts.failed>0)text+=' · '+counts.failed+' 项失败';
+ }else{
+  text=counts.failed+' 项上传失败 · 点此查看';
+ }
+ const cue=isErrOnly?'重试':'查看';
+ bar.hidden=false;
+ bar.className='bgUploadBar'+(isUploading?' isUploading':'')+(isErrOnly?' isErr':'');
+ bar.setAttribute('aria-label',text+'，点击打开动作影像队列');
+ bar.innerHTML=
+  '<span class="bgUploadMain"><i class="bgUploadDot" aria-hidden="true"></i><span class="bgUploadText mono" id="bgUploadBarText">'+esc(text)+'</span></span>'+
+  '<span class="bgUploadCue">'+cue+'</span>'+
+  (isUploading?'<span class="bgUploadTrack" aria-hidden="true"><span class="bgUploadFill" id="bgUploadBarFill" style="width:'+pct+'%"></span></span>':'');
+ if(wasHidden)scheduleFabPosition();
+}
+function updateMediaUploadProgressDom(task){
+ const counts=getMediaUploadCounts();
+ const pct=Math.round(task?.progressPct||0);
+ const textEl=$('#bgUploadBarText'),fillEl=$('#bgUploadBarFill');
+ if(textEl&&fillEl&&counts.active>0){
+  let text=counts.active===1?('后台上传中 '+pct+'%'):('上传中 '+(mediaUploadBatchCompleted+1)+'/'+(mediaUploadBatchCompleted+counts.active)+' · '+pct+'%');
+  if(counts.failed>0)text+=' · '+counts.failed+' 项失败';
+  textEl.textContent=text;
+  fillEl.style.width=pct+'%';
+ }else{
+  refreshMediaUploadBar();
+ }
+ if(task&&mediaSheetState&&$('#dlg').open&&$('#movementMediaSheet')){
+  const qBar=document.getElementById('mediaQueueBar-'+task.id);
+  const qPct=document.getElementById('mediaQueuePct-'+task.id);
+  if(qBar)qBar.style.width=pct+'%';
+  if(qPct)qPct.textContent=pct+'%';
+ }
+}
+function refreshMovementMediaBadges(opts={}){
  if(page==='train'){
   const d=S().draft;if(!d)return;
   const row=d.ex[currentIndex(d)];
   const count=row?draftExerciseMediaCount(d,row[4]):0;
+  const mv=mediaButtonVisualState(count);
   for(const sel of ['#trainMediaBtn','#restMediaBtn']){
    const btnEl=$(sel);
    if(!btnEl)continue;
-   btnEl.classList.toggle('hasMedia',count>0);
+   btnEl.classList.toggle('hasMedia',!mv.cls&&count>0||mv.cls.includes('hasMedia'));
+   btnEl.classList.toggle('isUploading',mv.cls.includes('isUploading'));
+   btnEl.classList.toggle('hasUploadErr',mv.cls.includes('hasUploadErr'));
    let badge=btnEl.querySelector('.mediaCountBadge');
-   if(count>0){
+   if(mv.badgeText){
     if(!badge){
      badge=document.createElement('span');
      badge.className='mediaCountBadge mono';
      btnEl.appendChild(badge);
     }
-    badge.textContent=String(count);
+    badge.classList.toggle('isErr',mv.badgeErr);
+    badge.textContent=mv.badgeText;
    }else if(badge){
     badge.remove();
    }
   }
- }else if(page==='summary'||page==='history'){
+ }else if(!opts.skipRender&&(page==='summary'||page==='history')){
   render();
  }
+}
+function refreshMediaUploadUI(opts={}){
+ refreshMediaUploadBar();
+ refreshMovementMediaBadges({skipRender:!!opts.skipRender});
+ if(mediaSheetState&&$('#dlg').open&&$('#movementMediaSheet')){
+  renderMovementMediaSheet();
+ }
+}
+function openBgMediaQueueSheet(){
+ if(page==='train'&&S().draft){
+  openMovementMediaSheet('draft');
+  return;
+ }
+ if(page==='summary'&&summaryInfo?.sessionId){
+  openMovementMediaSheet('session|'+(summaryInfo.date||selected)+'|'+summaryInfo.sessionId);
+  return;
+ }
+ for(const t of mediaUploadQueue){
+  const dest=resolveUploadTaskDestination(t);
+  if(dest.type==='draft'){openMovementMediaSheet('draft');return}
+  if(dest.type==='session'&&dest.session){openMovementMediaSheet('session|'+dest.dayKey+'|'+dest.session.id);return}
+ }
+ if(S().draft){openMovementMediaSheet('draft');return}
+ mediaSheetState={
+  mode:'queue',date:today(),draftId:'',sessionId:null,
+  exerciseId:'',exerciseName:'',setIndex:null,note:'',
+  statusMsg:'',statusTone:'',previewOpenIds:new Set()
+ };
+ renderMovementMediaSheet();
 }
 function openMovementMediaSheet(rawTarget){
  const target=String(rawTarget||'draft');
@@ -16500,9 +16942,10 @@ function openMovementMediaSheet(rawTarget){
    }
   }
   mediaSheetState={
-   mode:'draft',date:d.date||today(),sessionId:d.startedAt?draftSessionId(d):null,
+   mode:'draft',date:d.date||today(),draftId:d.startedAt!=null?String(d.startedAt):'',
+   sessionId:d.startedAt?draftSessionId(d):null,
    exerciseId:exId,exerciseName:exName,setIndex:defaultSet,note:'',
-   uploading:false,progressPct:0,uploadLabel:'',statusMsg:'',statusTone:'',largeHintMsg:'',
+   statusMsg:'',statusTone:'',largeHintMsg:mediaLastLargeHintMsg||'',
    previewOpenIds:new Set()
   };
  }else if(target.startsWith('session|')){
@@ -16511,11 +16954,11 @@ function openMovementMediaSheet(rawTarget){
   const sess=findSession(date,sid);if(!sess)return;
   const firstSet=(sess.sets||[]).find(s=>s&&s.exerciseId&&!s.warmup)||(sess.sets||[]).find(s=>s&&s.exerciseId)||null;
   mediaSheetState={
-   mode:'session',date,sessionId:sess.id,
+   mode:'session',date,draftId:'',sessionId:sess.id,
    exerciseId:firstSet?firstSet.exerciseId:'',
    exerciseName:firstSet?displayLabel(firstSet.exerciseId,firstSet.name):'',
    setIndex:null,note:'',
-   uploading:false,progressPct:0,uploadLabel:'',statusMsg:'',statusTone:'',largeHintMsg:'',
+   statusMsg:'',statusTone:'',largeHintMsg:mediaLastLargeHintMsg||'',
    previewOpenIds:new Set()
   };
  }else return;
@@ -16541,6 +16984,33 @@ function renderMediaPreviewBody(item){
   return '<div class="mediaPreviewBox" id="mediaPreview-'+esc(item.id)+'"><div class="mediaPreviewPlaceholder">'+esc(cache.error)+'</div></div>';
  }
  return '<div class="mediaPreviewBox" id="mediaPreview-'+esc(item.id)+'"><div class="mediaPreviewPlaceholder">正在安全加载视频流…</div></div>';
+}
+function renderMediaQueueSectionHTML(){
+ if(!mediaUploadQueue.length)return '';
+ const cards=mediaUploadQueue.map(t=>{
+  const kindLbl=t.kind==='video'?'视频':'照片';
+  const exLbl=t.exerciseName||displayLabel(t.exerciseId,t.exerciseId)||'全场动作';
+  const setLbl=Number.isInteger(t.setIndex)&&t.setIndex>=1?(' · 第 '+t.setIndex+' 组'):'';
+  const isUploading=t.status==='uploading';
+  const isFailed=t.status==='failed';
+  const pct=Math.round(t.progressPct||0);
+  const ops=isFailed
+   ?('<button type="button" class="mediaRetryBtn" data-a="mediaRetryUpload" data-v="'+esc(t.id)+'">重试</button><button type="button" class="mediaDelBtn" data-a="mediaRemoveUpload" data-v="'+esc(t.id)+'">移除</button>')
+   :('<button type="button" class="mediaCancelBtn" data-a="mediaCancelUpload" data-v="'+esc(t.id)+'">取消</button>');
+  const body=isUploading
+   ?('<div class="mediaProgressHead"><span>后台上传中（可随时关闭抽屉继续训练）</span><b class="mono" id="mediaQueuePct-'+esc(t.id)+'">'+pct+'%</b></div><div class="mediaProgressTrack"><div class="mediaProgressFill" id="mediaQueueBar-'+esc(t.id)+'" style="width:'+pct+'%"></div></div>')
+   :isFailed
+   ?('<div class="mediaQueueErr">'+esc(t.error||'上传失败，原文件已保留，可点重试')+'</div>')
+   :('<div class="mediaProgressHead"><span>排队等待中（单路串行不抢占训练同步）</span><b class="mono">待发</b></div>');
+  return '<div class="mediaQueueCard'+(isFailed?' isErr':'')+'" data-upload-id="'+esc(t.id)+'">'+
+   '<div class="mediaQueueHead">'+
+    '<div class="mediaItemMeta"><b>'+esc(exLbl)+esc(setLbl)+'</b><small class="mono">'+kindLbl+' · '+esc(t.fileName)+' · '+formatMediaBytes(t.fileSize)+'</small></div>'+
+    '<div class="mediaQueueOps">'+ops+'</div>'+
+   '</div>'+
+   body+
+  '</div>';
+ }).join('');
+ return '<div class="stackSm" id="mediaQueueSection"><small class="eyebrow">后台上传队列（'+mediaUploadQueue.length+'）</small><div class="mediaQueueList">'+cards+'</div></div>';
 }
 function renderMovementMediaSheet(){
  const ctx=resolveMediaSheetContext(mediaSheetState);
@@ -16569,23 +17039,22 @@ function renderMovementMediaSheet(){
   return String(b.createdAt||'').localeCompare(String(a.createdAt||''));
  });
 
- const captureHtml=elig.allowed
+ const captureHtml=ctx.kind==='queue'?'':(elig.allowed
   ?('<div class="mediaCaptureGrid">'+
-     '<button type="button" class="mediaPickBtn isPrimary isFull" id="mediaCameraVideoBtn" data-a="mediaOpenInAppRecorder"'+(st.uploading?' disabled':'')+'>'+MEDIA_CAMERA_SVG+'<span>应用内录像 · 0.6x 省流</span></button>'+
-     '<button type="button" class="mediaPickBtn" id="mediaNativeVideoBtn" data-a="mediaPickCameraVideo"'+(st.uploading?' disabled':'')+'>'+MEDIA_CAMERA_SVG+'<span>系统原生相机</span></button>'+
-     '<button type="button" class="mediaPickBtn" id="mediaCameraPhotoBtn" data-a="mediaPickCameraPhoto"'+(st.uploading?' disabled':'')+'>'+MEDIA_CAMERA_SVG+'<span>直接拍照</span></button>'+
-     '<button type="button" class="mediaPickBtn isFull" id="mediaAlbumBtn" data-a="mediaPickAlbum"'+(st.uploading?' disabled':'')+'>从相册上传（视频或照片）</button>'+
+     '<button type="button" class="mediaPickBtn isPrimary isFull" id="mediaCameraVideoBtn" data-a="mediaOpenInAppRecorder">'+MEDIA_CAMERA_SVG+'<span>应用内录像 · 0.6x 省流</span></button>'+
+     '<button type="button" class="mediaPickBtn" id="mediaNativeVideoBtn" data-a="mediaPickCameraVideo">'+MEDIA_CAMERA_SVG+'<span>系统原生相机</span></button>'+
+     '<button type="button" class="mediaPickBtn" id="mediaCameraPhotoBtn" data-a="mediaPickCameraPhoto">'+MEDIA_CAMERA_SVG+'<span>直接拍照</span></button>'+
+     '<button type="button" class="mediaPickBtn isFull" id="mediaAlbumBtn" data-a="mediaPickAlbum">从相册上传（视频或照片）</button>'+
     '</div>'+
     '<input id="mediaInputVideo" type="file" accept="video/*" capture="environment" hidden>'+
     '<input id="mediaInputPhoto" type="file" accept="image/*" capture="environment" hidden>'+
     '<input id="mediaInputAlbum" type="file" accept="video/*,image/*" multiple hidden>')
-  :('<div class="mediaUnavailableBox" id="mediaUnavailableNotice">'+esc(elig.message)+'</div>');
+  :('<div class="mediaUnavailableBox" id="mediaUnavailableNotice">'+esc(elig.message)+'</div>'));
 
- const progressHtml=st.uploading
-  ?('<div class="mediaProgressBox" id="mediaUploadProgress"><div class="mediaProgressHead"><span id="mediaProgressText">'+esc(st.uploadLabel||'正在上传…')+'</span><b class="mono" id="mediaProgressPct">'+Math.round(st.progressPct)+'%</b></div><div class="mediaProgressTrack"><div class="mediaProgressFill" id="mediaProgressBar" style="width:'+Math.round(st.progressPct)+'%"></div></div></div>')
-  :'';
- const largeHintHtml=st.largeHintMsg
-  ?('<div class="mediaLargeHint" id="mediaLargeHintMsg" role="status">'+esc(st.largeHintMsg)+'</div>')
+ const queueHtml=renderMediaQueueSectionHTML();
+ const largeHintText=st.largeHintMsg||mediaLastLargeHintMsg||'';
+ const largeHintHtml=largeHintText
+  ?('<div class="mediaLargeHint" id="mediaLargeHintMsg" role="status">'+esc(largeHintText)+'</div>')
   :'';
  const statusHtml=st.statusMsg
   ?('<div class="mediaStatusMsg'+(st.statusTone==='ok'?' isOk':st.statusTone==='err'?' isErr':'')+'" id="mediaStatusMsg" role="status">'+esc(st.statusMsg)+'</div>')
@@ -16612,15 +17081,20 @@ function renderMovementMediaSheet(){
     }).join('')+'</div>')
   :'<p class="note">本次还没有动作视频或照片；拍摄或上传后原文件将保存在电脑私有目录，练完自动关联至动作姿势分析。</p>';
 
- const body='<div class="mediaSheetWrap" id="movementMediaSheet">'+
-  '<div class="mediaContextBar"><span class="mediaContextPill">'+esc(ctx.title)+'</span><span class="mono muted" style="font-size:var(--text-label)">已存 '+allItems.length+' 份</span></div>'+
+ const contextFormHtml=ctx.kind==='queue'?'':(
   '<div class="mediaContextGrid">'+
    '<label class="mediaField"><span>关联动作</span><select id="mediaExSelect" aria-label="选择关联动作">'+exOptionsHtml+'</select></label>'+
    '<label class="mediaField"><span>组号</span><select id="mediaSetSelect" aria-label="选择动作组号">'+setOptionsHtml.join('')+'</select></label>'+
   '</div>'+
-  '<label class="mediaField"><span>动作备注（可选）</span><input id="mediaNoteInput" type="text" maxlength="200" placeholder="如：底部感觉晃动 / 左肩借力" value="'+esc(st.note||'')+'"></label>'+
-  captureHtml+largeHintHtml+progressHtml+statusHtml+
-  '<div class="stackSm"><small class="eyebrow">已上传素材（'+allItems.length+'）</small>'+itemsHtml+'</div>'+
+  '<label class="mediaField"><span>动作备注（可选）</span><input id="mediaNoteInput" type="text" maxlength="200" placeholder="如：底部感觉晃动 / 左肩借力" value="'+esc(st.note||'')+'"></label>'
+ );
+
+ const body='<div class="mediaSheetWrap" id="movementMediaSheet">'+
+  '<div class="mediaContextBar"><span class="mediaContextPill">'+esc(ctx.title)+'</span><span class="mono muted" style="font-size:var(--text-label)">已存 '+allItems.length+' 份</span></div>'+
+  queueHtml+
+  contextFormHtml+
+  captureHtml+largeHintHtml+statusHtml+
+  (ctx.kind==='queue'?'':'<div class="stackSm"><small class="eyebrow">已上传素材（'+allItems.length+'）</small>'+itemsHtml+'</div>')+
  '</div>';
 
  modal('动作视频与照片',body,'actionSheet settingsSheet mediaSheet');
@@ -16675,26 +17149,32 @@ function toggleMovementMediaPreview(mediaId){
  }
  renderMovementMediaSheet();
 }
-function uploadMovementMediaFile(file,mime,meta,onProgress){
+function uploadMovementMediaTask(task,onProgress){
  const baseApi=resolveSelfHostApiBase(),key=getSelfHostKey();
  return new Promise((resolve,reject)=>{
   const xhr=new XMLHttpRequest();
+  task.xhr=xhr;
   xhr.open('POST',baseApi+'/media',true);
+  xhr.timeout=MEDIA_UPLOAD_TIMEOUT_MS;
   xhr.setRequestHeader('X-Access-Key',key);
-  xhr.setRequestHeader('Content-Type',mime);
-  if(meta.dayKey)xhr.setRequestHeader('X-Media-Day-Key',meta.dayKey);
-  if(meta.sessionId)xhr.setRequestHeader('X-Media-Session-Id',meta.sessionId);
-  if(meta.exerciseId)xhr.setRequestHeader('X-Media-Exercise-Id',meta.exerciseId);
-  if(meta.exerciseName)xhr.setRequestHeader('X-Media-Exercise-Name',encodeURIComponent(meta.exerciseName));
-  if(Number.isInteger(meta.setIndex)&&meta.setIndex>=1)xhr.setRequestHeader('X-Media-Set-Index',String(meta.setIndex));
-  if(meta.note)xhr.setRequestHeader('X-Media-Note',encodeURIComponent(meta.note));
-  if(file.name)xhr.setRequestHeader('X-Media-Filename',encodeURIComponent(file.name));
-  xhr.upload.onprogress=ev=>{
-   if(typeof onProgress==='function'&&ev.lengthComputable&&ev.total>0){
-    onProgress(Math.min(100,Math.round(ev.loaded*100/ev.total)),ev.loaded,ev.total);
-   }
-  };
+  xhr.setRequestHeader('Content-Type',task.mime);
+  if(task.dayKey)xhr.setRequestHeader('X-Media-Day-Key',task.dayKey);
+  const effectiveSid=task.finalizedSessionId||task.sessionId;
+  if(effectiveSid)xhr.setRequestHeader('X-Media-Session-Id',effectiveSid);
+  if(task.exerciseId)xhr.setRequestHeader('X-Media-Exercise-Id',task.exerciseId);
+  if(task.exerciseName)xhr.setRequestHeader('X-Media-Exercise-Name',encodeURIComponent(task.exerciseName));
+  if(Number.isInteger(task.setIndex)&&task.setIndex>=1)xhr.setRequestHeader('X-Media-Set-Index',String(task.setIndex));
+  if(task.note)xhr.setRequestHeader('X-Media-Note',encodeURIComponent(task.note));
+  if(task.fileName)xhr.setRequestHeader('X-Media-Filename',encodeURIComponent(task.fileName));
+  if(xhr.upload){
+   xhr.upload.onprogress=ev=>{
+    if(typeof onProgress==='function'&&ev.lengthComputable&&ev.total>0){
+     onProgress(Math.min(99,Math.round(ev.loaded*100/ev.total)),ev.loaded,ev.total);
+    }
+   };
+  }
   xhr.onload=()=>{
+   task.xhr=null;
    let json=null;
    try{json=JSON.parse(xhr.responseText||'{}')}catch{}
    if(xhr.status>=200&&xhr.status<300&&json&&json.ok&&json.media){
@@ -16705,102 +17185,272 @@ function uploadMovementMediaFile(file,mime,meta,onProgress){
     reject(err);
    }
   };
-  xhr.onerror=()=>{const err=new Error('网络错误，上传失败');err.status=0;reject(err)};
-  xhr.onabort=()=>{const err=new Error('上传已取消');err.status=0;reject(err)};
-  xhr.send(file);
+  xhr.onerror=()=>{task.xhr=null;const err=new Error('网络错误，上传失败');err.status=0;reject(err)};
+  xhr.ontimeout=()=>{task.xhr=null;const err=new Error('上传超时');err.status=408;reject(err)};
+  xhr.onabort=()=>{task.xhr=null;const err=new Error('上传已取消');err.status=0;err.cancelled=true;reject(err)};
+  xhr.send(task.file);
  });
 }
-async function handleMovementMediaFiles(files,opts={}){
- if(!mediaSheetState||!files?.length)return;
- const source=opts?.source||'album';
- const elig=movementMediaUploadEligibility();
- if(!elig.allowed){
-  mediaSheetState.statusMsg=elig.message;
-  mediaSheetState.statusTone='err';
-  renderMovementMediaSheet();
+async function pumpMediaUploadQueue(){
+ if(mediaUploadActiveId)return;
+ const next=mediaUploadQueue.find(t=>t.status==='queued');
+ if(!next){
+  syncMediaBeforeUnload();
+  const counts=getMediaUploadCounts();
+  if(mediaUploadBatchCompleted>0){
+   const doneCount=mediaUploadBatchCompleted;
+   const lastKind=mediaUploadLastCompletedKind;
+   mediaUploadBatchCompleted=0;
+   if(counts.failed===0){
+    mediaToast(doneCount===1?(lastKind==='video'?'动作视频已上传':'动作照片已上传'):(doneCount+' 项动作影像已上传'));
+   }else{
+    mediaToast('已上传 '+doneCount+' 项，另有 '+counts.failed+' 项失败可重试');
+   }
+  }
+  refreshMediaUploadUI({skipRender:true});
+  try{window.__fitnessPwaMaybeUpdate?.()}catch{}
   return;
  }
- const ctx=resolveMediaSheetContext(mediaSheetState);
- if(!ctx)return;
- const st=mediaSheetState;
- st.largeHintMsg='';
- for(const file of files){
+ // Skip and discard if target draft/session was already discarded before starting
+ const preDest=resolveUploadTaskDestination(next);
+ if(preDest.type==='discarded'||preDest.type==='orphaned'){
+  const idx=mediaUploadQueue.indexOf(next);
+  if(idx>=0)mediaUploadQueue.splice(idx,1);
+  syncMediaBeforeUnload();
+  refreshMediaUploadUI({skipRender:true});
+  return pumpMediaUploadQueue();
+ }
+ const elig=movementMediaUploadEligibility();
+ if(!elig.allowed){
+  next.status='failed';
+  next.error=elig.message;
+  next.errorStatus=401;
+  syncMediaBeforeUnload();
+  refreshMediaUploadUI({skipRender:true});
+  return pumpMediaUploadQueue();
+ }
+
+ mediaUploadActiveId=next.id;
+ next.status='uploading';
+ next.progressPct=0;
+ next.error='';
+ next.errorStatus=0;
+ next.attempts=(next.attempts||0)+1;
+ syncMediaBeforeUnload();
+ refreshMediaUploadUI({skipRender:true});
+
+ try{
+  const saved=await uploadMovementMediaTask(next,(pct,loaded,total)=>{
+   next.progressPct=pct;
+   next.loadedBytes=loaded;
+   next.totalBytes=total;
+   updateMediaUploadProgressDom(next);
+  });
+  // If task was cancelled/removed while awaiting response, ignore
+  const stillIdx=mediaUploadQueue.indexOf(next);
+  if(next._userCancelled||next._discardCancelled||stillIdx<0){
+   if(stillIdx>=0)mediaUploadQueue.splice(stillIdx,1);
+  }else{
+   mediaUploadQueue.splice(stillIdx,1);
+   const attachRes=attachUploadedMediaToDestination(next,saved);
+   if(attachRes.attached){
+    mediaUploadBatchCompleted++;
+    mediaUploadLastCompletedKind=next.kind;
+    refreshMediaUploadUI({skipRender:false});
+   }else{
+    // Target draft was discarded while upload was in-flight: do NOT resurrect draft; best-effort cleanup remote file
+    if(saved?.id&&elig.allowed){
+     const baseApi=resolveSelfHostApiBase(),key=getSelfHostKey();
+     if(baseApi&&key){
+      fetch(baseApi+'/media/'+encodeURIComponent(saved.id),{method:'DELETE',headers:{'X-Access-Key':key}}).catch(()=>{});
+     }
+    }
+    refreshMediaUploadUI({skipRender:true});
+   }
+  }
+ }catch(err){
+  const stillIdx=mediaUploadQueue.indexOf(next);
+  if(err?.cancelled||next._userCancelled||next._discardCancelled){
+   if(stillIdx>=0)mediaUploadQueue.splice(stillIdx,1);
+  }else if(stillIdx>=0){
+   // Retain file/blob reference in queue so user can retry without re-picking!
+   next.status='failed';
+   next.progressPct=0;
+   next.errorStatus=Number(err?.status)||0;
+   next.error=formatMediaUploadError(err,next.fileName);
+   if(!(mediaSheetState&&$('#dlg').open)&&!mediaUploadQueue.some(t=>t.status==='queued')){
+    mediaToast('动作影像上传失败，点顶部状态条可重试');
+   }
+  }
+  refreshMediaUploadUI({skipRender:true});
+ }finally{
+  if(mediaUploadActiveId===next.id)mediaUploadActiveId='';
+  syncMediaBeforeUnload();
+ }
+ return pumpMediaUploadQueue();
+}
+function enqueueMovementMediaFiles(files,explicitCtx,opts={}){
+ const list=files?[...files]:[];
+ if(!list.length)return {enqueued:[],errors:[],largeHintMsg:''};
+ const source=opts?.source||explicitCtx?.source||'album';
+ const elig=movementMediaUploadEligibility();
+ if(!elig.allowed){
+  if(mediaSheetState){
+   mediaSheetState.statusMsg=elig.message;
+   mediaSheetState.statusTone='err';
+   renderMovementMediaSheet();
+  }
+  return {enqueued:[],errors:[elig.message],largeHintMsg:''};
+ }
+ const ctx=(explicitCtx&&explicitCtx.kind)?explicitCtx:resolveMediaSheetContext(mediaSheetState);
+ if(!ctx||ctx.kind==='queue')return {enqueued:[],errors:['当前无可用上传目标'],largeHintMsg:''};
+ const st=mediaSheetState||{};
+ const noteStr=String(explicitCtx?.note??st.note??'').trim();
+ const exId=explicitCtx?.exerciseId!==undefined?explicitCtx.exerciseId:(st.exerciseId||'');
+ const exName=explicitCtx?.exerciseName!==undefined?explicitCtx.exerciseName:(st.exerciseName||'');
+ const setIdx=explicitCtx?.setIndex!==undefined?explicitCtx.setIndex:(st.setIndex??null);
+
+ let largeHintMsg='';
+ for(const file of list){
   const mimeCheck=inferMovementMediaMime(file);
   const hint=buildLargeVideoHintMessage(file,mimeCheck,source);
-  if(hint){st.largeHintMsg=hint;break;}
+  if(hint){largeHintMsg=hint;break;}
  }
- let uploadedCount=0;
+ mediaLastLargeHintMsg=largeHintMsg;
+ if(mediaSheetState)mediaSheetState.largeHintMsg=largeHintMsg;
+
+ const enqueued=[];
  const errors=[];
- for(let idx=0;idx<files.length;idx++){
-  const file=files[idx];
+ for(const file of list){
   const mime=inferMovementMediaMime(file);
   if(!mime){
-   errors.push((file.name||'文件')+'：不支持的格式');
+   errors.push((file?.name||'文件')+'：不支持的格式');
    continue;
   }
-  if(file.size>MEDIA_MAX_CLIENT_BYTES){
-   errors.push((file.name||'文件')+'：超过 200 MB 上限');
+  if((Number(file?.size)||0)>MEDIA_MAX_CLIENT_BYTES){
+   errors.push((file?.name||'文件')+'：超过 200 MB 上限');
    continue;
   }
-  st.uploading=true;
-  st.progressPct=0;
-  st.uploadLabel='上传中 ('+(idx+1)+'/'+files.length+') · '+(file.name||'动作素材');
-  st.statusMsg='';st.statusTone='';
-  renderMovementMediaSheet();
-  try{
-   const saved=await uploadMovementMediaFile(file,mime,{
-    dayKey:ctx.dayKey,
-    sessionId:ctx.sessionId,
-    exerciseId:st.exerciseId,
-    exerciseName:st.exerciseName,
-    setIndex:st.setIndex,
-    note:String(st.note||'').trim()
-   },pct=>{
-    st.progressPct=pct;
-    const bar=$('#mediaProgressBar'),pctEl=$('#mediaProgressPct');
-    if(bar)bar.style.width=pct+'%';
-    if(pctEl)pctEl.textContent=pct+'%';
-   });
-   const normalized=normalizeMediaItem(saved);
-   if(normalized){
-    const latestCtx=resolveMediaSheetContext(st);
-    if(latestCtx?.kind==='draft'&&latestCtx.draft){
-     latestCtx.draft.media=Array.isArray(latestCtx.draft.media)?latestCtx.draft.media:[];
-     if(!latestCtx.draft.media.some(x=>x.id===normalized.id))latestCtx.draft.media.push(normalized);
-     latestCtx.draft.updatedAt=Date.now();
-    }else if(latestCtx?.kind==='session'&&latestCtx.session){
-     latestCtx.session.media=Array.isArray(latestCtx.session.media)?latestCtx.session.media:[];
-     if(!latestCtx.session.media.some(x=>x.id===normalized.id))latestCtx.session.media.push(normalized);
-     const now=Date.now();
-     latestCtx.session.mediaEditedAt=now;
-     latestCtx.session.editedAt=Math.max(Number(latestCtx.session.editedAt)||0,now);
-    }
-    uploadedCount++;
-    save();
-    refreshMovementMediaBadges();
-   }
-  }catch(err){
-   if(err?.status===401)errors.push('口令校验失败（401），请检查自托管同步口令');
-   else if(err?.status===413)errors.push((file.name||'文件')+'：超过服务端体积上限（413）');
-   else if(err?.status===415)errors.push((file.name||'文件')+'：服务端不支持该文件类型（415）');
-   else errors.push((file.name||'文件')+'：'+(err?.message||'上传失败'));
-  }
+  const task={
+   id:'mup_'+(++mediaUploadSeq)+'_'+Date.now(),
+   status:'queued',
+   progressPct:0,
+   loadedBytes:0,
+   totalBytes:Number(file?.size)||0,
+   error:'',
+   errorStatus:0,
+   attempts:0,
+   createdAt:Date.now(),
+   targetType:ctx.kind==='draft'?'draft':'session',
+   draftId:ctx.kind==='draft'?(ctx.draftId||(ctx.draft?.startedAt!=null?String(ctx.draft.startedAt):'')):'',
+   sessionId:ctx.sessionId||null,
+   finalizedSessionId:null,
+   dayKey:ctx.dayKey||today(),
+   exerciseId:exId,
+   exerciseName:exName,
+   setIndex:Number.isInteger(setIdx)&&setIdx>=1?setIdx:null,
+   note:noteStr,
+   file,
+   mime,
+   fileName:file?.name||(mime.startsWith('video/')?'movement.mp4':'movement.jpg'),
+   fileSize:Number(file?.size)||0,
+   kind:mime.startsWith('video/')?'video':'image',
+   xhr:null
+  };
+  mediaUploadQueue.push(task);
+  enqueued.push(task);
  }
- st.uploading=false;st.progressPct=0;st.uploadLabel='';
- if(uploadedCount>0&&!errors.length){
-  st.note='';
-  st.statusMsg='已上传 '+uploadedCount+' 份动作素材至私有目录，练完后自动关联分析';
-  st.statusTone='ok';
- }else if(uploadedCount>0&&errors.length){
-  st.statusMsg='成功 '+uploadedCount+' 份，失败 '+errors.length+' 份：'+errors[0];
-  st.statusTone='err';
- }else if(errors.length){
-  st.statusMsg=errors[0];
-  st.statusTone='err';
- }
- if(mediaSheetState&&$('#dlg').open)renderMovementMediaSheet();
-}
 
+ if(!enqueued.length){
+  if(mediaSheetState&&errors.length){
+   mediaSheetState.statusMsg=errors[0];
+   mediaSheetState.statusTone='err';
+   renderMovementMediaSheet();
+  }
+  return {enqueued,errors,largeHintMsg};
+ }
+
+ if(mediaSheetState)mediaSheetState.note='';
+ syncMediaBeforeUnload();
+ // Immediately close upload drawer so the user returns to training with zero wait
+ const dlg=$('#dlg');
+ if(dlg&&dlg.open&&$('#movementMediaSheet')){
+  dlg.close();
+ }
+ refreshMediaUploadUI({skipRender:true});
+ const baseHint=ctx.kind==='draft'?'已转入后台上传，可继续训练':'已转入后台上传，可继续使用';
+ const toastText=largeHintMsg
+  ?(largeHintMsg+' · 已转入后台上传')
+  :(errors.length?(baseHint+'（'+errors.length+' 项跳过）'):baseHint);
+ mediaToast(toastText);
+ void pumpMediaUploadQueue();
+ return {enqueued,errors,largeHintMsg};
+}
+function handleMovementMediaFiles(files,opts={}){
+ return enqueueMovementMediaFiles(files,null,opts);
+}
+function cancelMediaUploadTask(taskId){
+ const idx=mediaUploadQueue.findIndex(t=>t.id===taskId);
+ if(idx<0)return false;
+ const task=mediaUploadQueue[idx];
+ task._userCancelled=true;
+ if(task.xhr){try{task.xhr.abort()}catch{}}
+ task.xhr=null;
+ mediaUploadQueue.splice(idx,1);
+ if(mediaUploadActiveId===task.id)mediaUploadActiveId='';
+ syncMediaBeforeUnload();
+ refreshMediaUploadUI({skipRender:true});
+ mediaToast('已取消该后台上传任务');
+ void pumpMediaUploadQueue();
+ return true;
+}
+function retryMediaUploadTask(taskId){
+ const task=mediaUploadQueue.find(t=>t.id===taskId);
+ if(!task||task.status!=='failed')return false;
+ const elig=movementMediaUploadEligibility();
+ if(!elig.allowed){
+  task.error=elig.message;
+  refreshMediaUploadUI({skipRender:true});
+  return false;
+ }
+ task.status='queued';
+ task.progressPct=0;
+ task.error='';
+ task.errorStatus=0;
+ task._userCancelled=false;
+ syncMediaBeforeUnload();
+ refreshMediaUploadUI({skipRender:true});
+ void pumpMediaUploadQueue();
+ return true;
+}
+function removeMediaUploadTask(taskId){
+ const idx=mediaUploadQueue.findIndex(t=>t.id===taskId);
+ if(idx<0)return false;
+ const task=mediaUploadQueue[idx];
+ if(task.status==='uploading'&&task.xhr){
+  task._userCancelled=true;
+  try{task.xhr.abort()}catch{}
+ }
+ mediaUploadQueue.splice(idx,1);
+ if(mediaUploadActiveId===task.id)mediaUploadActiveId='';
+ syncMediaBeforeUnload();
+ refreshMediaUploadUI({skipRender:true});
+ void pumpMediaUploadQueue();
+ return true;
+}
+window.__fitnessMediaUploadQueue=()=>({
+ activeId:mediaUploadActiveId,
+ hasActive:hasActiveMediaUploads(),
+ beforeUnloadBound:mediaBeforeUnloadBound,
+ counts:getMediaUploadCounts(),
+ largeHintMsg:mediaLastLargeHintMsg,
+ tasks:mediaUploadQueue.map(t=>({
+  id:t.id,status:t.status,progressPct:t.progressPct,error:t.error,errorStatus:t.errorStatus,
+  targetType:t.targetType,draftId:t.draftId,sessionId:t.sessionId,finalizedSessionId:t.finalizedSessionId,
+  dayKey:t.dayKey,exerciseId:t.exerciseId,exerciseName:t.exerciseName,setIndex:t.setIndex,
+  fileName:t.fileName,fileSize:t.fileSize,kind:t.kind,attempts:t.attempts,hasFile:!!t.file
+ }))
+});
 async function deleteMovementMediaItem(mediaId){
  if(!mediaSheetState||!mediaId)return;
  const ctx=resolveMediaSheetContext(mediaSheetState);
@@ -16875,12 +17525,20 @@ function renderInAppCameraUI(){
   ?('<span class="inAppCamRecDot" aria-hidden="true"></span><span class="mono" id="inAppCamTimer">'+formatRecTimer(st.elapsedMs)+'</span><span class="mono" id="inAppCamEstSize">· 约 '+formatMediaBytes(estimateRecordedBytes(st.elapsedMs,st.recordedBytes))+'</span>')
   :('<span class="mono">'+esc(lensBadge)+' · 720p 省流</span>');
 
+ const matchedDev=st.rearDevices.find(d=>d.deviceId===st.activeDeviceId)||null;
  const showMainOnlyHint=!st.errorMsg&&!st.loading&&st.mainCameraOnly;
- const hintHtml=showMainOnlyHint
-  ?('<div class="inAppCamHintWrap"><div class="inAppCamHintBar" id="inAppCamMainOnlyHint" role="status"><span>当前浏览器仅开放主摄，可切原生相机</span><button type="button" class="inAppCamHintAction" data-a="inAppCamFallbackNative">切原生相机</button></div></div>')
-  :'';
+ let subRowHtml='';
+ if(showMainOnlyHint){
+  subRowHtml='<div class="inAppCamHintWrap"><div class="inAppCamHintBar" id="inAppCamMainOnlyHint" role="status"><span>当前浏览器仅开放主摄，可切原生相机</span><button type="button" class="inAppCamHintAction" data-a="inAppCamFallbackNative">切原生相机</button></div></div>';
+ }else if(!st.errorMsg&&!st.loading){
+  const devDesc=matchedDev?.isExplicitUltraWide?'超广角物理镜头':(matchedDev?.role==='wide_candidate'?'广角物理镜头':'后置主摄');
+  const zoomTag=st.zoomCaps?.canWide?(zoomVal.toFixed(1)+'x'):(matchedDev?.isExplicitUltraWide?'0.6x':'1.0x');
+  subRowHtml='<span class="inAppCamSubPill" id="inAppCamLensSubtitle">'+esc(devDesc+' · '+zoomTag)+'</span>';
+ }
 
+ // Deduplicated single lens switcher row: never show two 0.6x or 1x pills simultaneously
  let lensButtons=[];
+ let showCycleBtn=false;
  if(!st.errorMsg&&!st.loading){
   if(st.zoomCaps?.canWide){
    const wideVal=clampTargetZoom(st.zoomCaps,INAPP_CAM_TARGET_ZOOM).value;
@@ -16889,17 +17547,22 @@ function renderInAppCameraUI(){
    if(st.zoomCaps.max>=1){
     lensButtons.push('<button type="button" class="inAppCamLensBtn mono'+(!isWideActive?' on':'')+'" id="inAppCamZoom10Btn" data-a="inAppCamSetZoom" data-v="1"'+(rec?' disabled':'')+'>1x</button>');
    }
-  }
-  if(st.rearDevices.length>1){
+   showCycleBtn=st.rearDevices.length>1;
+  }else if(st.rearDevices.length>1){
+   const seenTags=new Set();
    for(let i=0;i<Math.min(st.rearDevices.length,4);i++){
     const dev=st.rearDevices[i];
+    let label=dev.tag;
+    if(seenTags.has(label))label='镜头 '+(i+1);
+    seenTags.add(label);
     const active=dev.deviceId===st.activeDeviceId;
-    lensButtons.push('<button type="button" class="inAppCamLensBtn'+(active?' on':'')+'" data-a="inAppCamSwitchDevice" data-v="'+esc(dev.deviceId)+'" data-lens-role="'+esc(dev.role)+'"'+(rec?' disabled':'')+'>'+esc(dev.tag)+'</button>');
+    lensButtons.push('<button type="button" class="inAppCamLensBtn'+(active?' on':'')+'" data-a="inAppCamSwitchDevice" data-v="'+esc(dev.deviceId)+'" data-lens-role="'+esc(dev.role)+'"'+(rec?' disabled':'')+'>'+esc(label)+'</button>');
    }
+   showCycleBtn=st.rearDevices.length>2;
   }
  }
  const lensRowHtml=lensButtons.length?('<div class="inAppCamLensRow" id="inAppCamLensRow">'+lensButtons.join('')+'</div>'):'';
- const cycleBtnHtml=!st.errorMsg&&!st.loading&&st.rearDevices.length>1
+ const cycleBtnHtml=showCycleBtn
   ?('<button type="button" class="inAppCamTopBtn inAppCamSideAction" id="inAppCamCycleLensBtn" data-a="inAppCamCycleLens"'+(rec?' disabled':'')+'>切镜头</button>')
   :('<span class="inAppCamSideAction" aria-hidden="true"></span>');
 
@@ -16911,12 +17574,15 @@ function renderInAppCameraUI(){
  if(!existingVideo||!$('#inAppCamStage')){
   dlg.innerHTML='<h2 id="inAppCamTitle">应用内超广角录像</h2><div class="inAppCamStage" id="inAppCamStage">'+
    '<video id="inAppCamVideo" class="inAppCamVideo" autoplay playsinline muted></video>'+
-   '<div class="inAppCamTop">'+
-    '<button type="button" class="inAppCamTopBtn" id="inAppCamCloseBtn" data-a="inAppCamClose" aria-label="关闭录像">关闭</button>'+
-    '<div class="inAppCamStatusPill'+(rec?' isRec':'')+'" id="inAppCamStatusPill" role="status">'+statusInner+'</div>'+
-    '<button type="button" class="inAppCamTopBtn" id="inAppCamNativeBtn" data-a="inAppCamFallbackNative">原生相机</button>'+
+   '<div class="inAppCamHeader" id="inAppCamHeader">'+
+    '<div class="inAppCamTop" id="inAppCamTop">'+
+     '<button type="button" class="inAppCamTopBtn" id="inAppCamCloseBtn" data-a="inAppCamClose" aria-label="关闭录像">关闭</button>'+
+     '<div class="inAppCamStatusPill'+(rec?' isRec':'')+'" id="inAppCamStatusPill" role="status">'+statusInner+'</div>'+
+     '<button type="button" class="inAppCamTopBtn" id="inAppCamNativeBtn" data-a="inAppCamFallbackNative">原生相机</button>'+
+    '</div>'+
+    '<div class="inAppCamSubRow" id="inAppCamSubRow">'+subRowHtml+'</div>'+
    '</div>'+
-   '<div id="inAppCamMidSlot">'+hintHtml+errorHtml+'</div>'+
+   '<div id="inAppCamMidSlot">'+errorHtml+'</div>'+
    '<div class="inAppCamBottom" id="inAppCamBottom">'+
     lensRowHtml+
     '<div class="inAppCamShutterRow">'+
@@ -16929,8 +17595,10 @@ function renderInAppCameraUI(){
  }else{
   const pill=$('#inAppCamStatusPill');
   if(pill){pill.className='inAppCamStatusPill'+(rec?' isRec':'');pill.innerHTML=statusInner;}
+  const subRow=$('#inAppCamSubRow');
+  if(subRow)subRow.innerHTML=subRowHtml;
   const mid=$('#inAppCamMidSlot');
-  if(mid)mid.innerHTML=hintHtml+errorHtml;
+  if(mid)mid.innerHTML=errorHtml;
   const bottom=$('#inAppCamBottom');
   if(bottom){
    bottom.innerHTML=lensRowHtml+
@@ -17279,6 +17947,7 @@ try{
   }
   function isSafeToApplyUpdate(){
    try{
+    if(typeof hasActiveMediaUploads==='function'&&hasActiveMediaUploads())return false;
     if(typeof S==='function'&&S().draft)return false;
     if(typeof page==='string'&&(page==='train'||page==='summary'))return false;
     const dlg=$('#dlg');if(dlg&&dlg.open)return false;

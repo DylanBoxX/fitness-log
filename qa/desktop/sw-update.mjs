@@ -243,7 +243,7 @@ try {
   await setOffline(true);
   await cdp.send('Page.reload');
   await waitFor(async () => { try { return await evalJS(`${bootExpr} && document.querySelector('meta[name="qa-build"]')?.content==='sw-v2'`); } catch { return false; } }, 'offline v2 boot from cache', 15000);
-  console.log('ok - candidate SW v27->v28 cache switch, offline cache retention, update deferred during in-progress workout');
+  console.log('ok - candidate SW v28->v29 cache switch, offline cache retention, update deferred during in-progress workout');
 } finally {
   if (cdp) cdp.close();
   if (browserProc) { try { browserProc.kill(); } catch {} }
