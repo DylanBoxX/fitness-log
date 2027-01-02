@@ -418,7 +418,7 @@ try {
   await checkHitAndContrast('#mediaCameraPhotoBtn', '#mediaCameraPhotoBtn');
   await checkHitAndContrast('#mediaAlbumBtn', '#mediaAlbumBtn');
 
-  // Enter movement note and upload photo + video
+  // Enter movement note and upload photo + video (v29: selecting files immediately enqueues to background & closes sheet)
   await browser.evalJS(`(()=>{
     const inp = $('#mediaNoteInput');
     inp.value = '底部感觉略晃，下次注意沉肩';
@@ -426,10 +426,18 @@ try {
     return true;
   })()`);
   await browser.setInputFiles('#mediaInputPhoto', [samplePhotoPath]);
-  await browser.waitExpr(`(S().draft?.media||[]).length === 1 && !!document.querySelector('.mediaPreviewImg[src^="blob:"]')`, 'photo uploaded and blob preview rendered');
+  await browser.waitExpr(`!$('#dlg').open`, 'photo upload auto-closed media sheet');
+  await browser.waitExpr(`(S().draft?.media||[]).length === 1 && !window.__fitnessMediaUploadQueue().hasActive`, 'photo uploaded in background to draft.media');
+
+  await browser.clickEl('#trainMediaBtn', 'reopen movement media sheet for video upload & photo preview');
+  await browser.waitExpr(`$('#dlg').open && !!document.querySelector('.mediaPreviewImg[src^="blob:"]')`, 'photo blob preview rendered');
 
   await browser.setInputFiles('#mediaInputAlbum', [sampleVideoPath]);
-  await browser.waitExpr(`(S().draft?.media||[]).length === 2`, 'video uploaded to draft.media');
+  await browser.waitExpr(`!$('#dlg').open`, 'video upload auto-closed media sheet');
+  await browser.waitExpr(`(S().draft?.media||[]).length === 2 && !window.__fitnessMediaUploadQueue().hasActive`, 'video uploaded in background to draft.media');
+
+  await browser.clickEl('#trainMediaBtn', 'reopen movement media sheet for video preview');
+  await browser.waitExpr(`$('#dlg').open && !!document.querySelector('#movementMediaSheet')`, 'media sheet reopened');
 
   // Expand video player preview and verify blob: src without leaking access key
   await browser.clickEl('.mediaPlayBtn', 'open video preview');
@@ -569,7 +577,10 @@ try {
   await browser.clickEl('.sessionMediaBtn', 'open history media sheet');
   await browser.waitExpr(`$('#dlg').open && !!document.querySelector('#movementMediaSheet')`, 'history media sheet open');
   await browser.setInputFiles('#mediaInputPhoto', [sampleSuppPath]);
-  await browser.waitExpr(`document.querySelectorAll('#mediaItemsList .mediaItemCard').length === 3`, 'history supplemental photo uploaded');
+  await browser.waitExpr(`!$('#dlg').open`, 'history photo upload auto-closed sheet');
+  await browser.waitExpr(`!window.__fitnessMediaUploadQueue().hasActive && (sessions(selected)[0]?.media||[]).length === 3`, 'history supplemental photo uploaded in background');
+  await browser.clickEl('.sessionMediaBtn', 'reopen history media sheet to inspect & delete');
+  await browser.waitExpr(`$('#dlg').open && document.querySelectorAll('#mediaItemsList .mediaItemCard').length === 3`, 'history supplemental photo rendered in sheet');
   await checkHitAndContrast('.mediaDelBtn', '.mediaDelBtn');
   await browser.clickEl('.mediaDelBtn', 'delete one media item from history');
   await browser.waitExpr(`document.querySelectorAll('#mediaItemsList .mediaItemCard').length === 2`, 'media item deleted');

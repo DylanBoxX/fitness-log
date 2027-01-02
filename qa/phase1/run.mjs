@@ -568,9 +568,9 @@ check('R5', 'Legacy draft/plateScope/pin compatibility & JSON export -> upgrade 
 });
 
 // =========================================================================
-// R6: PWA SW v28 cache & 13 Fei assets (9 studio WebP + 3 action WebP + rest spin GIF/static) & no install skipWaiting
+// R6: PWA SW v29 cache & 13 Fei assets (9 studio WebP + 3 action WebP + rest spin GIF/static) & no install skipWaiting
 // =========================================================================
-check('R6', 'Service Worker cache version is fitness-log-v28 with 13 Fei assets and no install skipWaiting', () => {
+check('R6', 'Service Worker cache version is fitness-log-v29 with 13 Fei assets and no install skipWaiting', () => {
   const cacheMatch = swSource.match(/const\s+CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
   const cacheName = cacheMatch ? cacheMatch[1] : '';
   const feiAssets = (swSource.match(/\.\/assets\/fei\/[^'"]+\.(?:webp|gif)/g) || []);
@@ -581,9 +581,9 @@ check('R6', 'Service Worker cache version is fitness-log-v28 with 13 Fei assets 
     cacheName,
     feiAssetCount: feiAssets.length,
     hasInstallSkipWaiting,
-    pass: cacheName === 'fitness-log-v28' && feiAssets.length === 13 && !hasInstallSkipWaiting
+    pass: cacheName === 'fitness-log-v29' && feiAssets.length === 13 && !hasInstallSkipWaiting
   };
-  assert.equal(cacheName, 'fitness-log-v28', `SW CACHE_NAME must be fitness-log-v28 (got ${cacheName})`);
+  assert.equal(cacheName, 'fitness-log-v29', `SW CACHE_NAME must be fitness-log-v29 (got ${cacheName})`);
   assert.equal(feiAssets.length, 13, 'SW must precache all 13 Fei assets (9 studio WebP + 3 action WebP + rest spin GIF + static WebP)');
   assert.equal(hasInstallSkipWaiting, false, 'SW install must not auto-skipWaiting');
 });
