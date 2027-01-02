@@ -533,7 +533,7 @@ test('Plan A 动态高度与空状态：980 / 1074 / 1240 / 1406 与空文案、
     assert.equal(r.plan.exercises.length, n);
     assert.equal(r.plan.selectedTop6, false);
     assert.ok(allTextsJoined(r).includes(`动作战绩明细  ·  ${n} 项核心动作`), `${n} exercises matrix title`);
-    const footer = `健身记录  ·  推日训练  ·  菲陪你练`;
+    const footer = `健身记录  ·  推日训练  ·  菲`;
     const footerText = r.texts.find(t => t.text === footer);
     assert.ok(footerText, 'footer drawn');
     assert.ok(Math.abs(footerText.y - (h - 30)) < 0.01, 'footer pinned to dynamic height');
@@ -963,7 +963,7 @@ test('方案 A 视觉基线：深色锻铁底、网格、Eleiko 环、推拉腿�
     assert.ok(bar, th.name + ' progress accent');
 
     // Footer + focus + Chinese-only.
-    const footer = r.texts.find(t => t.text === `健身记录  ·  ${th.full}  ·  菲陪你练`);
+    const footer = r.texts.find(t => t.text === `健身记录  ·  ${th.full}  ·  菲`);
     assert.ok(footer && footer.x === 56 && footer.y === 1044 && footer.font.includes('500 14px') && footer.fillStyle === 'rgba(204, 212, 222, 0.42)');
     const footFocus = r.texts.find(t => t.text === th.focus && Math.abs(t.y - 1044) < 0.01);
     assert.ok(footFocus && footFocus.x < 844 && footFocus.font.includes('600 14px') && footFocus.fillStyle === `rgba(${th.accRgb}, 0.72)`);
@@ -1437,9 +1437,9 @@ test('资源、Service Worker 与真实服务器：13 项菲资产/3 新 WebP �
     assert.deepEqual([w, h], expectedDims[file], file + ' decoded dimensions');
   }
 
-  // Service Worker: v27 with 13 Fei precache entries (19 total), install never skipWaiting, message triggers skipWaiting.
-  assert.match(swSource, /const CACHE_NAME = 'fitness-log-v27';/, 'cache bumped to v27');
-  assert.ok(!/fitness-log-v26/.test(swSource), 'stale v26 cache name removed');
+  // Service Worker: v28 with 13 Fei precache entries (19 total), install never skipWaiting, message triggers skipWaiting.
+  assert.match(swSource, /const CACHE_NAME = 'fitness-log-v28';/, 'cache bumped to v28');
+  assert.ok(!/fitness-log-v27/.test(swSource), 'stale v27 cache name removed');
   const precacheMatch = swSource.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/);
   assert.ok(precacheMatch, 'PRECACHE_URLS present');
   const entries = [...precacheMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
@@ -1495,7 +1495,7 @@ test('资源、Service Worker 与真实服务器：13 项菲资产/3 新 WebP �
     const swRes = await fetch(`${base}/preview/sw.js`);
     assert.equal(swRes.status, 200, 'server serves preview/sw.js');
     const servedSw = await swRes.text();
-    assert.ok(servedSw.includes("const CACHE_NAME = 'fitness-log-v27';"), 'served SW is v27');
+    assert.ok(servedSw.includes("const CACHE_NAME = 'fitness-log-v28';"), 'served SW is v28');
     for (const file of Object.keys(expectedSizes)) {
       const res = await fetch(`${base}/preview/assets/fei/${file}`);
       assert.equal(res.status, 200, `server status for ${file}`);

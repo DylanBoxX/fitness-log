@@ -523,7 +523,7 @@ test('保留方案 A 推拉腿固定视觉、默认底图、自选照片、保�
       buildShareCardDataUrl(sess,'2026-12-20','');
       const texts=__lastCanvas.texts.map(t=>t.text);
       sessionsByKind[kind]={split:data.split,splitFull:data.splitFull,focus:data.focus,
-        hasFocus:texts.includes(focuses[kind]),hasFullFooter:texts.includes('健身记录  ·  '+fulls[kind]+'  ·  菲陪你练'),
+        hasFocus:texts.includes(focuses[kind]),hasFullFooter:texts.includes('健身记录  ·  '+fulls[kind]+'  ·  菲'),
         hasLegacyCopy:texts.some(t=>/推完收工|拉完收工|腿日幸存|视觉特刊|PUSH|PULL|LEGS|REST|练后海报/.test(t)),
         texts,height:__lastCanvas.canvas.height};
     }
@@ -548,7 +548,7 @@ test('保留方案 A 推拉腿固定视觉、默认底图、自选照片、保�
     assert.equal(card.hasLegacyCopy, false, 'old cross-split English/legacy copy removed');
     assert.equal(card.height, 1074);
     const joined = card.texts.join('|');
-    for (const label of ['总训练量','正式组数','训练时长','平均组休','动作战绩明细','目标肌群','健身记录','菲陪你练']) {
+    for (const label of ['总训练量','正式组数','训练时长','平均组休','动作战绩明细','目标肌群','健身记录','·  菲']) {
       assert.ok(joined.includes(label), 'poster should use Chinese label ' + label);
     }
     for (const legacy of ['TOTAL VOLUME','AVG REST','EDITORIAL POSTER','SESSION','NO.','01 SETS','02 TIME','03 AVG REST','CALIBRATED','平均重量','平均次数','练后海报','练后分享']) {
@@ -558,7 +558,7 @@ test('保留方案 A 推拉腿固定视觉、默认底图、自选照片、保�
   assert.equal(result.photoData.hasPhoto, true);
   assert.equal(result.photoHeight, 1074);
   const photoJoined = result.photoTexts.join('|');
-  assert.ok(photoJoined.includes('目标肌群') && photoJoined.includes('菲陪你练'), 'photo poster keeps anatomy badge and footer');
+  assert.ok(photoJoined.includes('目标肌群') && photoJoined.includes('健身记录  ·  推日训练  ·  菲'), 'photo poster keeps anatomy badge and footer');
   assert.ok(!photoJoined.includes('CALIBRATED') && !photoJoined.includes('SAMPLE'));
   assert.ok(result.defaultHtml.includes('id="shareCardImg"'));
   assert.ok(result.defaultHtml.includes('id="saveCardImgBtn"'));

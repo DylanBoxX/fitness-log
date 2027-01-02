@@ -642,7 +642,7 @@ async function main() {
   assert.equal(quips.length, 5);
   const beforeTap = JSON.parse(await evalJS(`(()=>{const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return [b.left,b.top,b.width,b.height].map(x=>+x.toFixed(1))};
     return JSON.stringify({hero:r('.heroStage'),perch:r('.fei-perch'),actor:r('.fei-perch-actor'),copy:r('.fei-perch-copy'),weight:r('.heroReadoutBlock'),reps:r('#heroRepsTrigger'),sh:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,scrollY:window.scrollY,active:document.activeElement?.tagName||'',entries:S().draft.entries[S().draft.currentSlot].length,page,dlg:document.querySelector('#dlg').open,whisper:document.querySelector('.fei-whisper-line')?.textContent||''});})()`));
-  assert.equal(beforeTap.whisper, '稳住节奏，我在旁边看着');
+  assert.equal(beforeTap.whisper, '专注这一组');
   await clickVisible('.fei-perch-actor', 'tap active Fei');
   const tap1 = JSON.parse(await evalJS(`(()=>{const actor=document.querySelector('.fei-perch-actor'),egg=actor.querySelector('.fei-spin-egg'),img=actor.querySelector('.fei-studio-img');
     const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return [b.left,b.top,b.width,b.height].map(x=>+x.toFixed(1))};
@@ -843,7 +843,7 @@ async function main() {
   assert.equal(cel.imgNw, 400);
   assert.equal(cel.imgNh, 400);
   assert.ok(Math.abs(cel.imgW - cel.imgH) <= 0.5 && cel.imgW >= 80, `celebrate spinning Fei is 1:1 square (${cel.imgW}x${cel.imgH})`);
-  assert.equal(cel.whisper, '本组拿下 · 菲在庆祝');
+  assert.equal(cel.whisper, '本组完成');
   assert.ok(cel.meta.includes('组间休息') && cel.meta.includes('已完成'));
   assert.equal(cel.prBadge, false);
   await waitFor(async () => {
@@ -871,7 +871,7 @@ async function main() {
   assert.equal(zen.legacySprite, false, 'zen no longer uses legacy 4x4 sprite');
   assert.ok(zen.imgCurSrc.endsWith('fei-rest-spin-squint.gif'));
   assert.ok(Math.abs(zen.imgW - zen.imgH) <= 0.5, `zen spinning Fei stays 1:1 (${zen.imgW}x${zen.imgH})`);
-  assert.equal(zen.whisper, '闭眼蓄力中 · 轻点转圈');
+  assert.equal(zen.whisper, '组间恢复');
   assert.equal(zen.prBadge, false);
   await screenshot('rest-zen-360x475.png');
   // Tapping spinning Fei cycles Chinese whispers without rebuilding img!
@@ -914,7 +914,7 @@ async function main() {
   assert.ok(at10.imgCurSrc.endsWith('fei-rest-spin-squint.gif'));
   assert.equal(at10.imgNw, 400);
   assert.equal(at10.beforeAnim, 'feiSpotPulse');
-  assert.equal(at10.whisper, '睁眼盯你 · 准备上场');
+  assert.equal(at10.whisper, '准备下一组');
   await screenshot('rest-ready-360x475.png');
   await waitExpr(`document.querySelector('.fei-rest-depth #clock')?.textContent!=='00:10'`, 'ready clock ticks down', 4000);
   const readyTick = JSON.parse(await evalJS(`(()=>{const d=document.querySelector('.fei-rest-depth');return JSON.stringify({same:d===window.__feiReadyNode,imgSame:d.querySelector('.fei-rest-spin-img')===window.__feiReadyImg,state:d.dataset.feiRest,clock:d.querySelector('#clock')?.textContent||''});})()`));
@@ -948,7 +948,7 @@ async function main() {
   assert.equal(prCel.pr, '1');
   assert.equal(prCel.cls.includes('is-celebrate is-pr'), true);
   assert.equal(prCel.haloPR, true, 'PR celebrate uses gold halo');
-  assert.equal(prCel.whisper, '新纪录 · 菲来庆祝');
+  assert.equal(prCel.whisper, '刷新纪录');
   assert.equal(prCel.prBadge, '最重纪录');
   assert.equal(prCel.target, 'weight');
 
@@ -965,7 +965,7 @@ async function main() {
   assert.equal(celCollapsed.perchCls.includes('is-pr'), true);
   assert.equal(celCollapsed.prHalo, true, 'PR gold halo persists on collapsed perch');
   assert.equal(celCollapsed.sprite, true);
-  assert.equal(celCollapsed.tag, '★ 新纪录达成');
+  assert.equal(celCollapsed.tag, '★ 新纪录');
   assertPerchHeight(celCollapsed.geo, 68, '360x475 collapsed rest perch');
   assertPerchCopyClearsFeedback(celCollapsed.geo, '360x475 collapsed celebrate');
   const av = celCollapsed.geo.avatar;
@@ -1051,7 +1051,7 @@ async function main() {
   assert.equal(betweenReady.state, 'ready');
   assert.equal(betweenReady.img, './assets/fei/fei-rest-spin-squint.gif');
   assert.ok(betweenReady.curSrc.endsWith('fei-rest-spin-squint.gif'));
-  assert.equal(betweenReady.whisper, '睁眼盯你 · 准备上场');
+  assert.equal(betweenReady.whisper, '准备下一组');
   console.log('ok - between rest lead -> ready across 360x475 and standard viewports');
 
   // -------------------------------------------------------------------------
@@ -1245,11 +1245,11 @@ async function main() {
     }
   };
   const cards = [
-    { name: 'push', session: baseSession, scene: '', file: 'share-push-900.png', asset: 'fei-action-push.webp', height: 1074, expect: ['健身记录  ·  推日', '2026.12.20  周日', '目标肌群', '胸 · 肩前束 · 三头', '总训练量', '正式组数', '训练时长', '平均组休', '动作战绩明细  ·  2 项核心动作', '60 kg × 8', '25 kg × 12', '健身记录  ·  推日训练  ·  菲陪你练'], noText: ['推完收工', '视觉特刊', '练后海报', '菲陪你练 ·'] },
-    { name: 'pull-pr', session: pullPrSession, scene: '', file: 'share-pull-pr-900.png', asset: 'fei-action-pull.webp', height: 1074, expect: ['健身记录  ·  拉日', '目标肌群', '背 · 肩后束 · 二头', '★  新纪录 · 高位下拉 60 kg × 10', '新纪录', '高位下拉', '15 kg × 12', '健身记录  ·  拉日训练  ·  菲陪你练'], noText: ['新纪录达成', '推完收工', '视觉特刊', '练后海报'] },
-    { name: 'legs', session: legsSession, scene: '', file: 'share-legs-900.png', asset: 'fei-action-legs.webp', height: 1074, expect: ['健身记录  ·  腿日', '目标肌群', '股四头 · 臀腿 · 腘绳肌', '80 kg × 8', '32.5 kg × 10', '健身记录  ·  腿日训练  ·  菲陪你练'], noText: ['腿日幸存', '新纪录', '练后海报'] },
-    { name: 'bodyweight', session: bodyweightSession, scene: '', file: 'share-bodyweight-900.png', asset: 'fei-action-legs.webp', height: 1074, expect: ['完成总次数', '完成 30 次', '自重 × 15', '2 组', '健身记录  ·  腿日训练  ·  菲陪你练'], noText: ['自重特刊', '自重打卡', '自重训练', '练后海报'] },
-    { name: 'photo', session: photoSession, scene: 'plates_glow', file: 'share-photo-900.png', asset: 'fei-action-push.webp', height: 1074, sceneDrawn: false, expect: ['目标肌群', '胸 · 肩前束 · 三头', '60 kg × 8', '25 kg × 12', '健身记录  ·  推日训练  ·  菲陪你练'], noText: ['推完收工', '撑过来了', '稳推每一组，胸肩在线', '练后海报'] }
+    { name: 'push', session: baseSession, scene: '', file: 'share-push-900.png', asset: 'fei-action-push.webp', height: 1074, expect: ['健身记录  ·  推日', '2026.12.20  周日', '目标肌群', '胸 · 肩前束 · 三头', '总训练量', '正式组数', '训练时长', '平均组休', '动作战绩明细  ·  2 项核心动作', '60 kg × 8', '25 kg × 12', '健身记录  ·  推日训练  ·  菲'], noText: ['推完收工', '视觉特刊', '练后海报', '菲陪你练'] },
+    { name: 'pull-pr', session: pullPrSession, scene: '', file: 'share-pull-pr-900.png', asset: 'fei-action-pull.webp', height: 1074, expect: ['健身记录  ·  拉日', '目标肌群', '背 · 肩后束 · 二头', '★  新纪录 · 高位下拉 60 kg × 10', '新纪录', '高位下拉', '15 kg × 12', '健身记录  ·  拉日训练  ·  菲'], noText: ['新纪录达成', '推完收工', '视觉特刊', '练后海报', '菲陪你练'] },
+    { name: 'legs', session: legsSession, scene: '', file: 'share-legs-900.png', asset: 'fei-action-legs.webp', height: 1074, expect: ['健身记录  ·  腿日', '目标肌群', '股四头 · 臀腿 · 腘绳肌', '80 kg × 8', '32.5 kg × 10', '健身记录  ·  腿日训练  ·  菲'], noText: ['腿日幸存', '新纪录', '练后海报', '菲陪你练'] },
+    { name: 'bodyweight', session: bodyweightSession, scene: '', file: 'share-bodyweight-900.png', asset: 'fei-action-legs.webp', height: 1074, expect: ['完成总次数', '完成 30 次', '自重 × 15', '2 组', '健身记录  ·  腿日训练  ·  菲'], noText: ['自重特刊', '自重打卡', '自重训练', '练后海报', '菲陪你练'] },
+    { name: 'photo', session: photoSession, scene: 'plates_glow', file: 'share-photo-900.png', asset: 'fei-action-push.webp', height: 1074, sceneDrawn: false, expect: ['目标肌群', '胸 · 肩前束 · 三头', '60 kg × 8', '25 kg × 12', '健身记录  ·  推日训练  ·  菲'], noText: ['推完收工', '撑过来了', '稳推每一组，胸肩在线', '练后海报', '菲陪你练'] }
   ];
   for (const card of cards) {
     const info = await buildCard(card.session, '2026-12-20', card.scene);

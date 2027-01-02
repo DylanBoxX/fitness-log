@@ -358,7 +358,7 @@ async function main() {
     assert.ok(fewJoined.includes('36.67 lb × 11.33'), 'weighted cell shows average load × average reps');
     assert.ok(fewJoined.includes('健身记录  ·  推日'), 'Plan A header');
     assert.ok(fewJoined.includes('目标肌群') && fewJoined.includes('胸 · 肩前束 · 三头'));
-    assert.ok(fewJoined.includes('健身记录  ·  推日训练  ·  菲陪你练'), 'Plan A footer');
+    assert.ok(fewJoined.includes('健身记录  ·  推日训练  ·  菲'), 'Plan A footer');
     assert.ok(!fewJoined.includes('× 10 次') && !fewJoined.includes('× 12 次'), 'real poster must not show per-set rows');
     for (const label of ['总训练量','正式组数','训练时长','平均组休','动作战绩明细','目标肌群']) assert.ok(fewJoined.includes(label), 'real poster label ' + label);
     for (const legacy of ['TOTAL VOLUME','AVG REST','EDITORIAL POSTER','SESSION','NO.','01 SETS','02 TIME','03 AVG REST','CALIBRATED','完成组数','平均休息','平均重量','平均次数','练后海报']) assert.ok(!fewJoined.includes(legacy), 'real poster must not keep ' + legacy);
@@ -407,7 +407,7 @@ async function main() {
     assert.equal(pull.naturalWidth, 900);
     assert.equal(pull.naturalHeight, pull.plan.height);
     assert.equal(pull.plan.height, 1074);
-    assert.ok(pull.texts.join('|').includes('健身记录  ·  拉日训练  ·  菲陪你练'));
+    assert.ok(pull.texts.join('|').includes('健身记录  ·  拉日训练  ·  菲'));
     assert.ok(pull.texts.join('|').includes('45.5 kg × 10'));
     const pullPng = savePngDataUrl(pull.dataUrl, 'share-pull-default.png');
     assert.equal(pullPng.height, pull.naturalHeight);
@@ -433,7 +433,7 @@ async function main() {
     const manyJoined = many.texts.join('|');
     assert.ok(manyJoined.includes('共 12 项动作 · 精选 Top 6'));
     assert.ok(manyJoined.includes('动作战绩明细'));
-    assert.ok(manyJoined.includes('健身记录  ·  腿日训练  ·  菲陪你练'));
+    assert.ok(manyJoined.includes('健身记录  ·  腿日训练  ·  菲'));
     assert.ok(!manyJoined.includes('PUSH') && !manyJoined.includes('PULL') && !manyJoined.includes('LEGS'));
     const manyPng = savePngDataUrl(many.dataUrl, 'share-many-legs-photo.png');
     assert.deepEqual({ width: manyPng.width, height: manyPng.height }, { width: 900, height: many.naturalHeight });
@@ -502,7 +502,7 @@ async function main() {
     assert.equal(durInfo.previewMatchesExport, true);
     assert.ok(durInfo.texts.includes('51 分钟'), 'real canvas should draw active duration');
     assert.ok(durInfo.texts.join('|').includes('40 kg × 10'));
-    assert.ok(durInfo.texts.join('|').includes('健身记录  ·  拉日训练  ·  菲陪你练'));
+    assert.ok(durInfo.texts.join('|').includes('健身记录  ·  拉日训练  ·  菲'));
     assert.equal(durInfo.naturalHeight, 1074, 'single exercise uses 1074 Plan A height');
     assert.equal(durInfo.texts.some(t => /PUSH|PULL|LEGS|REST/.test(String(t))), false, 'Plan A poster has no English split watermark');
     for (const label of ['总训练量','正式组数','训练时长','平均组休','动作战绩明细','目标肌群']) assert.ok(durInfo.texts.join('|').includes(label), 'real poster label ' + label);

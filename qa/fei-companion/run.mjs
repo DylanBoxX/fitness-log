@@ -258,7 +258,7 @@ test('V2 内联引擎与 13 项资产（含 3 枚动作 WebP）：零外链、SW
   }
   assert.ok(studioWebpTotal > 200 * 1024 && studioWebpTotal <= 400 * 1024, `studio 8 WebP size within budget (${studioWebpTotal} bytes)`);
 
-  assert.ok(/CACHE_NAME\s*=\s*['"]fitness-log-v27['"]/.test(sw), 'service worker cache is fitness-log-v27');
+  assert.ok(/CACHE_NAME\s*=\s*['"]fitness-log-v28['"]/.test(sw), 'service worker cache is fitness-log-v28');
   for (const file of EXPECTED_ASSETS) {
     const rel = `'./assets/fei/${file}'`;
     assert.ok(sw.includes(rel), 'SW precache includes ' + rel);
@@ -316,19 +316,19 @@ test('FeiStudioV2 API 与渲染：perch 三态、rest 四态、28px 头像、16 
   assert.equal(r.assetUrl, './assets/fei/fei-paw-hd.webp');
   assert.equal(r.exportPlanA, true, 'Plan A renderer exports retained');
   assert.equal(r.quips.length, 5);
-  for (const q of r.quips) assert.ok(!/[A-Za-z]/.test(q) && q.length >= 5, 'tap quip is Chinese: ' + q);
+  for (const q of r.quips) assert.ok(!/[A-Za-z]/.test(q) && q.length >= 4 && q.length <= 12, 'tap quip is concise Chinese: ' + q);
 
   assert.ok(r.perchActive.includes('class="fei-perch is-active"') && r.perchActive.includes('data-fei-perch="active"'));
   assert.ok(r.perchActive.includes('src="./assets/fei/fei-front-sit.webp"') && r.perchActive.includes('class="fei-3d-actor fei-spin-egg"'));
-  assert.ok(r.perchActive.includes('菲陪你练') && r.perchActive.includes('fei-perch-copy'));
+  assert.ok(r.perchActive.includes('专注这一组') && r.perchActive.includes('fei-perch-copy'));
 
   assert.ok(r.perchWarm.includes('class="fei-perch is-warmup"') && r.perchWarm.includes('data-fei-perch="warmup"'));
   assert.ok(r.perchWarm.includes('fei-3d-actor is-sway') && !r.perchWarm.includes('<img'));
-  assert.ok(r.perchWarm.includes('热身阶段'));
+  assert.ok(r.perchWarm.includes('热身找手感'));
 
   assert.ok(r.perchCel.includes('fei-perch is-celebrate"') && !r.perchCel.includes('is-pr') && !r.perchCel.includes('fei-pr-halo'));
   assert.ok(r.perchCel.includes('fei-3d-actor is-spin') && r.perchCel.includes('完成本组'));
-  assert.ok(r.perchPR.includes('fei-perch is-celebrate is-pr"') && r.perchPR.includes('fei-pr-halo') && r.perchPR.includes('★ 新纪录达成'));
+  assert.ok(r.perchPR.includes('fei-perch is-celebrate is-pr"') && r.perchPR.includes('fei-pr-halo') && r.perchPR.includes('★ 新纪录'));
 
   const assertRestSpinMarkup = (markup, label) => {
     assert.ok(markup.includes('<picture class="fei-rest-spin-picture">'), `${label}: uses spin picture element`);
@@ -340,24 +340,24 @@ test('FeiStudioV2 API 与渲染：perch 三态、rest 四态、28px 头像、16 
   assert.ok(r.restCel.includes('class="fei-rest-depth is-celebrate"') && r.restCel.includes('data-fei-rest="celebrate"') && r.restCel.includes('data-fei-pr="0"'));
   assert.ok(r.restCel.includes('fei-rest-halo"') && !r.restCel.includes('fei-rest-halo is-pr'));
   assertRestSpinMarkup(r.restCel, 'restCel');
-  assert.ok(r.restCel.includes('本组拿下 · 菲在庆祝') && r.restCel.includes('>01:20<'));
+  assert.ok(r.restCel.includes('本组完成') && r.restCel.includes('>01:20<'));
   assert.ok(r.restCel.includes('fei-rest-rail-fill" style="width:50%"'));
   assert.ok(r.restCel.includes('id="restProgress"') && r.restCel.includes('class="fei-rest-progress-sr"'));
 
   assert.ok(r.restCelPR.includes('fei-rest-depth is-celebrate is-pr"') && r.restCelPR.includes('data-fei-pr="1"'));
   assert.ok(r.restCelPR.includes('fei-rest-halo is-pr'));
   assertRestSpinMarkup(r.restCelPR, 'restCelPR');
-  assert.ok(r.restCelPR.includes('新纪录 · 菲来庆祝') && r.restCelPR.includes('<span class="restNextUp">接下来 · <b>上斜哑铃卧推</b></span>'));
+  assert.ok(r.restCelPR.includes('刷新纪录') && r.restCelPR.includes('<span class="restNextUp">接下来 · <b>上斜哑铃卧推</b></span>'));
   assert.ok(r.restCelPR.includes('<span class="fei-rest-pr-chip prBadge">最重纪录</span>'));
 
   assert.ok(r.restZen.includes('fei-rest-depth is-zen"') && r.restZen.includes('data-fei-rest="zen"'));
   assert.ok(!r.restZen.includes('fei-rest-halo'));
   assertRestSpinMarkup(r.restZen, 'restZen');
-  assert.ok(r.restZen.includes('闭眼蓄力中 · 轻点转圈'));
+  assert.ok(r.restZen.includes('组间恢复'));
 
   assert.ok(r.restReady.includes('fei-rest-depth is-ready"') && r.restReady.includes('data-fei-rest="ready"'));
   assertRestSpinMarkup(r.restReady, 'restReady');
-  assert.ok(r.restReady.includes('睁眼盯你 · 准备上场'));
+  assert.ok(r.restReady.includes('准备下一组'));
 
   assert.ok(r.restLead.includes('fei-rest-depth is-lead"') && r.restLead.includes('data-fei-rest="lead"'));
   assertRestSpinMarkup(r.restLead, 'restLead');
@@ -446,7 +446,7 @@ test('单屏唯一菲：练中 perch 无框栖于 heroStage 底部；展开休�
   assert.ok(r.cel.includes('data-fei-rest="celebrate"') && r.cel.includes('fei-rest-depth is-celebrate'));
   assert.equal(countOccurrences(r.cel, 'class="fei-perch '), 0, 'expanded rest hides perch');
   assert.equal(countOccurrences(r.cel, 'fei-rest-depth'), 1, 'expanded rest shows single rest depth');
-  assert.ok(r.cel.includes('本组拿下 · 菲在庆祝'));
+  assert.ok(r.cel.includes('本组完成'));
 
   // Collapsed rest during celebrate keeps 28px avatar + top celebrate perch.
   assert.ok(r.ccel.includes('class="floatRestBar"') && r.ccel.includes('fei-float-avatar'));
@@ -456,15 +456,15 @@ test('单屏唯一菲：练中 perch 无框栖于 heroStage 底部；展开休�
 
   // Zero-second rest keeps celebrate on top perch; PR adds gold halo.
   assert.ok(r.zcel.includes('class="fei-perch is-celebrate"') && r.zcel.includes('fei-rest-depth') === false);
-  assert.ok(r.zcelPR.includes('class="fei-perch is-celebrate is-pr"') && r.zcelPR.includes('fei-pr-halo') && r.zcelPR.includes('★ 新纪录达成'));
+  assert.ok(r.zcelPR.includes('class="fei-perch is-celebrate is-pr"') && r.zcelPR.includes('fei-pr-halo') && r.zcelPR.includes('★ 新纪录'));
   assert.ok(!r.zcelPR.includes('restHero'), 'zero-second celebrate renders active hero, not rest hero');
 
   // After celebrate: zen >10s group rest, lead >10s between rest, ready <=10s — all use spinning squinting GIF + reduced-motion static WebP.
   assert.ok(r.zen.includes('class="fei-rest-depth is-zen"') && r.zen.includes('data-fei-rest="zen"'));
-  assert.ok(r.zen.includes('src="./assets/fei/fei-rest-spin-squint.gif"') && r.zen.includes('srcset="./assets/fei/fei-rest-spin-squint-static.webp"') && r.zen.includes('闭眼蓄力中 · 轻点转圈'));
+  assert.ok(r.zen.includes('src="./assets/fei/fei-rest-spin-squint.gif"') && r.zen.includes('srcset="./assets/fei/fei-rest-spin-squint-static.webp"') && r.zen.includes('组间恢复'));
   assert.equal(countOccurrences(r.zen, 'class="fei-perch '), 0);
   assert.ok(r.lead.includes('class="fei-rest-depth is-lead"') && r.lead.includes('src="./assets/fei/fei-rest-spin-squint.gif"') && !r.lead.includes('fei-side-right.webp') && r.lead.includes('接下来 · <b>上斜卧推</b>'), 'lead whisper snippet: '+r.leadSnippet);
-  assert.ok(r.ready.includes('class="fei-rest-depth is-ready"') && r.ready.includes('src="./assets/fei/fei-rest-spin-squint.gif"') && !r.ready.includes('fei-front-sit.webp') && r.ready.includes('睁眼盯你 · 准备上场'));
+  assert.ok(r.ready.includes('class="fei-rest-depth is-ready"') && r.ready.includes('src="./assets/fei/fei-rest-spin-squint.gif"') && !r.ready.includes('fei-front-sit.webp') && r.ready.includes('准备下一组'));
   assert.ok(r.backZen.includes('class="fei-rest-depth is-zen"'), 'toggling back on restores V2 rest depth');
 
   // Setting off: zero Fei DOM in rest/float/active and legacy rest readout remains.
@@ -587,14 +587,14 @@ test('分享卡方案 A：三动作 WebP 映射、PR 黄铜徽章、Top 6/空态
   assert.equal(sceneSources.length, 0, 'built-in photo scenes never stretch thumbnail SVG watermark onto poster');
 
   const spec = [
-    { key: 'push', asset: 'fei-action-push.webp', height: 1074, split: 0, volStr: '960', expect: ['健身记录  ·  推日', '2026.12.20  周日', '目标肌群', '胸 · 肩前束 · 三头', '总训练量', '正式组数', '训练时长', '平均组休', '动作战绩明细  ·  1 项核心动作', '卧推 · 杠铃', '60 kg × 8', '2 组', '健身记录  ·  推日训练  ·  菲陪你练'] },
-    { key: 'pullPR', asset: 'fei-action-pull.webp', height: 1074, split: 1, volStr: '780', isPR: true, expect: ['健身记录  ·  拉日', '目标肌群', '背 · 肩后束 · 二头', '★  新纪录 · 高位下拉 60 kg × 10', '高位下拉', '60 kg × 10', '15 kg × 12', '新纪录', '健身记录  ·  拉日训练  ·  菲陪你练'] },
-    { key: 'legs', asset: 'fei-action-legs.webp', height: 1074, split: 2, volStr: '640', expect: ['健身记录  ·  腿日', '目标肌群', '股四头 · 臀腿 · 腘绳肌', '80 kg × 8', '健身记录  ·  腿日训练  ·  菲陪你练'] },
-    { key: 'bw', asset: 'fei-action-legs.webp', height: 1074, split: 2, volStr: '15', expect: ['完成总次数', '完成 15 次', '自重 × 15', '1 组', '健身记录  ·  腿日训练  ·  菲陪你练'] },
-    { key: 'photo', asset: 'fei-action-push.webp', height: 1074, split: 0, volStr: '480', sceneDrawn: false, expect: ['目标肌群', '胸 · 肩前束 · 三头', '60 kg × 8', '健身记录  ·  推日训练  ·  菲陪你练'] },
-    { key: 'photoPR', asset: 'fei-action-push.webp', height: 1074, split: 0, volStr: '560', sceneDrawn: false, isPR: true, expect: ['★  新纪录 · 卧推 · 杠铃 70 kg × 8', '新纪录', '健身记录  ·  推日训练  ·  菲陪你练'] },
-    { key: 'many', asset: 'fei-action-legs.webp', height: 1406, split: 2, volStr: '580', isPR: true, expect: ['动作战绩明细', '共 8 项动作 · 精选 Top 6', '★  新纪录 · 动作0 11 kg × 5', '新纪录', '动作0', '动作7', '动作6', '动作5', '动作4', '动作3', '健身记录  ·  腿日训练  ·  菲陪你练'] },
-    { key: 'empty', asset: 'fei-action-push.webp', height: 980, split: 0, volStr: '0', expect: ['本次训练已完成 · 暂无已完成正式组明细', '总训练量', '动作战绩明细  ·  0 项核心动作', '健身记录  ·  推日训练  ·  菲陪你练'] }
+    { key: 'push', asset: 'fei-action-push.webp', height: 1074, split: 0, volStr: '960', expect: ['健身记录  ·  推日', '2026.12.20  周日', '目标肌群', '胸 · 肩前束 · 三头', '总训练量', '正式组数', '训练时长', '平均组休', '动作战绩明细  ·  1 项核心动作', '卧推 · 杠铃', '60 kg × 8', '2 组', '健身记录  ·  推日训练  ·  菲'] },
+    { key: 'pullPR', asset: 'fei-action-pull.webp', height: 1074, split: 1, volStr: '780', isPR: true, expect: ['健身记录  ·  拉日', '目标肌群', '背 · 肩后束 · 二头', '★  新纪录 · 高位下拉 60 kg × 10', '高位下拉', '60 kg × 10', '15 kg × 12', '新纪录', '健身记录  ·  拉日训练  ·  菲'] },
+    { key: 'legs', asset: 'fei-action-legs.webp', height: 1074, split: 2, volStr: '640', expect: ['健身记录  ·  腿日', '目标肌群', '股四头 · 臀腿 · 腘绳肌', '80 kg × 8', '健身记录  ·  腿日训练  ·  菲'] },
+    { key: 'bw', asset: 'fei-action-legs.webp', height: 1074, split: 2, volStr: '15', expect: ['完成总次数', '完成 15 次', '自重 × 15', '1 组', '健身记录  ·  腿日训练  ·  菲'] },
+    { key: 'photo', asset: 'fei-action-push.webp', height: 1074, split: 0, volStr: '480', sceneDrawn: false, expect: ['目标肌群', '胸 · 肩前束 · 三头', '60 kg × 8', '健身记录  ·  推日训练  ·  菲'] },
+    { key: 'photoPR', asset: 'fei-action-push.webp', height: 1074, split: 0, volStr: '560', sceneDrawn: false, isPR: true, expect: ['★  新纪录 · 卧推 · 杠铃 70 kg × 8', '新纪录', '健身记录  ·  推日训练  ·  菲'] },
+    { key: 'many', asset: 'fei-action-legs.webp', height: 1406, split: 2, volStr: '580', isPR: true, expect: ['动作战绩明细', '共 8 项动作 · 精选 Top 6', '★  新纪录 · 动作0 11 kg × 5', '新纪录', '动作0', '动作7', '动作6', '动作5', '动作4', '动作3', '健身记录  ·  腿日训练  ·  菲'] },
+    { key: 'empty', asset: 'fei-action-push.webp', height: 980, split: 0, volStr: '0', expect: ['本次训练已完成 · 暂无已完成正式组明细', '总训练量', '动作战绩明细  ·  0 项核心动作', '健身记录  ·  推日训练  ·  菲'] }
   ];
   for (const s of spec) {
     const card = r.cards[s.key];
@@ -652,7 +652,7 @@ test('分享卡方案 A：三动作 WebP 映射、PR 黄铜徽章、Top 6/空态
   assert.ok(html.includes("ctx.fillText(d.emptyText || '本次训练已完成 · 暂无已完成正式组明细', W / 2, matY + 70);"));
   assert.ok(html.includes("const suffix = `共 ${totalEx} 项动作 · 精选 Top 6`;"));
   assert.ok(html.includes("const feiEnabled = d.feiEnabled !== false;"));
-  assert.ok(html.includes("paDrawTrackedText(ctx, `健身记录  ·  ${d.splitFull || '推日训练'}  ·  ${feiEnabled ? '菲陪你练' : '力量训练档案'}`, M, H - 30, 1.5, 'left');"));
+  assert.ok(html.includes("paDrawTrackedText(ctx, `健身记录  ·  ${d.splitFull || '推日训练'}  ·  ${feiEnabled ? '菲' : '力量训练档案'}`, M, H - 30, 1.5, 'left');"));
 
   // User-defined English action name is allowed (only user content carries Latin letters).
   const custom = r.cards.custom;
@@ -712,7 +712,7 @@ test('菲陪你练开关：默认开启、持久化、设置区 UI 与时间戳�
   assert.ok(r.savedAt2 > r.savedAt, 'toggle timestamp is monotonic');
   assert.equal(r.storedOn, false, 'off state persisted');
   assert.ok(r.htmlOn.includes('菲陪你练（练中动画与分享卡形象）') && r.htmlOn.includes('role="switch"') && r.htmlOn.includes('aria-checked="true"'));
-  assert.ok(r.htmlOn.includes('已开启') && r.htmlOn.includes('三花菲陪你练与练后分享卡'));
+  assert.ok(r.htmlOn.includes('已开启') && r.htmlOn.includes('训练陪伴与分享海报形象'));
   assert.ok(r.htmlOff.includes('aria-checked="false"') && r.htmlOff.includes('已关闭') && r.htmlOff.includes('极简无猫界面'));
 
   // New app instance reading the same storage keeps the persisted off value.

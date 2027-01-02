@@ -380,13 +380,13 @@ function record(name, pass, detail) {
   record('p2_1_p2_2_quick_backfill_edges', pass, check);
 }
 
-// 8. R6: SW v27 with 13 Fei assets and no install skipWaiting
+// 8. R6: SW v28 with 13 Fei assets and no install skipWaiting
 {
   const cacheName = swCode.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/)?.[1] || null;
   const feiAssets = (swCode.match(/\.\/assets\/fei\/[^'"]+\.(?:webp|gif)/g) || []).length;
   const installBlock = swCode.match(/addEventListener\('install'[\s\S]*?\}\);/)?.[0] || '';
   const hasInstallSkipWaiting = /skipWaiting\s*\(/.test(installBlock);
-  record('r6', cacheName === 'fitness-log-v27' && feiAssets === 13 && !hasInstallSkipWaiting, { cacheName, feiAssets, hasInstallSkipWaiting });
+  record('r6', cacheName === 'fitness-log-v28' && feiAssets === 13 && !hasInstallSkipWaiting, { cacheName, feiAssets, hasInstallSkipWaiting });
 }
 
 fs.mkdirSync(evidenceDir, { recursive: true });

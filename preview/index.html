@@ -3171,10 +3171,10 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
       accentRgb: '232,122,69', brightRgb: '242,163,101', deepRgb: '181,75,38',
       sub: '推日训练 // 胸 · 前束 · 三头',
       title: '推日训练实录',
-      coverLine1: '推完收工',
-      coverLine2: '撑过来了',
-      coverSub: '稳推每一组，胸肩在线',
-      badgeTag: '推完收工',
+      coverLine1: '推日实录',
+      coverLine2: '稳步推进',
+      coverSub: '胸 · 前束 · 三头',
+      badgeTag: '推日实录',
       heroAsset: 'frontSit'
     },
     pull: {
@@ -3183,10 +3183,10 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
       accentRgb: '74,144,217', brightRgb: '107,184,247', deepRgb: '31,86,137',
       sub: '拉日训练 // 背阔 · 斜方 · 二头',
       title: '拉日训练实录',
-      coverLine1: '拉背很稳',
-      coverLine2: '全拿捏了',
-      coverSub: '背阔锁死，节奏利落',
-      badgeTag: '拉背很稳',
+      coverLine1: '拉日实录',
+      coverLine2: '保持节奏',
+      coverSub: '背阔 · 斜方 · 二头',
+      badgeTag: '拉日实录',
       heroAsset: 'sideLeft'
     },
     legs: {
@@ -3195,10 +3195,10 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
       accentRgb: '52,179,153', brightRgb: '82,209,168', deepRgb: '27,110,89',
       sub: '腿日训练 // 股四 · 臀腿 · 后链',
       title: '腿日训练实录',
-      coverLine1: '腿日幸存',
-      coverLine2: '今天没逃腿',
-      coverSub: '蹲完还在，值得纪念',
-      badgeTag: '今天没逃腿',
+      coverLine1: '腿日实录',
+      coverLine2: '稳步推进',
+      coverSub: '股四 · 臀腿 · 后链',
+      badgeTag: '腿日实录',
       heroAsset: 'zen3dHero'
     },
     rest: {
@@ -3207,20 +3207,20 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
       accentRgb: '142,152,162', brightRgb: '182,192,202', deepRgb: '82,91,101',
       sub: '休息日记录 // 恢复 · 拉伸 · 睡眠',
       title: '休息日记录',
-      coverLine1: '好好恢复',
-      coverLine2: '下次更稳',
-      coverSub: '吃睡拉满，蓄力中',
-      badgeTag: '恢复蓄力',
+      coverLine1: '休息日',
+      coverLine2: '主动恢复',
+      coverSub: '恢复 · 拉伸 · 睡眠',
+      badgeTag: '主动恢复',
       heroAsset: 'zen3dHero'
     }
   });
 
   const TAP_QUIPS = Object.freeze([
-    '这组稳了，继续',
-    '看你呢，别偷懒',
-    '加重可以，节奏别乱',
-    '菲已认证，很扎实的组',
-    '深呼吸，下一组更好'
+    '呼吸稳住',
+    '控制离心',
+    '核心收紧',
+    '节奏放慢一点',
+    '状态不错'
   ]);
 
   function resolveSplit(split) {
@@ -3698,31 +3698,31 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     const isPR = !!o.isPR;
 
     let actorHtml = '';
-    let tagTxt = o.tag || '菲陪你练';
-    let lineTxt = o.whisper || '稳住节奏，我在旁边看着';
+    let tagTxt = o.tag || '菲';
+    let lineTxt = o.whisper || '专注这一组';
 
     if (mode === 'warmup') {
-      tagTxt = o.tag || '热身阶段';
-      lineTxt = o.whisper || '先热热身，关节活动开';
-      actorHtml = `<div class="fei-3d-actor is-sway" role="img" aria-label="3D眯眼菲正在陪你热身"></div>`;
+      tagTxt = o.tag || '热身';
+      lineTxt = o.whisper || '热身找手感';
+      actorHtml = `<div class="fei-3d-actor is-sway" role="img" aria-label="菲热身提示"></div>`;
     } else if (mode === 'celebrate') {
-      tagTxt = o.tag || (isPR ? '★ 新纪录达成' : '完成本组');
-      lineTxt = o.whisper || (isPR ? '突破个人最佳，原地转圈庆祝' : '这组拿下了，轻快转一圈');
-      actorHtml = `${isPR ? '<span class="fei-pr-halo" aria-hidden="true"></span>' : ''}<div class="fei-3d-actor is-spin" role="img" aria-label="3D菲欢快转圈庆祝完成本组"></div>`;
+      tagTxt = o.tag || (isPR ? '★ 新纪录' : '完成本组');
+      lineTxt = o.whisper || (isPR ? '刷新个人最佳' : '本组完成');
+      actorHtml = `${isPR ? '<span class="fei-pr-halo" aria-hidden="true"></span>' : ''}<div class="fei-3d-actor is-spin" role="img" aria-label="菲庆祝完成本组"></div>`;
     } else if (mode === 'fatigue') {
       tagTxt = o.tag || '状态提醒';
-      lineTxt = o.whisper || '连续力竭了，这组可以降一档保护状态';
-      actorHtml = `<img class="fei-studio-img" src="${base + ASSET_FILES.faceHd}" alt="菲关心提醒可以降一档保护状态" draggable="false"><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div>`;
+      lineTxt = o.whisper || '连续 2 组力竭，可降一档保动作质量';
+      actorHtml = `<img class="fei-studio-img" src="${base + ASSET_FILES.faceHd}" alt="菲状态提醒" draggable="false"><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div>`;
     } else if (mode === 'lastSet') {
       tagTxt = o.tag || '最后一组';
-      lineTxt = o.whisper || '最后一组，稳稳拿下这一程';
-      actorHtml = `<img class="fei-studio-img" src="${base + ASSET_FILES.sideRight}" alt="菲站起蓄势陪你拿下最后一组" draggable="false"><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div>`;
+      lineTxt = o.whisper || '收尾这一组';
+      actorHtml = `<img class="fei-studio-img" src="${base + ASSET_FILES.sideRight}" alt="菲最后一组提示" draggable="false"><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div>`;
     } else {
-      actorHtml = `<img class="fei-studio-img" src="${base + ASSET_FILES.frontSit}" alt="胖三花菲大眼陪练" draggable="false"><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div>`;
+      actorHtml = `<img class="fei-studio-img" src="${base + ASSET_FILES.frontSit}" alt="菲" draggable="false"><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div>`;
     }
 
     return `<div class="fei-perch is-${mode}${isPR ? ' is-pr' : ''}" style="--fei-accent-rgb:${split.accentRgb}" data-fei-perch="${mode}">
-      <div class="fei-perch-actor" data-fei-tap="spin" title="轻点菲转一圈">${actorHtml}</div>
+      <div class="fei-perch-actor" data-fei-tap="spin" title="轻点切换提示">${actorHtml}</div>
       <div class="fei-perch-copy">
         <span class="fei-whisper-tag${isPR ? ' is-pr' : ''}">${tagTxt}</span>
         <span class="fei-whisper-line">${lineTxt}</span>
@@ -3747,21 +3747,21 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     const prBadge = o.prLabel ? `<span class="fei-rest-pr-chip prBadge">${o.prLabel}</span>` : '';
 
     let whisperHtml = '';
-    let altText = '旋转眯眼菲禅意蓄力中';
+    let altText = '菲休息中';
 
     if (state === 'celebrate') {
-      altText = isPR ? '旋转眯眼菲庆祝新纪录' : '旋转眯眼菲庆祝完成本组';
-      whisperHtml = o.whisper || (isPR ? '新纪录 · 菲来庆祝' : '本组拿下 · 菲在庆祝');
+      altText = isPR ? '菲庆祝新纪录' : '菲庆祝完成本组';
+      whisperHtml = o.whisper || (isPR ? '刷新纪录' : '本组完成');
       if (!o.whisper && o.nextUp) whisperHtml += ` · <span class="restNextUp">接下来 · <b>${o.nextUp}</b></span>`;
     } else if (state === 'ready') {
-      altText = '旋转眯眼菲陪你准备下一组';
-      whisperHtml = o.whisper || '睁眼盯你 · 准备上场';
+      altText = '菲准备下一组';
+      whisperHtml = o.whisper || '准备下一组';
     } else if (state === 'lead') {
-      altText = '旋转眯眼菲带路前往下一动作';
-      whisperHtml = o.nextUp ? `接下来 · <b>${o.nextUp}</b>` : '带路换项 · 准备下一动作';
+      altText = '菲提示下一动作';
+      whisperHtml = o.nextUp ? `接下来 · <b>${o.nextUp}</b>` : '切换下一动作';
     } else {
-      altText = '旋转眯眼菲禅意蓄力中';
-      whisperHtml = o.whisper || '闭眼蓄力中 · 轻点转圈';
+      altText = '菲休息中';
+      whisperHtml = o.whisper || '组间恢复';
     }
 
     const pctClamped = Math.max(0, Math.min(100, Number(pct) || 0));
@@ -5260,7 +5260,7 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     // Footer
     ctx.fillStyle = 'rgba(204, 212, 222, 0.42)';
     ctx.font = '500 14px ' + PA_SANS;
-    paDrawTrackedText(ctx, `健身记录  ·  ${d.splitFull || '推日训练'}  ·  ${feiEnabled ? '菲陪你练' : '力量训练档案'}`, M, H - 30, 1.5, 'left');
+    paDrawTrackedText(ctx, `健身记录  ·  ${d.splitFull || '推日训练'}  ·  ${feiEnabled ? '菲' : '力量训练档案'}`, M, H - 30, 1.5, 'left');
     ctx.fillStyle = `rgba(${T.accRgb}, 0.72)`;
     ctx.font = '600 14px ' + PA_MONO;
     paDrawTrackedText(ctx, d.focus || '', W - M, H - 30, 1, 'right');
@@ -5405,7 +5405,7 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
       ctx.save();
       ctx.textAlign = 'left';
       if (isPR) {
-        const prTxt = '★  新纪录达成';
+        const prTxt = '★  新纪录';
         ctx.font = '700 16px ' + sans;
         const pw = ctx.measureText(prTxt).width + 32;
         cRoundRect(ctx, M, 198, pw, 34, 999);
@@ -5420,13 +5420,13 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
         ctx.fillStyle = acc;
         ctx.fillRect(M, 211, 24, 3);
         ctx.font = '700 16px ' + sans;
-        ctx.fillText(bodyweightOnly ? '菲陪你练 · 自重特刊' : '菲陪你练 · 视觉特刊', M + 34, 218);
+        ctx.fillText(bodyweightOnly ? '自重训练 · 菲' : '训练实录 · 菲', M + 34, 218);
       }
 
       // Two-line stacked editorial headline (Apple Fitness+ / GQ cover rhythm!)
-      const l1 = d.coverLine1 || (bodyweightOnly ? '自重打卡' : split.coverLine1);
-      const l2 = d.coverLine2 || (bodyweightOnly ? '稳扎稳打' : split.coverLine2);
-      const subLine = d.coverSub || (isPR ? (d.prDetail || '突破个人最佳，菲盖章认证') : (bodyweightOnly ? '无需器械，节奏同样在线' : split.coverSub));
+      const l1 = d.coverLine1 || (bodyweightOnly ? '自重实录' : split.coverLine1);
+      const l2 = d.coverLine2 || (bodyweightOnly ? '保持节奏' : split.coverLine2);
+      const subLine = d.coverSub || (isPR ? (d.prDetail || '刷新个人最佳记录') : (bodyweightOnly ? '徒手自重 · 专注控制' : split.coverSub));
 
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '800 54px ' + sans;
@@ -5502,7 +5502,7 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
       ctx.stroke();
 
       // Crisp micro Chinese caption pill anchored cleanly at bottom rim of medallion
-      const badgeTxt = d.badgeTag || (isPR ? '★ 新纪录 · 菲认证' : '菲陪你练 · ' + split.badgeTag);
+      const badgeTxt = d.badgeTag || (isPR ? '★ 新纪录 · 菲' : split.badgeTag + ' · 菲');
       ctx.font = '700 13.5px ' + sans;
       const bw = ctx.measureText(badgeTxt).width + 22;
       cRoundRect(ctx, px - bw / 2, py + rad - 13, bw, 26, 999);
@@ -5599,7 +5599,7 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     // === LAYER 5 · COLOPHON ===
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(M, H - 52, W - 2 * M, 1.2);
     ctx.fillStyle = 'rgba(245,246,242,0.55)'; ctx.font = '600 18px ' + sans; ctx.textAlign = 'left';
-    ctx.fillText(d.colophonLeft || '健身记录 · 菲陪你练', M, H - 20);
+    ctx.fillText(d.colophonLeft || '健身记录 · 菲', M, H - 20);
     ctx.fillStyle = acc; ctx.font = '700 17px ' + sans; ctx.textAlign = 'right';
     ctx.fillText(split.name + ' · 练后海报', W - M, H - 20);
 
@@ -6690,7 +6690,7 @@ function estimateWorkoutMinutes(ex,k){
  return Math.max(15,Math.round(sets*2.8));
 }
 function computeTodayPrHighlight(k,ex,ref){
- if(k===3)return '主动恢复 · 轻松拉伸，把状态养满';
+ if(k===3)return '主动恢复 · 拉伸放松，留足恢复';
  if(ref&&ex&&ex.length){
   for(const row of ex){
    const prevRows=actualRows(ref,row[4]);
@@ -6714,42 +6714,42 @@ function computeTodayPrHighlight(k,ex,ref){
    }
   }
   const rows=ref.rows||[],vol=Math.round(sum(rows,s=>effectiveKg(s)*s.r));
-  return '上次'+splitFull[k]+' <b>'+rows.length+' 组</b> · '+formatVol(vol)+'，稳住节奏继续冲';
+  return '上次'+splitFull[k]+' <b>'+rows.length+' 组</b> · '+formatVol(vol)+'，按节奏推进';
  }
  const sets=sum(ex||[],r=>Number(r[2])||0);
  return '共 <b>'+(ex||[]).length+'</b> 个动作 · <b>'+sets+'</b> 组正式训练，准备开练';
 }
 const FEI_HOME_GREETINGS={
  unfinishedDraft:[
-  c=>c.splitName+'还差 '+Math.max(1,(c.draftTotalSets||0)-(c.draftDoneSets||0))+' 组收工，我一直替你守着进度',
-  c=>'已记 '+(c.draftDoneSets||0)+'/'+(c.draftTotalSets||0)+' 组，回来把今天的'+c.splitName+'稳稳画上句号',
-  c=>c.splitName+'正热着呢，接着刚才那组继续，我在旁边数着'
+  c=>c.splitName+'还剩 '+Math.max(1,(c.draftTotalSets||0)-(c.draftDoneSets||0))+' 组，随时继续',
+  c=>'已记 '+(c.draftDoneSets||0)+'/'+(c.draftTotalSets||0)+' 组，接着把'+c.splitName+'练完',
+  c=>c.splitName+'进行中，还差 '+Math.max(1,(c.draftTotalSets||0)-(c.draftDoneSets||0))+' 组完成'
  ],
  recentPr:[
-  c=>'刚在'+c.recentPrName+'刷出 '+c.recentPrWeight+' 新纪录！今天'+c.splitName+'趁热打铁',
-  c=>'还记得上次'+c.recentPrName+'的 '+c.recentPrWeight+' 吗？今天'+c.splitName+'继续保持手感',
-  c=>c.recentPrName+' '+c.recentPrWeight+' 新最佳到手，今天的'+c.splitName+'状态肯定在线'
+  c=>c.recentPrName+'刚创 '+c.recentPrWeight+' 新纪录，今天'+c.splitName+'继续',
+  c=>'上次'+c.recentPrName+'刚破 '+c.recentPrWeight+' 纪录，今天状态正好',
+  c=>c.recentPrName+' '+c.recentPrWeight+' 新纪录到手，今日'+c.splitName
  ],
  restDay:[
-  c=>(c.streakDays>=2?'连续打卡 '+c.streakDays+' 天啦，':'')+'今天安心休息，肌肉都是在恢复里长出来的',
-  c=>'休息日也算认真训练的一部分，喝够水、舒展开，下次更有劲',
-  c=>'今天轮到休息日，我在垫子边晒太阳等你；想加练也能随时切计划'
+  c=>(c.streakDays>=2?'已连练 '+c.streakDays+' 天，':'')+'今天休息日，好好恢复',
+  c=>'安排的是休息日，随时也能切计划加练',
+  c=>'今日休息，让肌肉充分恢复'
  ],
  longAbsence:[
-  c=>'隔了 '+(c.daysSinceLast||4)+' 天没见啦，今天'+c.splitName+'先轻热身找回节奏',
-  c=>'歇了 '+(c.daysSinceLast||4)+' 天刚好体力回满，今天'+c.splitName+'不赶进度，稳推就好',
-  c=>'欢迎回来！离上次已经 '+(c.daysSinceLast||4)+' 天，今天的'+c.splitName+'我陪你慢慢找手感'
+  c=>'距上次已过 '+(c.daysSinceLast||4)+' 天，今天'+c.splitName+'轻重量找手感',
+  c=>'隔了 '+(c.daysSinceLast||4)+' 天回归，先稳稳完成第一组',
+  c=>(c.daysSinceLast||4)+' 天没练，今天'+c.splitName+'不追重，把动作做顺'
  ],
  streak:[
-  c=>'连续第 '+(c.streakDays||2)+' 天打卡！今天的'+c.splitName+'节奏很顺，继续保持',
-  c=>'已经连练 '+(c.streakDays||2)+' 天了，状态稳得很，今天的'+c.splitName+'一起拿下',
-  c=>'连练 '+(c.streakDays||2)+' 天手感正烫，今天的'+c.splitName+'共有 '+(c.totalSets||0)+' 组，我陪你盯节奏'
+  c=>'已连续练第 '+(c.streakDays||2)+' 天，今日'+c.splitName,
+  c=>'连续第 '+(c.streakDays||2)+' 天，今天'+c.splitName+'稳步推进',
+  c=>'第 '+(c.streakDays||2)+' 天连续打卡，'+c.splitName+'共 '+(c.totalSets||0)+' 组'
  ],
  pending:[
-  c=>'今天是'+c.splitName+'，共 '+(c.moveCount||0)+' 个动作 '+(c.totalSets||0)+' 组，准备好了就开练',
-  c=>c.splitName+'清单已备齐'+(c.lastSessionVol?'（上次 '+formatVol(c.lastSessionVol)+'）':'')+'，热完身直接开冲',
-  c=>'轮到'+c.splitName+'啦，'+(c.totalSets||0)+' 组安排利落，我蹲在旁边陪你逐组打卡',
-  c=>'今天的'+c.splitName+'就位了，'+(c.moveCount||0)+' 个动作稳稳推进，我在场边看着你'
+  c=>'今日'+c.splitName+'，'+(c.moveCount||0)+' 个动作共 '+(c.totalSets||0)+' 组',
+  c=>c.splitName+'已就绪'+(c.lastSessionVol?'，上次 '+formatVol(c.lastSessionVol):'，按计划热身起步'),
+  c=>'今天练'+c.splitName+'，共 '+(c.totalSets||0)+' 组，从热身开始',
+  c=>'今日'+c.splitName+'就位，'+(c.moveCount||0)+' 个动作按节奏推进'
  ]
 };
 function getFeiHomeGreeting(ctx){
@@ -6778,12 +6778,12 @@ function getFeiHomeGreeting(ctx){
  const tagMap={
   unfinishedDraft:'训练进行中',
   recentPr:'★ 近期新纪录',
-  restDay:'休息蓄力日',
-  longAbsence:'好久不见',
-  streak:'连练第 '+(c.streakDays||2)+' 天',
-  pending:'菲陪你开练'
+  restDay:'休息日',
+  longAbsence:'回归训练',
+  streak:'连续第 '+(c.streakDays||2)+' 天',
+  pending:'今日训练'
  };
- return {situation,text,tag:tagMap[situation]||'菲陪你开练',pose:poseMap[situation]||'frontSit',index:idx};
+ return {situation,text,tag:tagMap[situation]||'今日训练',pose:poseMap[situation]||'frontSit',index:idx};
 }
 function buildFeiHomeContext(k,ex,ref){
  const d=S().draft;
@@ -6852,10 +6852,10 @@ function triggerStartRitual(k,firstRow){
  overlay.className='startRitualOverlay';
  overlay.setAttribute('role','status');
  overlay.setAttribute('aria-label','开练准备');
- overlay.innerHTML=(feiCompanionEnabled()?'<div class="startRitualVisual"><img src="'+FEI_ASSET_BASE+poseFile+'" alt="菲陪你开练" draggable="false"></div>':'')+
+ overlay.innerHTML=(feiCompanionEnabled()?'<div class="startRitualVisual"><img src="'+FEI_ASSET_BASE+poseFile+'" alt="菲" draggable="false"></div>':'')+
   '<div class="startRitualTag">'+esc(eng[k])+' · '+esc(splitFull[k])+'</div>'+
   '<div class="startRitualTitle">'+esc(firstTitle)+'</div>'+
-  '<div class="startRitualSub">轻点跳过 · 马上进入第 1 组</div>';
+  '<div class="startRitualSub">轻点跳过 · 进入第 1 组</div>';
  document.addEventListener('pointerdown',dismissStartRitual,{once:true,capture:true});
  document.body.appendChild(overlay);
  startRitualTimer=setTimeout(dismissStartRitual,600);
@@ -6871,8 +6871,8 @@ function home(){
  const poseFiles={frontSit:'fei-front-sit.webp',sideLeft:'fei-side-left.webp',sideRight:'fei-side-right.webp',zen3dHero:'fei-3d-zen-hero.webp',faceHd:'fei-face-hd.webp'};
  const feiActorHtml=!feiOn?''
   :(greet.pose==='zen3dHero'
-   ?'<div class="homeFeiVisual" data-fei-tap="spin" title="轻点菲转一圈"><div class="fei-3d-actor is-sway" role="img" aria-label="3D菲在首页陪你"></div><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div></div>'
-   :'<div class="homeFeiVisual" data-fei-tap="spin" title="轻点菲转一圈"><img class="fei-studio-img" src="'+FEI_ASSET_BASE+(poseFiles[greet.pose]||'fei-front-sit.webp')+'" alt="菲在首页等你开练" draggable="false"><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div></div>');
+   ?'<div class="homeFeiVisual" data-fei-tap="spin" title="轻点互动"><div class="fei-3d-actor is-sway" role="img" aria-label="菲"></div><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div></div>'
+   :'<div class="homeFeiVisual" data-fei-tap="spin" title="轻点互动"><img class="fei-studio-img" src="'+FEI_ASSET_BASE+(poseFiles[greet.pose]||'fei-front-sit.webp')+'" alt="菲" draggable="false"><div class="fei-3d-actor fei-spin-egg" aria-hidden="true"></div></div>');
  const wkCount=computeWeekTrainingStats(today()).sessionCount;
  const subStat= !feiOn&&!ctx.hasDraft?"本周已练 "+wkCount+" 次":ctx.hasDraft
   ?('已记 '+ctx.draftDoneSets+' / '+ctx.draftTotalSets+' 组')
@@ -7747,7 +7747,7 @@ function renderGlobalSettingsSection(){
   '<p class="note">默认单位仅用于无明确单位的新录入；默认休息用于未单独设定休息时长的动作。</p></div>'+
   '<div class="settingsGroup" id="feiCompanionSettingsGroup" data-settings-group="fei-companion">'+
   '<small class="eyebrow">陪伴与分享形象</small>'+
-  '<div class="spread feiSettingRow"><div class="grow"><b>菲陪你练（练中动画与分享卡形象）</b><small class="feiSettingHint">'+(feiOn?'已开启 · 三花菲陪你练与练后分享卡':'已关闭 · 极简无猫界面')+'</small></div>'+
+  '<div class="spread feiSettingRow"><div class="grow"><b>菲陪你练（练中动画与分享卡形象）</b><small class="feiSettingHint">'+(feiOn?'已开启 · 训练陪伴与分享海报形象':'已关闭 · 极简无猫界面')+'</small></div>'+
   '<button type="button" id="feiCompanionToggle" class="feiToggleBtn'+(feiOn?' isOn':'')+'" role="switch" aria-checked="'+(feiOn?'true':'false')+'" aria-label="菲陪你练开关" data-a="toggleFeiCompanion" data-v="'+(feiOn?'off':'on')+'"><span class="feiToggleKnob" aria-hidden="true"></span><span class="feiToggleText">'+(feiOn?'已开启':'已关闭')+'</span></button>'+
   '</div>'+
   '<p class="note">默认开启。关闭后呈极简无猫界面，不影响训练记录；开关状态随记录同步。</p></div>';
@@ -9042,7 +9042,7 @@ function summaryView(){
  ].filter(Boolean).join('');
  let feiCelebrateHero=feiCompanionEnabled()
   ?('<div class="fei-summary-hero" id="summaryFeiHero">'+
-     '<div class="fei-summary-visual" data-fei-tap="spin">'+(curM.prs.length?'<div class="fei-3d-actor is-spin" role="img" aria-label="菲欢快庆祝新纪录"></div>':'<img class="fei-studio-img" src="'+FEI_ASSET_BASE+'fei-front-sit.webp" alt="菲为你庆祝完成训练" draggable="false">')+'</div>'+
+     '<div class="fei-summary-visual" data-fei-tap="spin">'+(curM.prs.length?'<div class="fei-3d-actor is-spin" role="img" aria-label="菲庆祝新纪录"></div>':'<img class="fei-studio-img" src="'+FEI_ASSET_BASE+'fei-front-sit.webp" alt="菲" draggable="false">')+'</div>'+
      '<div class="summaryMast"><span class="splitBadge" id="summarySplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[sess.kind]+'</span> · '+splitFull[sess.kind]+'</span><h1>'+splitFull[sess.kind]+'训练已完成</h1><div class="summarySub"><span>'+dateText(date)+' · '+curM.exerciseCount+' 个动作</span></div><div class="summaryAchievePills">'+achievePills+'</div></div>'+
     '</div>')
   :('<div class="summaryMast"><span class="splitBadge" id="summarySplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[sess.kind]+'</span> · '+splitFull[sess.kind]+'</span><h1>'+splitFull[sess.kind]+'训练已完成</h1><div class="summarySub"><span>'+dateText(date)+' · '+curM.exerciseCount+' 个动作</span></div><div class="summaryAchievePills">'+achievePills+'</div></div>');

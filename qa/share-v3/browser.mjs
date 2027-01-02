@@ -276,21 +276,21 @@ async function main() {
       let keys=[];
       while(Date.now()<deadline){
         keys=await caches.keys();
-        if(keys.includes('fitness-log-v27')) break;
+        if(keys.includes('fitness-log-v28')) break;
         await new Promise(r=>setTimeout(r,120));
       }
-      const cache=await caches.open('fitness-log-v27');
+      const cache=await caches.open('fitness-log-v28');
       const reqs=await cache.keys();
       const urls=reqs.map(r=>new URL(r.url).pathname);
       return JSON.stringify({supported:true,keys,count:urls.length,urls});
     })()`));
     assert.equal(swCheck.supported, true, 'ServiceWorker supported');
-    assert.ok(swCheck.keys.includes('fitness-log-v27'), 'SW cache fitness-log-v27 active: ' + swCheck.keys.join(','));
+    assert.ok(swCheck.keys.includes('fitness-log-v28'), 'SW cache fitness-log-v28 active: ' + swCheck.keys.join(','));
     for (const file of ACTION_WEBPS) {
       assert.ok(swCheck.urls.some(u => u.endsWith('/assets/fei/' + file)), `SW precached ${file}`);
     }
     assert.ok(swCheck.count >= 19, `SW precached >= 19 URLs (got ${swCheck.count})`);
-    console.log(`ok - real browser SW fitness-log-v27 precached ${swCheck.count} entries including 3 action WebPs`);
+    console.log(`ok - real browser SW fitness-log-v28 precached ${swCheck.count} entries including 3 action WebPs`);
 
     // 4. Verify zero CSS parse errors in stylesheets
     const cssCheck = JSON.parse(await evalJS(`(()=>{

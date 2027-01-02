@@ -307,16 +307,16 @@ check('AC2.3-rest', 'Rest clock clickable to pick 45/60/90/120/180s and writes b
 });
 
 // =========================================================================
-// R6: SW v27 with 13 Fei assets (9 studio WebP + 3 action WebP + rest spin GIF + static WebP)
+// R6: SW v28 with 13 Fei assets (9 studio WebP + 3 action WebP + rest spin GIF + static WebP)
 // =========================================================================
-check('R6', 'Service Worker is fitness-log-v27 with 13 Fei assets and no install skipWaiting', () => {
+check('R6', 'Service Worker is fitness-log-v28 with 13 Fei assets and no install skipWaiting', () => {
   const cacheName = (swSource.match(/const\s+CACHE_NAME\s*=\s*['"]([^'"]+)['"]/) || [])[1] || '';
   const feiAssets = (swSource.match(/\.\/assets\/fei\/[^'"]+\.(?:webp|gif)/g) || []).length;
   const installBlock = (swSource.match(/addEventListener\(\s*['"]install['"][\s\S]*?\}\);/) || [''])[0];
   const hasInstallSkipWaiting = /skipWaiting\s*\(/.test(installBlock);
-  const pass = cacheName === 'fitness-log-v27' && feiAssets === 13 && !hasInstallSkipWaiting;
+  const pass = cacheName === 'fitness-log-v28' && feiAssets === 13 && !hasInstallSkipWaiting;
   metrics.node.r6 = { cacheName, feiAssets, hasInstallSkipWaiting, pass };
-  assert.equal(cacheName, 'fitness-log-v27');
+  assert.equal(cacheName, 'fitness-log-v28');
   assert.equal(feiAssets, 13);
   assert.equal(hasInstallSkipWaiting, false);
 });
