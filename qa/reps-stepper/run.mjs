@@ -112,12 +112,12 @@ function check(name, fn) {
 }
 
 // 1. Static CSS, token, ARIA, and SW guardrails
-check('SW v29 + 13 Fei assets + no install skipWaiting', () => {
+check('SW v30 + 22 Fei assets + no install skipWaiting', () => {
   const cacheName = swSource.match(/const\s+CACHE_NAME\s*=\s*['"]([^'"]+)['"]/)?.[1] || '';
   const feiAssets = (swSource.match(/\.\/assets\/fei\/[^'"]+\.(?:webp|gif)/g) || []).length;
   const installBlock = swSource.match(/addEventListener\(\s*['"]install['"][\s\S]*?\}\);/)?.[0] || '';
-  assert.equal(cacheName, 'fitness-log-v29');
-  assert.equal(feiAssets, 13);
+  assert.equal(cacheName, 'fitness-log-v30');
+  assert.equal(feiAssets, 22);
   assert.equal(/skipWaiting\s*\(/.test(installBlock), false);
 });
 

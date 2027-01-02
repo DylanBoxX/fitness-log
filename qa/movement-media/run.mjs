@@ -277,13 +277,13 @@ try {
     assert.ok(vjHtml && vjServer, 'validJournal exists in both preview and server');
     assert.equal(vjHtml, vjServer, 'validJournal must remain identical in preview and server');
 
-    assert.match(swSrc, /const CACHE_NAME = 'fitness-log-v29';/);
+    assert.match(swSrc, /const CACHE_NAME = 'fitness-log-v30';/);
     const feiAssets = swSrc.match(/\.\/assets\/fei\/[^'"]+\.(?:webp|gif)/g) || [];
-    assert.equal(feiAssets.length, 13, 'SW precaches all 13 Fei assets');
+    assert.equal(feiAssets.length, 22, 'SW precaches all 22 Fei assets');
     const installBlock = swSrc.match(/addEventListener\('install'[\s\S]*?\}\);/)?.[0] || '';
     assert.ok(!/skipWaiting\s*\(/.test(installBlock), 'SW install must not skipWaiting');
     assert.ok(swSrc.includes('/api/media') && swSrc.includes('/\\/api(?:\\/|$)/'), 'SW bypasses /api and /api/media/*');
-    pass('1. static parity: validJournal identical & SW v29 skips /api/media/*');
+    pass('1. static parity: validJournal identical & SW v30 skips /api/media/*');
   }
 
   // 2. Main isolated server: health, auth, desktop 401, MIME whitelist, traversal, Range 206, delete, webhook linkage

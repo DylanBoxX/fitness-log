@@ -309,9 +309,9 @@ function createHarness(opts = {}) {
   const swSrc = fs.readFileSync(swPath, 'utf8');
   const serverSrc = fs.readFileSync(serverPath, 'utf8');
 
-  assert.match(swSrc, /const CACHE_NAME = 'fitness-log-v29';/, 'SW cache bumped to fitness-log-v29');
+  assert.match(swSrc, /const CACHE_NAME = 'fitness-log-v30';/, 'SW cache bumped to fitness-log-v30');
   const feiAssets = swSrc.match(/\.\/assets\/fei\/[^'"]+\.(?:webp|gif)/g) || [];
-  assert.equal(feiAssets.length, 13, 'SW precaches all 13 Fei assets');
+  assert.equal(feiAssets.length, 22, 'SW precaches all 22 Fei assets');
   const installBlock = swSrc.match(/addEventListener\('install'[\s\S]*?\}\);/)?.[0] || '';
   assert.ok(!/skipWaiting\s*\(/.test(installBlock), 'SW install never skipWaiting');
   assert.ok(swSrc.includes('/api/media') && swSrc.includes('/\\/api(?:\\/|$)/'), 'SW bypasses /api and /api/media/*');
@@ -323,7 +323,7 @@ function createHarness(opts = {}) {
   const scriptText = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] || '';
   const toastCalls = [...scriptText.matchAll(/(?<!function\s)\btoast\s*\(/g)].length;
   assert.ok(toastCalls <= 79, `toast( call count <= 79 (got ${toastCalls})`);
-  pass('1. static parity: SW fitness-log-v29, validJournal identical, toast budget intact');
+  pass('1. static parity: SW fitness-log-v30, validJournal identical, toast budget intact');
 }
 
 // 2. Serial queue (concurrency = 1), auto-close drawer, live progress, beforeunload lifecycle

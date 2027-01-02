@@ -43,6 +43,15 @@ const ASSETS = {
   'fei-action-push.webp': [743, 760],
   'fei-action-pull.webp': [760, 692],
   'fei-action-legs.webp': [760, 680],
+  'fei-ink-push.webp': [744, 758],
+  'fei-ink-pull.webp': [760, 691],
+  'fei-ink-legs.webp': [760, 644],
+  'fei-bauhaus-push.webp': [744, 754],
+  'fei-bauhaus-pull.webp': [760, 674],
+  'fei-bauhaus-legs.webp': [760, 672],
+  'fei-vinyl-push.webp': [744, 759],
+  'fei-vinyl-pull.webp': [760, 658],
+  'fei-vinyl-legs.webp': [760, 636],
   'fei-rest-spin-squint.gif': [400, 400],
   'fei-rest-spin-squint-static.webp': [400, 400]
 };
@@ -543,7 +552,7 @@ async function main() {
     for(const [k,img] of Object.entries(loaded)) dims[FeiStudioV2.ASSET_FILES[k]]=[img.naturalWidth,img.naturalHeight];
     return JSON.stringify({count:imgs.length,names:names.slice().sort(),dims,fetchInfo});
   })()`));
-  assert.equal(preloadInfo.count, 13, 'FeiStudioV2.preloadAll loads all 13 Fei assets');
+  assert.equal(preloadInfo.count, 22, 'FeiStudioV2.preloadAll loads all 22 Fei assets');
   assert.deepEqual(preloadInfo.names, Object.keys(ASSETS).sort());
   for (const f of Object.keys(ASSETS)) {
     assert.deepEqual(preloadInfo.dims[f], ASSETS[f], f + ' natural dimensions');
@@ -1232,7 +1241,7 @@ async function main() {
     const info = JSON.parse(await evalJS(`(async()=>{
       window.__cardTexts=[];window.__cardDrawnSrcs=[];window.__cardArcs=[];
       const p=${JSON.stringify({ sess, date, sceneId })};
-      const ret=buildShareCardDataUrl(p.sess,p.date,p.sceneId);
+      const ret=buildShareCardDataUrl(p.sess,p.date,p.sceneId,'iron');
       const isPromise=!!(ret&&typeof ret.then==='function');
       const url=await ret;
       const images=[...new Set(window.__cardDrawnSrcs

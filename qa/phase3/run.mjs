@@ -309,7 +309,7 @@ function record(name, pass, detail) {
   const feiAssets = (swCode.match(/\.\/assets\/fei\/[^'"]+\.(?:webp|gif)/g) || []).length;
   const installBlock = swCode.match(/addEventListener\('install'[\s\S]*?\}\);/)?.[0] || '';
   const hasInstallSkipWaiting = /skipWaiting\s*\(/.test(installBlock);
-  const pass = cacheName === 'fitness-log-v29' && feiAssets === 13 && !hasInstallSkipWaiting;
+  const pass = cacheName === 'fitness-log-v30' && feiAssets === 22 && !hasInstallSkipWaiting;
   record('r6', pass, { cacheName, feiAssets, hasInstallSkipWaiting });
 }
 

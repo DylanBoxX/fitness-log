@@ -31,7 +31,16 @@ const STUDIO_WEBP_ASSETS = [
 const ACTION_WEBP_ASSETS = [
   'fei-action-push.webp',
   'fei-action-pull.webp',
-  'fei-action-legs.webp'
+  'fei-action-legs.webp',
+  'fei-ink-push.webp',
+  'fei-ink-pull.webp',
+  'fei-ink-legs.webp',
+  'fei-bauhaus-push.webp',
+  'fei-bauhaus-pull.webp',
+  'fei-bauhaus-legs.webp',
+  'fei-vinyl-push.webp',
+  'fei-vinyl-pull.webp',
+  'fei-vinyl-legs.webp'
 ];
 const EXPECTED_ASSETS = [
   ...STUDIO_WEBP_ASSETS,
@@ -51,6 +60,15 @@ const ASSET_DIMS = {
   'fei-action-push.webp': [743, 760],
   'fei-action-pull.webp': [760, 692],
   'fei-action-legs.webp': [760, 680],
+  'fei-ink-push.webp': [744, 758],
+  'fei-ink-pull.webp': [760, 691],
+  'fei-ink-legs.webp': [760, 644],
+  'fei-bauhaus-push.webp': [744, 754],
+  'fei-bauhaus-pull.webp': [760, 674],
+  'fei-bauhaus-legs.webp': [760, 672],
+  'fei-vinyl-push.webp': [744, 759],
+  'fei-vinyl-pull.webp': [760, 658],
+  'fei-vinyl-legs.webp': [760, 636],
   'fei-rest-spin-squint.gif': [400, 400],
   'fei-rest-spin-squint-static.webp': [400, 400]
 };
@@ -258,7 +276,7 @@ test('V2 内联引擎与 13 项资产（含 3 枚动作 WebP）：零外链、SW
   }
   assert.ok(studioWebpTotal > 200 * 1024 && studioWebpTotal <= 400 * 1024, `studio 8 WebP size within budget (${studioWebpTotal} bytes)`);
 
-  assert.ok(/CACHE_NAME\s*=\s*['"]fitness-log-v29['"]/.test(sw), 'service worker cache is fitness-log-v29');
+  assert.ok(/CACHE_NAME\s*=\s*['"]fitness-log-v30['"]/.test(sw), 'service worker cache is fitness-log-v30');
   for (const file of EXPECTED_ASSETS) {
     const rel = `'./assets/fei/${file}'`;
     assert.ok(sw.includes(rel), 'SW precache includes ' + rel);
@@ -312,7 +330,7 @@ test('FeiStudioV2 API 与渲染：perch 三态、rest 四态、28px 头像、16 
     };
   })()`);
   assert.equal(r.version, '2.0.0');
-  assert.deepEqual(r.assetKeys, ['actionLegs', 'actionPull', 'actionPush', 'avatar128', 'faceHd', 'frontSit', 'pawHd', 'restSpinGif', 'restSpinStatic', 'sideLeft', 'sideRight', 'spin3dSprite', 'zen3dHero']);
+  assert.deepEqual(r.assetKeys, ['actionLegs', 'actionPull', 'actionPush', 'avatar128', 'bauhausLegs', 'bauhausPull', 'bauhausPush', 'faceHd', 'frontSit', 'inkLegs', 'inkPull', 'inkPush', 'pawHd', 'restSpinGif', 'restSpinStatic', 'sideLeft', 'sideRight', 'spin3dSprite', 'vinylLegs', 'vinylPull', 'vinylPush', 'zen3dHero']);
   assert.equal(r.assetUrl, './assets/fei/fei-paw-hd.webp');
   assert.equal(r.exportPlanA, true, 'Plan A renderer exports retained');
   assert.equal(r.quips.length, 5);
@@ -572,6 +590,8 @@ test('分享卡方案 A：三动作 WebP 映射、PR 黄铜徽章、Top 6/空态
       id:'m'+i,exerciseId:'ex'+i,name:'动作'+i,muscle:'其他',mode:'raw',w:11+i,r:5,loggedAt:1766200100000+i*1000,pr:i===0?'weight':undefined
     }))};
     const empty={id:'empty',kind:0,startedAt:1766200000000,completedAt:1766200600000,durationSeconds:60,notes:{},samplePhotoId:'',sets:[]};
+    saveShareThemeId('iron');
+    await FeiStudioV2.preloadAll(FEI_ASSET_BASE);
     const cards={
       push:await build(push,'2026-12-20',''),
       pullPR:await build(pullPR,'2026-12-20',''),
@@ -616,11 +636,11 @@ test('分享卡方案 A：三动作 WebP 映射、PR 黄铜徽章、Top 6/空态
   };
   const basename = src => String(src || '').split('/').pop();
 
-  // Preload covers all 13 Fei assets exactly once; built-in photo scenes render procedurally without thumbnail SVG watermark.
+  // Preload covers all 22 Fei assets exactly once; built-in photo scenes render procedurally without thumbnail SVG watermark.
   const feiSources = r.imageSrcs.filter(s => /\/assets\/fei\/fei-/.test(s));
   const loadedFiles = [...new Set(feiSources.map(basename))].sort();
-  assert.deepEqual(loadedFiles, [...EXPECTED_ASSETS].sort(), 'preload covers all 13 Fei assets');
-  assert.equal(feiSources.length, 13, 'asset cache loads each Fei asset once');
+  assert.deepEqual(loadedFiles, [...EXPECTED_ASSETS].sort(), 'preload covers all 22 Fei assets');
+  assert.equal(feiSources.length, 22, 'asset cache loads each Fei asset once');
   const sceneSources = r.imageSrcs.filter(s => s.startsWith('data:image/svg+xml'));
   assert.equal(sceneSources.length, 0, 'built-in photo scenes never stretch thumbnail SVG watermark onto poster');
 

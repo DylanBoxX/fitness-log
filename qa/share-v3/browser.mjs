@@ -277,23 +277,23 @@ async function main() {
       let urls=[];
       while(Date.now()<deadline){
         keys=await caches.keys();
-        if(keys.includes('fitness-log-v29')){
-          const cache=await caches.open('fitness-log-v29');
+        if(keys.includes('fitness-log-v30')){
+          const cache=await caches.open('fitness-log-v30');
           const reqs=await cache.keys();
           urls=reqs.map(r=>new URL(r.url).pathname);
-          if(urls.length>=19) break;
+          if(urls.length>=28) break;
         }
         await new Promise(r=>setTimeout(r,120));
       }
       return JSON.stringify({supported:true,keys,count:urls.length,urls});
     })()`));
     assert.equal(swCheck.supported, true, 'ServiceWorker supported');
-    assert.ok(swCheck.keys.includes('fitness-log-v29'), 'SW cache fitness-log-v29 active: ' + swCheck.keys.join(','));
+    assert.ok(swCheck.keys.includes('fitness-log-v30'), 'SW cache fitness-log-v30 active: ' + swCheck.keys.join(','));
     for (const file of ACTION_WEBPS) {
       assert.ok(swCheck.urls.some(u => u.endsWith('/assets/fei/' + file)), `SW precached ${file}`);
     }
-    assert.ok(swCheck.count >= 19, `SW precached >= 19 URLs (got ${swCheck.count})`);
-    console.log(`ok - real browser SW fitness-log-v29 precached ${swCheck.count} entries including 3 action WebPs`);
+    assert.ok(swCheck.count >= 28, `SW precached >= 28 URLs (got ${swCheck.count})`);
+    console.log(`ok - real browser SW fitness-log-v30 precached ${swCheck.count} entries including 3 action WebPs`);
 
     // 4. Verify zero CSS parse errors in stylesheets
     const cssCheck = JSON.parse(await evalJS(`(()=>{
@@ -450,7 +450,7 @@ async function main() {
         window.__cardDrawnSrcs=[];
         const sess=findSession(p.date,p.sessionId);
         const scene=p.sceneOverride!=null?p.sceneOverride:(sess.samplePhotoId||'');
-        const url=await buildShareCardDataUrl(sess,p.date,scene);
+        const url=await buildShareCardDataUrl(sess,p.date,scene,'iron');
         const feiImages=[...new Set(window.__cardDrawnSrcs
           .filter(s=>/fei-[a-z0-9-]+\\.(webp|gif)/i.test(s))
           .map(s=>s.split('/').pop()))].sort();

@@ -35,6 +35,15 @@ const ASSET_DIMS = {
   'fei-action-push.webp': [743, 760],
   'fei-action-pull.webp': [760, 692],
   'fei-action-legs.webp': [760, 680],
+  'fei-ink-push.webp': [744, 758],
+  'fei-ink-pull.webp': [760, 691],
+  'fei-ink-legs.webp': [760, 644],
+  'fei-bauhaus-push.webp': [744, 754],
+  'fei-bauhaus-pull.webp': [760, 674],
+  'fei-bauhaus-legs.webp': [760, 672],
+  'fei-vinyl-push.webp': [744, 759],
+  'fei-vinyl-pull.webp': [760, 658],
+  'fei-vinyl-legs.webp': [760, 636],
   'fei-rest-spin-squint.gif': [400, 400],
   'fei-rest-spin-squint-static.webp': [400, 400]
 };
@@ -434,7 +443,7 @@ function test(name, fn) {
 }
 
 function newCtx(options) {
-  const storage = new MemoryStorage();
+  const storage = new MemoryStorage({ fitness_share_theme_v1: 'iron' });
   const ctx = createApp(storage, options);
   useBlankSpace(ctx);
   return ctx;
@@ -1386,17 +1395,18 @@ test('海报编码与异步生成：优先 toBlob→FileReader dataURL、空 Blo
   const nullPromise = run(ctxNull, "encodePoster(document.createElement('canvas'))");
   await assert.rejects(Promise.resolve(nullPromise), /PNG encoding failed/);
 
-  // Async Plan A path (drawImage available): preloads 13 Fei assets including 3 new action WebPs, resolves PNG data URL.
+  // Async Plan A path (drawImage available): lazy-loads theme asset via preloadThemeAssets, and preloadAll loads all 22 Fei assets.
   const ctxAsync = newCtx();
   run(ctxAsync, '__withDrawImage=true;true');
   const asyncUrl = run(ctxAsync, `buildShareCardDataUrl(${JSON.stringify(sess)},'2026-12-20','')`);
   assert.ok(asyncUrl && typeof asyncUrl.then === 'function', 'drawImage-capable path returns Promise');
   assert.equal(await asyncUrl, 'data:image/png;base64,FAKE');
+  await run(ctxAsync, 'FeiStudioV2.preloadAll(FEI_ASSET_BASE)');
   const loadedKeys = json(ctxAsync, 'Object.keys(FeiStudioV2.getLoadedAssets(FEI_ASSET_BASE)||{}).sort()');
-  assert.equal(loadedKeys.length, 13, 'preloaded all 13 Fei assets: ' + loadedKeys.join(','));
-  for (const key of ['actionPush', 'actionPull', 'actionLegs']) assert.ok(loadedKeys.includes(key), 'preloaded ' + key);
+  assert.equal(loadedKeys.length, 22, 'preloaded all 22 Fei assets: ' + loadedKeys.join(','));
+  for (const key of ['actionPush', 'actionPull', 'actionLegs', 'inkPush', 'bauhausPush', 'vinylLegs']) assert.ok(loadedKeys.includes(key), 'preloaded ' + key);
   const assetCount = json(ctxAsync, 'Object.keys(FeiStudioV2.ASSET_FILES).length');
-  assert.equal(assetCount, 13);
+  assert.equal(assetCount, 22);
 
   // Global encoding failure propagates as rejection (for retry UI) instead of silently resolving.
   const ctxFail = newCtx();
@@ -1407,7 +1417,7 @@ test('海报编码与异步生成：优先 toBlob→FileReader dataURL、空 Blo
 
 test('资源、Service Worker 与真实服务器：13 项菲资产/3 新 WebP 尺寸与 VP8X 头、缓存 v27、预缓存 19 项、安装不 skipWaiting、HTTP 200 image/webp', async () => {
   const diskFiles = fs.readdirSync(feiDir).filter(f => fs.statSync(path.join(feiDir, f)).isFile()).sort();
-  assert.deepEqual(diskFiles, ALL_FEI_FILES, 'preview/assets/fei contains exactly 13 assets');
+  assert.deepEqual(diskFiles, ALL_FEI_FILES, 'preview/assets/fei contains exactly 22 assets');
   const expectedSizes = {
     'fei-action-push.webp': 83634,
     'fei-action-pull.webp': 95068,
@@ -1437,15 +1447,15 @@ test('资源、Service Worker 与真实服务器：13 项菲资产/3 新 WebP �
     assert.deepEqual([w, h], expectedDims[file], file + ' decoded dimensions');
   }
 
-  // Service Worker: v29 with 13 Fei precache entries (19 total), install never skipWaiting, message triggers skipWaiting.
-  assert.match(swSource, /const CACHE_NAME = 'fitness-log-v29';/, 'cache bumped to v29');
-  assert.ok(!/fitness-log-v28/.test(swSource), 'stale v28 cache name removed');
+  // Service Worker: v30 with 22 Fei precache entries (28 total), install never skipWaiting, message triggers skipWaiting.
+  assert.match(swSource, /const CACHE_NAME = 'fitness-log-v30';/, 'cache bumped to v30');
+  assert.ok(!/fitness-log-v29/.test(swSource), 'stale v29 cache name removed');
   const precacheMatch = swSource.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/);
   assert.ok(precacheMatch, 'PRECACHE_URLS present');
   const entries = [...precacheMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
-  assert.equal(entries.length, 19, '6 shell + 13 Fei precache entries');
+  assert.equal(entries.length, 28, '6 shell + 22 Fei precache entries');
   const feiEntries = entries.filter(e => e.startsWith('./assets/fei/'));
-  assert.equal(feiEntries.length, 13);
+  assert.equal(feiEntries.length, 22);
   for (const f of ALL_FEI_FILES) assert.ok(entries.includes('./assets/fei/' + f), 'precache includes ' + f);
   for (const f of ['fei-action-push.webp', 'fei-action-pull.webp', 'fei-action-legs.webp']) assert.ok(entries.includes('./assets/fei/' + f));
   const installStart = swSource.indexOf("addEventListener('install'");
@@ -1495,7 +1505,7 @@ test('资源、Service Worker 与真实服务器：13 项菲资产/3 新 WebP �
     const swRes = await fetch(`${base}/preview/sw.js`);
     assert.equal(swRes.status, 200, 'server serves preview/sw.js');
     const servedSw = await swRes.text();
-    assert.ok(servedSw.includes("const CACHE_NAME = 'fitness-log-v29';"), 'served SW is v29');
+    assert.ok(servedSw.includes("const CACHE_NAME = 'fitness-log-v30';"), 'served SW is v30');
     for (const file of Object.keys(expectedSizes)) {
       const res = await fetch(`${base}/preview/assets/fei/${file}`);
       assert.equal(res.status, 200, `server status for ${file}`);

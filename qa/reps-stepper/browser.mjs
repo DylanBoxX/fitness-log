@@ -302,7 +302,7 @@ try {
       };
       b.settings={...(b.settings||{}),feiCompanion:true};
       ${opts.withHistory ? `
-        const y=day(-1),t=dateObj(y).getTime()+18*3600000;
+        const y=day(-1),t=dateObj(y).getTime()+6*3600000;
         b.days[y]={photos:[],sessions:[{
           id:'hist-reps-1',kind:0,startedAt:t-1800000,completedAt:t,durationSeconds:1800,
           sets:[

@@ -1013,6 +1013,27 @@ body.training .feel-fail{color:#F7C586;background:rgba(245,176,102,.16)}
  width:100%;max-width:min(360px,100%);height:auto;border-radius:var(--r-md);display:block;
  box-shadow:0 18px 44px rgba(17,19,21,.18);
 }
+.shareThemeBar{
+ display:flex;align-items:center;justify-content:center;gap:6px;
+ overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+ padding:2px 0;
+}
+.shareThemeBar::-webkit-scrollbar{display:none}
+.shareThemePill{
+ flex:none;display:inline-flex;align-items:center;gap:5px;
+ min-height:34px;min-inline-size:auto;padding:5px 11px;
+ border-radius:var(--r-pill);border:1px solid var(--hairline-strong);
+ background:var(--surface);color:var(--muted);
+ font-size:var(--text-label);font-weight:600;white-space:nowrap;
+ transition:background .15s ease,color .15s ease,border-color .15s ease;
+}
+.shareThemePill.on{
+ background:var(--ink);color:var(--bg);border-color:transparent;font-weight:700;
+}
+.shareThemeDot{
+ width:8px;height:8px;border-radius:var(--r-pill);flex:none;
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.16);
+}
 .shareTip{font-size:var(--text-label);color:var(--muted);text-align:center}
 .shareStatus{
  width:100%;background:var(--accent-soft);color:var(--accent-ink);
@@ -1633,11 +1654,19 @@ body.training .pinGrid button.selected{background:var(--accent-soft);color:var(-
   .shareDoneBtn{min-height:38px;font-size:var(--text-caption)}
 }
 
+@media(max-width:420px){
+ .shareThemeBar{justify-content:space-between;gap:4px}
+ .shareThemePill{padding:4px 6px;gap:3px;font-size:.6875rem}
+ .shareThemeDot{width:6px;height:6px}
+}
 @media(max-height:520px){
- body[data-page="shareCard"] .shareShell{padding:2px 0 112px;gap:6px}
- body[data-page="shareCard"] .shareStage{gap:4px}
- body[data-page="shareCard"] .sharePreviewImg{max-height:128px}
- body[data-page="shareCard"] .sharePhotoBar{padding:8px 10px;gap:6px}
+ body[data-page="shareCard"] .shareShell{padding:2px 0 112px;gap:5px}
+ body[data-page="shareCard"] .shareStage{gap:3px}
+ body[data-page="shareCard"] .sharePreviewImg{max-height:112px}
+ body[data-page="shareCard"] .shareThemeBar{justify-content:space-between;gap:4px;padding:0}
+ body[data-page="shareCard"] .shareThemePill{min-height:30px;padding:3px 6px;gap:3px;font-size:.6875rem}
+ body[data-page="shareCard"] .shareThemeDot{width:6px;height:6px}
+ body[data-page="shareCard"] .sharePhotoBar{padding:7px 10px;gap:6px}
  body[data-page="shareCard"] .sharePhotoMeta img{width:48px;height:36px}
  body[data-page="shareCard"] .sharePhotoBar .pillSoft,
  body[data-page="shareCard"] .sharePhotoOps button{min-height:36px}
@@ -2808,6 +2837,9 @@ body[data-page="home"] main{
 }
 .summaryCompareRow{display:flex;justify-content:space-between;gap:10px}
 body.darkSurface .sharePreviewImg{box-shadow:0 20px 48px rgba(0,0,0,.64),0 0 0 1px rgba(255,255,255,.08)}
+body.darkSurface .shareThemePill{background:var(--surface);color:var(--muted);border-color:var(--hairline)}
+body.darkSurface .shareThemePill.on{background:#F4F6F8;color:#101216;border-color:transparent}
+body.darkSurface .shareThemeDot{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 body.darkSurface .sharePhotoBar,body.darkSurface .photoToggleRow{background:var(--surface);border:1px solid var(--hairline)}
 body.darkSurface .calDay.thisWeek{background:rgba(255,255,255,.05)}
 body.darkSurface .yearGrid button.isToday{background:var(--accent);color:var(--lime-ink)}
@@ -3440,7 +3472,16 @@ dialog.inAppCamDlg h2{
     restSpinStatic: 'fei-rest-spin-squint-static.webp',
     actionPush: 'fei-action-push.webp',
     actionPull: 'fei-action-pull.webp',
-    actionLegs: 'fei-action-legs.webp'
+    actionLegs: 'fei-action-legs.webp',
+    inkPush: 'fei-ink-push.webp',
+    inkPull: 'fei-ink-pull.webp',
+    inkLegs: 'fei-ink-legs.webp',
+    bauhausPush: 'fei-bauhaus-push.webp',
+    bauhausPull: 'fei-bauhaus-pull.webp',
+    bauhausLegs: 'fei-bauhaus-legs.webp',
+    vinylPush: 'fei-vinyl-push.webp',
+    vinylPull: 'fei-vinyl-pull.webp',
+    vinylLegs: 'fei-vinyl-legs.webp'
   });
 
   const SPLITS = Object.freeze({
@@ -4242,6 +4283,25 @@ dialog.inAppCamDlg h2{
     return Promise.all(Object.keys(ASSET_FILES).map(k => loadAssetImage(k, assetBase)));
   }
 
+  function themeActionAssetKey(themeId, split) {
+    const id = resolveShareTheme(themeId);
+    const pose = split === 1 ? 'Pull' : (split === 2 ? 'Legs' : 'Push');
+    const prefix = id === 'ink' ? 'ink' : (id === 'bauhaus' ? 'bauhaus' : (id === 'vinyl' ? 'vinyl' : 'action'));
+    return prefix + pose;
+  }
+
+  function preloadThemeAssets(assetBase, themeId, split) {
+    const id = resolveShareTheme(themeId);
+    const keys = split === 0 || split === 1 || split === 2
+      ? [themeActionAssetKey(id, split)]
+      : [themeActionAssetKey(id, 0), themeActionAssetKey(id, 1), themeActionAssetKey(id, 2)];
+    if (id !== 'concrete' && id !== 'iron') {
+      const fbKey = themeActionAssetKey('concrete', split === 0 || split === 1 || split === 2 ? split : 0);
+      if (!keys.includes(fbKey)) keys.push(fbKey);
+    }
+    return Promise.all(keys.map(k => loadAssetImage(k, assetBase).catch(() => null)));
+  }
+
   function getLoadedAssets(assetBase) {
     const base = assetBase || DEFAULT_ASSET_BASE;
     const map = {};
@@ -4524,8 +4584,113 @@ dialog.inAppCamDlg h2{
   const PA_ACTION_DIMS = Object.freeze({
     actionPush: [743, 760],
     actionPull: [760, 692],
-    actionLegs: [760, 680]
+    actionLegs: [760, 680],
+    inkPush: [744, 758],
+    inkPull: [760, 691],
+    inkLegs: [760, 644],
+    bauhausPush: [744, 754],
+    bauhausPull: [760, 674],
+    bauhausLegs: [760, 672],
+    vinylPush: [744, 759],
+    vinylPull: [760, 658],
+    vinylLegs: [760, 636]
   });
+  const DEFAULT_SHARE_THEME = 'concrete';
+  const SHARE_CARD_THEME_ORDER = Object.freeze(['concrete', 'iron', 'ink', 'bauhaus', 'vinyl']);
+  const SHARE_CARD_THEMES = Object.freeze({
+    concrete: Object.freeze({
+      id: 'concrete', label: '微水泥', title: '静谧建筑微水泥', mode: 'light', assetFamily: 'action', dot: '#B5DF48',
+      stageGrad: ['#B6B2AA', '#C8C4BB', '#DBD7CD', '#E4E0D5'],
+      panelBg: '#ECEBE6', panelDivider: 'rgba(28, 29, 26, 0.14)', headerRule: 'rgba(28, 29, 26, 0.28)',
+      inkPrimary: '#1D1E1C', inkSecondary: '#585A55', inkMuted: '#7E807A',
+      accent: '#B5DF48', accentRgb: '181, 223, 72', accentInk: '#1A210F',
+      unitColor: '#1D1E1C', deltaStyle: 'pill',
+      prBadgeBg: '#B5DF48', prBadgeText: '#1A210F', prBadgeAccent: '#1A210F', prBadgeRadius: 6,
+      anatomy: Object.freeze({
+        labelColor: '#3A3B37', bodyFill: 'rgba(255, 255, 255, 0.18)', bodyStroke: 'rgba(34, 35, 32, 0.68)',
+        hiColor: '#B5DF48', hiRgb: '181, 223, 72', hiAlpha: 0.92, glow: false, strokeWidth: 1.15
+      }),
+      fei: Object.freeze({
+        cxPush: 456, cxPull: 450, cxLegs: 450, bottomPush: 554, bottomPull: 548, bottomLegs: 548,
+        pushDrawH: 426, pullDrawW: 482, legsDrawW: 488,
+        filter: 'contrast(1.03) saturate(0.96)', pawShadowRgb: '46, 44, 38', pawShadowIntensity: 1.15
+      }),
+      exerciseLayout: 'hairline-grid-2col', gridRuleColor: 'rgba(28, 29, 26, 0.15)', gridRuleWidth: 1,
+      indexColor: '#7E807A', footerRuleColor: 'rgba(28, 29, 26, 0.15)', footerTextColor: '#4A4C47',
+      grainType: 'paper', grainAlpha: 0.14
+    }),
+    iron: Object.freeze({
+      id: 'iron', label: '竞技铁馆', title: '竞技铁馆 · 暗锻铁', mode: 'dark', assetFamily: 'action', dot: '#2A303B'
+    }),
+    ink: Object.freeze({
+      id: 'ink', label: '日系粗墨', title: '日系粗墨平涂插画', mode: 'light', assetFamily: 'ink', dot: '#C74937',
+      stageGrad: ['#F3EFE8', '#F3EFE8', '#F3EFE8', '#F3EFE8'],
+      panelBg: '#F3EFE8', panelDivider: '#1E1C1A', headerRule: '#1E1C1A',
+      inkPrimary: '#1A1817', inkSecondary: '#54504A', inkMuted: '#868077',
+      accent: '#C74937', accentRgb: '199, 73, 55', accentInk: '#FFFDF9',
+      unitColor: '#1A1817', deltaStyle: 'plain',
+      prBadgeBg: '#C74937', prBadgeText: '#FFFDF9', prBadgeAccent: '#FFFDF9', prBadgeRadius: 5,
+      anatomy: Object.freeze({
+        labelColor: '#4A4640', bodyFill: '#FFFFFF', bodyStroke: '#1E1C1A',
+        hiColor: '#C74937', hiRgb: '199, 73, 55', hiAlpha: 0.90, glow: false, strokeWidth: 1.35
+      }),
+      fei: Object.freeze({
+        cxPush: 510, cxPull: 506, cxLegs: 504, bottomPush: 562, bottomPull: 562, bottomLegs: 560,
+        pushDrawH: 444, pullDrawW: 512, legsDrawW: 504,
+        filter: 'none', pawShadowRgb: '0, 0, 0', pawShadowIntensity: 0
+      }),
+      exerciseLayout: 'editorial-rows-auto-2col', gridRuleColor: 'rgba(30, 28, 26, 0.15)', gridRuleWidth: 1.5,
+      indexColor: '#8A847A', footerRuleColor: '#1E1C1A', footerTextColor: '#3A3733',
+      grainType: 'paper', grainAlpha: 0.11
+    }),
+    bauhaus: Object.freeze({
+      id: 'bauhaus', label: '包豪斯', title: '包豪斯几何剪纸', mode: 'light', assetFamily: 'bauhaus', dot: '#CE4428',
+      stageGrad: ['#F1EDE2', '#F1EDE2', '#F1EDE2', '#F1EDE2'],
+      panelBg: '#F1EDE2', panelDivider: '#1D1C1A', headerRule: '#1D1C1A',
+      inkPrimary: '#1D1C1A', inkSecondary: '#4E4B44', inkMuted: '#7E796F',
+      accent: '#CE4428', accentRgb: '206, 68, 40', accentInk: '#FDFBF5',
+      unitColor: '#CE4428', deltaStyle: 'plain',
+      prBadgeBg: '#CE4428', prBadgeText: '#FDFBF5', prBadgeAccent: '#FDFBF5', prBadgeRadius: 0,
+      anatomy: Object.freeze({
+        labelColor: '#3A3833', bodyFill: '#FBF8F1', bodyStroke: '#1D1C1A',
+        hiColor: '#CE4428', hiRgb: '206, 68, 40', hiAlpha: 0.92, glow: false, strokeWidth: 1.45
+      }),
+      fei: Object.freeze({
+        cxPush: 526, cxPull: 516, cxLegs: 514, bottomPush: 562, bottomPull: 562, bottomLegs: 560,
+        pushDrawH: 454, pullDrawW: 506, legsDrawW: 498,
+        filter: 'none', pawShadowRgb: '0, 0, 0', pawShadowIntensity: 0
+      }),
+      exerciseLayout: 'swiss-cross-2col', gridRuleColor: '#1D1C1A', gridRuleWidth: 1.5,
+      indexColor: '#CE4428', footerRuleColor: '#1D1C1A', footerTextColor: '#35332E',
+      grainType: 'paper', grainAlpha: 0.09
+    }),
+    vinyl: Object.freeze({
+      id: 'vinyl', label: '瓷釉潮玩', title: '哑光瓷釉潮玩雕塑', mode: 'light', assetFamily: 'vinyl', dot: '#A2C46C',
+      stageGrad: ['#DCE0E5', '#E5E9ED', '#ECEFF3', '#F0F3F6'],
+      panelBg: '#F0F3F6', panelDivider: 'rgba(38, 44, 52, 0.12)', headerRule: 'rgba(38, 44, 52, 0.16)',
+      inkPrimary: '#22262B', inkSecondary: '#5F666E', inkMuted: '#8B929B',
+      accent: '#A2C46C', accentRgb: '162, 196, 108', accentInk: '#1F2A16',
+      unitColor: '#22262B', deltaStyle: 'dot',
+      prBadgeBg: '#22262B', prBadgeText: '#F4F7FA', prBadgeAccent: '#A2C46C', prBadgeRadius: 999,
+      anatomy: Object.freeze({
+        labelColor: '#505760', bodyFill: 'rgba(255, 255, 255, 0.68)', bodyStroke: 'rgba(54, 60, 68, 0.54)',
+        hiColor: '#A2C46C', hiRgb: '162, 196, 108', hiAlpha: 0.90, glow: false, strokeWidth: 1.05
+      }),
+      fei: Object.freeze({
+        cxPush: 460, cxPull: 456, cxLegs: 456, bottomPush: 560, bottomPull: 558, bottomLegs: 558,
+        pushDrawH: 432, pullDrawW: 486, legsDrawW: 492,
+        filter: 'contrast(1.02)', pawShadowRgb: '48, 54, 62', pawShadowIntensity: 0.80
+      }),
+      exerciseLayout: 'hairline-grid-2col', gridRuleColor: 'rgba(38, 44, 52, 0.11)', gridRuleWidth: 1,
+      indexColor: '#8B929B', footerRuleColor: 'rgba(38, 44, 52, 0.12)', footerTextColor: '#555C64',
+      grainType: 'paper', grainAlpha: 0.05
+    })
+  });
+
+  function resolveShareTheme(id) {
+    const k = typeof id === 'string' ? id.trim() : '';
+    return Object.prototype.hasOwnProperty.call(SHARE_CARD_THEMES, k) ? k : DEFAULT_SHARE_THEME;
+  }
   const PA_GRAIN_CACHE = new Map();
 
   function paMulberry32(seed) {
@@ -5201,11 +5366,713 @@ dialog.inAppCamDlg h2{
     ctx.restore();
   }
 
-  function paPickActionFei(imgs, split) {
+  function paPickActionFei(imgs, split, themeId) {
     const map = imgs || {};
-    const key = split === 1 ? 'actionPull' : (split === 2 ? 'actionLegs' : 'actionPush');
-    const file = key === 'actionPull' ? 'fei-action-pull.webp' : (key === 'actionLegs' ? 'fei-action-legs.webp' : 'fei-action-push.webp');
-    return { img: map[key] || map[file] || null, key };
+    const poseKey = split === 1 ? 'actionPull' : (split === 2 ? 'actionLegs' : 'actionPush');
+    const id = resolveShareTheme(themeId);
+    const key = themeActionAssetKey(id, split);
+    const file = ASSET_FILES[key] || ASSET_FILES[poseKey];
+    const fbFile = ASSET_FILES[poseKey];
+    const img = map[key] || map[file] || map[poseKey] || map[fbFile] || null;
+    const usedKey = (map[key] || map[file]) ? key : poseKey;
+    return { img, key: usedKey, poseKey, dims: PA_ACTION_DIMS[usedKey] || PA_ACTION_DIMS[poseKey] || [760, 690] };
+  }
+
+  function paDrawConcreteStage(ctx, W, stageH, showPedestal) {
+    const wallG = ctx.createLinearGradient(0, 0, W, stageH * 0.92);
+    wallG.addColorStop(0, '#B5B1A9');
+    wallG.addColorStop(0.38, '#C8C4BB');
+    wallG.addColorStop(0.72, '#DCD8CD');
+    wallG.addColorStop(1, '#E5E1D6');
+    ctx.fillStyle = wallG;
+    ctx.fillRect(0, 0, W, stageH);
+
+    // Subtle micro-cement architectural plaster mottling
+    [
+      [W * 0.22, stageH * 0.24, 340, 'rgba(90, 86, 78, 0.08)'],
+      [W * 0.78, stageH * 0.18, 360, 'rgba(255, 253, 246, 0.18)'],
+      [W * 0.50, stageH * 0.45, 320, 'rgba(255, 252, 244, 0.09)']
+    ].forEach(([cx, cy, r, col]) => {
+      const rg = ctx.createRadialGradient(cx, cy, 10, cx, cy, r);
+      rg.addColorStop(0, col);
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, W, stageH);
+    });
+
+    // 34-deg architectural sunlit diagonal window beams & mullion shadows (refined-v3)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, stageH);
+    ctx.clip();
+
+    // Soft left lower-wall shadow wash
+    ctx.save();
+    ctx.filter = 'blur(18px)';
+    ctx.fillStyle = 'rgba(74, 71, 65, 0.22)';
+    ctx.beginPath();
+    ctx.moveTo(-40, stageH * 0.64);
+    ctx.lineTo(W * 0.34, stageH * 0.54);
+    ctx.lineTo(W * 0.26, stageH + 20);
+    ctx.lineTo(-40, stageH + 20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sunlit upper-right diagonal window shafts
+    ctx.filter = 'blur(10px)';
+    ctx.fillStyle = 'rgba(255, 253, 245, 0.28)';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.60, -20);
+    ctx.lineTo(W * 0.90, -20);
+    ctx.lineTo(W * 0.36, stageH + 20);
+    ctx.lineTo(W * 0.08, stageH + 20);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 254, 248, 0.32)';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.94, -20);
+    ctx.lineTo(W + 120, -20);
+    ctx.lineTo(W * 0.78, stageH + 20);
+    ctx.lineTo(W * 0.48, stageH + 20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp-soft diagonal architectural mullion shadow band
+    ctx.filter = 'blur(7px)';
+    ctx.fillStyle = 'rgba(96, 92, 84, 0.24)';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.89, -20);
+    ctx.lineTo(W * 0.955, -20);
+    ctx.lineTo(W * 0.485, stageH + 20);
+    ctx.lineTo(W * 0.42, stageH + 20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Secondary lower-right mullion cross-bar shadow
+    ctx.fillStyle = 'rgba(96, 92, 84, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.75, stageH * 0.44);
+    ctx.lineTo(W + 30, stageH * 0.26);
+    ctx.lineTo(W + 30, stageH * 0.34);
+    ctx.lineTo(W * 0.75, stageH * 0.52);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Subtle vertical concrete wall seam on right
+    ctx.fillStyle = 'rgba(80, 77, 70, 0.10)';
+    ctx.fillRect(Math.round(W * 0.778), 0, 1.5, stageH);
+
+    // Wall-to-floor architectural concrete floor strip
+    const floorY = 576;
+    const flG = ctx.createLinearGradient(0, floorY, 0, stageH);
+    flG.addColorStop(0, '#C4BFB4');
+    flG.addColorStop(1, '#B6B1A6');
+    ctx.fillStyle = flG;
+    ctx.fillRect(0, floorY, W, stageH - floorY);
+    ctx.fillStyle = 'rgba(72, 69, 62, 0.14)';
+    ctx.fillRect(0, floorY, W, 1);
+
+    // Minimalist architectural concrete monolith pedestal (only with Fei & no photo)
+    if (showPedestal) {
+      const leftX = 148, rightX = 752, topLeftX = 186, topRightX = 714;
+      const topY = 508, frontY = 556, bottomY = stageH;
+
+      // Cast floor shadow left of pedestal
+      ctx.save();
+      ctx.filter = 'blur(12px)';
+      ctx.fillStyle = 'rgba(56, 54, 48, 0.30)';
+      ctx.beginPath();
+      ctx.moveTo(leftX + 12, frontY + 2);
+      ctx.lineTo(leftX - 88, bottomY + 4);
+      ctx.lineTo(leftX + 4, bottomY + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Pedestal top plane (gentle 1-pt perspective, sunlit right)
+      const topG = ctx.createLinearGradient(topLeftX, topY, topRightX, frontY);
+      topG.addColorStop(0, '#CCC6BA');
+      topG.addColorStop(0.52, '#D7D2C6');
+      topG.addColorStop(1, '#E2DDD2');
+      ctx.fillStyle = topG;
+      ctx.beginPath();
+      ctx.moveTo(topLeftX, topY);
+      ctx.lineTo(topRightX, topY);
+      ctx.lineTo(rightX, frontY);
+      ctx.lineTo(leftX, frontY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle bevel edge at back of pedestal
+      ctx.strokeStyle = 'rgba(255, 253, 246, 0.32)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(topLeftX, topY);
+      ctx.lineTo(topRightX, topY);
+      ctx.stroke();
+
+      // Pedestal front vertical slab
+      const frontG = ctx.createLinearGradient(leftX, frontY, rightX, bottomY);
+      frontG.addColorStop(0, '#CBC5B8');
+      frontG.addColorStop(0.55, '#C0BAB0');
+      frontG.addColorStop(1, '#B4AFA3');
+      ctx.fillStyle = frontG;
+      ctx.fillRect(leftX, frontY, rightX - leftX, bottomY - frontY);
+
+      // Crisp chamfer highlight along top front edge
+      ctx.fillStyle = 'rgba(255, 253, 246, 0.62)';
+      ctx.fillRect(leftX, frontY, rightX - leftX, 1.5);
+
+      // Subtle micro-cement mineral air-bubble pores
+      const rand = paMulberry32(390117);
+      for (let i = 0; i < 110; i++) {
+        const px = leftX + 8 + rand() * (rightX - leftX - 16);
+        const py = frontY + 4 + rand() * (bottomY - frontY - 8);
+        const pr = 0.6 + rand() * 1.45;
+        ctx.fillStyle = `rgba(68, 65, 58, ${(0.11 + rand() * 0.17).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let i = 0; i < 42; i++) {
+        const t = rand();
+        const py = topY + 4 + t * (frontY - topY - 8);
+        const lx = topLeftX + (leftX - topLeftX) * t + 10;
+        const rx = topRightX + (rightX - topRightX) * t - 10;
+        const px = lx + rand() * (rx - lx);
+        ctx.fillStyle = `rgba(80, 76, 68, ${(0.08 + rand() * 0.12).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, 0.55 + rand() * 1.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function paDrawEditorialPhotoStage(ctx, W, stageH, T, imgMap, sceneId, theme) {
+    const scene = imgMap && imgMap.__scene;
+    const nw = scene ? (scene.naturalWidth || scene.width || 0) : 0;
+    const nh = scene ? (scene.naturalHeight || scene.height || 0) : 0;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, stageH);
+    ctx.clip();
+    if (scene && nw > 0 && nh > 0 && typeof ctx.drawImage === 'function') {
+      const scale = Math.max(W / nw, stageH / nh);
+      const dw = nw * scale;
+      const dh = nh * scale;
+      ctx.drawImage(scene, (W - dw) / 2, (stageH - dh) / 2, dw, dh);
+    } else {
+      paDrawMoodyGymPhoto(ctx, 0, 0, W, stageH, { warmTint: theme.accentRgb || T.accRgb, sceneId });
+    }
+    // Top header readability scrim
+    const topScrim = ctx.createLinearGradient(0, 0, 0, 140);
+    topScrim.addColorStop(0, 'rgba(10, 12, 16, 0.60)');
+    topScrim.addColorStop(1, 'rgba(10, 12, 16, 0)');
+    ctx.fillStyle = topScrim;
+    ctx.fillRect(0, 0, W, 140);
+    // Subtle bottom grounding vignette (clean editorial hard cut at stageH)
+    const botScrim = ctx.createLinearGradient(0, stageH - 104, 0, stageH);
+    botScrim.addColorStop(0, 'rgba(10, 12, 16, 0)');
+    botScrim.addColorStop(1, 'rgba(10, 12, 16, 0.30)');
+    ctx.fillStyle = botScrim;
+    ctx.fillRect(0, stageH - 104, W, 104);
+    ctx.restore();
+  }
+
+  function paDrawEditorialMinimalHero(ctx, d, theme, stageH) {
+    const cx = 450;
+    const py = stageH * 0.50;
+    const onPhoto = !!d.hasPhoto;
+    ctx.save();
+    paDrawSplitAnatomy(ctx, cx, py - 164, 272, d.split, onPhoto ? {
+      bodyFill: 'rgba(255, 255, 255, 0.08)',
+      bodyStroke: 'rgba(244, 246, 248, 0.72)',
+      hiColor: theme.accent,
+      hiRgb: theme.accentRgb,
+      hiAlpha: 0.92,
+      glow: false,
+      strokeWidth: 1.5
+    } : Object.assign({}, theme.anatomy, { strokeWidth: Math.max(1.35, theme.anatomy.strokeWidth || 1.3) }));
+
+    // Minimalist architectural flanking datum ticks
+    ctx.fillStyle = onPhoto ? 'rgba(255, 255, 255, 0.38)' : theme.headerRule;
+    ctx.fillRect(cx - 216, py - 24, 46, 1.5);
+    ctx.fillRect(cx + 170, py - 24, 46, 1.5);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = onPhoto ? '#F5F7FA' : theme.inkPrimary;
+    ctx.font = '800 38px ' + PA_SANS;
+    paDrawTrackedText(ctx, d.splitFull || '推日训练', cx, py + 152, 4, 'center');
+    ctx.fillStyle = onPhoto ? theme.accent : (theme.id === 'concrete' || theme.id === 'vinyl' ? theme.inkSecondary : theme.accent);
+    ctx.font = '600 16.5px ' + PA_SANS;
+    paDrawTrackedText(ctx, d.focus || '', cx, py + 188, 2, 'center');
+    ctx.restore();
+  }
+
+  function paDrawThemePrBadge(ctx, text, rightX, topY, maxW, theme) {
+    ctx.save();
+    let prTxt = `★  ${text}`;
+    let prSize = 13.5;
+    ctx.font = '700 ' + prSize + 'px ' + PA_SANS;
+    while (prSize > 9.5 && ctx.measureText(prTxt).width + 24 > maxW) {
+      prSize -= 0.5;
+      ctx.font = '700 ' + prSize + 'px ' + PA_SANS;
+    }
+    if (ctx.measureText(prTxt).width + 24 > maxW) {
+      prTxt = paEllipsis(ctx, prTxt, Math.max(60, maxW - 24));
+    }
+    const pw = Math.round(ctx.measureText(prTxt).width + 24);
+    const bh = 28;
+    const bx = rightX - pw;
+    if (theme.prBadgeRadius > 0) {
+      paRoundRect(ctx, bx, topY, pw, bh, theme.prBadgeRadius);
+      ctx.fillStyle = theme.prBadgeBg;
+      ctx.fill();
+    } else {
+      ctx.fillStyle = theme.prBadgeBg;
+      ctx.fillRect(bx, topY, pw, bh);
+    }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = theme.prBadgeText;
+    ctx.fillText(prTxt, bx + pw / 2, topY + 19);
+    ctx.restore();
+    return pw;
+  }
+
+  function renderPlanAEditorialThemeSync(canvas, data, imgMap, themeId) {
+    const d = data || {};
+    const theme = SHARE_CARD_THEMES[themeId] || SHARE_CARD_THEMES[DEFAULT_SHARE_THEME];
+    const W = 900;
+    const M = 56;
+    const stageH = 610;
+    const split = [0, 1, 2].includes(d.split) ? d.split : 0;
+    const T = PA_THEMES[split] || PA_THEMES[0];
+    const exercises = Array.isArray(d.exercises) ? d.exercises.slice(0, 6) : [];
+    const visibleCount = exercises.length;
+    const H = d.height || (visibleCount === 0 ? 980 : visibleCount <= 2 ? 1074 : visibleCount <= 4 ? 1240 : 1406);
+    const feiEnabled = d.feiEnabled !== false;
+    const hasPhoto = !!d.hasPhoto;
+
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return { width: W, height: H };
+
+    // 0. Base panel fill
+    ctx.fillStyle = theme.panelBg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 1. Top stage backdrop (0..stageH)
+    if (hasPhoto) {
+      paDrawEditorialPhotoStage(ctx, W, stageH, T, imgMap, d.sceneId || '', theme);
+    } else if (theme.id === 'concrete') {
+      paDrawConcreteStage(ctx, W, stageH, feiEnabled);
+    } else if (theme.id === 'vinyl') {
+      const sg = ctx.createLinearGradient(0, 0, 0, stageH);
+      sg.addColorStop(0, theme.stageGrad[0]);
+      sg.addColorStop(0.55, theme.stageGrad[1]);
+      sg.addColorStop(0.84, theme.stageGrad[2]);
+      sg.addColorStop(1, theme.stageGrad[3]);
+      ctx.fillStyle = sg;
+      ctx.fillRect(0, 0, W, stageH);
+      // Museum gallery overhead soft cyclorama pool
+      const pool = ctx.createRadialGradient(W * 0.50, stageH * 0.44, 30, W * 0.50, stageH * 0.52, W * 0.56);
+      pool.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+      pool.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = pool;
+      ctx.fillRect(0, 0, W, stageH);
+    } else {
+      ctx.fillStyle = theme.stageGrad[0];
+      ctx.fillRect(0, 0, W, stageH);
+    }
+
+    // Crisp bottom panel clean fill + editorial datum line when photo or concrete splits stage
+    ctx.fillStyle = theme.panelBg;
+    ctx.fillRect(0, stageH, W, H - stageH);
+    if (hasPhoto) {
+      ctx.fillStyle = theme.panelDivider;
+      ctx.fillRect(0, stageH, W, 1.5);
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(M, stageH - 1, 68, 3);
+    }
+
+    // 2. Top Header (y: 0..82)
+    ctx.fillStyle = hasPhoto ? '#F5F7FA' : theme.inkPrimary;
+    ctx.font = '700 22px ' + PA_SANS;
+    paDrawTrackedText(ctx, `健身记录  ·  ${d.splitName || '推日'}`, M, 58, 2.5, 'left');
+
+    ctx.fillStyle = hasPhoto ? 'rgba(240, 244, 248, 0.80)' : theme.inkSecondary;
+    ctx.font = '500 17px ' + PA_MONO;
+    paDrawTrackedText(ctx, `${d.dateDot || ''}  ${d.weekday || ''}`, W - M, 57, 1.2, 'right');
+
+    ctx.fillStyle = hasPhoto ? 'rgba(255, 255, 255, 0.28)' : theme.headerRule;
+    ctx.fillRect(M, 78, W - M * 2, (theme.id === 'ink' || theme.id === 'bauhaus') && !hasPhoto ? 1.5 : 1);
+
+    // 3. Stage Hero: Fei-off minimal OR Anatomy + Stylized/Realistic Action Fei
+    if (!feiEnabled) {
+      paDrawEditorialMinimalHero(ctx, Object.assign({ split }, d), theme, stageH);
+    } else {
+      // 3a. Upper-left target anatomy
+      ctx.save();
+      const anaBoxW = split === 2 ? 164 : 132;
+      const anaCx = M + anaBoxW / 2;
+      const anaTopY = 104;
+      if (hasPhoto) {
+        paRoundRect(ctx, M, anaTopY, anaBoxW, 218, 4);
+        ctx.fillStyle = 'rgba(14, 16, 20, 0.72)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = theme.accent;
+        ctx.fillRect(M, anaTopY, anaBoxW, 2.5);
+      }
+      ctx.fillStyle = hasPhoto ? '#F0F3F6' : theme.anatomy.labelColor;
+      ctx.font = '600 12.5px ' + PA_SANS;
+      paDrawTrackedText(ctx, '目标肌群', anaCx, anaTopY + 20, 2, 'center');
+
+      paDrawSplitAnatomy(ctx, anaCx, anaTopY + 32, 144, split, hasPhoto ? {
+        bodyFill: 'rgba(255, 255, 255, 0.08)',
+        bodyStroke: 'rgba(232, 238, 244, 0.56)',
+        hiColor: theme.accent,
+        hiRgb: theme.accentRgb,
+        hiAlpha: 0.92,
+        glow: false,
+        strokeWidth: 1.2
+      } : theme.anatomy);
+
+      ctx.fillStyle = hasPhoto ? 'rgba(240, 244, 248, 0.88)' : theme.anatomy.labelColor;
+      ctx.font = '500 11.5px ' + PA_SANS;
+      ctx.textAlign = 'center';
+      ctx.fillText(d.focus || '', anaCx, anaTopY + 204);
+      ctx.restore();
+
+      // 3b. Action Fei hero (realistic for concrete, stylized family for ink/bauhaus/vinyl)
+      const pose = paPickActionFei(imgMap, split, theme.id);
+      const nw = pose.img && (pose.img.naturalWidth || pose.img.width) ? (pose.img.naturalWidth || pose.img.width) : pose.dims[0];
+      const nh = pose.img && (pose.img.naturalHeight || pose.img.height) ? (pose.img.naturalHeight || pose.img.height) : pose.dims[1];
+      let drawW, drawH;
+      if (split === 0) {
+        drawH = theme.fei.pushDrawH;
+        drawW = Math.round(drawH * (nw / Math.max(1, nh)));
+      } else {
+        drawW = split === 2 ? theme.fei.legsDrawW : theme.fei.pullDrawW;
+        drawH = Math.round(drawW * (nh / Math.max(1, nw)));
+      }
+      const cx = split === 0 ? theme.fei.cxPush : (split === 1 ? theme.fei.cxPull : theme.fei.cxLegs);
+      const bottomY = hasPhoto
+        ? (stageH - (split === 0 ? 10 : 14))
+        : (split === 0 ? theme.fei.bottomPush : (split === 1 ? theme.fei.bottomPull : theme.fei.bottomLegs));
+
+      // Grounding contact shadow (concrete pedestal, vinyl cyclorama, or photo mode; ZERO on flat ink/bauhaus)
+      if (hasPhoto) {
+        paDrawActionPawShadow(ctx, pose.poseKey, cx, bottomY, drawW, drawH, '0, 0, 0', 1.35);
+      } else if (theme.fei.pawShadowIntensity > 0) {
+        if (theme.id === 'vinyl') {
+          ctx.save();
+          ctx.filter = 'blur(22px)';
+          ctx.fillStyle = 'rgba(48, 54, 62, 0.14)';
+          ctx.beginPath();
+          ctx.ellipse(cx, bottomY - 4, drawW * 0.38, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        paDrawActionPawShadow(ctx, pose.poseKey, cx, bottomY, drawW, drawH, theme.fei.pawShadowRgb, theme.fei.pawShadowIntensity);
+      }
+
+      if (pose.img && typeof ctx.drawImage === 'function') {
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        if (theme.fei.filter && theme.fei.filter !== 'none') ctx.filter = theme.fei.filter;
+        try {
+          ctx.drawImage(pose.img, Math.round(cx - drawW / 2), Math.round(bottomY - drawH), drawW, drawH);
+        } catch (e) {}
+        ctx.filter = 'none';
+        ctx.restore();
+      }
+    }
+
+    // 4. Mid Telemetry Band (y: stageH + 34 .. stageH + 178)
+    const teleY = stageH + 34;
+    const volStr = d.volStr != null ? String(d.volStr) : '0';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = theme.inkPrimary;
+    let volFont = 76;
+    ctx.font = '700 ' + volFont + 'px ' + PA_DISPLAY_NUM;
+    while (ctx.measureText(volStr).width > 346 && volFont > 50) {
+      volFont -= 4;
+      ctx.font = '700 ' + volFont + 'px ' + PA_DISPLAY_NUM;
+    }
+    ctx.fillText(volStr, M - 2, teleY + 64);
+    const volW = ctx.measureText(volStr).width;
+    ctx.fillStyle = theme.unitColor || theme.inkPrimary;
+    ctx.font = '700 24px ' + PA_SANS;
+    ctx.fillText(d.bodyweightOnly ? '次' : 'kg', M + volW + 9, teleY + 62);
+
+    // Subtitle / Delta Pill (refined-v3 acid-green pill / stylized-v6 sage dot / clean text)
+    const deltaRaw = String(d.deltaText || '').trim();
+    if (deltaRaw) {
+      ctx.save();
+      ctx.font = '600 14.5px ' + PA_SANS;
+      if (theme.deltaStyle === 'pill') {
+        const pillText = paEllipsis(ctx, deltaRaw, 356);
+        const tw = Math.round(ctx.measureText(pillText).width + 22);
+        paRoundRect(ctx, M, teleY + 80, tw, 28, 6);
+        ctx.fillStyle = theme.accent;
+        ctx.fill();
+        ctx.fillStyle = theme.accentInk;
+        ctx.textAlign = 'left';
+        ctx.fillText(pillText, M + 11, teleY + 99);
+      } else if (theme.deltaStyle === 'dot') {
+        ctx.fillStyle = theme.accent;
+        ctx.beginPath();
+        ctx.arc(M + 6, teleY + 94, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = theme.inkSecondary;
+        ctx.textAlign = 'left';
+        ctx.fillText(paEllipsis(ctx, deltaRaw, 366), M + 18, teleY + 99);
+      } else {
+        ctx.fillStyle = theme.inkSecondary;
+        ctx.textAlign = 'left';
+        ctx.fillText(paEllipsis(ctx, deltaRaw, 384), M, teleY + 98);
+      }
+      ctx.restore();
+    }
+
+    // Right 3-column metrics strip + optional PR badge cleanly above it
+    const metrics = Array.isArray(d.cols) && d.cols.length === 3
+      ? d.cols
+      : [
+        ['正式组数', (d.setCount != null ? d.setCount : 0) + ' 组'],
+        ['训练时长', d.durationStr || '—'],
+        ['平均组休', d.avgRestStr || '—']
+      ];
+    const stripW = 402;
+    const stripX = W - M - stripW;
+    const stripColW = stripW / 3;
+    const hasPrBanner = !!(d.isPR && d.prBanner);
+    if (hasPrBanner) {
+      paDrawThemePrBadge(ctx, d.prBanner, W - M, teleY - 6, stripW + 24, theme);
+    }
+    const metBaseY = hasPrBanner ? (teleY + 34) : (teleY + 18);
+    metrics.forEach(([lbl, val], i) => {
+      const mx = stripX + i * stripColW;
+      if (i > 0 && theme.id !== 'bauhaus') {
+        ctx.fillStyle = theme.gridRuleColor;
+        ctx.fillRect(mx - 12, metBaseY + 6, 1, 52);
+      }
+      ctx.textAlign = 'left';
+      ctx.fillStyle = theme.inkMuted;
+      ctx.font = '500 13.5px ' + PA_SANS;
+      ctx.fillText(lbl, mx, metBaseY + 18);
+      ctx.fillStyle = theme.inkPrimary;
+      let valSize = 26;
+      ctx.font = '700 ' + valSize + 'px ' + PA_DISPLAY_NUM;
+      const valText = String(val == null ? '—' : val);
+      while (ctx.measureText(valText).width > stripColW - 22 && valSize > 17) {
+        valSize -= 2;
+        ctx.font = '700 ' + valSize + 'px ' + PA_DISPLAY_NUM;
+      }
+      ctx.fillText(paEllipsis(ctx, valText, stripColW - 18), mx, metBaseY + 54);
+    });
+
+    // 5. Exercise Matrix / Editorial Rows (starting at matY = 810)
+    const matY = 810;
+    const footerRuleY = H - 64;
+
+    if (d.selectedTop6 && visibleCount > 0) {
+      const totalEx = d.totalExerciseCount != null ? d.totalExerciseCount : visibleCount;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = theme.inkMuted;
+      ctx.font = '600 12.5px ' + PA_SANS;
+      ctx.fillText(`共 ${totalEx} 项动作 · 精选 Top 6`, W - M, matY - 10);
+    }
+
+    if (d.empty || visibleCount === 0) {
+      ctx.fillStyle = theme.panelDivider;
+      ctx.fillRect(M, matY, W - M * 2, theme.gridRuleWidth || 1);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = theme.inkMuted;
+      ctx.font = '500 20px ' + PA_SANS;
+      ctx.fillText(d.emptyText || '本次训练已完成 · 暂无已完成正式组明细', W / 2, matY + 58);
+    } else if (theme.exerciseLayout === 'editorial-rows-auto-2col' && visibleCount <= 4) {
+      // V4 Ink editorial single-column horizontal row table (stylized-v4)
+      ctx.fillStyle = theme.panelDivider;
+      ctx.fillRect(M, matY, W - M * 2, 1.5);
+      const rowH = visibleCount <= 2 ? 78 : 74;
+      exercises.forEach((ex, idx) => {
+        const ry = matY + idx * rowH;
+        const midY = ry + Math.round(rowH * 0.57);
+        if (idx > 0) {
+          ctx.fillStyle = theme.gridRuleColor;
+          ctx.fillRect(M, ry, W - M * 2, 1);
+        }
+        ctx.textAlign = 'left';
+        ctx.fillStyle = theme.indexColor;
+        ctx.font = '600 16px ' + PA_MONO;
+        ctx.fillText(String(idx + 1).padStart(2, '0'), M, midY);
+
+        const setsText = String(ex.setsText != null ? ex.setsText : (ex.sets != null ? ex.sets : ''));
+        const rawLoad = String(ex.loadText != null ? ex.loadText : (ex.load != null ? ex.load : '—'));
+
+        // Measure right side first so name never collides
+        ctx.font = '500 15px ' + PA_SANS;
+        const setsW = ctx.measureText(setsText).width;
+        let loadSize = 24;
+        ctx.font = '700 ' + loadSize + 'px ' + PA_DISPLAY_NUM;
+        while (loadSize > 17 && ctx.measureText(rawLoad).width > 240) {
+          loadSize -= 1;
+          ctx.font = '700 ' + loadSize + 'px ' + PA_DISPLAY_NUM;
+        }
+        const loadW = ctx.measureText(rawLoad).width;
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = theme.inkMuted;
+        ctx.font = '500 15px ' + PA_SANS;
+        ctx.fillText(setsText, W - M, midY);
+
+        ctx.fillStyle = rawLoad === '—' ? theme.inkMuted : theme.inkPrimary;
+        ctx.font = '700 ' + loadSize + 'px ' + PA_DISPLAY_NUM;
+        ctx.fillText(rawLoad, W - M - setsW - 22, midY);
+
+        const prReserve = ex.isPR ? 68 : 0;
+        const nameMaxW = Math.max(120, (W - M * 2) - 40 - setsW - 22 - loadW - 24 - prReserve);
+        let nameSize = 22;
+        ctx.font = '700 ' + nameSize + 'px ' + PA_SANS;
+        const rawName = String(ex.name == null ? '' : ex.name);
+        while (nameSize > 16 && ctx.measureText(rawName).width > nameMaxW) {
+          nameSize -= 1;
+          ctx.font = '700 ' + nameSize + 'px ' + PA_SANS;
+        }
+        const shownName = paEllipsis(ctx, rawName, nameMaxW);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = theme.inkPrimary;
+        ctx.fillText(shownName, M + 38, midY);
+
+        if (ex.isPR) {
+          const nwTxt = ctx.measureText(shownName).width;
+          const bx = M + 38 + nwTxt + 12;
+          ctx.save();
+          ctx.font = '700 11.5px ' + PA_SANS;
+          const tw = Math.round(ctx.measureText('新纪录').width + 14);
+          paRoundRect(ctx, bx, midY - 17, tw, 22, 4);
+          ctx.fillStyle = theme.prBadgeBg;
+          ctx.fill();
+          ctx.fillStyle = theme.prBadgeText;
+          ctx.textAlign = 'center';
+          ctx.fillText('新纪录', bx + tw / 2, midY - 2);
+          ctx.restore();
+        }
+      });
+    } else {
+      // Swiss 2-column hairline / cross grid (concrete, bauhaus, vinyl, and ink 5-6 items)
+      const rows = Math.ceil(visibleCount / 2);
+      const rowH = rows <= 2 ? 146 : 146;
+      const gridTotalH = rows * rowH;
+      const halfW = (W - M * 2) / 2;
+      const ruleW = theme.id === 'bauhaus' ? 1.5 : 1;
+      const ruleCol = theme.id === 'bauhaus' ? '#1D1C1A' : theme.gridRuleColor;
+
+      // Top rule, horizontal row dividers, bottom rule, center vertical divider
+      ctx.fillStyle = ruleCol;
+      ctx.fillRect(M, matY, W - M * 2, ruleW);
+      for (let r = 1; r < rows; r++) {
+        ctx.fillRect(M, matY + r * rowH, W - M * 2, 1);
+      }
+      if (theme.id === 'bauhaus') {
+        ctx.fillRect(M, matY + gridTotalH, W - M * 2, ruleW);
+      }
+      if (visibleCount > 1) {
+        ctx.fillRect(M + halfW, matY, 1, gridTotalH);
+      }
+
+      exercises.forEach((ex, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const padL = col === 0 ? 0 : 24;
+        const padR = col === 0 ? 24 : 0;
+        const cx0 = M + col * halfW + padL;
+        const cellInnerW = halfW - padL - padR;
+        const cy0 = matY + row * rowH;
+
+        const setsText = String(ex.setsText != null ? ex.setsText : (ex.sets != null ? ex.sets : ''));
+        ctx.textAlign = 'right';
+        ctx.fillStyle = theme.inkSecondary;
+        ctx.font = '500 15px ' + PA_SANS;
+        const setsW = ctx.measureText(setsText).width;
+        ctx.fillText(setsText, cx0 + cellInnerW, cy0 + 44);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = theme.indexColor;
+        ctx.font = '700 17px ' + PA_MONO;
+        ctx.fillText(String(idx + 1).padStart(2, '0'), cx0, cy0 + 44);
+
+        const prReserve = ex.isPR ? 64 : 0;
+        const nameMaxW = Math.max(80, cellInnerW - 34 - setsW - 14 - prReserve);
+        let nameSize = 21;
+        ctx.font = '700 ' + nameSize + 'px ' + PA_SANS;
+        const rawName = String(ex.name == null ? '' : ex.name);
+        while (nameSize > 15 && ctx.measureText(rawName).width > nameMaxW) {
+          nameSize -= 1;
+          ctx.font = '700 ' + nameSize + 'px ' + PA_SANS;
+        }
+        const shownName = paEllipsis(ctx, rawName, nameMaxW);
+        ctx.fillStyle = theme.inkPrimary;
+        ctx.fillText(shownName, cx0 + 34, cy0 + 44);
+
+        if (ex.isPR) {
+          const nwTxt = ctx.measureText(shownName).width;
+          const bx = cx0 + 34 + nwTxt + 8;
+          ctx.save();
+          ctx.font = '700 11px ' + PA_SANS;
+          const tw = Math.round(ctx.measureText('新纪录').width + 12);
+          if (theme.prBadgeRadius > 0) {
+            paRoundRect(ctx, bx, cy0 + 27, tw, 21, Math.min(theme.prBadgeRadius, 5));
+            ctx.fillStyle = theme.prBadgeBg;
+            ctx.fill();
+          } else {
+            ctx.fillStyle = theme.prBadgeBg;
+            ctx.fillRect(bx, cy0 + 27, tw, 21);
+          }
+          ctx.fillStyle = theme.prBadgeText;
+          ctx.textAlign = 'center';
+          ctx.fillText('新纪录', bx + tw / 2, cy0 + 41.5);
+          ctx.restore();
+        }
+
+        const rawLoad = String(ex.loadText != null ? ex.loadText : (ex.load != null ? ex.load : '—'));
+        let loadSize = 29;
+        ctx.font = '700 ' + loadSize + 'px ' + PA_DISPLAY_NUM;
+        while (loadSize > 20 && ctx.measureText(rawLoad).width > cellInnerW - 4) {
+          loadSize -= 1;
+          ctx.font = '700 ' + loadSize + 'px ' + PA_DISPLAY_NUM;
+        }
+        ctx.textAlign = 'left';
+        ctx.fillStyle = rawLoad === '—' ? theme.inkMuted : theme.inkPrimary;
+        ctx.fillText(paEllipsis(ctx, rawLoad, cellInnerW - 2), cx0, cy0 + 98);
+      });
+    }
+
+    // 6. Footer (y = H - 28, hairline at H - 64)
+    if (theme.id !== 'bauhaus') {
+      ctx.fillStyle = theme.footerRuleColor;
+      ctx.fillRect(M, footerRuleY, W - M * 2, theme.id === 'ink' ? 1.5 : 1);
+    }
+    ctx.fillStyle = theme.footerTextColor;
+    ctx.font = '500 14px ' + PA_SANS;
+    paDrawTrackedText(ctx, `健身记录  ·  ${d.splitFull || '推日训练'}  ·  ${feiEnabled ? '菲陪你练' : '力量训练档案'}`, M, H - 28, 1.2, 'left');
+    ctx.fillStyle = theme.footerTextColor;
+    ctx.font = '500 14px ' + PA_SANS;
+    paDrawTrackedText(ctx, d.focus || '', W - M, H - 28, 1, 'right');
+
+    if (theme.grainAlpha > 0) {
+      paApplyGrain(ctx, W, H, theme.grainType || 'paper', theme.grainAlpha);
+    }
+    return { width: W, height: H };
   }
 
   function paDrawPhotoStage(ctx, W, stageH, T, imgMap, sceneId) {
@@ -5258,6 +6125,15 @@ dialog.inAppCamDlg h2{
   }
 
   function renderPlanAPosterSync(canvas, data, imgMap) {
+    const d = data || {};
+    const themeId = resolveShareTheme(d.themeId);
+    if (themeId !== 'iron') {
+      return renderPlanAEditorialThemeSync(canvas, d, imgMap, themeId);
+    }
+    return renderPlanAPosterIronSync(canvas, d, imgMap);
+  }
+
+  function renderPlanAPosterIronSync(canvas, data, imgMap) {
     const d = data || {};
     const W = 900;
     const M = 56;
@@ -5361,7 +6237,7 @@ dialog.inAppCamDlg h2{
       ctx.restore();
 
       // 4. Action Fei hero
-      const pose = paPickActionFei(imgMap, split);
+      const pose = paPickActionFei(imgMap, split, 'iron');
       const fb = PA_ACTION_DIMS[pose.key] || [1, 1];
       const nw = pose.img && (pose.img.naturalWidth || pose.img.width) ? (pose.img.naturalWidth || pose.img.width) : fb[0];
       const nh = pose.img && (pose.img.naturalHeight || pose.img.height) ? (pose.img.naturalHeight || pose.img.height) : fb[1];
@@ -6049,6 +6925,11 @@ dialog.inAppCamDlg h2{
     ASSET_FILES,
     SPLITS,
     TAP_QUIPS,
+    DEFAULT_SHARE_THEME,
+    SHARE_CARD_THEME_ORDER,
+    SHARE_CARD_THEMES,
+    resolveShareTheme,
+    themeActionAssetKey,
     resolveSplit,
     getStyles,
     injectStyles,
@@ -6062,6 +6943,7 @@ dialog.inAppCamDlg h2{
     assetUrl,
     loadAssetImage,
     preloadAll,
+    preloadThemeAssets,
     getLoadedAssets,
     drawStudioLitFei,
     drawEditorialPrSeal,
@@ -9909,9 +10791,30 @@ const SHARE_PLAN_A_META=[
  {name:'拉日',full:'拉日训练',focus:'背 · 肩后束 · 二头'},
  {name:'腿日',full:'腿日训练',focus:'股四头 · 臀腿 · 腘绳肌'}
 ];
-function buildShareCardV2Data(session,date,sceneId){
+const SHARE_THEME_STORAGE_KEY='fitness_share_theme_v1';
+const SHARE_THEME_META=[
+ {id:'concrete',label:'微水泥',dot:'#B5DF48'},
+ {id:'iron',label:'竞技铁馆',dot:'#2A303B'},
+ {id:'ink',label:'日系粗墨',dot:'#C74937'},
+ {id:'bauhaus',label:'包豪斯',dot:'#CE4428'},
+ {id:'vinyl',label:'瓷釉潮玩',dot:'#A2C46C'}
+];
+function resolveShareThemeId(id){
+ const k=typeof id==='string'?id.trim():'';
+ return SHARE_THEME_META.some(t=>t.id===k)?k:'concrete';
+}
+function loadShareThemeId(){
+ try{return resolveShareThemeId(localStorage.getItem(SHARE_THEME_STORAGE_KEY))}catch{return 'concrete'}
+}
+function saveShareThemeId(id){
+ const next=resolveShareThemeId(id);
+ try{localStorage.setItem(SHARE_THEME_STORAGE_KEY,next)}catch{}
+ return next;
+}
+function buildShareCardV2Data(session,date,sceneId,themeIdOverride){
  const split=[0,1,2].includes(session.kind)?session.kind:0;
  const meta=SHARE_PLAN_A_META[split];
+ const themeId=resolveShareThemeId(themeIdOverride||(shareState&&shareState.themeId)||loadShareThemeId());
  const plan=shareCardPlan(session),m=shareCardMetrics(session);
  const prev=previousSession(session.kind,date,session.id);
  const pm=prev?shareCardMetrics(prev.session):null;
@@ -9960,7 +10863,7 @@ function buildShareCardV2Data(session,date,sceneId){
  });
  const feiEnabled=typeof feiCompanionEnabled==='function'?!!feiCompanionEnabled():false;
  return {
-  split,splitName:meta.name,splitFull:meta.full,focus:meta.focus,
+  themeId,split,splitName:meta.name,splitFull:meta.full,focus:meta.focus,
   dateDot,weekday,totalVolume:m.totalVolume,totalReps:m.totalReps,volStr,
   setCount:m.setCount,warmupSets:m.warmupSets,durationSeconds:m.durationSeconds,avgRestSeconds:m.avgRestSeconds,
   durationStr,avgRestStr,deltaText,deltaPositive,feiEnabled,hasPhoto:!!sceneId,sceneId:sceneId||'',
@@ -10007,8 +10910,8 @@ function shareLoadSceneImage(url){
   timer=setTimeout(()=>finish(null),1200);
  });
 }
-function buildShareCardDataUrl(session,date,sceneId){
- const data=buildShareCardV2Data(session,date,sceneId);
+function buildShareCardDataUrl(session,date,sceneId,themeIdOverride){
+ const data=buildShareCardV2Data(session,date,sceneId,themeIdOverride);
  if(typeof FeiStudioV2==='undefined'||typeof FeiStudioV2.renderPlanAPosterSync!=='function'){
   return buildLegacyShareCardDataUrl(session,date,sceneId);
  }
@@ -10026,7 +10929,12 @@ function buildShareCardDataUrl(session,date,sceneId){
  const wantsFei=!!data.feiEnabled;
  const isExternalScene=!!(sceneId&&/^(data:image\/|blob:|https?:\/\/|\/|\.\.?\/)/i.test(String(sceneId)));
  const tasks=[];
- if(wantsFei)tasks.push(FeiStudioV2.preloadAll(FEI_ASSET_BASE));
+ if(wantsFei){
+  const loadTask=typeof FeiStudioV2.preloadThemeAssets==='function'
+   ?FeiStudioV2.preloadThemeAssets(FEI_ASSET_BASE,data.themeId,data.split)
+   :FeiStudioV2.preloadAll(FEI_ASSET_BASE).catch(()=>null);
+  tasks.push(loadTask);
+ }
  if(isExternalScene){
   tasks.push(shareLoadSceneImage(String(sceneId)));
  }
@@ -10050,7 +10958,7 @@ function buildShareCardDataUrl(session,date,sceneId){
 function openShareCard(originPage,date,sessionId){
  let sess=findSession(date,sessionId);
  if(!sess){toast('未找到对应训练记录');return}
- shareState={origin:originPage||'history',date,sessionId:sess.id,dataUrl:'',statusNote:''};
+ shareState={origin:originPage||'history',date,sessionId:sess.id,themeId:loadShareThemeId(),dataUrl:'',statusNote:''};
  go('shareCard')
 }
 function shareCardFilename(sess){
@@ -10061,13 +10969,16 @@ function shareCardView(){
  if(!shareState)return '<div class="shareShell"><p class="note">请从练后收尾页或记录页训练详情进入练后分享卡片。</p>'+btn('nav','返回记录','prime','history')+'</div>';
  let sess=findSession(shareState.date,shareState.sessionId);
  if(!sess)return '<div class="shareShell"><p class="note">该训练记录已不存在。</p>'+btn('backFromShare','返回','prime')+'</div>';
+ let activeTheme=resolveShareThemeId(shareState.themeId||loadShareThemeId());
+ shareState.themeId=activeTheme;
  let hasPhoto=!!sess.samplePhotoId;
  let scene=sampleScenes.find(x=>x.id===sess.samplePhotoId);
  let ref=shareState.date+'|'+sess.id;
+ let themeBar='<div class="shareThemeBar" role="radiogroup" aria-label="分享卡片主题风格">'+SHARE_THEME_META.map(t=>'<button type="button" class="shareThemePill'+(t.id===activeTheme?' on':'')+'" role="radio" aria-checked="'+(t.id===activeTheme?'true':'false')+'" data-a="setShareTheme" data-v="'+t.id+'"><span class="shareThemeDot" style="background:'+t.dot+'" aria-hidden="true"></span>'+esc(t.label)+'</button>').join('')+'</div>';
  let photoBar=hasPhoto
   ?'<div class="sharePhotoBar"><div class="sharePhotoMeta"><img src="'+sampleSceneThumbUrl(sess.samplePhotoId,sess.kind)+'" alt="'+esc(scene?scene.name:'练后照片')+'"><div><b>已叠加练后照片'+(scene?' · '+esc(scene.name):'')+'</b><small>全出血居中铺底 · 可随时更换或还原默认海报视觉</small></div></div><div class="sharePhotoOps">'+btn('pickSamplePhoto','更换照片','pillSoft',ref)+btn('clearSharePhoto','还原默认视觉','quiet')+'</div></div>'
   :'<div class="sharePhotoBar"><div class="sharePhotoMeta"><div><b>选择练后照片</b><small>叠加练后实景照片，或保留默认极简杂志海报</small></div></div>'+btn('pickSamplePhoto','选择练后照片','pillSoft',ref)+'</div>';
- return '<div class="shareShell"><div class="spread">'+btn('backFromShare',''+icon('back')+' 返回'+(shareState.origin==='summary'?'收尾页':'记录'),'quiet')+'<small class="mono muted">'+shareState.date+' · '+splitFull[sess.kind]+'</small></div><div class="shareStage"><img id="shareCardImg" tabindex="0" role="button" data-a="zoomPoster" aria-label="放大预览海报" class="sharePreviewImg" alt="'+esc(splitFull[sess.kind]+'分享卡片 · 极简运动杂志海报')+'"><div class="shareTip">正在生成分享卡片…</div>'+(shareState.statusNote?'<div class="shareStatus" id="shareStatusNote">'+esc(shareState.statusNote)+'</div>':'')+'</div>'+photoBar+'<div class="shareActions"><div class="shareActionPair"><button type="button" class="prime" id="saveCardImgBtn" data-a="downloadShareCard">保存图片</button><button type="button" class="pillAccent" id="shareCardNativeBtn" data-a="shareCardNative">分享</button></div>'+btn('backFromShare','完成并返回','quiet shareDoneBtn')+'</div></div>'
+ return '<div class="shareShell"><div class="spread">'+btn('backFromShare',''+icon('back')+' 返回'+(shareState.origin==='summary'?'收尾页':'记录'),'quiet')+'<small class="mono muted">'+shareState.date+' · '+splitFull[sess.kind]+'</small></div><div class="shareStage"><img id="shareCardImg" tabindex="0" role="button" data-a="zoomPoster" aria-label="放大预览海报" class="sharePreviewImg" alt="'+esc(splitFull[sess.kind]+'分享卡片 · 极简运动杂志海报')+'"><div class="shareTip">正在生成分享卡片…</div>'+(shareState.statusNote?'<div class="shareStatus" id="shareStatusNote">'+esc(shareState.statusNote)+'</div>':'')+'</div>'+themeBar+photoBar+'<div class="shareActions"><div class="shareActionPair"><button type="button" class="prime" id="saveCardImgBtn" data-a="downloadShareCard">保存图片</button><button type="button" class="pillAccent" id="shareCardNativeBtn" data-a="shareCardNative">分享</button></div>'+btn('backFromShare','完成并返回','quiet shareDoneBtn')+'</div></div>'
 }
 async function refreshShareCardPreview(){
  if(page!=='shareCard'||!shareState)return '';
@@ -10075,8 +10986,10 @@ async function refreshShareCardPreview(){
  if(!sess||!img)return '';
  const current=()=>seq===feiCardSeq&&page==='shareCard'&&st===shareState;
  const tip=$('.shareTip');
+ const themeId=resolveShareThemeId(st.themeId||loadShareThemeId());
+ st.themeId=themeId;
  try{
-  const url=await buildShareCardDataUrl(sess,st.date,sess.samplePhotoId||'');
+  const url=await buildShareCardDataUrl(sess,st.date,sess.samplePhotoId||'',themeId);
   if(!current())return '';
   if(!url||url==='data:,')throw Error('Empty image');
   st.dataUrl=url;img.src=url;img.hidden=false;
@@ -10472,6 +11385,22 @@ function step2Action(a,v){
    }
   }
   go('history');return true
+ }
+ case 'setShareTheme':{
+  const next=saveShareThemeId(v);
+  if(shareState){
+   shareState.themeId=next;
+   shareState.statusNote='';
+   const stEl=$('#shareStatusNote');
+   if(stEl)stEl.remove();
+   document.querySelectorAll('.shareThemePill').forEach(btnEl=>{
+    const on=btnEl.dataset.v===next;
+    btnEl.classList.toggle('on',on);
+    btnEl.setAttribute('aria-checked',on?'true':'false');
+   });
+   refreshShareCardPreview();
+  }
+  return true
  }
  case 'clearSharePhoto':{
   let sess=shareState?findSession(shareState.date,shareState.sessionId):null;

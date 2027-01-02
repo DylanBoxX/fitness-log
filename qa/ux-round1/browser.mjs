@@ -343,7 +343,7 @@ async function main() {
     assert.equal(texts.bodyM.bodyweightOnly, true);
     assert.equal(texts.bodyM.totalReps, 47);
     const bodyJoined = texts.bodyTexts.join('|');
-    assert.ok(bodyJoined.includes('完成总次数'), 'bodyweight poster uses total completed reps label');
+    assert.ok(texts.bodyTexts.includes('次') && !bodyJoined.includes('kg'), 'bodyweight poster uses reps unit without kg');
     assert.ok(bodyJoined.includes('完成 47 次'), 'bodyweight poster shows completed reps');
     assert.ok(bodyJoined.includes('自重 × 17.5'), 'bodyweight cell shows self-weight load × average reps');
     assert.ok(!bodyJoined.includes('完成组数') && !bodyJoined.includes('平均重量 0 kg'));
