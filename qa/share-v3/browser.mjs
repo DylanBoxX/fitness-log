@@ -274,14 +274,17 @@ async function main() {
       if(!('serviceWorker' in navigator)) return JSON.stringify({supported:false});
       const deadline=Date.now()+12000;
       let keys=[];
+      let urls=[];
       while(Date.now()<deadline){
         keys=await caches.keys();
-        if(keys.includes('fitness-log-v28')) break;
+        if(keys.includes('fitness-log-v28')){
+          const cache=await caches.open('fitness-log-v28');
+          const reqs=await cache.keys();
+          urls=reqs.map(r=>new URL(r.url).pathname);
+          if(urls.length>=19) break;
+        }
         await new Promise(r=>setTimeout(r,120));
       }
-      const cache=await caches.open('fitness-log-v28');
-      const reqs=await cache.keys();
-      const urls=reqs.map(r=>new URL(r.url).pathname);
       return JSON.stringify({supported:true,keys,count:urls.length,urls});
     })()`));
     assert.equal(swCheck.supported, true, 'ServiceWorker supported');

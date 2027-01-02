@@ -327,28 +327,66 @@ test('FeiStudioV2 API 与渲染：perch 三态、rest 四态、28px 头像、16 
   assert.ok(r.perchWarm.includes('热身找手感'));
 
   assert.ok(r.perchCel.includes('fei-perch is-celebrate"') && !r.perchCel.includes('is-pr') && !r.perchCel.includes('fei-pr-halo'));
-  assert.ok(r.perchCel.includes('fei-3d-actor is-spin') && r.perchCel.includes('完成本组'));
+  assert.ok(r.perchCel.includes('class="fei-action-img"') && r.perchCel.includes('src="./assets/fei/fei-action-legs.webp"') && r.perchCel.includes('完成本组'));
+  assert.ok(!r.perchCel.includes('fei-3d-actor') && !r.perchCel.includes('is-spin'), 'perch celebrate removes spinning sprite');
   assert.ok(r.perchPR.includes('fei-perch is-celebrate is-pr"') && r.perchPR.includes('fei-pr-halo') && r.perchPR.includes('★ 新纪录'));
+  assert.ok(r.perchPR.includes('src="./assets/fei/fei-action-legs.webp"') && !r.perchPR.includes('fei-3d-actor') && !r.perchPR.includes('is-spin'), 'perch PR celebrate uses Action Fei without spinning');
 
   const assertRestSpinMarkup = (markup, label) => {
     assert.ok(markup.includes('<picture class="fei-rest-spin-picture">'), `${label}: uses spin picture element`);
     assert.ok(markup.includes('media="(prefers-reduced-motion: reduce)" srcset="./assets/fei/fei-rest-spin-squint-static.webp"'), `${label}: reduced-motion static WebP source`);
     assert.ok(markup.includes('class="fei-rest-spin-img" src="./assets/fei/fei-rest-spin-squint.gif"'), `${label}: animated spinning squinting GIF`);
-    assert.ok(!markup.includes('fei-3d-actor') && !markup.includes('fei-studio-img') && !markup.includes('fei-front-sit.webp') && !markup.includes('fei-side-right.webp'), `${label}: rest depth never falls back to legacy sprite or static WebP`);
+    assert.ok(!markup.includes('fei-action-img') && !markup.includes('fei-3d-actor') && !markup.includes('fei-studio-img') && !markup.includes('fei-front-sit.webp') && !markup.includes('fei-side-right.webp'), `${label}: rest waiting uses spinning squinting GIF only`);
+  };
+  const assertRestCelebrateActionMarkup = (markup, expectedFile, label) => {
+    assert.ok(markup.includes('class="fei-action-img"') && markup.includes(`src="./assets/fei/${expectedFile}"`), `${label}: celebrate displays split Action Fei (${expectedFile})`);
+    assert.ok(markup.includes('<picture class="fei-rest-spin-picture" aria-hidden="true">'), `${label}: pre-mounts hidden spin picture for flicker-free transition to rest`);
+    assert.ok(!markup.includes('fei-3d-actor') && !markup.includes('is-spin') && !markup.includes('fei-studio-img'), `${label}: celebrate has zero spinning sprite`);
   };
 
   assert.ok(r.restCel.includes('class="fei-rest-depth is-celebrate"') && r.restCel.includes('data-fei-rest="celebrate"') && r.restCel.includes('data-fei-pr="0"'));
   assert.ok(r.restCel.includes('fei-rest-halo"') && !r.restCel.includes('fei-rest-halo is-pr'));
-  assertRestSpinMarkup(r.restCel, 'restCel');
+  assertRestCelebrateActionMarkup(r.restCel, 'fei-action-push.webp', 'restCel');
   assert.ok(r.restCel.includes('本组完成') && r.restCel.includes('>01:20<'));
   assert.ok(r.restCel.includes('fei-rest-rail-fill" style="width:50%"'));
   assert.ok(r.restCel.includes('id="restProgress"') && r.restCel.includes('class="fei-rest-progress-sr"'));
 
   assert.ok(r.restCelPR.includes('fei-rest-depth is-celebrate is-pr"') && r.restCelPR.includes('data-fei-pr="1"'));
   assert.ok(r.restCelPR.includes('fei-rest-halo is-pr'));
-  assertRestSpinMarkup(r.restCelPR, 'restCelPR');
+  assertRestCelebrateActionMarkup(r.restCelPR, 'fei-action-pull.webp', 'restCelPR');
   assert.ok(r.restCelPR.includes('刷新纪录') && r.restCelPR.includes('<span class="restNextUp">接下来 · <b>上斜哑铃卧推</b></span>'));
   assert.ok(r.restCelPR.includes('<span class="fei-rest-pr-chip prBadge">最重纪录</span>'));
+
+  // Split-linked Action Fei mapping across push/pull/legs/rest & summary hero (zero spinning)
+  const splitCheck = json(ctx, `(()=>{
+    const F=FeiStudioV2;
+    return {
+      push: F.actionAssetUrl('push'),
+      pull: F.actionAssetUrl('pull'),
+      legs: F.actionAssetUrl('legs'),
+      rest: F.actionAssetUrl('rest'),
+      unknown: F.actionAssetUrl('other'),
+      sumPush: F.renderSummaryHeroVisual({split:'push',isPR:false}),
+      sumPullPR: F.renderSummaryHeroVisual({split:'pull',isPR:true}),
+      sumLegs: F.renderSummaryHeroVisual({split:'legs',isPR:false}),
+      sumRest: F.renderSummaryHeroVisual({split:'rest',isPR:false})
+    };
+  })()`);
+  assert.equal(splitCheck.push, './assets/fei/fei-action-push.webp');
+  assert.equal(splitCheck.pull, './assets/fei/fei-action-pull.webp');
+  assert.equal(splitCheck.legs, './assets/fei/fei-action-legs.webp');
+  assert.equal(splitCheck.rest, './assets/fei/fei-3d-zen-hero.webp', 'rest fallback uses non-spinning static studio Fei');
+  assert.equal(splitCheck.unknown, './assets/fei/fei-3d-zen-hero.webp', 'unknown split fallback uses non-spinning static studio Fei');
+  for (const [k, htmlStr, file] of [
+    ['sumPush', splitCheck.sumPush, 'fei-action-push.webp'],
+    ['sumPullPR', splitCheck.sumPullPR, 'fei-action-pull.webp'],
+    ['sumLegs', splitCheck.sumLegs, 'fei-action-legs.webp'],
+    ['sumRest', splitCheck.sumRest, 'fei-3d-zen-hero.webp']
+  ]) {
+    assert.ok(htmlStr.includes('class="fei-action-img"') && htmlStr.includes(file), `${k} renders ${file}`);
+    assert.ok(!htmlStr.includes('fei-3d-actor') && !htmlStr.includes('is-spin') && !htmlStr.includes('fei-3d-spin-4x4.webp'), `${k} has zero spinning sprite`);
+  }
+  assert.ok(splitCheck.sumPullPR.includes('fei-pr-halo') && splitCheck.sumPullPR.includes('is-pr'), 'summary PR keeps restrained gold halo without spin');
 
   assert.ok(r.restZen.includes('fei-rest-depth is-zen"') && r.restZen.includes('data-fei-rest="zen"'));
   assert.ok(!r.restZen.includes('fei-rest-halo'));

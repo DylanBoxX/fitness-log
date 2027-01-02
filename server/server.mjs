@@ -37,6 +37,11 @@ const ALLOWED_MEDIA_MIMES = Object.freeze({
   'image/heic': Object.freeze({ kind: 'image', ext: '.heic' }),
   'image/heif': Object.freeze({ kind: 'image', ext: '.heif' }),
 });
+const ALLOWED_MEDIA_MIME_ALIASES = Object.freeze({
+  'video/x-m4v': 'video/mp4',
+  'video/m4v': 'video/mp4',
+  'image/jpg': 'image/jpeg',
+});
 const MEDIA_ID_RE = /^[A-Za-z0-9_-]{6,80}$/;
 const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SERVER_APP_VERSION = 'pwa-2026-12-21-action-name.1';
@@ -934,7 +939,15 @@ function parseMediaMime(rawContentType) {
   if (typeof rawContentType !== 'string' || !rawContentType.trim()) {
     return null;
   }
-  const baseMime = rawContentType.split(';')[0].trim().toLowerCase();
+  const primary = rawContentType
+    .split(';')[0]
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .toLowerCase();
+  if (!primary || primary.includes(',') || /\s/.test(primary)) {
+    return null;
+  }
+  const baseMime = ALLOWED_MEDIA_MIME_ALIASES[primary] || primary;
   const spec = ALLOWED_MEDIA_MIMES[baseMime];
   if (!spec) return null;
   return { mime: baseMime, kind: spec.kind, ext: spec.ext };

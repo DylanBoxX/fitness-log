@@ -1916,6 +1916,26 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  animation:feiStudioBreathe 3.6s ease-in-out infinite;
  will-change:transform;
 }
+.fei-action-img{
+ position:relative;
+ z-index:2;
+ display:block;
+ height:82px;
+ width:auto;
+ max-width:86px;
+ object-fit:contain;
+ filter:
+  drop-shadow(0 7px 12px rgba(0,0,0,.76))
+  drop-shadow(-2px -2px 8px rgba(var(--fei-accent-rgb,232,122,69),.38));
+ transform-origin:50% 92%;
+ animation:feiActionSettle .38s cubic-bezier(.22,1,.36,1) 1,feiActionBreathe 3.2s ease-in-out .38s infinite;
+ will-change:transform;
+}
+.is-pr .fei-action-img{
+ filter:
+  drop-shadow(0 8px 14px rgba(0,0,0,.78))
+  drop-shadow(0 0 14px rgba(235,194,118,.48));
+}
 .fei-perch.is-warmup .fei-studio-img,
 .fei-perch.is-celebrate .fei-studio-img{display:none}
 
@@ -2006,7 +2026,9 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  transition:opacity .25s ease,transform .25s ease;
 }
 .fei-perch-actor.is-nod .fei-studio-img,
-.fei-perch-actor.is-nod .fei-3d-actor{
+.fei-perch-actor.is-nod .fei-3d-actor,
+.fei-perch-actor.is-nod .fei-action-img,
+.fei-summary-visual.is-nod .fei-action-img{
  animation:feiApproveNod .42s cubic-bezier(.22,1,.36,1) 1!important;
 }
 
@@ -2082,6 +2104,14 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
 }
 .fei-rest-visual .fei-studio-img{
  height:104px;
+}
+.fei-rest-visual .fei-action-img{
+ width:104px;
+ height:104px;
+ max-width:104px;
+}
+.fei-rest-depth.is-celebrate .fei-rest-spin-picture{
+ display:none;
 }
 .fei-rest-spin-picture{
  position:relative;
@@ -2208,11 +2238,13 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  .fei-perch{height:74px}
  .fei-perch-actor{width:80px;height:76px}
  .fei-studio-img{height:76px}
+ .fei-action-img{height:76px;max-width:80px}
  .fei-3d-actor{width:76px;height:76px}
  .fei-rest-depth{grid-template-columns:104px minmax(0,1fr);padding-bottom:9px}
  .fei-rest-visual{width:104px;height:98px}
  .fei-rest-visual .fei-3d-actor{width:98px;height:98px}
  .fei-rest-visual .fei-studio-img{height:96px}
+ .fei-rest-visual .fei-action-img{width:96px;height:96px;max-width:96px}
  .fei-rest-visual .fei-rest-spin-picture{width:98px;height:98px}
  .fei-rest-clock{font-size:clamp(38px,3.125rem,68px)}
 }
@@ -2224,6 +2256,7 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
 .has-cross-origin .fei-rest-visual{width:94px;height:86px}
 .has-cross-origin .fei-rest-visual .fei-3d-actor{width:86px;height:86px}
 .has-cross-origin .fei-rest-visual .fei-studio-img{height:86px}
+.has-cross-origin .fei-rest-visual .fei-action-img{width:84px;height:84px;max-width:84px}
 .has-cross-origin .fei-rest-visual .fei-rest-spin-picture{width:86px;height:86px}
 .has-cross-origin .fei-rest-clock{font-size:clamp(33px,2.75rem,59px)}
 
@@ -2231,6 +2264,15 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
 @keyframes feiStudioBreathe{
  0%,100%{transform:translateY(0) scaleY(1) rotate(0deg)}
  50%{transform:translateY(-1.5px) scaleY(1.022) rotate(.8deg)}
+}
+@keyframes feiActionSettle{
+ 0%{opacity:.88;transform:translateY(4px) scale(.96)}
+ 55%{opacity:1;transform:translateY(-1.5px) scale(1.015)}
+ 100%{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes feiActionBreathe{
+ 0%,100%{transform:translateY(0) scale(1)}
+ 50%{transform:translateY(-2px) scale(1.018)}
 }
 @keyframes feiApproveNod{
  0%{transform:translateY(0) scale(1)}
@@ -2290,8 +2332,9 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  100%    {background-position:0% 0%}
 }
 @media(prefers-reduced-motion:reduce){
- .fei-studio-img,.fei-3d-actor,.fei-pr-halo,.fei-rest-halo,.fei-rest-depth::before,.fei-rest-spin-picture,.fei-rest-spin-img,
+ .fei-studio-img,.fei-action-img,.fei-3d-actor,.fei-pr-halo,.fei-rest-halo,.fei-rest-depth::before,.fei-rest-spin-picture,.fei-rest-spin-img,
  .fei-perch-actor.is-nod .fei-studio-img,.fei-perch-actor.is-nod .fei-3d-actor{animation:none!important}
+ .fei-perch-actor.is-nod .fei-action-img,.fei-summary-visual.is-nod .fei-action-img{animation:none!important}
 }
 /* === Fei V2 app integration overrides === */
 .heroStage.has-fei-perch::before{content:"";display:block;width:0;flex:1 1 0;min-height:0;pointer-events:none}
@@ -2301,6 +2344,7 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
 .trainStage.has-float-rest .fei-perch{height:68px}
 .trainStage.has-float-rest .fei-perch-actor{width:74px;height:68px}
 .trainStage.has-float-rest .fei-studio-img{height:68px}
+.trainStage.has-float-rest .fei-action-img{height:68px;max-width:72px}
 .trainStage.has-float-rest .fei-3d-actor{width:68px;height:68px}
 .trainStage.has-float-rest .fei-perch-actor .fei-spin-egg{width:68px;height:68px}
 @media(min-height:541px) and (max-height:680px){
@@ -2320,6 +2364,7 @@ aside .local.syncPill{margin-top:auto;width:100%;justify-content:flex-start;min-
  .fei-perch{height:66px}
  .fei-perch-actor{width:74px;height:68px}
  .fei-studio-img{height:68px}
+ .fei-action-img{height:66px;max-width:72px}
  .fei-3d-actor,.fei-perch-actor .fei-spin-egg{width:66px;height:66px}
  .setRailSummaryBtn{min-height:44px;padding:3px 7px}
 }
@@ -2391,6 +2436,7 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
  .restHero.has-cross-origin .fei-rest-visual{width:92px;height:84px}
  .restHero.has-cross-origin .fei-rest-visual .fei-3d-actor{width:84px;height:84px}
  .restHero.has-cross-origin .fei-rest-visual .fei-studio-img{height:84px}
+ .restHero.has-cross-origin .fei-rest-visual .fei-action-img{width:84px;height:84px;max-width:84px}
  .restHero.has-cross-origin .fei-rest-visual .fei-rest-spin-picture{width:84px;height:84px}
  .restHero.has-cross-origin .fei-rest-clock{font-size:clamp(33px,2.75rem,59px)}
  .restHero.has-cross-origin .fei-rest-meta{font-size:var(--text-label)}
@@ -2420,6 +2466,7 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
  .fei-perch{margin-top:0!important;height:108px}
  .fei-perch-actor{width:104px;height:104px}
  .fei-studio-img{height:102px}
+ .fei-action-img{height:102px;max-width:104px}
  .fei-3d-actor,.fei-perch-actor .fei-spin-egg{width:96px;height:96px}
  .heroAuxStrip{min-height:36px}
  .heroWeightNum{font-size:clamp(56px,4.625rem,100px)}
@@ -2431,6 +2478,7 @@ body.training .fei-rest-pr-chip.prBadge{background:rgba(235,194,118,.15);color:#
  .fei-perch{height:126px}
  .fei-perch-actor{width:120px;height:120px}
  .fei-studio-img{height:118px}
+ .fei-action-img{height:118px;max-width:120px}
  .fei-3d-actor,.fei-perch-actor .fei-spin-egg{width:110px;height:110px}
  .heroWeightNum{font-size:clamp(61px,5rem,108px)}
  .heroRepsNum{font-size:clamp(46px,3.75rem,81px)}
@@ -2745,6 +2793,7 @@ body[data-page="home"] main{
  filter:blur(8px);pointer-events:none;
 }
 .fei-summary-visual .fei-studio-img{height:100px;width:auto;position:relative;z-index:2;filter:drop-shadow(0 8px 14px rgba(0,0,0,.75))}
+.fei-summary-visual .fei-action-img{height:100px;width:auto;max-width:106px;position:relative;z-index:2}
 .fei-summary-visual .fei-3d-actor{width:98px;height:98px;position:relative;z-index:2}
 .summaryAchievePills{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .summaryAchievePill{
@@ -3072,6 +3121,134 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
 }
 .mediaStatusMsg.isOk{color:var(--positive);background:rgba(140,224,193,.14)}
 .mediaStatusMsg.isErr{color:var(--danger);background:var(--danger-soft)}
+.mediaLargeHint{
+ padding:8px 10px;border-radius:var(--r-sm);
+ font-size:var(--text-caption);line-height:1.45;
+ background:var(--warn-soft);color:var(--warn);
+ border:1px solid var(--hairline);
+}
+dialog.inAppCamDlg{
+ position:fixed;inset:0;
+ width:100%;max-width:none;height:100dvh;max-height:100dvh;
+ margin:0;padding:0;border:0;border-radius:0;
+ background:#000;color:var(--ink);overflow:hidden;
+}
+dialog.inAppCamDlg:not([open]){display:none}
+dialog.inAppCamDlg::backdrop{background:#000}
+dialog.inAppCamDlg h2{
+ position:absolute;width:1px;height:1px;overflow:hidden;
+ clip:rect(0 0 0 0);pointer-events:none;margin:0;
+}
+.inAppCamStage{
+ position:relative;width:100%;height:100%;
+ display:flex;flex-direction:column;justify-content:space-between;
+ background:#000;overflow:hidden;
+}
+.inAppCamVideo{
+ position:absolute;inset:0;width:100%;height:100%;
+ object-fit:cover;background:#000;
+}
+.inAppCamTop{
+ position:relative;z-index:2;
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+ background:linear-gradient(180deg,rgba(11,13,15,.82) 0%,rgba(11,13,15,0) 100%);
+}
+.inAppCamTopBtn{
+ min-height:44px;min-inline-size:44px;padding:6px 12px;
+ border-radius:var(--r-pill);border:1px solid var(--hairline-strong);
+ background:rgba(11,13,15,.84);color:var(--ink);
+ font-size:var(--text-caption);font-weight:600;
+ display:inline-flex;align-items:center;justify-content:center;gap:4px;
+ flex:none;white-space:nowrap;
+}
+.inAppCamTopBtn:hover{background:rgba(28,33,39,.94);color:var(--ink)}
+.inAppCamStatusPill{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ min-height:34px;padding:4px 12px;min-width:0;
+ border-radius:var(--r-pill);border:1px solid var(--hairline);
+ background:rgba(11,13,15,.84);color:var(--ink);
+ font-size:var(--text-caption);font-weight:600;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.inAppCamStatusPill.isRec{background:rgba(130,22,22,.88);color:#FFFFFF}
+.inAppCamRecDot{
+ width:8px;height:8px;border-radius:var(--r-pill);
+ background:#FF5A52;flex:none;
+ animation:inAppCamBlink 1s ease-in-out infinite;
+}
+@keyframes inAppCamBlink{0%,100%{opacity:1}50%{opacity:.28}}
+.inAppCamHintWrap{
+ position:relative;z-index:2;
+ padding:0 12px;display:flex;justify-content:center;pointer-events:none;
+}
+.inAppCamHintBar{
+ pointer-events:auto;
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+ max-width:100%;padding:6px 10px;
+ border-radius:var(--r-md);border:1px solid var(--hairline-strong);
+ background:rgba(11,13,15,.88);color:var(--warn);
+ font-size:var(--text-caption);line-height:1.35;text-align:center;
+}
+.inAppCamHintAction{
+ min-height:44px;min-inline-size:44px;padding:4px 10px;
+ border-radius:var(--r-pill);border:1px solid var(--hairline-strong);
+ background:var(--surface-soft);color:var(--ink);
+ font-size:var(--text-caption);font-weight:600;white-space:nowrap;
+}
+.inAppCamErrorCard{
+ position:relative;z-index:3;margin:auto 16px;padding:16px;
+ border-radius:var(--r-lg);border:1px solid var(--hairline-strong);
+ background:rgba(20,23,27,.95);color:var(--ink);
+ display:grid;gap:12px;text-align:center;
+}
+.inAppCamErrorCard p{margin:0;font-size:var(--text-body-sm);color:var(--secondary);line-height:1.5}
+.inAppCamErrorActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.inAppCamBottom{
+ position:relative;z-index:2;
+ display:grid;gap:10px;
+ padding:12px 14px calc(14px + env(safe-area-inset-bottom));
+ background:linear-gradient(0deg,rgba(11,13,15,.9) 0%,rgba(11,13,15,.42) 72%,rgba(11,13,15,0) 100%);
+}
+.inAppCamLensRow{
+ display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+}
+.inAppCamLensBtn{
+ min-height:44px;min-inline-size:44px;padding:6px 12px;
+ border-radius:var(--r-pill);border:1px solid var(--hairline-strong);
+ background:rgba(11,13,15,.82);color:var(--ink);
+ font-size:var(--text-caption);font-weight:700;white-space:nowrap;
+}
+.inAppCamLensBtn.on{background:var(--accent);color:var(--lime-ink);border-color:transparent}
+.inAppCamLensBtn:disabled{opacity:.48;cursor:not-allowed}
+.inAppCamShutterRow{
+ display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;
+}
+.inAppCamSpecMeta{
+ font-size:var(--text-label);color:var(--secondary);
+ justify-self:start;line-height:1.3;
+}
+.inAppCamSideAction{justify-self:end}
+.inAppCamShutter{
+ width:72px;height:72px;min-height:72px;min-inline-size:72px;padding:0;
+ border:0;border-radius:var(--r-pill);
+ background:rgba(244,246,248,.16);
+ box-shadow:0 0 0 4px rgba(244,246,248,.92);
+ display:inline-flex;align-items:center;justify-content:center;
+}
+.inAppCamShutter:disabled{opacity:.45;cursor:not-allowed}
+.inAppCamShutterCore{
+ width:56px;height:56px;border-radius:var(--r-pill);
+ background:#E5484D;display:block;
+ transition:width .16s ease,height .16s ease,border-radius .16s ease;
+}
+.inAppCamShutter.isRec .inAppCamShutterCore{
+ width:28px;height:28px;border-radius:var(--r-sm);
+}
+@media(prefers-reduced-motion:reduce){
+ .inAppCamRecDot{animation:none!important}
+ .inAppCamShutterCore{transition:none}
+}
 .mediaItemsList{display:grid;gap:10px}
 .mediaItemCard{
  display:grid;gap:8px;padding:10px;
@@ -3121,6 +3298,7 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
  <div id="app"></div>
 </main>
 <dialog id="dlg" aria-labelledby="sheetTitle"></dialog>
+<dialog id="inAppCamDlg" class="inAppCamDlg" aria-labelledby="inAppCamTitle"><h2 id="inAppCamTitle">应用内超广角录像</h2></dialog>
 <button type="button" id="feedbackFab" class="feedbackFab" aria-label="意见反馈" title="意见反馈">
  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8.2 8.2 0 0 1-8.5 8c-1.4 0-2.7-.3-3.9-.9L3 20.5l1.4-4.7A7.9 7.9 0 0 1 3.5 12 8.2 8.2 0 0 1 12.5 4 8.2 8.2 0 0 1 21 12z"/><path d="M8.5 11.5h7M8.5 14.5h4.5"/></svg>
  <span id="feedbackFabBadge" class="fbBadge mono" hidden></span>
@@ -3224,6 +3402,9 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
   ]);
 
   function resolveSplit(split) {
+    if (split && typeof split === 'object' && typeof split.key === 'string' && SPLITS[split.key.toLowerCase()]) {
+      return SPLITS[split.key.toLowerCase()];
+    }
     if (typeof split === 'number') {
       return [SPLITS.push, SPLITS.pull, SPLITS.legs, SPLITS.rest][split] || SPLITS.push;
     }
@@ -3307,6 +3488,26 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
  transform-origin:50% 94%;
  animation:feiStudioBreathe 3.6s ease-in-out infinite;
  will-change:transform;
+}
+.fei-action-img{
+ position:relative;
+ z-index:2;
+ display:block;
+ height:82px;
+ width:auto;
+ max-width:86px;
+ object-fit:contain;
+ filter:
+  drop-shadow(0 7px 12px rgba(0,0,0,.76))
+  drop-shadow(-2px -2px 8px rgba(var(--fei-accent-rgb,232,122,69),.38));
+ transform-origin:50% 92%;
+ animation:feiActionSettle .38s cubic-bezier(.22,1,.36,1) 1,feiActionBreathe 3.2s ease-in-out .38s infinite;
+ will-change:transform;
+}
+.is-pr .fei-action-img{
+ filter:
+  drop-shadow(0 8px 14px rgba(0,0,0,.78))
+  drop-shadow(0 0 14px rgba(235,194,118,.48));
 }
 .fei-perch.is-warmup .fei-studio-img,
 .fei-perch.is-celebrate .fei-studio-img{display:none}
@@ -3398,7 +3599,9 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
  transition:opacity .25s ease,transform .25s ease;
 }
 .fei-perch-actor.is-nod .fei-studio-img,
-.fei-perch-actor.is-nod .fei-3d-actor{
+.fei-perch-actor.is-nod .fei-3d-actor,
+.fei-perch-actor.is-nod .fei-action-img,
+.fei-summary-visual.is-nod .fei-action-img{
  animation:feiApproveNod .42s cubic-bezier(.22,1,.36,1) 1!important;
 }
 
@@ -3474,6 +3677,14 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
 }
 .fei-rest-visual .fei-studio-img{
  height:104px;
+}
+.fei-rest-visual .fei-action-img{
+ width:104px;
+ height:104px;
+ max-width:104px;
+}
+.fei-rest-depth.is-celebrate .fei-rest-spin-picture{
+ display:none;
 }
 .fei-rest-spin-picture{
  position:relative;
@@ -3589,11 +3800,13 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
  .fei-perch{height:74px}
  .fei-perch-actor{width:80px;height:76px}
  .fei-studio-img{height:76px}
+ .fei-action-img{height:76px;max-width:80px}
  .fei-3d-actor{width:76px;height:76px}
  .fei-rest-depth{grid-template-columns:104px minmax(0,1fr);padding-bottom:9px}
  .fei-rest-visual{width:104px;height:98px}
  .fei-rest-visual .fei-3d-actor{width:98px;height:98px}
  .fei-rest-visual .fei-studio-img{height:96px}
+ .fei-rest-visual .fei-action-img{width:96px;height:96px;max-width:96px}
  .fei-rest-visual .fei-rest-spin-picture{width:98px;height:98px}
  .fei-rest-clock{font-size:clamp(38px,3.125rem,68px)}
 }
@@ -3605,6 +3818,7 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
 .has-cross-origin .fei-rest-visual{width:94px;height:86px}
 .has-cross-origin .fei-rest-visual .fei-3d-actor{width:86px;height:86px}
 .has-cross-origin .fei-rest-visual .fei-studio-img{height:86px}
+.has-cross-origin .fei-rest-visual .fei-action-img{width:84px;height:84px;max-width:84px}
 .has-cross-origin .fei-rest-visual .fei-rest-spin-picture{width:86px;height:86px}
 .has-cross-origin .fei-rest-clock{font-size:clamp(33px,2.75rem,59px)}
 
@@ -3612,6 +3826,15 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
 @keyframes feiStudioBreathe{
  0%,100%{transform:translateY(0) scaleY(1) rotate(0deg)}
  50%{transform:translateY(-1.5px) scaleY(1.022) rotate(.8deg)}
+}
+@keyframes feiActionSettle{
+ 0%{opacity:.88;transform:translateY(4px) scale(.96)}
+ 55%{opacity:1;transform:translateY(-1.5px) scale(1.015)}
+ 100%{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes feiActionBreathe{
+ 0%,100%{transform:translateY(0) scale(1)}
+ 50%{transform:translateY(-2px) scale(1.018)}
 }
 @keyframes feiApproveNod{
  0%{transform:translateY(0) scale(1)}
@@ -3671,8 +3894,9 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
  100%    {background-position:0% 0%}
 }
 @media(prefers-reduced-motion:reduce){
- .fei-studio-img,.fei-3d-actor,.fei-pr-halo,.fei-rest-halo,.fei-rest-depth::before,.fei-rest-spin-picture,.fei-rest-spin-img,
+ .fei-studio-img,.fei-action-img,.fei-3d-actor,.fei-pr-halo,.fei-rest-halo,.fei-rest-depth::before,.fei-rest-spin-picture,.fei-rest-spin-img,
  .fei-perch-actor.is-nod .fei-studio-img,.fei-perch-actor.is-nod .fei-3d-actor{animation:none!important}
+ .fei-perch-actor.is-nod .fei-action-img,.fei-summary-visual.is-nod .fei-action-img{animation:none!important}
 }
 `;
   }
@@ -3690,6 +3914,37 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
    * PART 2 · LIVE UI RENDER HELPERS (Frameless Perch + Asymmetric Rest Stage)
    * ========================================================================== */
 
+  function actionAssetKeyForSplit(splitInput) {
+    let key = '';
+    if (splitInput && typeof splitInput === 'object' && typeof splitInput.key === 'string') {
+      key = splitInput.key.toLowerCase();
+    } else if (typeof splitInput === 'number') {
+      key = ['push', 'pull', 'legs', 'rest'][splitInput] || 'rest';
+    } else if (typeof splitInput === 'string') {
+      key = splitInput.trim().toLowerCase();
+    }
+    if (key === 'push') return 'actionPush';
+    if (key === 'pull') return 'actionPull';
+    if (key === 'legs') return 'actionLegs';
+    return 'zen3dHero';
+  }
+
+  function actionAssetUrl(splitInput, assetBase) {
+    const base = assetBase || DEFAULT_ASSET_BASE;
+    return base + ASSET_FILES[actionAssetKeyForSplit(splitInput)];
+  }
+
+  function renderSummaryHeroVisual(opts) {
+    const o = opts || {};
+    const split = resolveSplit(o.split);
+    const base = o.assetBase || DEFAULT_ASSET_BASE;
+    const isPR = !!o.isPR;
+    const src = actionAssetUrl(split, base);
+    const alt = isPR ? `菲${split.name}力量动作庆祝新纪录` : `菲${split.name}力量动作庆祝训练完成`;
+    const halo = isPR ? '<span class="fei-pr-halo" aria-hidden="true"></span>' : '';
+    return `<div class="fei-summary-visual${isPR ? ' is-pr' : ''}" data-fei-tap="nod" data-fei-summary-split="${split.key}">${halo}<img class="fei-action-img" src="${src}" alt="${alt}" data-fei-action="${split.key}" draggable="false"></div>`;
+  }
+
   function renderTrainPerch(opts) {
     const o = opts || {};
     const split = resolveSplit(o.split);
@@ -3700,15 +3955,19 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     let actorHtml = '';
     let tagTxt = o.tag || '菲';
     let lineTxt = o.whisper || '专注这一组';
+    let tapMode = 'spin';
 
     if (mode === 'warmup') {
       tagTxt = o.tag || '热身';
       lineTxt = o.whisper || '热身找手感';
       actorHtml = `<div class="fei-3d-actor is-sway" role="img" aria-label="菲热身提示"></div>`;
     } else if (mode === 'celebrate') {
+      tapMode = 'nod';
       tagTxt = o.tag || (isPR ? '★ 新纪录' : '完成本组');
       lineTxt = o.whisper || (isPR ? '刷新个人最佳' : '本组完成');
-      actorHtml = `${isPR ? '<span class="fei-pr-halo" aria-hidden="true"></span>' : ''}<div class="fei-3d-actor is-spin" role="img" aria-label="菲庆祝完成本组"></div>`;
+      const actionSrc = actionAssetUrl(split, base);
+      const actionAlt = isPR ? `菲${split.name}力量动作庆祝新纪录` : `菲${split.name}力量动作庆祝完成本组`;
+      actorHtml = `${isPR ? '<span class="fei-pr-halo" aria-hidden="true"></span>' : ''}<img class="fei-action-img" src="${actionSrc}" alt="${actionAlt}" data-fei-action="${split.key}" draggable="false">`;
     } else if (mode === 'fatigue') {
       tagTxt = o.tag || '状态提醒';
       lineTxt = o.whisper || '连续 2 组力竭，可降一档保动作质量';
@@ -3722,7 +3981,7 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     }
 
     return `<div class="fei-perch is-${mode}${isPR ? ' is-pr' : ''}" style="--fei-accent-rgb:${split.accentRgb}" data-fei-perch="${mode}">
-      <div class="fei-perch-actor" data-fei-tap="spin" title="轻点切换提示">${actorHtml}</div>
+      <div class="fei-perch-actor" data-fei-tap="${tapMode}" title="轻点切换提示">${actorHtml}</div>
       <div class="fei-perch-copy">
         <span class="fei-whisper-tag${isPR ? ' is-pr' : ''}">${tagTxt}</span>
         <span class="fei-whisper-line">${lineTxt}</span>
@@ -3778,10 +4037,14 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     const haloHtml = m.state === 'celebrate'
       ? `<span class="fei-rest-halo${m.isPR ? ' is-pr' : ''}" aria-hidden="true"></span>`
       : '';
-    const visualHtml = `${haloHtml}<picture class="fei-rest-spin-picture"><source media="(prefers-reduced-motion: reduce)" srcset="${base + ASSET_FILES.restSpinStatic}"><img class="fei-rest-spin-img" src="${base + ASSET_FILES.restSpinGif}" alt="${m.altText}" draggable="false"></picture>`;
+    const actionHtml = m.state === 'celebrate'
+      ? `<img class="fei-action-img" src="${actionAssetUrl(split, base)}" alt="${m.altText}" data-fei-action="${split.key}" draggable="false">`
+      : '';
+    const picAria = m.state === 'celebrate' ? ' aria-hidden="true"' : '';
+    const visualHtml = `${haloHtml}${actionHtml}<picture class="fei-rest-spin-picture"${picAria}><source media="(prefers-reduced-motion: reduce)" srcset="${base + ASSET_FILES.restSpinStatic}"><img class="fei-rest-spin-img" src="${base + ASSET_FILES.restSpinGif}" alt="${m.altText}" draggable="false"></picture>`;
 
     return `<div class="fei-rest-depth is-${m.state}${m.state === 'celebrate' && m.isPR ? ' is-pr' : ''}" style="--fei-accent-rgb:${split.accentRgb}" data-fei-rest="${m.state}"${m.state === 'celebrate' ? ` data-fei-pr="${m.isPR ? '1' : '0'}"` : ''}>
-      <div class="fei-rest-visual" data-fei-tap="spin">${visualHtml}</div>
+      <div class="fei-rest-visual" data-fei-tap="${m.state === 'celebrate' ? 'nod' : 'spin'}">${visualHtml}</div>
       <div class="fei-rest-readout">
         <div class="fei-rest-meta restEyebrow"><span>${m.eyebrow}</span>${m.prBadge}</div>
         <button type="button" class="fei-rest-clock restBigClock mono restClockBtn" id="clock" data-a="openRestTimerSheet" aria-label="点击调整休息时长">${m.clock}</button>
@@ -3805,6 +4068,7 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     if (!visual || !picture || !img || !metaEl || !clockEl || !whisperEl) return false;
     const m = restDepthStateMeta(opts);
     const split = resolveSplit((opts || {}).split);
+    const base = (opts || {}).assetBase || DEFAULT_ASSET_BASE;
     depthEl.className = `fei-rest-depth is-${m.state}${m.state === 'celebrate' && m.isPR ? ' is-pr' : ''}`;
     if (depthEl.style && typeof depthEl.style.setProperty === 'function') {
       depthEl.style.setProperty('--fei-accent-rgb', split.accentRgb);
@@ -3812,16 +4076,33 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     depthEl.setAttribute('data-fei-rest', m.state);
     if (m.state === 'celebrate') depthEl.setAttribute('data-fei-pr', m.isPR ? '1' : '0');
     else if (typeof depthEl.removeAttribute === 'function') depthEl.removeAttribute('data-fei-pr');
+    visual.setAttribute('data-fei-tap', m.state === 'celebrate' ? 'nod' : 'spin');
     let halo = visual.querySelector('.fei-rest-halo');
+    let actionImg = visual.querySelector('.fei-action-img');
     if (m.state === 'celebrate') {
       if (!halo && typeof document !== 'undefined' && typeof document.createElement === 'function') {
         halo = document.createElement('span');
         halo.setAttribute('aria-hidden', 'true');
-        visual.insertBefore(halo, picture);
+        visual.insertBefore(halo, actionImg || picture);
       }
       if (halo) halo.className = `fei-rest-halo${m.isPR ? ' is-pr' : ''}`;
-    } else if (halo && typeof halo.remove === 'function') {
-      halo.remove();
+      const wantSrc = actionAssetUrl(split, base);
+      if (!actionImg && typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        actionImg = document.createElement('img');
+        actionImg.className = 'fei-action-img';
+        actionImg.setAttribute('draggable', 'false');
+        visual.insertBefore(actionImg, picture);
+      }
+      if (actionImg) {
+        if (actionImg.getAttribute('src') !== wantSrc) actionImg.setAttribute('src', wantSrc);
+        if (actionImg.getAttribute('alt') !== m.altText) actionImg.setAttribute('alt', m.altText);
+        actionImg.setAttribute('data-fei-action', split.key);
+      }
+      picture.setAttribute('aria-hidden', 'true');
+    } else {
+      if (halo && typeof halo.remove === 'function') halo.remove();
+      if (actionImg && typeof actionImg.remove === 'function') actionImg.remove();
+      if (typeof picture.removeAttribute === 'function') picture.removeAttribute('aria-hidden');
     }
     if (img.getAttribute('alt') !== m.altText) img.setAttribute('alt', m.altText);
     const metaHtml = `<span>${m.eyebrow}</span>${m.prBadge}`;
@@ -5620,10 +5901,11 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     let quipIdx = 0;
     let restQuipIdx = 0;
     el.addEventListener('click', (e) => {
-      const actor = e.target.closest('[data-fei-tap="spin"]');
+      const actor = e.target.closest('[data-fei-tap]');
       if (!actor) return;
-      const isEgg = !!actor.querySelector('.fei-spin-egg');
-      const sprite = actor.querySelector('.fei-3d-actor');
+      const tapKind = actor.getAttribute('data-fei-tap');
+      const isEgg = tapKind === 'spin' && !!actor.querySelector('.fei-spin-egg');
+      const sprite = tapKind === 'spin' ? actor.querySelector('.fei-3d-actor') : null;
       const restDepth = actor.closest('.fei-rest-depth');
       if (isEgg) {
         actor.classList.remove('is-spin-egg', 'is-nod');
@@ -5647,6 +5929,8 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
         actor.classList.remove('is-nod');
         void actor.offsetWidth;
         actor.classList.add('is-nod');
+        clearTimeout(actor.__feiNodTimer);
+        actor.__feiNodTimer = setTimeout(() => { actor.classList.remove('is-nod'); actor.__feiNodTimer = null; }, 460);
       }
       const perch = actor.closest('.fei-perch');
       const whisper = perch && perch.querySelector('.fei-whisper-line');
@@ -5667,6 +5951,9 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     resolveSplit,
     getStyles,
     injectStyles,
+    actionAssetKeyForSplit,
+    actionAssetUrl,
+    renderSummaryHeroVisual,
     renderTrainPerch,
     renderFloatAvatar,
     renderRestDepthStage,
@@ -9041,8 +9328,8 @@ function summaryView(){
   curM.prs.length?'<span class="summaryAchievePill">'+icon('star')+' 刷新 '+curM.prs.length+' 项纪录</span>':''
  ].filter(Boolean).join('');
  let feiCelebrateHero=feiCompanionEnabled()
-  ?('<div class="fei-summary-hero" id="summaryFeiHero">'+
-     '<div class="fei-summary-visual" data-fei-tap="spin">'+(curM.prs.length?'<div class="fei-3d-actor is-spin" role="img" aria-label="菲庆祝新纪录"></div>':'<img class="fei-studio-img" src="'+FEI_ASSET_BASE+'fei-front-sit.webp" alt="菲" draggable="false">')+'</div>'+
+  ?('<div class="fei-summary-hero'+(curM.prs.length?' is-pr':'')+'" id="summaryFeiHero" style="--fei-accent-rgb:'+splitTheme(sess.kind).accentRgb+'">'+
+     FeiStudioV2.renderSummaryHeroVisual({split:splitKeys[sess.kind]||'rest',isPR:curM.prs.length>0,assetBase:FEI_ASSET_BASE})+
      '<div class="summaryMast"><span class="splitBadge" id="summarySplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[sess.kind]+'</span> · '+splitFull[sess.kind]+'</span><h1>'+splitFull[sess.kind]+'训练已完成</h1><div class="summarySub"><span>'+dateText(date)+' · '+curM.exerciseCount+' 个动作</span></div><div class="summaryAchievePills">'+achievePills+'</div></div>'+
     '</div>')
   :('<div class="summaryMast"><span class="splitBadge" id="summarySplitBadge"><i class="splitDot" aria-hidden="true"></i><span class="mono">'+eng[sess.kind]+'</span> · '+splitFull[sess.kind]+'</span><h1>'+splitFull[sess.kind]+'训练已完成</h1><div class="summarySub"><span>'+dateText(date)+' · '+curM.exerciseCount+' 个动作</span></div><div class="summaryAchievePills">'+achievePills+'</div></div>');
@@ -12292,7 +12579,7 @@ function buildSummaryInfo(date,sessionId){
  let prev=previousSession(sess.kind,date,sess.id);
  return {sessionId:sess.id,date,k:sess.kind,prevDate:prev?.date||null,prevSessionId:prev?.session?.id||null};
 }
-const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','setDefaultRestSeconds','toggleFeiCompanion','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetUnit','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','equipMode','equipUnit','equipUnits','equipPlateScope','equipPlateUnit','equipStepKg','equipStepLb','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','redoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','toggleMoveTarget','adjustMoveTarget','undoPlanSyncBack','customMode','customUnit','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnit','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName','calPrev','calNext','calToday','calExpand','calMonth','calBack','qbPickKind','qbSetCount','qbScope','qbUnit','qbSave','openMovementMedia','mediaPickCameraVideo','mediaPickCameraPhoto','mediaPickAlbum','mediaDelete','mediaTogglePreview'];
+const keepSheetActions=['close','downloadExport','copyExport','setDefaultWeightUnit','setDefaultRestSeconds','toggleFeiCompanion','sheetWarmup','sheetPlateScope','sheetPlateUnit','sheetMode','sheetUnit','sheetStepKg','sheetStepLb','sheetUnits','sheetRestQuick','equipMode','equipUnit','equipUnits','equipPlateScope','equipPlateUnit','equipStepKg','equipStepLb','quickNumDelta','quickNumSet','datePickerMonth','rotAdd','unifiedSwipeRemove','addSetRowInSheet','openSetListSheet','undoOrder','redoOrder','syncSaveKey','syncNow','syncClearKey','uncheckSetInSheet','clearExProgress','discardExFromDraft','checklistClearEx','discardArchivedEx','toggleMoveTarget','adjustMoveTarget','undoPlanSyncBack','customMode','customUnit','customUnits','customPlateScope','customPlateUnit','customStepKg','customStepLb','planMode','planUnit','planUnits','planPlateScope','planPlateUnit','planStepKg','planStepLb','planPinUp','planPinDown','restoreTargetName','calPrev','calNext','calToday','calExpand','calMonth','calBack','qbPickKind','qbSetCount','qbScope','qbUnit','qbSave','openMovementMedia','mediaOpenInAppRecorder','mediaPickCameraVideo','mediaPickCameraPhoto','mediaPickAlbum','mediaDelete','mediaTogglePreview','inAppCamClose','inAppCamToggleRecord','inAppCamSetZoom','inAppCamSwitchDevice','inAppCamCycleLens','inAppCamFallbackNative'];
 function handle(a,v){
  if(recoveryText!==null){
   if(a==='rawJournal')triggerTextDownload('journal-recovery.txt',recoveryText,'text/plain;charset=utf-8');
@@ -12443,11 +12730,18 @@ function handle(a,v){
  case 'sample':if(isSelfHostOnly()||isDesktopSandbox())break;rec(selected).photos.push(samplePhoto);save();render();break;
  case 'range':if(page==='trend')route().basis='';range=+v;render();break;
  case 'openMovementMedia':openMovementMediaSheet(v);break;
+ case 'mediaOpenInAppRecorder':void openInAppVideoRecorder();break;
  case 'mediaPickCameraVideo':$('#mediaInputVideo')?.click();break;
  case 'mediaPickCameraPhoto':$('#mediaInputPhoto')?.click();break;
  case 'mediaPickAlbum':$('#mediaInputAlbum')?.click();break;
  case 'mediaTogglePreview':toggleMovementMediaPreview(v);break;
  case 'mediaDelete':deleteMovementMediaItem(v);break;
+ case 'inAppCamClose':closeInAppVideoRecorder();break;
+ case 'inAppCamToggleRecord':toggleInAppVideoRecording();break;
+ case 'inAppCamSetZoom':void applyInAppCameraZoomPreset(Number(v));break;
+ case 'inAppCamSwitchDevice':void switchInAppCameraDevice(v);break;
+ case 'inAppCamCycleLens':void cycleInAppCameraDevice();break;
+ case 'inAppCamFallbackNative':fallbackToNativeCameraFromInApp();break;
  }
 }
 
@@ -12542,8 +12836,9 @@ document.addEventListener('change',async e=>{
  }
  if((t.id==='mediaInputVideo'||t.id==='mediaInputPhoto'||t.id==='mediaInputAlbum')&&t.files?.length){
   const files=[...t.files];
+  const src=t.id==='mediaInputAlbum'?'album':'native';
   t.value='';
-  void handleMovementMediaFiles(files);
+  void handleMovementMediaFiles(files,{source:src});
   return;
  }
  if(t.id==='routeDate'&&t.value&&t.validity.valid){route().date=t.value;route().pick='';render()}
@@ -15895,8 +16190,171 @@ const MEDIA_EXT_TO_MIME={
  '.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.heic':'image/heic','.heif':'image/heif'
 };
 const MEDIA_MAX_CLIENT_BYTES=200*1024*1024;
+const MEDIA_LARGE_VIDEO_HINT_BYTES=25*1024*1024;
+const INAPP_CAM_PREF_KEY='training.inappCam.lens.v1';
+const INAPP_CAM_TARGET_ZOOM=0.6;
+const INAPP_CAM_VIDEO_BITRATE=1350000;
+const INAPP_CAM_AUDIO_BITRATE=64000;
+const INAPP_CAM_SHORT_EDGE=720;
+const INAPP_CAM_LONG_EDGE=1280;
+const INAPP_CAM_FPS=30;
+const INAPP_CAM_MIME_CANDIDATES=[
+ 'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+ 'video/mp4;codecs=avc1,mp4a',
+ 'video/mp4',
+ 'video/webm;codecs=vp9,opus',
+ 'video/webm;codecs=vp9',
+ 'video/webm;codecs=vp8,opus',
+ 'video/webm;codecs=vp8',
+ 'video/webm'
+];
 let mediaSheetState=null;
 const mediaBlobCache=new Map();
+let inAppCamState=null;
+
+function buildLargeVideoHintMessage(file,mime,source){
+ if(source==='inapp')return '';
+ const baseMime=String(mime||'').split(';')[0].trim().toLowerCase();
+ if(!baseMime.startsWith('video/'))return '';
+ const size=Number(file?.size)||0;
+ if(size<=MEDIA_LARGE_VIDEO_HINT_BYTES)return '';
+ const mb=size/(1024*1024);
+ const mbText=mb>=100?String(Math.round(mb)):mb.toFixed(1).replace(/\.0$/,'');
+ return '视频约 '+mbText+' MB，建议使用应用内 720p 录像更快上传';
+}
+function clampTargetZoom(capabilities,targetZoom=INAPP_CAM_TARGET_ZOOM){
+ const z=capabilities&&(capabilities.zoom&&typeof capabilities.zoom==='object'?capabilities.zoom:capabilities);
+ if(!z||!Number.isFinite(Number(z.min))||!Number.isFinite(Number(z.max))){
+  return {supported:false,canWide:false,value:1,min:1,max:1,step:0};
+ }
+ const min=Number(z.min),max=Number(z.max);
+ if(max<min||min<=0){
+  return {supported:false,canWide:false,value:1,min:1,max:1,step:0};
+ }
+ const clamped=Math.max(min,Math.min(Number(targetZoom)||INAPP_CAM_TARGET_ZOOM,max));
+ const value=Number(clamped.toFixed(2));
+ return {
+  supported:true,
+  canWide:min<1,
+  value,
+  min,
+  max,
+  step:Number.isFinite(Number(z.step))?Number(z.step):0
+ };
+}
+function classifyRearCameraDevice(device,index=0,allRearCount=1){
+ const id=String(device?.deviceId||'');
+ const label=String(device?.label||'').trim();
+ const low=label.toLowerCase();
+ const isFront=/\b(front|user|selfie|facetime)\b|前置|自拍/i.test(label);
+ const isExplicitUltraWide=/ultra[\s_-]*wide|ultrawide|super[\s_-]*wide|0\.5x|0\.6x|超广角|广角镜头/i.test(label);
+ const isTeleOrMacro=/\b(tele|telephoto|macro|depth|tof|ir)\b|长焦|微距|景深/i.test(label);
+ const isCamera2Secondary=/camera2\s+[234]\b|back\s*(?:camera\s*)?[23]\b|rear\s*[23]\b/i.test(low);
+ const isCamera2Main=/camera2\s+0\b|back\s*(?:camera\s*)?0\b|rear\s*0\b|main|wide\b(?!.*ultra)|主摄/i.test(low);
+ let score=10-index*0.01;
+ let tag='后置 '+(index+1);
+ let role='rear';
+ if(isExplicitUltraWide){
+  score=100;tag='0.6x 超广角';role='ultrawide';
+ }else if(isTeleOrMacro){
+  score=-40;tag=/macro|微距/i.test(label)?'微距':'长焦';role='tele';
+ }else if(isCamera2Secondary&&allRearCount>1){
+  score=55;tag='广角镜头';role='wide_candidate';
+ }else if(isCamera2Main){
+  score=20;tag='主摄 1x';role='main';
+ }else if(allRearCount===1){
+  tag='主摄 1x';role='main';
+ }
+ return {deviceId:id,label,isFront,isExplicitUltraWide,isWideCandidate:isExplicitUltraWide||(isCamera2Secondary&&allRearCount>1),role,score,tag};
+}
+function rankRearCameraDevices(devices,savedDeviceId=''){
+ const videoInputs=(Array.isArray(devices)?devices:[]).filter(d=>d&&d.kind==='videoinput'&&typeof d.deviceId==='string');
+ const nonFront=videoInputs.filter(d=>!/\b(front|user|selfie|facetime)\b|前置|自拍/i.test(String(d.label||'')));
+ const pool=nonFront.length?nonFront:videoInputs;
+ const classified=pool.map((d,i)=>classifyRearCameraDevice(d,i,pool.length));
+ const ranked=classified.slice().sort((a,b)=>b.score-a.score);
+ const savedMatch=savedDeviceId?classified.find(d=>d.deviceId&&d.deviceId===savedDeviceId):null;
+ const preferredDevice=savedMatch||ranked[0]||null;
+ return {
+  rearDevices:classified,
+  rankedDevices:ranked,
+  preferredDevice,
+  hasMultipleRear:classified.length>1,
+  hasExplicitUltraWide:classified.some(d=>d.isExplicitUltraWide),
+  usedSavedPreference:!!savedMatch
+ };
+}
+function loadSavedInAppCameraPref(){
+ try{
+  const raw=localStorage.getItem(INAPP_CAM_PREF_KEY);
+  if(!raw)return {deviceId:'',zoomPreset:INAPP_CAM_TARGET_ZOOM};
+  const parsed=JSON.parse(raw);
+  return {
+   deviceId:typeof parsed?.deviceId==='string'?parsed.deviceId:'',
+   zoomPreset:Number.isFinite(Number(parsed?.zoomPreset))?Number(parsed.zoomPreset):INAPP_CAM_TARGET_ZOOM
+  };
+ }catch{
+  return {deviceId:'',zoomPreset:INAPP_CAM_TARGET_ZOOM};
+ }
+}
+function saveInAppCameraPref(pref){
+ try{
+  localStorage.setItem(INAPP_CAM_PREF_KEY,JSON.stringify({
+   deviceId:typeof pref?.deviceId==='string'?pref.deviceId:'',
+   zoomPreset:Number.isFinite(Number(pref?.zoomPreset))?Number(pref.zoomPreset):INAPP_CAM_TARGET_ZOOM,
+   updatedAt:Date.now()
+  }));
+ }catch{}
+}
+function selectRecorderMimeType(isTypeSupportedFn){
+ const check=typeof isTypeSupportedFn==='function'
+  ?isTypeSupportedFn
+  :(t=>typeof MediaRecorder!=='undefined'&&typeof MediaRecorder.isTypeSupported==='function'&&MediaRecorder.isTypeSupported(t));
+ for(const cand of INAPP_CAM_MIME_CANDIDATES){
+  try{
+   if(check(cand)){
+    const baseMime=cand.split(';')[0].trim().toLowerCase();
+    return {mimeType:cand,baseMime,ext:baseMime==='video/mp4'?'.mp4':'.webm'};
+   }
+  }catch{}
+ }
+ return {mimeType:'',baseMime:'video/webm',ext:'.webm'};
+}
+function buildRecorderOptions(mimeChoice){
+ const opts={
+  videoBitsPerSecond:INAPP_CAM_VIDEO_BITRATE,
+  audioBitsPerSecond:INAPP_CAM_AUDIO_BITRATE
+ };
+ if(mimeChoice&&mimeChoice.mimeType)opts.mimeType=mimeChoice.mimeType;
+ return opts;
+}
+function buildCameraConstraints({deviceId='',relaxed=false,withAudio=true}={}){
+ const video=relaxed
+  ?{
+     ...(deviceId?{deviceId:{ideal:deviceId}}:{facingMode:{ideal:'environment'}}),
+     width:{ideal:INAPP_CAM_SHORT_EDGE},
+     height:{ideal:INAPP_CAM_LONG_EDGE},
+     frameRate:{ideal:INAPP_CAM_FPS}
+   }
+  :{
+     ...(deviceId?{deviceId:{exact:deviceId}}:{facingMode:{ideal:'environment'}}),
+     width:{ideal:INAPP_CAM_SHORT_EDGE,max:1080},
+     height:{ideal:INAPP_CAM_LONG_EDGE,max:1920},
+     frameRate:{ideal:INAPP_CAM_FPS,max:INAPP_CAM_FPS},
+     aspectRatio:{ideal:9/16}
+   };
+ return {video,audio:!!withAudio};
+}
+function estimateRecordedBytes(elapsedMs,actualBytes=0,videoBps=INAPP_CAM_VIDEO_BITRATE,audioBps=INAPP_CAM_AUDIO_BITRATE){
+ const real=Number(actualBytes)||0;
+ if(real>0)return real;
+ const secs=Math.max(0,Number(elapsedMs)||0)/1000;
+ return Math.round(secs*(videoBps+audioBps)/8);
+}
+function formatRecTimer(ms){
+ const sec=Math.max(0,Math.floor((Number(ms)||0)/1000));
+ return pad(Math.floor(sec/60))+':'+pad(sec%60);
+}
 
 function inferMovementMediaMime(file){
  const rawType=String(file?.type||'').split(';')[0].trim().toLowerCase();
@@ -16028,7 +16486,7 @@ function openMovementMediaSheet(rawTarget){
   mediaSheetState={
    mode:'draft',date:d.date||today(),sessionId:d.startedAt?draftSessionId(d):null,
    exerciseId:exId,exerciseName:exName,setIndex:defaultSet,note:'',
-   uploading:false,progressPct:0,uploadLabel:'',statusMsg:'',statusTone:'',
+   uploading:false,progressPct:0,uploadLabel:'',statusMsg:'',statusTone:'',largeHintMsg:'',
    previewOpenIds:new Set()
   };
  }else if(target.startsWith('session|')){
@@ -16041,7 +16499,7 @@ function openMovementMediaSheet(rawTarget){
    exerciseId:firstSet?firstSet.exerciseId:'',
    exerciseName:firstSet?displayLabel(firstSet.exerciseId,firstSet.name):'',
    setIndex:null,note:'',
-   uploading:false,progressPct:0,uploadLabel:'',statusMsg:'',statusTone:'',
+   uploading:false,progressPct:0,uploadLabel:'',statusMsg:'',statusTone:'',largeHintMsg:'',
    previewOpenIds:new Set()
   };
  }else return;
@@ -16097,7 +16555,8 @@ function renderMovementMediaSheet(){
 
  const captureHtml=elig.allowed
   ?('<div class="mediaCaptureGrid">'+
-     '<button type="button" class="mediaPickBtn isPrimary" id="mediaCameraVideoBtn" data-a="mediaPickCameraVideo"'+(st.uploading?' disabled':'')+'>'+MEDIA_CAMERA_SVG+'<span>开始录像</span></button>'+
+     '<button type="button" class="mediaPickBtn isPrimary isFull" id="mediaCameraVideoBtn" data-a="mediaOpenInAppRecorder"'+(st.uploading?' disabled':'')+'>'+MEDIA_CAMERA_SVG+'<span>应用内录像 · 0.6x 省流</span></button>'+
+     '<button type="button" class="mediaPickBtn" id="mediaNativeVideoBtn" data-a="mediaPickCameraVideo"'+(st.uploading?' disabled':'')+'>'+MEDIA_CAMERA_SVG+'<span>系统原生相机</span></button>'+
      '<button type="button" class="mediaPickBtn" id="mediaCameraPhotoBtn" data-a="mediaPickCameraPhoto"'+(st.uploading?' disabled':'')+'>'+MEDIA_CAMERA_SVG+'<span>直接拍照</span></button>'+
      '<button type="button" class="mediaPickBtn isFull" id="mediaAlbumBtn" data-a="mediaPickAlbum"'+(st.uploading?' disabled':'')+'>从相册上传（视频或照片）</button>'+
     '</div>'+
@@ -16108,6 +16567,9 @@ function renderMovementMediaSheet(){
 
  const progressHtml=st.uploading
   ?('<div class="mediaProgressBox" id="mediaUploadProgress"><div class="mediaProgressHead"><span id="mediaProgressText">'+esc(st.uploadLabel||'正在上传…')+'</span><b class="mono" id="mediaProgressPct">'+Math.round(st.progressPct)+'%</b></div><div class="mediaProgressTrack"><div class="mediaProgressFill" id="mediaProgressBar" style="width:'+Math.round(st.progressPct)+'%"></div></div></div>')
+  :'';
+ const largeHintHtml=st.largeHintMsg
+  ?('<div class="mediaLargeHint" id="mediaLargeHintMsg" role="status">'+esc(st.largeHintMsg)+'</div>')
   :'';
  const statusHtml=st.statusMsg
   ?('<div class="mediaStatusMsg'+(st.statusTone==='ok'?' isOk':st.statusTone==='err'?' isErr':'')+'" id="mediaStatusMsg" role="status">'+esc(st.statusMsg)+'</div>')
@@ -16141,7 +16603,7 @@ function renderMovementMediaSheet(){
    '<label class="mediaField"><span>组号</span><select id="mediaSetSelect" aria-label="选择动作组号">'+setOptionsHtml.join('')+'</select></label>'+
   '</div>'+
   '<label class="mediaField"><span>动作备注（可选）</span><input id="mediaNoteInput" type="text" maxlength="200" placeholder="如：底部感觉晃动 / 左肩借力" value="'+esc(st.note||'')+'"></label>'+
-  captureHtml+progressHtml+statusHtml+
+  captureHtml+largeHintHtml+progressHtml+statusHtml+
   '<div class="stackSm"><small class="eyebrow">已上传素材（'+allItems.length+'）</small>'+itemsHtml+'</div>'+
  '</div>';
 
@@ -16232,8 +16694,9 @@ function uploadMovementMediaFile(file,mime,meta,onProgress){
   xhr.send(file);
  });
 }
-async function handleMovementMediaFiles(files){
+async function handleMovementMediaFiles(files,opts={}){
  if(!mediaSheetState||!files?.length)return;
+ const source=opts?.source||'album';
  const elig=movementMediaUploadEligibility();
  if(!elig.allowed){
   mediaSheetState.statusMsg=elig.message;
@@ -16244,6 +16707,12 @@ async function handleMovementMediaFiles(files){
  const ctx=resolveMediaSheetContext(mediaSheetState);
  if(!ctx)return;
  const st=mediaSheetState;
+ st.largeHintMsg='';
+ for(const file of files){
+  const mimeCheck=inferMovementMediaMime(file);
+  const hint=buildLargeVideoHintMessage(file,mimeCheck,source);
+  if(hint){st.largeHintMsg=hint;break;}
+ }
  let uploadedCount=0;
  const errors=[];
  for(let idx=0;idx<files.length;idx++){
@@ -16315,6 +16784,7 @@ async function handleMovementMediaFiles(files){
  }
  if(mediaSheetState&&$('#dlg').open)renderMovementMediaSheet();
 }
+
 async function deleteMovementMediaItem(mediaId){
  if(!mediaSheetState||!mediaId)return;
  const ctx=resolveMediaSheetContext(mediaSheetState);
@@ -16357,6 +16827,381 @@ async function deleteMovementMediaItem(mediaId){
  refreshMovementMediaBadges();
  if(mediaSheetState&&$('#dlg').open)renderMovementMediaSheet();
 }
+
+/* =========================================================
+   IN-APP FULLSCREEN 0.6x ULTRA-WIDE LOW-SPEC VIDEO RECORDER
+   ========================================================= */
+function stopInAppCameraTracks(st){
+ const target=st||inAppCamState;
+ if(!target)return;
+ if(target.timer){clearInterval(target.timer);target.timer=null;}
+ if(target.stream){
+  try{
+   const tracks=typeof target.stream.getTracks==='function'?target.stream.getTracks():[];
+   for(const tr of tracks){try{tr.stop()}catch{}}
+  }catch{}
+  target.stream=null;
+ }
+ const video=$('#inAppCamVideo');
+ if(video){
+  try{video.pause?.()}catch{}
+  try{video.srcObject=null}catch{}
+ }
+}
+function renderInAppCameraUI(){
+ const dlg=$('#inAppCamDlg');
+ if(!dlg||!inAppCamState)return;
+ const st=inAppCamState;
+ const rec=st.recording;
+ const zoomVal=st.activeZoomValue;
+ const lensBadge=st.activeLensLabel||(zoomVal<1?(zoomVal.toFixed(1)+'x'):'1x');
+ const statusInner=rec
+  ?('<span class="inAppCamRecDot" aria-hidden="true"></span><span class="mono" id="inAppCamTimer">'+formatRecTimer(st.elapsedMs)+'</span><span class="mono" id="inAppCamEstSize">· 约 '+formatMediaBytes(estimateRecordedBytes(st.elapsedMs,st.recordedBytes))+'</span>')
+  :('<span class="mono">'+esc(lensBadge)+' · 720p 省流</span>');
+
+ const showMainOnlyHint=!st.errorMsg&&!st.loading&&st.mainCameraOnly;
+ const hintHtml=showMainOnlyHint
+  ?('<div class="inAppCamHintWrap"><div class="inAppCamHintBar" id="inAppCamMainOnlyHint" role="status"><span>当前浏览器仅开放主摄，可切原生相机</span><button type="button" class="inAppCamHintAction" data-a="inAppCamFallbackNative">切原生相机</button></div></div>')
+  :'';
+
+ let lensButtons=[];
+ if(!st.errorMsg&&!st.loading){
+  if(st.zoomCaps?.canWide){
+   const wideVal=clampTargetZoom(st.zoomCaps,INAPP_CAM_TARGET_ZOOM).value;
+   const isWideActive=Math.abs((st.activeZoomValue||1)-wideVal)<0.12;
+   lensButtons.push('<button type="button" class="inAppCamLensBtn mono'+(isWideActive?' on':'')+'" id="inAppCamZoom06Btn" data-a="inAppCamSetZoom" data-v="'+wideVal+'"'+(rec?' disabled':'')+'>'+wideVal.toFixed(1)+'x</button>');
+   if(st.zoomCaps.max>=1){
+    lensButtons.push('<button type="button" class="inAppCamLensBtn mono'+(!isWideActive?' on':'')+'" id="inAppCamZoom10Btn" data-a="inAppCamSetZoom" data-v="1"'+(rec?' disabled':'')+'>1x</button>');
+   }
+  }
+  if(st.rearDevices.length>1){
+   for(let i=0;i<Math.min(st.rearDevices.length,4);i++){
+    const dev=st.rearDevices[i];
+    const active=dev.deviceId===st.activeDeviceId;
+    lensButtons.push('<button type="button" class="inAppCamLensBtn'+(active?' on':'')+'" data-a="inAppCamSwitchDevice" data-v="'+esc(dev.deviceId)+'" data-lens-role="'+esc(dev.role)+'"'+(rec?' disabled':'')+'>'+esc(dev.tag)+'</button>');
+   }
+  }
+ }
+ const lensRowHtml=lensButtons.length?('<div class="inAppCamLensRow" id="inAppCamLensRow">'+lensButtons.join('')+'</div>'):'';
+ const cycleBtnHtml=!st.errorMsg&&!st.loading&&st.rearDevices.length>1
+  ?('<button type="button" class="inAppCamTopBtn inAppCamSideAction" id="inAppCamCycleLensBtn" data-a="inAppCamCycleLens"'+(rec?' disabled':'')+'>切镜头</button>')
+  :('<span class="inAppCamSideAction" aria-hidden="true"></span>');
+
+ const errorHtml=st.errorMsg
+  ?('<div class="inAppCamErrorCard" id="inAppCamErrorCard"><strong>暂时无法启用应用内相机</strong><p>'+esc(st.errorMsg)+'</p><div class="inAppCamErrorActions"><button type="button" class="mediaPickBtn isPrimary" data-a="inAppCamFallbackNative">切原生相机</button><button type="button" class="mediaPickBtn" data-a="inAppCamClose">返回</button></div></div>')
+  :'';
+
+ const existingVideo=$('#inAppCamVideo');
+ if(!existingVideo||!$('#inAppCamStage')){
+  dlg.innerHTML='<h2 id="inAppCamTitle">应用内超广角录像</h2><div class="inAppCamStage" id="inAppCamStage">'+
+   '<video id="inAppCamVideo" class="inAppCamVideo" autoplay playsinline muted></video>'+
+   '<div class="inAppCamTop">'+
+    '<button type="button" class="inAppCamTopBtn" id="inAppCamCloseBtn" data-a="inAppCamClose" aria-label="关闭录像">关闭</button>'+
+    '<div class="inAppCamStatusPill'+(rec?' isRec':'')+'" id="inAppCamStatusPill" role="status">'+statusInner+'</div>'+
+    '<button type="button" class="inAppCamTopBtn" id="inAppCamNativeBtn" data-a="inAppCamFallbackNative">原生相机</button>'+
+   '</div>'+
+   '<div id="inAppCamMidSlot">'+hintHtml+errorHtml+'</div>'+
+   '<div class="inAppCamBottom" id="inAppCamBottom">'+
+    lensRowHtml+
+    '<div class="inAppCamShutterRow">'+
+     '<span class="inAppCamSpecMeta mono">720p · 30fps<br>1.35 Mbps</span>'+
+     '<button type="button" class="inAppCamShutter'+(rec?' isRec':'')+'" id="inAppCamShutterBtn" data-a="inAppCamToggleRecord" aria-label="'+(rec?'停止录像并上传':'开始录像')+'"'+(st.loading||!!st.errorMsg?' disabled':'')+'><span class="inAppCamShutterCore" aria-hidden="true"></span></button>'+
+     cycleBtnHtml+
+    '</div>'+
+   '</div>'+
+  '</div>';
+ }else{
+  const pill=$('#inAppCamStatusPill');
+  if(pill){pill.className='inAppCamStatusPill'+(rec?' isRec':'');pill.innerHTML=statusInner;}
+  const mid=$('#inAppCamMidSlot');
+  if(mid)mid.innerHTML=hintHtml+errorHtml;
+  const bottom=$('#inAppCamBottom');
+  if(bottom){
+   bottom.innerHTML=lensRowHtml+
+    '<div class="inAppCamShutterRow">'+
+     '<span class="inAppCamSpecMeta mono">720p · 30fps<br>1.35 Mbps</span>'+
+     '<button type="button" class="inAppCamShutter'+(rec?' isRec':'')+'" id="inAppCamShutterBtn" data-a="inAppCamToggleRecord" aria-label="'+(rec?'停止录像并上传':'开始录像')+'"'+(st.loading||!!st.errorMsg?' disabled':'')+'><span class="inAppCamShutterCore" aria-hidden="true"></span></button>'+
+     cycleBtnHtml+
+    '</div>';
+  }
+ }
+ const video=$('#inAppCamVideo');
+ if(video&&st.stream&&video.srcObject!==st.stream){
+  video.srcObject=st.stream;
+  try{const p=video.play?.();if(p&&typeof p.catch==='function')p.catch(()=>{})}catch{}
+ }
+}
+async function startInAppCameraStream(targetDeviceId='',desiredZoom=null){
+ if(!inAppCamState)return;
+ const st=inAppCamState;
+ const reqToken=++st.streamSeq;
+ st.loading=true;st.errorMsg='';
+ stopInAppCameraTracks(st);
+ renderInAppCameraUI();
+ if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){
+  st.loading=false;
+  st.errorMsg='当前浏览器不支持应用内相机预览，请直接切换系统原生相机录像。';
+  renderInAppCameraUI();
+  return;
+ }
+ if(typeof MediaRecorder==='undefined'){
+  st.loading=false;
+  st.errorMsg='当前浏览器不支持应用内录像编码，请直接切换系统原生相机录像。';
+  renderInAppCameraUI();
+  return;
+ }
+ let stream=null;
+ const tryGet=async(constraints)=>navigator.mediaDevices.getUserMedia(constraints);
+ try{
+  try{
+   stream=await tryGet(buildCameraConstraints({deviceId:targetDeviceId,relaxed:false,withAudio:true}));
+  }catch(err1){
+   if(err1?.name==='NotAllowedError'||err1?.name==='SecurityError')throw err1;
+   try{
+    stream=await tryGet(buildCameraConstraints({deviceId:targetDeviceId,relaxed:true,withAudio:true}));
+   }catch(err2){
+    if(err2?.name==='NotAllowedError'||err2?.name==='SecurityError')throw err2;
+    stream=await tryGet(buildCameraConstraints({deviceId:targetDeviceId,relaxed:true,withAudio:false}));
+   }
+  }
+ }catch(err){
+  if(!inAppCamState||inAppCamState!==st||st.streamSeq!==reqToken)return;
+  st.loading=false;
+  st.errorMsg=err?.name==='NotAllowedError'
+   ?'未获得相机权限，请在浏览器中允许相机权限或改用系统原生相机录像。'
+   :'无法打开后置摄像头，请改用系统原生相机录像。';
+  renderInAppCameraUI();
+  return;
+ }
+ if(!inAppCamState||inAppCamState!==st||st.streamSeq!==reqToken){
+  try{for(const tr of (stream.getTracks?.()||[]))tr.stop()}catch{}
+  return;
+ }
+ st.stream=stream;
+ const videoTrack=(typeof stream.getVideoTracks==='function'?stream.getVideoTracks()[0]:null)||null;
+ const trackSettings=typeof videoTrack?.getSettings==='function'?(videoTrack.getSettings()||{}):{};
+ const trackCaps=typeof videoTrack?.getCapabilities==='function'?(videoTrack.getCapabilities()||{}):{};
+ st.activeDeviceId=targetDeviceId||trackSettings.deviceId||st.activeDeviceId||'';
+
+ // Re-enumerate devices after permission grant so real labels/rear lenses appear
+ try{
+  if(typeof navigator.mediaDevices.enumerateDevices==='function'){
+   const devs=await navigator.mediaDevices.enumerateDevices();
+   const savedPref=loadSavedInAppCameraPref();
+   const ranked=rankRearCameraDevices(devs,st.activeDeviceId||savedPref.deviceId);
+   st.rearDevices=ranked.rearDevices;
+   // On initial open without explicit target, if an ultra-wide physical lens or saved rear lens exists and differs, switch to it once
+   if(!targetDeviceId&&!st.didAutoSwitchPhysical&&ranked.preferredDevice?.deviceId&&ranked.preferredDevice.deviceId!==st.activeDeviceId&&(ranked.usedSavedPreference||ranked.preferredDevice.isWideCandidate)){
+    st.didAutoSwitchPhysical=true;
+    await startInAppCameraStream(ranked.preferredDevice.deviceId,desiredZoom);
+    return;
+   }
+  }
+ }catch{}
+
+ if(!inAppCamState||inAppCamState!==st||st.streamSeq!==reqToken)return;
+ const zoomPreset=desiredZoom!=null?desiredZoom:loadSavedInAppCameraPref().zoomPreset;
+ const zoomInfo=clampTargetZoom(trackCaps,zoomPreset);
+ st.zoomCaps=zoomInfo;
+ st.activeZoomValue=1;
+ if(zoomInfo.supported&&videoTrack&&typeof videoTrack.applyConstraints==='function'){
+  const targetVal=zoomInfo.canWide?zoomInfo.value:Math.max(zoomInfo.min,Math.min(1,zoomInfo.max));
+  try{
+   await videoTrack.applyConstraints({advanced:[{zoom:targetVal}]});
+   st.activeZoomValue=targetVal;
+  }catch{
+   try{
+    await videoTrack.applyConstraints({zoom:targetVal});
+    st.activeZoomValue=targetVal;
+   }catch{
+    st.activeZoomValue=Number.isFinite(Number(trackSettings.zoom))?Number(trackSettings.zoom):1;
+   }
+  }
+ }
+ const matchedDev=st.rearDevices.find(d=>d.deviceId===st.activeDeviceId)||null;
+ st.activeLensLabel=st.zoomCaps?.canWide
+  ?(st.activeZoomValue.toFixed(1)+'x')
+  :(matchedDev?matchedDev.tag:'1x 主摄');
+ st.mainCameraOnly=!(st.zoomCaps?.canWide)&&!(st.rearDevices.length>1)&&!(matchedDev?.isExplicitUltraWide);
+ st.loading=false;
+ renderInAppCameraUI();
+}
+async function openInAppVideoRecorder(){
+ const elig=movementMediaUploadEligibility();
+ if(!elig.allowed){
+  if(mediaSheetState){
+   mediaSheetState.statusMsg=elig.message;
+   mediaSheetState.statusTone='err';
+   renderMovementMediaSheet();
+  }
+  return;
+ }
+ const dlg=$('#inAppCamDlg');
+ if(!dlg)return;
+ const pref=loadSavedInAppCameraPref();
+ inAppCamState={
+  stream:null,recorder:null,chunks:[],mimeChoice:selectRecorderMimeType(),
+  rearDevices:[],activeDeviceId:pref.deviceId||'',activeLensLabel:'',
+  zoomCaps:{supported:false,canWide:false,value:1,min:1,max:1,step:0},
+  activeZoomValue:1,mainCameraOnly:false,didAutoSwitchPhysical:false,
+  loading:true,recording:false,stopping:false,errorMsg:'',
+  startedAt:0,elapsedMs:0,recordedBytes:0,timer:null,streamSeq:0
+ };
+ renderInAppCameraUI();
+ if(!dlg.open){
+  try{dlg.showModal()}catch{dlg.setAttribute('open','')}
+ }
+ // Try pre-enumerating devices (works immediately if permission was already granted)
+ let initialDeviceId=pref.deviceId||'';
+ try{
+  if(navigator.mediaDevices&&typeof navigator.mediaDevices.enumerateDevices==='function'){
+   const devs=await navigator.mediaDevices.enumerateDevices();
+   const ranked=rankRearCameraDevices(devs,pref.deviceId);
+   inAppCamState.rearDevices=ranked.rearDevices;
+   if(ranked.preferredDevice?.deviceId&&(ranked.usedSavedPreference||ranked.preferredDevice.isWideCandidate)){
+    initialDeviceId=ranked.preferredDevice.deviceId;
+    inAppCamState.didAutoSwitchPhysical=true;
+   }
+  }
+ }catch{}
+ await startInAppCameraStream(initialDeviceId,pref.zoomPreset);
+}
+async function applyInAppCameraZoomPreset(targetZoom){
+ if(!inAppCamState||inAppCamState.recording||!inAppCamState.stream)return;
+ const st=inAppCamState;
+ const videoTrack=st.stream.getVideoTracks?.()[0];
+ const z=clampTargetZoom(st.zoomCaps,targetZoom);
+ if(!z.supported||!videoTrack||typeof videoTrack.applyConstraints!=='function')return;
+ try{
+  await videoTrack.applyConstraints({advanced:[{zoom:z.value}]});
+ }catch{
+  try{await videoTrack.applyConstraints({zoom:z.value})}catch{return}
+ }
+ st.activeZoomValue=z.value;
+ st.activeLensLabel=z.value.toFixed(1)+'x';
+ saveInAppCameraPref({deviceId:st.activeDeviceId,zoomPreset:z.value});
+ renderInAppCameraUI();
+}
+async function switchInAppCameraDevice(deviceId){
+ if(!inAppCamState||inAppCamState.recording||!deviceId)return;
+ inAppCamState.didAutoSwitchPhysical=true;
+ const pref=loadSavedInAppCameraPref();
+ saveInAppCameraPref({deviceId,zoomPreset:pref.zoomPreset});
+ await startInAppCameraStream(deviceId,pref.zoomPreset);
+}
+async function cycleInAppCameraDevice(){
+ if(!inAppCamState||inAppCamState.recording||inAppCamState.rearDevices.length<2)return;
+ const list=inAppCamState.rearDevices;
+ const curIdx=list.findIndex(d=>d.deviceId===inAppCamState.activeDeviceId);
+ const next=list[(curIdx+1)%list.length];
+ if(next?.deviceId)await switchInAppCameraDevice(next.deviceId);
+}
+function toggleInAppVideoRecording(){
+ if(!inAppCamState||inAppCamState.loading||inAppCamState.errorMsg)return;
+ const st=inAppCamState;
+ if(st.recording){
+  if(st.stopping)return;
+  st.stopping=true;
+  if(st.timer){clearInterval(st.timer);st.timer=null;}
+  try{
+   if(st.recorder&&st.recorder.state!=='inactive')st.recorder.stop();
+   else finishInAppRecordingBlob(st);
+  }catch{
+   finishInAppRecordingBlob(st);
+  }
+  return;
+ }
+ if(!st.stream)return;
+ const mimeChoice=selectRecorderMimeType();
+ st.mimeChoice=mimeChoice;
+ st.chunks=[];
+ st.recordedBytes=0;
+ st.elapsedMs=0;
+ let recorder;
+ try{
+  recorder=new MediaRecorder(st.stream,buildRecorderOptions(mimeChoice));
+ }catch{
+  try{
+   recorder=new MediaRecorder(st.stream,{videoBitsPerSecond:INAPP_CAM_VIDEO_BITRATE,audioBitsPerSecond:INAPP_CAM_AUDIO_BITRATE});
+  }catch{
+   recorder=new MediaRecorder(st.stream);
+  }
+ }
+ st.recorder=recorder;
+ st.recording=true;
+ st.stopping=false;
+ st.startedAt=Date.now();
+ recorder.ondataavailable=ev=>{
+  if(ev&&ev.data&&ev.data.size>0){
+   st.chunks.push(ev.data);
+   st.recordedBytes+=ev.data.size;
+  }
+ };
+ recorder.onerror=()=>{
+  st.recording=false;st.stopping=false;
+  st.errorMsg='录像过程出现异常，请改用系统原生相机。';
+  stopInAppCameraTracks(st);
+  renderInAppCameraUI();
+ };
+ recorder.onstop=()=>{
+  finishInAppRecordingBlob(st);
+ };
+ try{recorder.start(1000)}catch{recorder.start()}
+ st.timer=setInterval(()=>{
+  if(!inAppCamState||inAppCamState!==st||!st.recording)return;
+  st.elapsedMs=Date.now()-st.startedAt;
+  const tEl=$('#inAppCamTimer'),sEl=$('#inAppCamEstSize');
+  if(tEl)tEl.textContent=formatRecTimer(st.elapsedMs);
+  if(sEl)sEl.textContent='· 约 '+formatMediaBytes(estimateRecordedBytes(st.elapsedMs,st.recordedBytes));
+ },250);
+ renderInAppCameraUI();
+}
+function finishInAppRecordingBlob(st){
+ if(!st||st.finalized)return;
+ st.finalized=true;
+ st.recording=false;st.stopping=false;
+ const mimeRaw=st.recorder?.mimeType||st.mimeChoice?.mimeType||st.mimeChoice?.baseMime||'video/webm';
+ const baseMime=String(mimeRaw).split(';')[0].trim().toLowerCase();
+ const ext=baseMime==='video/mp4'?'.mp4':'.webm';
+ const blob=new Blob(st.chunks,{type:mimeRaw||baseMime});
+ stopInAppCameraTracks(st);
+ const dlg=$('#inAppCamDlg');
+ inAppCamState=null;
+ if(dlg&&dlg.open){try{dlg.close()}catch{dlg.removeAttribute('open')}}
+ if(!blob||blob.size<=0)return;
+ const now=new Date();
+ const stamp=now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+'-'+pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds());
+ const fileName='workout-720p-'+stamp+ext;
+ let file=blob;
+ try{
+  if(typeof File==='function')file=new File([blob],fileName,{type:mimeRaw||baseMime,lastModified:Date.now()});
+  else file.name=fileName;
+ }catch{file.name=fileName}
+ void handleMovementMediaFiles([file],{source:'inapp'});
+}
+function closeInAppVideoRecorder(){
+ const st=inAppCamState;
+ inAppCamState=null;
+ if(st){
+  st.finalized=true;
+  if(st.recorder&&st.recorder.state!=='inactive'){
+   try{st.recorder.ondataavailable=null;st.recorder.onstop=null;st.recorder.stop()}catch{}
+  }
+  stopInAppCameraTracks(st);
+ }
+ const dlg=$('#inAppCamDlg');
+ if(dlg&&dlg.open){try{dlg.close()}catch{dlg.removeAttribute('open')}}
+}
+function fallbackToNativeCameraFromInApp(){
+ closeInAppVideoRecorder();
+ $('#mediaInputVideo')?.click();
+}
+try{
+ const camDlg=$('#inAppCamDlg');
+ camDlg?.addEventListener('cancel',e=>{e.preventDefault();closeInAppVideoRecorder()});
+ camDlg?.addEventListener('close',()=>{if(inAppCamState)closeInAppVideoRecorder()});
+ window.addEventListener('pagehide',()=>{if(inAppCamState)closeInAppVideoRecorder()});
+}catch{}
 
 initTrainingWakeLock();
 feiBindInteractive();render();initFeedbackFab();initSelfHostSync();
@@ -16421,6 +17266,7 @@ try{
     if(typeof S==='function'&&S().draft)return false;
     if(typeof page==='string'&&(page==='train'||page==='summary'))return false;
     const dlg=$('#dlg');if(dlg&&dlg.open)return false;
+    const cdlg=$('#inAppCamDlg');if(cdlg&&cdlg.open)return false;
     const fdlg=$('#feedbackDlg');if(fdlg&&fdlg.open)return false;
     return true;
    }catch{return false}
