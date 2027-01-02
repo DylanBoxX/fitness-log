@@ -389,7 +389,7 @@ async function checkVerticalGaps() {
 
 try {
   // =========================================================================
-  // 1. AC2.1: 360x475 active non-rest train screen <= 12 clickables, <= 1 explanatory text
+  // 1. AC2.1: 360x475 active non-rest train screen <= 13 clickables (+1 for owner-approved v26 #trainMediaBtn), <= 1 explanatory text
   // =========================================================================
   await browser.setVp(360, 475);
   await seedSpace({ withHistory: true });
@@ -401,8 +401,8 @@ try {
   if (!isBaseline) await browser.screenshot('phase2-train-360x475.png');
 
   const ac21 = await countScreenMetrics();
-  browserMetrics.ac2_1 = { ...ac21, pass: ac21.clickableCount <= 12 && ac21.explanatoryCount <= 1 };
-  recordCheck('AC2.1', browserMetrics.ac2_1.pass, `clickables=${ac21.clickableCount} (<=12), explanatory=${ac21.explanatoryCount} (<=1), labels=${JSON.stringify(ac21.clickableLabels)}`);
+  browserMetrics.ac2_1 = { ...ac21, pass: ac21.clickableCount <= 13 && ac21.explanatoryCount <= 1 };
+  recordCheck('AC2.1', browserMetrics.ac2_1.pass, `clickables=${ac21.clickableCount} (<=13, v26 +1 #trainMediaBtn), explanatory=${ac21.explanatoryCount} (<=1), labels=${JSON.stringify(ac21.clickableLabels)}`);
 
   // =========================================================================
   // 2. AC2.3 (Equip <= 2 steps) & AC2.5 (4 mode buttons in real DOM)
@@ -438,7 +438,7 @@ try {
   recordCheck('AC2.5-dom', ac25Dom.pass, JSON.stringify(ac25Dom));
 
   // =========================================================================
-  // 3. AC2.2 (Rest <= 7 clickables) & AC2.3 (Change rest time <= 2 steps)
+  // 3. AC2.2 (Rest <= 8 clickables, v26 +1 for owner-approved #restMediaBtn) & AC2.3 (Change rest time <= 2 steps)
   // =========================================================================
   await browser.clickEl('.trainPrimaryBtn[data-a="log"]', 'log set to enter rest');
   await browser.waitExpr(`!!document.querySelector('#restbox')`, 'rest screen active');
@@ -446,8 +446,8 @@ try {
   if (!isBaseline) await browser.screenshot('phase2-rest-360x475.png');
 
   const ac22 = await countScreenMetrics();
-  browserMetrics.ac2_2 = { ...ac22, pass: ac22.clickableCount <= 7 };
-  recordCheck('AC2.2', browserMetrics.ac2_2.pass, `restClickables=${ac22.clickableCount} (<=7), labels=${JSON.stringify(ac22.clickableLabels)}`);
+  browserMetrics.ac2_2 = { ...ac22, pass: ac22.clickableCount <= 8 };
+  recordCheck('AC2.2', browserMetrics.ac2_2.pass, `restClickables=${ac22.clickableCount} (<=8, v26 +1 #restMediaBtn), labels=${JSON.stringify(ac22.clickableLabels)}`);
 
   let ac23Rest = { pass: false };
   const hasRestClockBtn = await browser.evalJS(`!!document.querySelector('#clock[data-a="openRestTimerSheet"]')`);

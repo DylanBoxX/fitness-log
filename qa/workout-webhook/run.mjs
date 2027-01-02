@@ -389,6 +389,8 @@ try {
       'formalSetsCount',
       'isBackfill',
       'kind',
+      'mediaCount',
+      'mediaItems',
       'prCount',
       'sessionId',
       'source',
@@ -412,6 +414,8 @@ try {
     assert.equal(payload.volume, 1740);
     assert.equal(payload.durationSeconds, 1800);
     assert.equal(payload.prCount, 1);
+    assert.equal(payload.mediaCount, 0);
+    assert.deepEqual(payload.mediaItems, []);
     assert.deepEqual(payload.exercises, [
       {
         name: '卧推·杠铃',

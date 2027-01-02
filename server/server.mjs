@@ -15,6 +15,7 @@ const DEFAULT_PORT = 8787;
 const DEFAULT_MAX_BACKUPS = 20;
 const MAX_STATE_BODY_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_FEEDBACK_BODY_BYTES = 1 * 1024 * 1024; // 1 MB
+const DEFAULT_MAX_MEDIA_BYTES = 200 * 1024 * 1024; // 200 MB
 const WEBHOOK_TIMEOUT_MS = 8000;
 const FEEDBACK_LIST_LIMIT = 20;
 const WORKOUT_WEBHOOK_SENT_LIMIT = 200;
@@ -25,6 +26,19 @@ const WORKOUT_SPLIT_NAMES = Object.freeze({
   2: '腿日',
   3: '休息日',
 });
+const ALLOWED_MEDIA_MIMES = Object.freeze({
+  'video/mp4': Object.freeze({ kind: 'video', ext: '.mp4' }),
+  'video/webm': Object.freeze({ kind: 'video', ext: '.webm' }),
+  'video/quicktime': Object.freeze({ kind: 'video', ext: '.mov' }),
+  'video/3gpp': Object.freeze({ kind: 'video', ext: '.3gp' }),
+  'image/jpeg': Object.freeze({ kind: 'image', ext: '.jpg' }),
+  'image/png': Object.freeze({ kind: 'image', ext: '.png' }),
+  'image/webp': Object.freeze({ kind: 'image', ext: '.webp' }),
+  'image/heic': Object.freeze({ kind: 'image', ext: '.heic' }),
+  'image/heif': Object.freeze({ kind: 'image', ext: '.heif' }),
+});
+const MEDIA_ID_RE = /^[A-Za-z0-9_-]{6,80}$/;
+const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SERVER_APP_VERSION = 'pwa-2026-12-21-action-name.1';
 
 const MIME_TYPES = Object.freeze({
@@ -253,6 +267,14 @@ async function loadRuntimeConfig() {
       ? parsedMaxBackups
       : DEFAULT_MAX_BACKUPS;
 
+  const rawMaxMediaBytes =
+    process.env.MAX_MEDIA_BYTES ?? fileEnv.MAX_MEDIA_BYTES ?? String(DEFAULT_MAX_MEDIA_BYTES);
+  const parsedMaxMediaBytes = Number.parseInt(String(rawMaxMediaBytes).trim(), 10);
+  const maxMediaBytes =
+    Number.isInteger(parsedMaxMediaBytes) && parsedMaxMediaBytes >= 1024
+      ? parsedMaxMediaBytes
+      : DEFAULT_MAX_MEDIA_BYTES;
+
   const webhookRaw = process.env.ORCA_WEBHOOK_URL ?? fileEnv.ORCA_WEBHOOK_URL ?? '';
   const webhookUrl = validateWebhookUrl(webhookRaw);
   const workoutDoneWebhookRaw =
@@ -281,6 +303,7 @@ async function loadRuntimeConfig() {
     host,
     port,
     maxBackups,
+    maxMediaBytes,
     webhookUrl,
     workoutDoneWebhookUrl,
     corsOrigins,
@@ -289,6 +312,8 @@ async function loadRuntimeConfig() {
     backupsDir: path.join(dataDir, 'sync-backups'),
     feedbackFile: path.join(dataDir, 'feedback.jsonl'),
     workoutWebhookSentFile: path.join(dataDir, 'workout-webhook-sent.json'),
+    mediaDir: path.join(dataDir, 'media'),
+    mediaIndexFile: path.join(dataDir, 'media', 'media-index.json'),
     sandboxDir,
     snapshotSourceFile,
     snapshotFile: path.join(sandboxDir, 'real-snapshot.json'),
@@ -516,9 +541,11 @@ function applyCorsHeaders(req, headers, corsOrigins) {
   if (typeof origin === 'string' && corsOrigins.has(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Vary'] = 'Origin';
-    headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+    headers['Access-Control-Allow-Methods'] = 'GET, POST, DELETE, OPTIONS';
     headers['Access-Control-Allow-Headers'] =
-      'Content-Type, X-Access-Key, Authorization, Idempotency-Key, X-Idempotency-Key';
+      'Content-Type, X-Access-Key, Authorization, Idempotency-Key, X-Idempotency-Key, Range, X-Media-Day-Key, X-Media-Session-Id, X-Media-Exercise-Id, X-Media-Exercise-Name, X-Media-Set-Index, X-Media-Note, X-Media-Filename';
+    headers['Access-Control-Expose-Headers'] =
+      'Content-Range, Accept-Ranges, Content-Length';
     headers['Access-Control-Max-Age'] = '600';
     return true;
   }
@@ -632,16 +659,33 @@ function validJournal(state){
   typeof row[1]==='string'&&positive(row[2])&&positive(row[3]));
  const sets=xs=>list(xs,s=>obj(s)&&(s.w==null||Number.isFinite(s.w))&&(s.r==null||Number.isFinite(s.r))&&
   (s.name===undefined||typeof s.name==='string')&&(s.id===undefined||typeof s.id==='string'));
+ const mediaItem=m=>obj(m)&&typeof m.id==='string'&&m.id.trim()!==''&&
+  (m.kind==='video'||m.kind==='image')&&
+  typeof m.mime==='string'&&m.mime.trim()!==''&&
+  (m.size===undefined||(Number.isFinite(m.size)&&m.size>=0))&&
+  (m.dayKey===undefined||typeof m.dayKey==='string')&&
+  (m.exerciseId===undefined||typeof m.exerciseId==='string')&&
+  (m.exerciseName===undefined||typeof m.exerciseName==='string')&&
+  (m.setIndex==null||(Number.isInteger(m.setIndex)&&m.setIndex>=1))&&
+  (m.note===undefined||typeof m.note==='string')&&
+  (m.relativePath===undefined||typeof m.relativePath==='string')&&
+  (m.createdAt===undefined||typeof m.createdAt==='string')&&
+  m.dataUrl===undefined&&m.base64===undefined&&m.bytes===undefined;
+ const mediaList=xs=>list(xs,mediaItem);
  const draft=d=>obj(d)&&rows(d.ex)&&(!d.archived||rows(d.archived))&&
   (obj(d.entries)||Array.isArray(d.entries))&&Object.values(d.entries).every(sets)&&
   (obj(d.inputs)||Array.isArray(d.inputs))&&
-  (d.setRows==null||(obj(d.setRows)&&Object.values(d.setRows).every(sets)));
- const session=s=>obj(s)&&(s.sets===undefined||sets(s.sets));
+  (d.setRows==null||(obj(d.setRows)&&Object.values(d.setRows).every(sets)))&&
+  (d.media===undefined||mediaList(d.media));
+ const session=s=>obj(s)&&(s.sets===undefined||sets(s.sets))&&
+  (s.media===undefined||mediaList(s.media));
  const day=d=>obj(d)&&(d.sessions===undefined||list(d.sessions,session))&&
   (d.photos===undefined||Array.isArray(d.photos));
+ const tombstones=xs=>list(xs,t=>typeof t==='string'||(obj(t)&&typeof t.id==='string'));
  const space=s=>obj(s)&&(s.days===undefined||(obj(s.days)&&Object.values(s.days).every(day)))&&
   (s.plans===undefined||list(s.plans,rows))&&(s.custom===undefined||list(s.custom,obj))&&
-  (s.draft==null||draft(s.draft))&&(s.draftConflicts===undefined||list(s.draftConflicts,draft));
+  (s.draft==null||draft(s.draft))&&(s.draftConflicts===undefined||list(s.draftConflicts,draft))&&
+  (s.deletedMediaIds===undefined||tombstones(s.deletedMediaIds));
  return space(state)&&(state.blank===undefined||space(state.blank))&&(state.demo==null||space(state.demo));
 }
 
@@ -886,7 +930,374 @@ function workoutDurationSeconds(session) {
   return 0;
 }
 
-function buildWorkoutCompletedPayload(candidate, triggeredAt, forceBackfill) {
+function parseMediaMime(rawContentType) {
+  if (typeof rawContentType !== 'string' || !rawContentType.trim()) {
+    return null;
+  }
+  const baseMime = rawContentType.split(';')[0].trim().toLowerCase();
+  const spec = ALLOWED_MEDIA_MIMES[baseMime];
+  if (!spec) return null;
+  return { mime: baseMime, kind: spec.kind, ext: spec.ext };
+}
+
+function getHeaderSingle(req, name) {
+  const val = req.headers[name];
+  if (typeof val === 'string') return val;
+  if (Array.isArray(val) && val.length > 0 && typeof val[0] === 'string') return val[0];
+  return '';
+}
+
+function safeDecodeMeta(raw, maxLen) {
+  if (typeof raw !== 'string') return '';
+  let text = raw.trim();
+  if (!text) return '';
+  try {
+    text = decodeURIComponent(text);
+  } catch {
+    // Keep original trimmed string if not valid URI encoding
+  }
+  text = text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+  return text.length > maxLen ? text.slice(0, maxLen) : text;
+}
+
+function readMediaMetaFromRequest(req, rawQuery) {
+  const params = new URLSearchParams(rawQuery && rawQuery.startsWith('?') ? rawQuery.slice(1) : rawQuery || '');
+  const pick = (headerName, queryName) => {
+    const h = getHeaderSingle(req, headerName);
+    if (h && h.trim()) return h;
+    const q = params.get(queryName);
+    return typeof q === 'string' ? q : '';
+  };
+
+  const rawDayKey = safeDecodeMeta(pick('x-media-day-key', 'dayKey'), 32);
+  let dayKey = rawDayKey;
+  if (!dayKey) {
+    dayKey = new Date().toISOString().slice(0, 10);
+  } else if (!DAY_KEY_RE.test(dayKey)) {
+    return { error: 'Invalid dayKey format (expected YYYY-MM-DD)' };
+  }
+
+  const sessionIdRaw = safeDecodeMeta(pick('x-media-session-id', 'sessionId'), 120);
+  const sessionId = sessionIdRaw || null;
+  const exerciseId = safeDecodeMeta(pick('x-media-exercise-id', 'exerciseId'), 120);
+  const exerciseName = safeDecodeMeta(pick('x-media-exercise-name', 'exerciseName'), 120);
+  const rawSetIndex = safeDecodeMeta(pick('x-media-set-index', 'setIndex'), 16);
+  let setIndex = null;
+  if (rawSetIndex !== '') {
+    const parsedSet = Number.parseInt(rawSetIndex, 10);
+    if (Number.isInteger(parsedSet) && parsedSet >= 1 && parsedSet <= 999) {
+      setIndex = parsedSet;
+    }
+  }
+  const note = safeDecodeMeta(pick('x-media-note', 'note'), 500);
+  const filename = safeDecodeMeta(pick('x-media-filename', 'filename'), 160);
+
+  return {
+    dayKey,
+    sessionId,
+    exerciseId,
+    exerciseName,
+    setIndex,
+    note,
+    filename,
+  };
+}
+
+async function readMediaIndex(indexFile) {
+  const parsed = await readJsonFileSafe(indexFile);
+  if (!parsed || !Array.isArray(parsed.items)) return [];
+  return parsed.items.filter((item) => isPlainObject(item) && typeof item.id === 'string' && MEDIA_ID_RE.test(item.id));
+}
+
+async function writeMediaIndex(indexFile, items) {
+  await ensurePrivateDir(path.dirname(indexFile));
+  await writePrivateFile(
+    indexFile,
+    `${JSON.stringify({ version: 1, items }, null, 2)}\n`,
+    0o600
+  );
+}
+
+function sanitizeMediaResponseRecord(item) {
+  return {
+    id: item.id,
+    kind: item.kind,
+    mime: item.mime,
+    ext: item.ext,
+    size: item.size,
+    dayKey: item.dayKey,
+    sessionId: item.sessionId ?? null,
+    exerciseId: item.exerciseId || '',
+    exerciseName: item.exerciseName || '',
+    setIndex: Number.isInteger(item.setIndex) && item.setIndex >= 1 ? item.setIndex : null,
+    note: item.note || '',
+    relativePath: item.relativePath,
+    createdAt: item.createdAt,
+  };
+}
+
+function sanitizeWebhookMediaItem(item) {
+  return {
+    id: item.id,
+    kind: item.kind,
+    mime: item.mime,
+    size: item.size,
+    exerciseId: item.exerciseId || '',
+    exerciseName: item.exerciseName || '',
+    setIndex: Number.isInteger(item.setIndex) && item.setIndex >= 1 ? item.setIndex : null,
+    note: item.note || '',
+    relativePath: item.relativePath,
+    createdAt: item.createdAt,
+  };
+}
+
+async function resolveSafeMediaFilePath(mediaDir, relativePath) {
+  if (typeof relativePath !== 'string' || !relativePath || relativePath.includes('\0') || relativePath.includes('\\')) {
+    return null;
+  }
+  const segments = relativePath.split('/');
+  if (segments.length !== 2) return null;
+  const [daySeg, fileSeg] = segments;
+  if (!DAY_KEY_RE.test(daySeg)) return null;
+  if (!fileSeg || fileSeg.startsWith('.') || fileSeg.includes('..') || !/^[A-Za-z0-9_.-]+$/.test(fileSeg)) {
+    return null;
+  }
+  const candidatePath = path.resolve(mediaDir, daySeg, fileSeg);
+  const rel = path.relative(mediaDir, candidatePath);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return null;
+
+  let stat;
+  try {
+    stat = await fsp.stat(candidatePath);
+  } catch {
+    return null;
+  }
+  if (!stat.isFile()) return null;
+
+  let realRoot;
+  let realTarget;
+  try {
+    realRoot = await fsp.realpath(mediaDir);
+    realTarget = await fsp.realpath(candidatePath);
+  } catch {
+    return null;
+  }
+  const realRel = path.relative(realRoot, realTarget);
+  if (!realRel || realRel.startsWith('..') || path.isAbsolute(realRel)) return null;
+  return { filePath: realTarget, size: stat.size };
+}
+
+async function streamUploadToFile(req, dayDir, mediaId, ext, maxBytes) {
+  const contentLengthHeader = req.headers['content-length'];
+  if (contentLengthHeader !== undefined) {
+    const declared = Number(contentLengthHeader);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      req.resume();
+      const err = new Error('Media file exceeds size limit');
+      err.statusCode = 413;
+      throw err;
+    }
+  }
+
+  await ensurePrivateDir(dayDir);
+  const finalPath = path.join(dayDir, `${mediaId}${ext}`);
+  const tmpPath = path.join(dayDir, `.${mediaId}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`);
+
+  let totalBytes = 0;
+  let writeStream = null;
+
+  try {
+    await new Promise((resolve, reject) => {
+      writeStream = fs.createWriteStream(tmpPath, { mode: 0o600 });
+      let settled = false;
+      let draining = false;
+
+      const fail = (statusCode, message) => {
+        if (settled) return;
+        settled = true;
+        const err = new Error(message);
+        err.statusCode = statusCode;
+        try {
+          req.unpipe?.(writeStream);
+        } catch {}
+        if (writeStream) {
+          writeStream.destroy();
+        }
+        reject(err);
+      };
+
+      writeStream.on('error', () => {
+        fail(500, 'Failed to write media file');
+      });
+
+      writeStream.on('finish', () => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      });
+
+      req.on('data', (chunk) => {
+        if (settled) return;
+        totalBytes += chunk.length;
+        if (totalBytes > maxBytes) {
+          req.pause();
+          req.resume();
+          fail(413, 'Media file exceeds size limit');
+          return;
+        }
+        const ok = writeStream.write(chunk);
+        if (!ok && !draining) {
+          draining = true;
+          req.pause();
+          writeStream.once('drain', () => {
+            draining = false;
+            if (!settled) req.resume();
+          });
+        }
+      });
+
+      req.on('end', () => {
+        if (settled) return;
+        writeStream.end();
+      });
+
+      req.on('error', () => {
+        fail(400, 'Upload stream error');
+      });
+
+      req.on('aborted', () => {
+        fail(400, 'Upload aborted');
+      });
+    });
+
+    if (totalBytes <= 0) {
+      await fsp.unlink(tmpPath).catch(() => {});
+      const err = new Error('Empty media upload');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const maxAttempts = 8;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        await fsp.rename(tmpPath, finalPath);
+        break;
+      } catch (err) {
+        const retryable =
+          err && (err.code === 'EPERM' || err.code === 'EACCES' || err.code === 'EBUSY');
+        if (!retryable || attempt === maxAttempts) {
+          throw err;
+        }
+        await sleep(20 * attempt);
+      }
+    }
+    try {
+      await fsp.chmod(finalPath, 0o600);
+    } catch {
+      // Best effort on Windows.
+    }
+
+    return { finalPath, size: totalBytes };
+  } catch (err) {
+    if (writeStream && !writeStream.destroyed) {
+      writeStream.destroy();
+    }
+    await fsp.unlink(tmpPath).catch(() => {});
+    throw err;
+  }
+}
+
+function parseHttpByteRange(rangeHeader, totalSize) {
+  if (typeof rangeHeader !== 'string' || !rangeHeader.trim()) return null;
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+  if (!match) return { invalid: true };
+  const [, startStr, endStr] = match;
+  if (!startStr && !endStr) return { invalid: true };
+  if (totalSize <= 0) return { invalid: true };
+
+  let start;
+  let end;
+  if (startStr === '') {
+    const suffixLen = Number.parseInt(endStr, 10);
+    if (!Number.isInteger(suffixLen) || suffixLen <= 0) return { invalid: true };
+    start = Math.max(0, totalSize - suffixLen);
+    end = totalSize - 1;
+  } else {
+    start = Number.parseInt(startStr, 10);
+    end = endStr === '' ? totalSize - 1 : Number.parseInt(endStr, 10);
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start >= totalSize) {
+      return { invalid: true };
+    }
+    if (end >= totalSize) end = totalSize - 1;
+    if (end < start) return { invalid: true };
+  }
+  return { start, end, invalid: false };
+}
+
+async function resolveSessionMediaItems(config, session, sessionId) {
+  const indexItems = await readMediaIndex(config.mediaIndexFile).catch(() => []);
+  if (!indexItems.length) return [];
+  const indexById = new Map(indexItems.map((item) => [item.id, item]));
+  const orderedIds = [];
+  const sessionMetaById = new Map();
+
+  if (Array.isArray(session.media)) {
+    for (const ref of session.media) {
+      if (!isPlainObject(ref) || typeof ref.id !== 'string' || !MEDIA_ID_RE.test(ref.id)) continue;
+      if (!sessionMetaById.has(ref.id)) {
+        sessionMetaById.set(ref.id, ref);
+        orderedIds.push(ref.id);
+      }
+    }
+  }
+  for (const item of indexItems) {
+    if (item.sessionId && String(item.sessionId) === String(sessionId) && !sessionMetaById.has(item.id)) {
+      sessionMetaById.set(item.id, null);
+      orderedIds.push(item.id);
+    }
+  }
+
+  const verified = [];
+  for (const id of orderedIds) {
+    const idxItem = indexById.get(id);
+    if (!idxItem) continue;
+    const resolved = await resolveSafeMediaFilePath(config.mediaDir, idxItem.relativePath);
+    if (!resolved) continue;
+    const ref = sessionMetaById.get(id);
+    const merged = {
+      id: idxItem.id,
+      kind: idxItem.kind,
+      mime: idxItem.mime,
+      size: resolved.size,
+      exerciseId:
+        (ref && typeof ref.exerciseId === 'string' && ref.exerciseId.trim()) ||
+        idxItem.exerciseId ||
+        '',
+      exerciseName:
+        (ref && typeof ref.exerciseName === 'string' && ref.exerciseName.trim()) ||
+        idxItem.exerciseName ||
+        '',
+      setIndex:
+        ref && Number.isInteger(ref.setIndex) && ref.setIndex >= 1
+          ? ref.setIndex
+          : Number.isInteger(idxItem.setIndex) && idxItem.setIndex >= 1
+            ? idxItem.setIndex
+            : null,
+      note:
+        ref && typeof ref.note === 'string' && ref.note.trim()
+          ? ref.note.trim().slice(0, 500)
+          : idxItem.note || '',
+      relativePath: idxItem.relativePath,
+      createdAt: idxItem.createdAt,
+    };
+    verified.push(sanitizeWebhookMediaItem(merged));
+  }
+
+  verified.sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  return verified;
+}
+
+function buildWorkoutCompletedPayload(candidate, triggeredAt, forceBackfill, mediaItems = []) {
   const { session, dayKey, space, sessionId } = candidate;
   const rawSets = Array.isArray(session.sets) ? session.sets : [];
   const validSets = rawSets.filter(isValidWorkoutSet);
@@ -938,6 +1349,8 @@ function buildWorkoutCompletedPayload(candidate, triggeredAt, forceBackfill) {
     }
   }
 
+  const safeMediaItems = Array.isArray(mediaItems) ? mediaItems.map(sanitizeWebhookMediaItem) : [];
+
   return {
     event: 'workout_completed',
     source: 'fitness-log-selfhost',
@@ -954,6 +1367,8 @@ function buildWorkoutCompletedPayload(candidate, triggeredAt, forceBackfill) {
     durationSeconds: workoutDurationSeconds(session),
     prCount: prKeys.size,
     exercises: Array.from(exerciseMap.values()),
+    mediaCount: safeMediaItems.length,
+    mediaItems: safeMediaItems,
   };
 }
 
@@ -1231,9 +1646,16 @@ async function startServer() {
 
   let stateWriteQueue = Promise.resolve();
   let feedbackWriteQueue = Promise.resolve();
+  let mediaIndexWriteQueue = Promise.resolve();
   let sandboxWriteQueue = Promise.resolve();
   let sandboxFeedbackWriteQueue = Promise.resolve();
   let workoutWebhookQueue = Promise.resolve();
+
+  function runMediaIndexWrite(taskFn) {
+    const run = mediaIndexWriteQueue.then(taskFn, taskFn);
+    mediaIndexWriteQueue = run.catch(() => {});
+    return run;
+  }
 
   function runStateWrite(taskFn) {
     const run = stateWriteQueue.then(taskFn, taskFn);
@@ -1280,10 +1702,16 @@ async function startServer() {
         try {
           const sentIds = await readWorkoutWebhookSentIds(config.workoutWebhookSentFile);
           if (sentIds.includes(candidate.sessionId)) continue;
+          const mediaItems = await resolveSessionMediaItems(
+            config,
+            candidate.session,
+            candidate.sessionId
+          );
           const payload = buildWorkoutCompletedPayload(
             candidate,
             new Date().toISOString(),
-            burstProtected
+            burstProtected,
+            mediaItems
           );
           if (!payload) continue;
           const result = await sendWorkoutDoneWebhook(config.workoutDoneWebhookUrl, payload);
@@ -1697,11 +2125,247 @@ async function startServer() {
               ok: true,
               hasWebhook: Boolean(config.webhookUrl),
               hasWorkoutWebhook: Boolean(config.workoutDoneWebhookUrl),
+              hasMediaStorage: true,
               authRequired: true,
               selfHostOnly: true,
               updatedAt,
             },
             config.corsOrigins
+          );
+          return;
+        }
+
+        if (apiPath === '/api/media') {
+          if (!isAuthorized(req, config.accessKeyDigest)) {
+            req.resume();
+            sendJson(req, res, 401, { ok: false, error: 'Unauthorized' }, config.corsOrigins);
+            return;
+          }
+
+          if (method !== 'POST') {
+            req.resume();
+            sendJson(
+              req,
+              res,
+              405,
+              { ok: false, error: 'Method Not Allowed' },
+              config.corsOrigins,
+              { Allow: 'POST, OPTIONS' }
+            );
+            return;
+          }
+
+          const mimeInfo = parseMediaMime(getHeaderSingle(req, 'content-type'));
+          if (!mimeInfo) {
+            req.resume();
+            sendJson(
+              req,
+              res,
+              415,
+              { ok: false, error: 'Unsupported media MIME type' },
+              config.corsOrigins
+            );
+            return;
+          }
+
+          const meta = readMediaMetaFromRequest(req, rawQuery);
+          if (meta.error) {
+            req.resume();
+            sendJson(req, res, 400, { ok: false, error: meta.error }, config.corsOrigins);
+            return;
+          }
+
+          const mediaId = `med_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`;
+          const dayDir = path.join(config.mediaDir, meta.dayKey);
+          const relDayCheck = path.relative(config.mediaDir, dayDir);
+          if (!relDayCheck || relDayCheck.startsWith('..') || path.isAbsolute(relDayCheck)) {
+            req.resume();
+            sendJson(req, res, 400, { ok: false, error: 'Invalid media target path' }, config.corsOrigins);
+            return;
+          }
+
+          let uploaded;
+          try {
+            uploaded = await streamUploadToFile(
+              req,
+              dayDir,
+              mediaId,
+              mimeInfo.ext,
+              config.maxMediaBytes
+            );
+          } catch (err) {
+            const code = err && err.statusCode ? err.statusCode : 400;
+            sendJson(
+              req,
+              res,
+              code,
+              { ok: false, error: err && err.message ? err.message : 'Upload failed' },
+              config.corsOrigins
+            );
+            return;
+          }
+
+          const record = {
+            id: mediaId,
+            kind: mimeInfo.kind,
+            mime: mimeInfo.mime,
+            ext: mimeInfo.ext,
+            size: uploaded.size,
+            dayKey: meta.dayKey,
+            sessionId: meta.sessionId,
+            exerciseId: meta.exerciseId,
+            exerciseName: meta.exerciseName,
+            setIndex: meta.setIndex,
+            note: meta.note,
+            relativePath: `${meta.dayKey}/${mediaId}${mimeInfo.ext}`,
+            createdAt: new Date().toISOString(),
+          };
+
+          await runMediaIndexWrite(async () => {
+            const items = await readMediaIndex(config.mediaIndexFile);
+            items.push(record);
+            await writeMediaIndex(config.mediaIndexFile, items);
+          });
+
+          sendJson(
+            req,
+            res,
+            201,
+            { ok: true, media: sanitizeMediaResponseRecord(record) },
+            config.corsOrigins
+          );
+          return;
+        }
+
+        if (apiPath.startsWith('/api/media/')) {
+          if (!isAuthorized(req, config.accessKeyDigest)) {
+            req.resume();
+            sendJson(req, res, 401, { ok: false, error: 'Unauthorized' }, config.corsOrigins);
+            return;
+          }
+
+          const rawId = apiPath.slice('/api/media/'.length);
+          let mediaId;
+          try {
+            mediaId = decodeURIComponent(rawId);
+          } catch {
+            req.resume();
+            sendJson(req, res, 400, { ok: false, error: 'Invalid media id' }, config.corsOrigins);
+            return;
+          }
+
+          if (!MEDIA_ID_RE.test(mediaId)) {
+            req.resume();
+            sendJson(req, res, 400, { ok: false, error: 'Invalid media id' }, config.corsOrigins);
+            return;
+          }
+
+          if (method === 'GET' || method === 'HEAD') {
+            const items = await readMediaIndex(config.mediaIndexFile);
+            const record = items.find((item) => item.id === mediaId);
+            if (!record) {
+              sendJson(req, res, 404, { ok: false, error: 'Media not found' }, config.corsOrigins);
+              return;
+            }
+            const resolved = await resolveSafeMediaFilePath(config.mediaDir, record.relativePath);
+            if (!resolved) {
+              sendJson(req, res, 404, { ok: false, error: 'Media file not found' }, config.corsOrigins);
+              return;
+            }
+
+            const rangeHeader = getHeaderSingle(req, 'range');
+            const headers = {
+              ...baseSecurityHeaders(),
+              'Content-Type': record.mime || 'application/octet-stream',
+              'Cache-Control': 'private, no-store',
+              'Accept-Ranges': 'bytes',
+            };
+            applyCorsHeaders(req, headers, config.corsOrigins);
+
+            if (rangeHeader) {
+              const parsedRange = parseHttpByteRange(rangeHeader, resolved.size);
+              if (!parsedRange || parsedRange.invalid) {
+                headers['Content-Range'] = `bytes */${resolved.size}`;
+                headers['Content-Length'] = 0;
+                res.writeHead(416, headers);
+                res.end();
+                return;
+              }
+              const { start, end } = parsedRange;
+              headers['Content-Range'] = `bytes ${start}-${end}/${resolved.size}`;
+              headers['Content-Length'] = end - start + 1;
+              res.writeHead(206, headers);
+              if (method === 'HEAD') {
+                res.end();
+                return;
+              }
+              await new Promise((resolve, reject) => {
+                const stream = fs.createReadStream(resolved.filePath, { start, end });
+                stream.on('error', reject);
+                res.on('finish', resolve);
+                res.on('close', () => {
+                  stream.destroy();
+                  resolve();
+                });
+                stream.pipe(res);
+              });
+              return;
+            }
+
+            headers['Content-Length'] = resolved.size;
+            res.writeHead(200, headers);
+            if (method === 'HEAD') {
+              res.end();
+              return;
+            }
+            await new Promise((resolve, reject) => {
+              const stream = fs.createReadStream(resolved.filePath);
+              stream.on('error', reject);
+              res.on('finish', resolve);
+              res.on('close', () => {
+                stream.destroy();
+                resolve();
+              });
+              stream.pipe(res);
+            });
+            return;
+          }
+
+          if (method === 'DELETE') {
+            req.resume();
+            const result = await runMediaIndexWrite(async () => {
+              const items = await readMediaIndex(config.mediaIndexFile);
+              const idx = items.findIndex((item) => item.id === mediaId);
+              if (idx < 0) {
+                return { deleted: false };
+              }
+              const [removed] = items.splice(idx, 1);
+              const resolved = await resolveSafeMediaFilePath(config.mediaDir, removed.relativePath);
+              if (resolved) {
+                await fsp.unlink(resolved.filePath).catch(() => {});
+              }
+              await writeMediaIndex(config.mediaIndexFile, items);
+              return { deleted: true };
+            });
+
+            sendJson(
+              req,
+              res,
+              200,
+              { ok: true, id: mediaId, deleted: result.deleted },
+              config.corsOrigins
+            );
+            return;
+          }
+
+          req.resume();
+          sendJson(
+            req,
+            res,
+            405,
+            { ok: false, error: 'Method Not Allowed' },
+            config.corsOrigins,
+            { Allow: 'GET, HEAD, DELETE, OPTIONS' }
           );
           return;
         }

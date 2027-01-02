@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitness-log-v25';
+const CACHE_NAME = 'fitness-log-v26';
 const PREVIOUS_CACHE_PREFIX = 'fitness-log-';
 const NETWORK_TIMEOUT_MS = 4000;
 const PRECACHE_URLS = [
@@ -62,7 +62,8 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (/\/api(?:\/|$)/.test(url.pathname)) return;
+  // Never cache API endpoints, especially /api/media/* large video/photo streams.
+  if (/\/api(?:\/|$)/.test(url.pathname) || url.pathname.includes('/api/media')) return;
   // Desktop test entry is always fetched fresh from the server (never cached
   // as the mobile app shell) so local/online builds and sandbox flags stay clear.
   if (url.searchParams.has('desktop')) return;
