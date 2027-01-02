@@ -2911,6 +2911,10 @@ body:has(#histSetForm input:focus) main{padding-bottom:calc(180px + var(--app-vv
 }
 
 .heroMetricRow .stepCircle{justify-self:center}
+.heroRepsRow .heroRepsPill{justify-self:center;max-width:100%}
+@media(max-height:600px){
+ .heroRepsRow .heroRepsStep{font-size:var(--text-title);font-weight:500}
+}
 #heroWeightSub .icon,.homeSplitSwapCue .icon,.homeChecklistBarArrow .icon,.setRailSummaryCue .icon{width:1em;height:1em;vertical-align:middle}
 .shareTip{padding-inline:var(--sp-3)}
 
@@ -2923,6 +2927,7 @@ body:has(#histSetForm input:focus) main{padding-bottom:calc(180px + var(--app-vv
 .largeText .trainCtaInner .undoBtn{white-space:normal;flex:0 1 auto}
 .largeText .trainCtaInner button{min-width:0}
 .largeText .heroMetricRow{grid-template-columns:auto minmax(0,1fr) auto}
+.largeText .heroRepsRow .heroRepsPill{min-inline-size:var(--hit);padding-inline:var(--sp-3)}
 .largeText .heroRepsNum{font-size:clamp(40px,16vw,4rem)}
 .largeText .heroReadoutBlock,.largeText .heroRepsBlock{flex:none}
 .largeText .heroUnit,.largeText .heroRepsUnit{font-size:var(--text-caption)}
@@ -8586,7 +8591,10 @@ function train(){
   }
 
   let weightBlock='<div class="heroReadoutBlock"><div class="heroMetricRow">'+minusBtn+weightCenter+plusBtn+'</div><button type="button" class="heroWeightSub heroWeightSubBtn num" id="heroWeightSub" data-a="openEquipSheet" aria-label="切换配重与器械类型">'+esc(weightSub)+' '+icon('expand')+'</button></div>';
-  let repsBlock='<div class="heroRepsBlock heroRepsWrap"><button type="button" class="heroNumTrigger heroRepsTrigger heroRepsPill" id="heroRepsTrigger" data-a="quickNum" data-v="r" aria-label="点击直接输入次数"><span class="heroRepsNum num">'+esc(curRow.r===''?'—':curRow.r)+'</span><span class="heroRepsUnit">次</span><span class="heroRepsEditCue" aria-hidden="true">'+icon('edit')+'</span></button></div>';
+  let curRepsNum=curRow.r===''||curRow.r==null?NaN:Number(curRow.r);
+  let repsMinusBtn='<button type="button" class="stepCircle heroRepsStep" data-a="adjust" data-v="r-" aria-label="减少 1 次"'+(curRepsNum>1?'':' disabled')+'>−</button>';
+  let repsPlusBtn='<button type="button" class="stepCircle heroRepsStep" data-a="adjust" data-v="r+" aria-label="增加 1 次"'+(curRepsNum>=999?' disabled':'')+'>＋</button>';
+  let repsBlock='<div class="heroRepsBlock heroRepsWrap"><div class="heroMetricRow heroRepsRow">'+repsMinusBtn+'<button type="button" class="heroNumTrigger heroRepsTrigger heroRepsPill" id="heroRepsTrigger" data-a="quickNum" data-v="r" aria-label="点击直接输入次数"><span class="heroRepsNum num">'+esc(curRow.r===''?'—':curRow.r)+'</span><span class="heroRepsUnit">次</span><span class="heroRepsEditCue" aria-hidden="true">'+icon('edit')+'</span></button>'+repsPlusBtn+'</div></div>';
   let doneFeelBlock=curRow.done
    ?('<div class="doneFeelRow" id="doneSetFeelRow" role="group" aria-label="修改本组体感">'+['easy','just','fail'].map(fk=>btn('setRowFeel',feelMeta[fk][0],'doneFeelPill'+(curRow.feel===fk?' on':''),fk)).join('')+'</div>')
    :'';
@@ -8646,7 +8654,7 @@ function train(){
  return '<div class="trainStage'+(floatRest?' has-float-rest':'')+(isBreathingRest?' is-breathing-rest':'')+(feiCompanionEnabled()?' has-fei':'')+'">'+topBar+draftUndoButton(d)+draftConflictBanner()+floatRest+exHead+'<div class="heroStage'+(hasFeiPerch?' has-fei-perch':'')+'">'+heroContent+'</div>'+setRailSection+'</div>'+ctaBar
 }
 
-function refreshTrainingNumbers(d,row,rows,cur,p,mode){
+function refreshTrainingNumbers(d,row,rows,cur,p,mode,changed){
  refreshLogButton();
  const suggestion=$('.progStrip [data-a="applyRef"]');
  if(suggestion){
@@ -8665,8 +8673,13 @@ function refreshTrainingNumbers(d,row,rows,cur,p,mode){
  const value=x=>plate?plateNumText(plateViewValue(x,p)):rowUsesLb(row[4],p,x,mode)?(x.lb??kgToLb(x.w)):x.w;
  weight.textContent=value(cur);weight.classList.toggle('isLong',String(value(cur)).length>4);
  reps.textContent=cur.r;
+ const rMinus=$('.heroRepsStep[data-v="r-"]'),rPlus=$('.heroRepsStep[data-v="r+"]');
+ const rNum=cur.r===''||cur.r==null?NaN:Number(cur.r);
+ if(rMinus)rMinus.disabled=!(rNum>1);
+ if(rPlus)rPlus.disabled=rNum>=999;
  if(typeof matchMedia==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  for(const el of [weight,reps]){
+  const flashEls=changed==='r'?[reps]:changed==='w'?[weight]:[weight,reps];
+  for(const el of flashEls){
    el.getAnimations?.().forEach(anim=>anim.cancel());
    el.animate?.([{color:'var(--accent)'},{color:'var(--ink)'}],{duration:140});
   }
@@ -12367,12 +12380,15 @@ function handle(a,v){
     let step=p.stepKg||2.5;cur.w=Math.round(Math.max(0,Math.min(1000,(Number(cur.w)||0)+dir*step))*100)/100;
    }
   }else{
-   cur.r=Math.max(1,Math.min(999,Math.round((Number(cur.r)||1)+dir)));
+   let prevR=cur.r===''||cur.r==null?NaN:Number(cur.r);
+   let nextR=Math.max(1,Math.min(999,Math.round((Number.isFinite(prevR)&&prevR>0?prevR:1)+dir)));
+   if(nextR===prevR)break;
+   cur.r=nextR;
   }
   cur.touched=true;S().trainGuideSeen=true;syncDraftInput(d,row,cur);
   autoSyncSubsequentSets(d,row,idx,key==='w'?'weight':'reps');
-  save(true);refreshTrainingNumbers(d,row,rows,cur,p,mode);
-  if(key==='w'&&dir>0)feiPerchNod();
+  save(true);refreshTrainingNumbers(d,row,rows,cur,p,mode,key);
+  if(dir>0)feiPerchNod();
   break
  }
  case 'log':logset();break;

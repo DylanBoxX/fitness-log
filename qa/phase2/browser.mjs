@@ -389,7 +389,7 @@ async function checkVerticalGaps() {
 
 try {
   // =========================================================================
-  // 1. AC2.1: 360x475 active non-rest train screen <= 13 clickables (+1 for owner-approved v26 #trainMediaBtn), <= 1 explanatory text
+  // 1. AC2.1: 360x475 active non-rest train screen <= 15 clickables (+1 for owner-approved v26 #trainMediaBtn, +2 for owner-approved v29 reps stepper -/+), <= 1 explanatory text
   // =========================================================================
   await browser.setVp(360, 475);
   await seedSpace({ withHistory: true });
@@ -401,8 +401,8 @@ try {
   if (!isBaseline) await browser.screenshot('phase2-train-360x475.png');
 
   const ac21 = await countScreenMetrics();
-  browserMetrics.ac2_1 = { ...ac21, pass: ac21.clickableCount <= 13 && ac21.explanatoryCount <= 1 };
-  recordCheck('AC2.1', browserMetrics.ac2_1.pass, `clickables=${ac21.clickableCount} (<=13, v26 +1 #trainMediaBtn), explanatory=${ac21.explanatoryCount} (<=1), labels=${JSON.stringify(ac21.clickableLabels)}`);
+  browserMetrics.ac2_1 = { ...ac21, pass: ac21.clickableCount <= 15 && ac21.explanatoryCount <= 1 };
+  recordCheck('AC2.1', browserMetrics.ac2_1.pass, `clickables=${ac21.clickableCount} (<=15, v26 +1 #trainMediaBtn, v29 +2 reps stepper), explanatory=${ac21.explanatoryCount} (<=1), labels=${JSON.stringify(ac21.clickableLabels)}`);
 
   // =========================================================================
   // 2. AC2.3 (Equip <= 2 steps) & AC2.5 (4 mode buttons in real DOM)

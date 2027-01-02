@@ -258,7 +258,7 @@ test('V2 内联引擎与 13 项资产（含 3 枚动作 WebP）：零外链、SW
   }
   assert.ok(studioWebpTotal > 200 * 1024 && studioWebpTotal <= 400 * 1024, `studio 8 WebP size within budget (${studioWebpTotal} bytes)`);
 
-  assert.ok(/CACHE_NAME\s*=\s*['"]fitness-log-v28['"]/.test(sw), 'service worker cache is fitness-log-v28');
+  assert.ok(/CACHE_NAME\s*=\s*['"]fitness-log-v29['"]/.test(sw), 'service worker cache is fitness-log-v29');
   for (const file of EXPECTED_ASSETS) {
     const rel = `'./assets/fei/${file}'`;
     assert.ok(sw.includes(rel), 'SW precache includes ' + rel);

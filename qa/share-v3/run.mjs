@@ -1437,9 +1437,9 @@ test('资源、Service Worker 与真实服务器：13 项菲资产/3 新 WebP �
     assert.deepEqual([w, h], expectedDims[file], file + ' decoded dimensions');
   }
 
-  // Service Worker: v28 with 13 Fei precache entries (19 total), install never skipWaiting, message triggers skipWaiting.
-  assert.match(swSource, /const CACHE_NAME = 'fitness-log-v28';/, 'cache bumped to v28');
-  assert.ok(!/fitness-log-v27/.test(swSource), 'stale v27 cache name removed');
+  // Service Worker: v29 with 13 Fei precache entries (19 total), install never skipWaiting, message triggers skipWaiting.
+  assert.match(swSource, /const CACHE_NAME = 'fitness-log-v29';/, 'cache bumped to v29');
+  assert.ok(!/fitness-log-v28/.test(swSource), 'stale v28 cache name removed');
   const precacheMatch = swSource.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/);
   assert.ok(precacheMatch, 'PRECACHE_URLS present');
   const entries = [...precacheMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
@@ -1495,7 +1495,7 @@ test('资源、Service Worker 与真实服务器：13 项菲资产/3 新 WebP �
     const swRes = await fetch(`${base}/preview/sw.js`);
     assert.equal(swRes.status, 200, 'server serves preview/sw.js');
     const servedSw = await swRes.text();
-    assert.ok(servedSw.includes("const CACHE_NAME = 'fitness-log-v28';"), 'served SW is v28');
+    assert.ok(servedSw.includes("const CACHE_NAME = 'fitness-log-v29';"), 'served SW is v29');
     for (const file of Object.keys(expectedSizes)) {
       const res = await fetch(`${base}/preview/assets/fei/${file}`);
       assert.equal(res.status, 200, `server status for ${file}`);

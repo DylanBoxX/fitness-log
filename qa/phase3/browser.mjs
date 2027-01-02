@@ -435,10 +435,10 @@ async function main() {
     return {mode:p?.dataset?.feiPerch||'',text:p?.textContent?.trim()||'',sh,clickables};
   })()`);
   if (!isBaseline) await browser.screenshot('phase3-train-fatigue-360x475.png');
-  // v26: +1 clickable on train screen for owner-approved #trainMediaBtn (<= 13)
+  // v26: +1 clickable on train screen for owner-approved #trainMediaBtn (<= 13); v29: +2 for owner-approved reps stepper -/+ (<= 15)
   record('train_fei_states',
-    lastSetInfo.mode === 'lastSet' && lastSetInfo.sh <= 476 && lastSetInfo.clickables <= 13 &&
-    fatigueInfo.mode === 'fatigue' && fatigueInfo.sh <= 476 && fatigueInfo.clickables <= 13,
+    lastSetInfo.mode === 'lastSet' && lastSetInfo.sh <= 476 && lastSetInfo.clickables <= 15 &&
+    fatigueInfo.mode === 'fatigue' && fatigueInfo.sh <= 476 && fatigueInfo.clickables <= 15,
     { lastSetInfo, fatigueInfo }
   );
 
