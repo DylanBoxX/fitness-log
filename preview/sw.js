@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitness-log-v26';
+const CACHE_NAME = 'fitness-log-v27';
 const PREVIOUS_CACHE_PREFIX = 'fitness-log-';
 const NETWORK_TIMEOUT_MS = 4000;
 const PRECACHE_URLS = [
@@ -17,7 +17,10 @@ const PRECACHE_URLS = [
   './assets/fei/fei-avatar-128.webp',
   './assets/fei/fei-paw-hd.webp',
   './assets/fei/fei-rest-spin-squint.gif',
-  './assets/fei/fei-rest-spin-squint-static.webp'
+  './assets/fei/fei-rest-spin-squint-static.webp',
+  './assets/fei/fei-action-push.webp',
+  './assets/fei/fei-action-pull.webp',
+  './assets/fei/fei-action-legs.webp'
 ];
 
 self.addEventListener('install', event => {

@@ -3158,7 +3158,10 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     zen3dHero: 'fei-3d-zen-hero.webp',
     spin3dSprite: 'fei-3d-spin-4x4.webp',
     restSpinGif: 'fei-rest-spin-squint.gif',
-    restSpinStatic: 'fei-rest-spin-squint-static.webp'
+    restSpinStatic: 'fei-rest-spin-squint-static.webp',
+    actionPush: 'fei-action-push.webp',
+    actionPull: 'fei-action-pull.webp',
+    actionLegs: 'fei-action-legs.webp'
   });
 
   const SPLITS = Object.freeze({
@@ -4123,6 +4126,1155 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     ctx.fillRect(0, 0, W, H);
   }
 
+  /* ==========================================================================
+   * PROPOSAL A · 《竞技铁馆 · 精钢配重志》 (900 × dynamic height 980/1074/1240/1406)
+   * Eleiko Calibrated Competition Ring × Action Fei Hero × Steel Matrix
+   * ========================================================================== */
+  const PA_SANS = '"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei",sans-serif';
+  const PA_DISPLAY_NUM = '"Bahnschrift","Noto Sans SC","Arial","Microsoft YaHei",sans-serif';
+  const PA_MONO = '"Cascadia Mono","SF Mono","Consolas","Noto Sans SC",monospace';
+  const PA_THEMES = Object.freeze({
+    0: { acc: '#E08A45', accRgb: '224, 138, 69', rim: '#F2C094' },
+    1: { acc: '#6AAED6', accRgb: '106, 174, 214', rim: '#B8DCF2' },
+    2: { acc: '#5BB588', accRgb: '91, 181, 136', rim: '#ACE2C6' }
+  });
+  const PA_PR_GOLD = '#E6C36E';
+  const PA_ACTION_DIMS = Object.freeze({
+    actionPush: [743, 760],
+    actionPull: [760, 692],
+    actionLegs: [760, 680]
+  });
+  const PA_GRAIN_CACHE = new Map();
+
+  function paMulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function paRoundRect(ctx, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function paTrackedWidth(ctx, text, tracking) {
+    const s = String(text == null ? '' : text);
+    if (!s) return 0;
+    const count = Array.from(s).length;
+    if ('letterSpacing' in ctx) {
+      ctx.save();
+      ctx.letterSpacing = tracking + 'px';
+      const w = ctx.measureText(s).width;
+      ctx.restore();
+      return w;
+    }
+    return ctx.measureText(s).width + tracking * Math.max(0, count - 1);
+  }
+
+  // Draws the complete string in a single fillText call (real Chromium uses
+  // ctx.letterSpacing; lightweight QA canvases still receive the full label).
+  function paDrawTrackedText(ctx, text, x, y, tracking, align) {
+    const s = String(text == null ? '' : text);
+    if (!s) return 0;
+    const count = Array.from(s).length;
+    const prevAlign = ctx.textAlign;
+    ctx.save();
+    let totalW;
+    if ('letterSpacing' in ctx) {
+      ctx.letterSpacing = tracking + 'px';
+      totalW = ctx.measureText(s).width;
+    } else {
+      totalW = ctx.measureText(s).width + tracking * Math.max(0, count - 1);
+    }
+    let drawX = x;
+    if (align === 'center') drawX = x - totalW / 2;
+    else if (align === 'right') drawX = x - totalW;
+    ctx.textAlign = 'left';
+    ctx.fillText(s, drawX, y);
+    ctx.restore();
+    ctx.textAlign = prevAlign;
+    return totalW;
+  }
+
+  function paEllipsis(ctx, text, maxW) {
+    const s = String(text == null ? '' : text);
+    if (ctx.measureText(s).width <= maxW) return s;
+    let out = s;
+    while (out.length > 1 && ctx.measureText(out + '…').width > maxW) out = out.slice(0, -1);
+    return out + '…';
+  }
+
+  function paGrainPattern(ctx, type) {
+    if (!ctx || typeof ctx.createPattern !== 'function') return null;
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
+    let canvas = PA_GRAIN_CACHE.get(type);
+    if (!canvas) {
+      const size = 256;
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      let g = null;
+      try { g = c.getContext('2d'); } catch (e) { g = null; }
+      if (!g || typeof g.createImageData !== 'function' || typeof g.putImageData !== 'function') return null;
+      const imgData = g.createImageData(size, size);
+      const d = imgData.data;
+      const rand = paMulberry32(type === 'paper' ? 309121 : 991247);
+      for (let i = 0; i < d.length; i += 4) {
+        const n = (rand() + rand() - 1) * 0.5;
+        const lum = n > 0 ? 248 : 16;
+        const alpha = Math.min(30, Math.floor(Math.abs(n) * (type === 'paper' ? 42 : 56)));
+        d[i] = lum; d[i + 1] = lum; d[i + 2] = lum; d[i + 3] = alpha;
+      }
+      g.putImageData(imgData, 0, 0);
+      PA_GRAIN_CACHE.set(type, c);
+      canvas = c;
+    }
+    try { return ctx.createPattern(canvas, 'repeat'); } catch (e) { return null; }
+  }
+
+  function paApplyGrain(ctx, w, h, type, alpha) {
+    const pat = paGrainPattern(ctx, type);
+    if (!pat) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = pat;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
+  /* ---- Precision anatomical diagram (push / pull / legs) ---- */
+  function paTraceHumanHead(ctx, s) {
+    ctx.beginPath();
+    ctx.ellipse(0, 0.17 * s, 0.125 * s, 0.152 * s, 0, 0, Math.PI * 2);
+    ctx.closePath();
+  }
+
+  function paTraceHumanBody(ctx, s) {
+    ctx.beginPath();
+    ctx.moveTo(-0.075 * s, 0.31 * s);
+    ctx.lineTo(-0.095 * s, 0.39 * s);
+    ctx.quadraticCurveTo(-0.24 * s, 0.42 * s, -0.37 * s, 0.47 * s);
+    ctx.quadraticCurveTo(-0.46 * s, 0.51 * s, -0.47 * s, 0.62 * s);
+    ctx.quadraticCurveTo(-0.50 * s, 0.78 * s, -0.53 * s, 0.96 * s);
+    ctx.quadraticCurveTo(-0.57 * s, 1.13 * s, -0.59 * s, 1.28 * s);
+    ctx.quadraticCurveTo(-0.59 * s, 1.35 * s, -0.54 * s, 1.35 * s);
+    ctx.quadraticCurveTo(-0.49 * s, 1.22 * s, -0.45 * s, 1.04 * s);
+    ctx.quadraticCurveTo(-0.41 * s, 0.88 * s, -0.36 * s, 0.75 * s);
+    ctx.quadraticCurveTo(-0.33 * s, 0.92 * s, -0.27 * s, 1.12 * s);
+    ctx.quadraticCurveTo(-0.33 * s, 1.26 * s, -0.34 * s, 1.44 * s);
+    ctx.quadraticCurveTo(-0.36 * s, 1.66 * s, -0.29 * s, 1.90 * s);
+    ctx.quadraticCurveTo(-0.33 * s, 2.08 * s, -0.28 * s, 2.34 * s);
+    ctx.lineTo(-0.26 * s, 2.48 * s);
+    ctx.lineTo(-0.15 * s, 2.48 * s);
+    ctx.lineTo(-0.14 * s, 2.30 * s);
+    ctx.quadraticCurveTo(-0.10 * s, 2.08 * s, -0.13 * s, 1.88 * s);
+    ctx.quadraticCurveTo(-0.07 * s, 1.62 * s, -0.02 * s, 1.44 * s);
+    ctx.lineTo(0.02 * s, 1.44 * s);
+    ctx.quadraticCurveTo(0.07 * s, 1.62 * s, 0.13 * s, 1.88 * s);
+    ctx.quadraticCurveTo(0.10 * s, 2.08 * s, 0.14 * s, 2.30 * s);
+    ctx.lineTo(0.15 * s, 2.48 * s);
+    ctx.lineTo(0.26 * s, 2.48 * s);
+    ctx.lineTo(0.28 * s, 2.34 * s);
+    ctx.quadraticCurveTo(0.33 * s, 2.08 * s, 0.29 * s, 1.90 * s);
+    ctx.quadraticCurveTo(0.36 * s, 1.66 * s, 0.34 * s, 1.44 * s);
+    ctx.quadraticCurveTo(0.33 * s, 1.26 * s, 0.27 * s, 1.12 * s);
+    ctx.quadraticCurveTo(0.33 * s, 0.92 * s, 0.36 * s, 0.75 * s);
+    ctx.quadraticCurveTo(0.41 * s, 0.88 * s, 0.45 * s, 1.04 * s);
+    ctx.quadraticCurveTo(0.49 * s, 1.22 * s, 0.54 * s, 1.35 * s);
+    ctx.quadraticCurveTo(0.59 * s, 1.35 * s, 0.59 * s, 1.28 * s);
+    ctx.quadraticCurveTo(0.57 * s, 1.13 * s, 0.53 * s, 0.96 * s);
+    ctx.quadraticCurveTo(0.50 * s, 0.78 * s, 0.47 * s, 0.62 * s);
+    ctx.quadraticCurveTo(0.46 * s, 0.51 * s, 0.37 * s, 0.47 * s);
+    ctx.quadraticCurveTo(0.24 * s, 0.42 * s, 0.095 * s, 0.39 * s);
+    ctx.lineTo(0.075 * s, 0.31 * s);
+    ctx.closePath();
+  }
+
+  function paDrawSingleAnatomy(ctx, cx, topY, height, view, activeGroups, style) {
+    const s = height / 2.52;
+    const st = style || {};
+    const bodyFill = st.bodyFill || 'rgba(255,255,255,0.06)';
+    const bodyStroke = st.bodyStroke || 'rgba(255,255,255,0.34)';
+    const hiColor = st.hiColor || '#D9823B';
+    const hiRgb = st.hiRgb || '217,130,59';
+    const guideStroke = st.guideStroke || 'rgba(255,255,255,0.12)';
+    const hasDash = typeof ctx.setLineDash === 'function';
+
+    ctx.save();
+    ctx.translate(cx, topY);
+
+    ctx.strokeStyle = guideStroke;
+    ctx.lineWidth = 0.8;
+    if (hasDash) ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(0, 0.35 * s); ctx.lineTo(0, 2.42 * s); ctx.stroke();
+    if (hasDash) ctx.setLineDash([]);
+
+    paTraceHumanHead(ctx, s);
+    ctx.fillStyle = bodyFill; ctx.fill();
+    ctx.strokeStyle = bodyStroke; ctx.lineWidth = st.strokeWidth || 1.25; ctx.stroke();
+
+    paTraceHumanBody(ctx, s);
+    ctx.fillStyle = bodyFill; ctx.fill();
+
+    ctx.save();
+    ctx.clip();
+
+    const drawSymPair = (drawSideFn, alpha, glow) => {
+      [-1, 1].forEach(dir => {
+        ctx.save();
+        ctx.scale(dir, 1);
+        ctx.beginPath();
+        drawSideFn();
+        ctx.closePath();
+        if (glow) {
+          ctx.save();
+          ctx.filter = `blur(${Math.max(3, s * 0.04)}px)`;
+          ctx.fillStyle = `rgba(${hiRgb}, ${(alpha * 0.55).toFixed(2)})`;
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = `rgba(${hiRgb}, ${alpha})`;
+        ctx.fill();
+        ctx.strokeStyle = hiColor;
+        ctx.lineWidth = Math.max(0.8, s * 0.011);
+        ctx.stroke();
+        ctx.restore();
+      });
+    };
+
+    if (view === 'front') {
+      ctx.strokeStyle = guideStroke;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-0.30 * s, 0.49 * s); ctx.quadraticCurveTo(0, 0.52 * s, 0.30 * s, 0.49 * s);
+      ctx.moveTo(-0.14 * s, 0.88 * s); ctx.lineTo(0.14 * s, 0.88 * s);
+      ctx.moveTo(-0.13 * s, 1.04 * s); ctx.lineTo(0.13 * s, 1.04 * s);
+      ctx.stroke();
+
+      if (activeGroups.includes('chest')) {
+        drawSymPair(() => {
+          ctx.moveTo(0.025 * s, 0.53 * s);
+          ctx.quadraticCurveTo(0.18 * s, 0.52 * s, 0.33 * s, 0.58 * s);
+          ctx.quadraticCurveTo(0.35 * s, 0.72 * s, 0.25 * s, 0.78 * s);
+          ctx.quadraticCurveTo(0.12 * s, 0.80 * s, 0.025 * s, 0.75 * s);
+        }, st.hiAlpha || 0.76, st.glow);
+        ctx.strokeStyle = `rgba(255,255,255,${st.glow ? 0.20 : 0.34})`;
+        ctx.lineWidth = Math.max(0.6, s * 0.006);
+        [-1, 1].forEach(dir => {
+          ctx.beginPath();
+          ctx.moveTo(dir * 0.06 * s, 0.61 * s); ctx.quadraticCurveTo(dir * 0.18 * s, 0.61 * s, dir * 0.29 * s, 0.64 * s);
+          ctx.moveTo(dir * 0.06 * s, 0.69 * s); ctx.quadraticCurveTo(dir * 0.17 * s, 0.70 * s, dir * 0.26 * s, 0.72 * s);
+          ctx.stroke();
+        });
+      }
+      if (activeGroups.includes('frontDelts')) {
+        drawSymPair(() => {
+          ctx.moveTo(0.28 * s, 0.47 * s);
+          ctx.quadraticCurveTo(0.45 * s, 0.48 * s, 0.47 * s, 0.63 * s);
+          ctx.quadraticCurveTo(0.43 * s, 0.74 * s, 0.35 * s, 0.70 * s);
+          ctx.quadraticCurveTo(0.32 * s, 0.58 * s, 0.28 * s, 0.47 * s);
+        }, (st.hiAlpha || 0.76) * 0.88, st.glow);
+      }
+      if (activeGroups.includes('triceps')) {
+        drawSymPair(() => {
+          ctx.moveTo(0.43 * s, 0.69 * s);
+          ctx.quadraticCurveTo(0.51 * s, 0.78 * s, 0.51 * s, 0.94 * s);
+          ctx.quadraticCurveTo(0.45 * s, 0.96 * s, 0.40 * s, 0.88 * s);
+          ctx.quadraticCurveTo(0.38 * s, 0.77 * s, 0.43 * s, 0.69 * s);
+        }, (st.hiAlpha || 0.76) * 0.68, false);
+      }
+      if (activeGroups.includes('quads')) {
+        drawSymPair(() => {
+          ctx.moveTo(0.06 * s, 1.38 * s);
+          ctx.quadraticCurveTo(0.26 * s, 1.36 * s, 0.33 * s, 1.54 * s);
+          ctx.quadraticCurveTo(0.34 * s, 1.78 * s, 0.26 * s, 1.91 * s);
+          ctx.quadraticCurveTo(0.16 * s, 1.94 * s, 0.12 * s, 1.84 * s);
+          ctx.quadraticCurveTo(0.05 * s, 1.66 * s, 0.06 * s, 1.38 * s);
+        }, st.hiAlpha || 0.78, st.glow);
+      }
+    } else {
+      if (activeGroups.includes('traps')) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, 0.39 * s);
+        ctx.quadraticCurveTo(0.16 * s, 0.43 * s, 0.27 * s, 0.52 * s);
+        ctx.quadraticCurveTo(0.16 * s, 0.70 * s, 0.06 * s, 0.88 * s);
+        ctx.lineTo(0, 0.94 * s); ctx.lineTo(-0.06 * s, 0.88 * s);
+        ctx.quadraticCurveTo(-0.16 * s, 0.70 * s, -0.27 * s, 0.52 * s);
+        ctx.quadraticCurveTo(-0.16 * s, 0.43 * s, 0, 0.39 * s);
+        ctx.closePath();
+        if (st.glow) {
+          ctx.save(); ctx.filter = `blur(${Math.max(3, s * 0.04)}px)`;
+          ctx.fillStyle = `rgba(${hiRgb}, ${((st.hiAlpha || 0.76) * 0.5).toFixed(2)})`; ctx.fill(); ctx.restore();
+        }
+        ctx.fillStyle = `rgba(${hiRgb}, ${(st.hiAlpha || 0.76) * 0.86})`; ctx.fill();
+        ctx.strokeStyle = hiColor; ctx.lineWidth = Math.max(0.8, s * 0.011); ctx.stroke();
+        ctx.restore();
+      }
+      if (activeGroups.includes('lats')) {
+        drawSymPair(() => {
+          ctx.moveTo(0.05 * s, 0.72 * s);
+          ctx.quadraticCurveTo(0.26 * s, 0.64 * s, 0.35 * s, 0.74 * s);
+          ctx.quadraticCurveTo(0.32 * s, 0.94 * s, 0.24 * s, 1.12 * s);
+          ctx.quadraticCurveTo(0.12 * s, 1.12 * s, 0.04 * s, 0.98 * s);
+        }, st.hiAlpha || 0.78, st.glow);
+      }
+      if (activeGroups.includes('rearDelts')) {
+        drawSymPair(() => {
+          ctx.moveTo(0.28 * s, 0.48 * s);
+          ctx.quadraticCurveTo(0.44 * s, 0.50 * s, 0.46 * s, 0.64 * s);
+          ctx.quadraticCurveTo(0.38 * s, 0.70 * s, 0.31 * s, 0.63 * s);
+        }, (st.hiAlpha || 0.76) * 0.80, false);
+      }
+      if (activeGroups.includes('biceps')) {
+        drawSymPair(() => {
+          ctx.moveTo(0.41 * s, 0.70 * s);
+          ctx.quadraticCurveTo(0.49 * s, 0.78 * s, 0.50 * s, 0.94 * s);
+          ctx.quadraticCurveTo(0.43 * s, 0.95 * s, 0.38 * s, 0.84 * s);
+        }, (st.hiAlpha || 0.76) * 0.62, false);
+      }
+      if (activeGroups.includes('glutes')) {
+        drawSymPair(() => {
+          ctx.moveTo(0.025 * s, 1.24 * s);
+          ctx.quadraticCurveTo(0.24 * s, 1.22 * s, 0.33 * s, 1.38 * s);
+          ctx.quadraticCurveTo(0.32 * s, 1.54 * s, 0.16 * s, 1.56 * s);
+          ctx.quadraticCurveTo(0.04 * s, 1.54 * s, 0.025 * s, 1.44 * s);
+        }, st.hiAlpha || 0.80, st.glow);
+      }
+      if (activeGroups.includes('hamstrings')) {
+        drawSymPair(() => {
+          ctx.moveTo(0.06 * s, 1.58 * s);
+          ctx.quadraticCurveTo(0.25 * s, 1.56 * s, 0.31 * s, 1.72 * s);
+          ctx.quadraticCurveTo(0.28 * s, 1.92 * s, 0.19 * s, 1.94 * s);
+          ctx.quadraticCurveTo(0.10 * s, 1.90 * s, 0.07 * s, 1.74 * s);
+        }, (st.hiAlpha || 0.76) * 0.74, st.glow);
+      }
+    }
+    ctx.restore();
+
+    paTraceHumanBody(ctx, s);
+    ctx.strokeStyle = bodyStroke;
+    ctx.lineWidth = st.strokeWidth || 1.25;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function paDrawSplitAnatomy(ctx, cx, topY, height, split, style) {
+    if (split === 0) {
+      paDrawSingleAnatomy(ctx, cx, topY, height, 'front', ['chest', 'frontDelts', 'triceps'], style);
+    } else if (split === 1) {
+      paDrawSingleAnatomy(ctx, cx, topY, height, 'back', ['traps', 'lats', 'rearDelts', 'biceps'], style);
+    } else {
+      const pairGap = height * 0.28;
+      paDrawSingleAnatomy(ctx, cx - pairGap, topY + height * 0.03, height * 0.94, 'front', ['quads'], style);
+      paDrawSingleAnatomy(ctx, cx + pairGap, topY + height * 0.03, height * 0.94, 'back', ['glutes', 'hamstrings'], style);
+    }
+  }
+
+  /* ---- Eleiko calibrated competition ring backdrop ---- */
+  function paDrawCompetitionRingBackdrop(ctx, W, stageH, accentHex, accentRgb, split, ringCx) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, stageH);
+    ctx.clip();
+
+    const px = ringCx != null ? ringCx : (W * 0.56);
+    const py = stageH * 0.51;
+    const R = 256;
+
+    ctx.save();
+    ctx.filter = 'blur(26px)';
+    ctx.fillStyle = 'rgba(0,0,0,0.68)';
+    ctx.beginPath();
+    ctx.arc(px, py + 12, R + 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    const discG = ctx.createRadialGradient(px - R * 0.28, py - R * 0.30, 20, px, py, R * 1.12);
+    discG.addColorStop(0, '#22262E');
+    discG.addColorStop(0.48, '#15181E');
+    discG.addColorStop(0.86, '#101217');
+    discG.addColorStop(1, '#0B0D11');
+    ctx.beginPath();
+    ctx.arc(px, py, R, 0, Math.PI * 2);
+    ctx.fillStyle = discG;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(px, py, R - 1.5, -Math.PI * 0.88, Math.PI * 0.08);
+    ctx.strokeStyle = 'rgba(220, 232, 244, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(px, py, R - 12, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(${accentRgb}, 0.20)`;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(px, py, R - 12, -Math.PI * 0.78, -Math.PI * 0.16);
+    ctx.strokeStyle = `rgba(${accentRgb}, 0.74)`;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(px, py, R * 0.80, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.075)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(px, py);
+    for (let i = 0; i < 48; i++) {
+      const ang = (i / 48) * Math.PI * 2;
+      const major = i % 6 === 0;
+      ctx.strokeStyle = major ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.07)';
+      ctx.lineWidth = major ? 1.4 : 0.9;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang) * (R * 0.83), Math.sin(ang) * (R * 0.83));
+      ctx.lineTo(Math.cos(ang) * (R * (major ? 0.90 : 0.86)), Math.sin(ang) * (R * (major ? 0.90 : 0.86)));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(56, py); ctx.lineTo(px - R - 16, py);
+    ctx.moveTo(px + R + 16, py); ctx.lineTo(W - 56, py);
+    ctx.stroke();
+
+    const rand = paMulberry32(77319 + split * 91);
+    for (let i = 0; i < 52; i++) {
+      const dx = 40 + rand() * (W - 80);
+      const dy = 48 + rand() * (stageH - 88);
+      ctx.fillStyle = `rgba(246, 250, 255, ${(0.035 + rand() * 0.11).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(dx, dy, 0.6 + rand() * 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  /* ---- Procedural moody iron-gym backdrop for built-in sample photo scenes ---- */
+  function paDrawMoodyGymPhoto(ctx, x, y, w, h, opts) {
+    const o = opts || {};
+    const sceneId = o.sceneId || '';
+    const warmTint = sceneId === 'dumbbell_rack'
+      ? '158, 190, 218'
+      : sceneId === 'studio_minimal'
+        ? '226, 206, 178'
+        : (o.warmTint || '214, 148, 86');
+    const seed = sceneId === 'dumbbell_rack' ? 68143 : sceneId === 'studio_minimal' ? 91307 : 42091;
+    const rand = paMulberry32(seed);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.clip();
+
+    const bg = ctx.createLinearGradient(0, 0, w * 0.30, h);
+    bg.addColorStop(0, sceneId === 'dumbbell_rack' ? '#192028' : '#1C2026');
+    bg.addColorStop(0.45, '#13161B');
+    bg.addColorStop(0.76, '#0C0E12');
+    bg.addColorStop(1, '#07080B');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.filter = 'blur(34px)';
+    for (let i = 0; i < 8; i++) {
+      const mx = rand() * w, my = rand() * h * 0.72, mr = 75 + rand() * 130;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,248,238,0.036)' : 'rgba(0,0,0,0.24)';
+      ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.filter = 'blur(4.2px)';
+    const ledY = sceneId === 'studio_minimal' ? h * 0.056 : h * 0.072;
+    const led1 = ctx.createLinearGradient(w * 0.08, ledY, w * 0.90, ledY);
+    led1.addColorStop(0, 'rgba(255,232,200,0)');
+    led1.addColorStop(0.26, `rgba(${warmTint}, 0.54)`);
+    led1.addColorStop(0.52, 'rgba(255,248,236,0.68)');
+    led1.addColorStop(0.80, `rgba(${warmTint}, 0.38)`);
+    led1.addColorStop(1, 'rgba(255,232,200,0)');
+    ctx.fillStyle = led1;
+    ctx.fillRect(w * 0.06, ledY, w * 0.88, 13);
+
+    ctx.fillStyle = `rgba(${warmTint}, 0.16)`;
+    ctx.fillRect(w * 0.16, h * 0.155, w * 0.68, 6);
+
+    if (sceneId === 'studio_minimal') {
+      // Minimal architectural gallery concrete pilasters & diagonal studio light
+      ctx.fillStyle = 'rgba(14, 17, 22, 0.82)';
+      ctx.fillRect(w * 0.07, h * 0.04, w * 0.065, h * 0.84);
+      ctx.fillRect(w * 0.865, h * 0.04, w * 0.065, h * 0.84);
+      ctx.fillStyle = `rgba(${warmTint}, 0.28)`;
+      ctx.fillRect(w * 0.135, h * 0.06, 3, h * 0.70);
+      ctx.fillRect(w * 0.862, h * 0.06, 3, h * 0.70);
+    } else {
+      ctx.fillStyle = 'rgba(14, 17, 22, 0.90)';
+      ctx.fillRect(w * 0.10, h * 0.04, w * 0.050, h * 0.82);
+      ctx.fillRect(w * 0.85, h * 0.04, w * 0.050, h * 0.82);
+      ctx.fillRect(w * 0.10, h * 0.13, w * 0.80, h * 0.028);
+      ctx.fillStyle = 'rgba(18, 22, 28, 0.72)';
+      ctx.fillRect(w * 0.24, h * 0.10, w * 0.032, h * 0.72);
+      ctx.fillRect(w * 0.73, h * 0.10, w * 0.032, h * 0.72);
+
+      ctx.fillStyle = `rgba(${warmTint}, 0.36)`;
+      ctx.fillRect(w * 0.148, h * 0.08, 3.5, h * 0.68);
+      ctx.fillRect(w * 0.848, h * 0.08, 3.5, h * 0.68);
+
+      if (sceneId === 'dumbbell_rack') {
+        // Soft-focus tiered dumbbell rack silhouettes along outer flanks
+        [0.44, 0.59].forEach(ry => {
+          ctx.fillStyle = '#1E242D';
+          ctx.fillRect(w * 0.15, h * ry, w * 0.14, 8);
+          ctx.fillRect(w * 0.71, h * ry, w * 0.14, 8);
+          [0.17, 0.23, 0.74, 0.80].forEach(dx => {
+            paRoundRect(ctx, w * dx, h * ry - 26, 28, 24, 5);
+            ctx.fillStyle = '#161B23';
+            ctx.fill();
+            ctx.strokeStyle = `rgba(${warmTint}, 0.36)`;
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+          });
+        });
+      } else {
+        const drawStorageHorn = (hx, hy, dir) => {
+          ctx.fillStyle = '#242A34';
+          ctx.fillRect(hx, hy - 5, dir * w * 0.11, 10);
+          [0.022, 0.048, 0.074].forEach((off, idx) => {
+            const px = hx + dir * w * off;
+            const ph = h * (0.22 - idx * 0.028);
+            paRoundRect(ctx, px - 9, hy - ph / 2, 18, ph, 4);
+            ctx.fillStyle = '#1B2029';
+            ctx.fill();
+            ctx.strokeStyle = `rgba(${warmTint}, 0.40)`;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          });
+        };
+        drawStorageHorn(w * 0.148, h * 0.50, 1);
+        drawStorageHorn(w * 0.85, h * 0.52, -1);
+      }
+    }
+
+    [
+      [w * 0.20, h * 0.22, 36, `rgba(${warmTint}, 0.28)`],
+      [w * 0.79, h * 0.18, 44, 'rgba(218, 232, 248, 0.18)'],
+      [w * 0.67, h * 0.27, 22, `rgba(${warmTint}, 0.24)`]
+    ].forEach(([bx, by, br, col]) => {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+
+    const floorY = h * 0.72;
+    const floorG = ctx.createLinearGradient(0, floorY, 0, h);
+    floorG.addColorStop(0, '#171A20');
+    floorG.addColorStop(0.42, '#0F1115');
+    floorG.addColorStop(1, '#07080A');
+    ctx.fillStyle = floorG;
+    ctx.fillRect(0, floorY, w, h - floorY);
+
+    const floorBounce = ctx.createRadialGradient(w * 0.50, floorY + 18, 20, w * 0.50, floorY + 26, w * 0.48);
+    floorBounce.addColorStop(0, `rgba(${warmTint}, 0.16)`);
+    floorBounce.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = floorBounce;
+    ctx.fillRect(0, floorY, w, h - floorY);
+
+    ctx.save();
+    ctx.filter = 'blur(34px)';
+    const beam = ctx.createLinearGradient(w * 0.30, 0, w * 0.58, h * 0.80);
+    beam.addColorStop(0, `rgba(${warmTint}, 0.32)`);
+    beam.addColorStop(0.45, 'rgba(255, 244, 228, 0.09)');
+    beam.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.20, -20); ctx.lineTo(w * 0.66, -20);
+    ctx.lineTo(w * 0.88, h * 0.82); ctx.lineTo(w * 0.16, h * 0.82);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    for (let i = 0; i < 68; i++) {
+      const dx = w * (0.08 + rand() * 0.84), dy = h * (0.08 + rand() * 0.68);
+      ctx.fillStyle = `rgba(255,248,238,${(0.04 + rand() * 0.11).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(dx, dy, 0.6 + rand() * 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    const vig = ctx.createRadialGradient(w * 0.50, h * 0.42, Math.min(w, h) * 0.24, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+    vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.62)');
+    ctx.fillStyle = vig; ctx.fillRect(0, 0, w, h);
+    paApplyGrain(ctx, w, h, 'film', 0.42);
+    ctx.restore();
+  }
+
+  /* ---- Action Fei relighting & stance paw shadows ---- */
+  function paBuildRelitActionFei(img, drawW, drawH, opts) {
+    const o = opts || {};
+    const pad = 26;
+    const oc = document.createElement('canvas');
+    oc.width = Math.round(drawW + pad * 2);
+    oc.height = Math.round(drawH + pad * 2);
+    const c = oc.getContext('2d');
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+
+    if (o.filter) c.filter = o.filter;
+    c.drawImage(img, pad, pad, drawW, drawH);
+    c.filter = 'none';
+
+    if (o.rimColor && o.rimStrength > 0) {
+      const rc = document.createElement('canvas');
+      rc.width = oc.width; rc.height = oc.height;
+      const rctx = rc.getContext('2d');
+      rctx.drawImage(img, pad, pad, drawW, drawH);
+      rctx.globalCompositeOperation = 'source-in';
+      rctx.fillStyle = o.rimColor;
+      rctx.fillRect(0, 0, rc.width, rc.height);
+      rctx.globalCompositeOperation = 'destination-out';
+      rctx.drawImage(img, pad - (o.rimDirX || 5), pad - (o.rimDirY || -5), drawW, drawH);
+
+      c.save();
+      c.globalCompositeOperation = 'source-atop';
+      c.globalAlpha = o.rimStrength;
+      c.filter = `blur(${o.rimBlur || 3}px)`;
+      c.drawImage(rc, 0, 0);
+      c.filter = 'none';
+      c.restore();
+    }
+
+    if (o.ambientTint) {
+      c.save();
+      c.globalCompositeOperation = 'source-atop';
+      const ag = c.createLinearGradient(pad, pad, pad + drawW, pad + drawH);
+      ag.addColorStop(0, o.ambientTint[0]);
+      ag.addColorStop(0.55, o.ambientTint[1] || 'rgba(0,0,0,0)');
+      ag.addColorStop(1, o.ambientTint[2] || 'rgba(0,0,0,0)');
+      c.fillStyle = ag;
+      c.fillRect(0, 0, oc.width, oc.height);
+      c.restore();
+    }
+
+    if (o.chiaroscuro) {
+      c.save();
+      c.globalCompositeOperation = 'source-atop';
+      const cg = c.createRadialGradient(
+        pad + drawW * 0.50, pad + drawH * 0.34, drawW * 0.16,
+        pad + drawW * 0.50, pad + drawH * 0.48, Math.max(drawW, drawH) * 0.68
+      );
+      cg.addColorStop(0, 'rgba(255, 246, 232, 0.05)');
+      cg.addColorStop(0.55, 'rgba(8, 9, 12, 0.05)');
+      cg.addColorStop(0.86, `rgba(6, 7, 10, ${o.chiaroscuroShadow || 0.32})`);
+      cg.addColorStop(1, `rgba(5, 6, 8, ${o.chiaroscuroEdge || 0.58})`);
+      c.fillStyle = cg;
+      c.fillRect(0, 0, oc.width, oc.height);
+      c.restore();
+    }
+
+    return { canvas: oc, pad };
+  }
+
+  function paDrawActionPawShadow(ctx, poseKey, cx, bottomY, drawW, drawH, rgb, intensity) {
+    const k = intensity || 1;
+    const leftX = cx - drawW / 2;
+    const topY = bottomY - drawH;
+    ctx.save();
+    const drawBlur = (ex, ey, rx, ry, alpha, blurPx) => {
+      ctx.save();
+      ctx.filter = `blur(${blurPx}px)`;
+      ctx.fillStyle = `rgba(${rgb}, ${(alpha * k).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    if (poseKey === 'actionPush') {
+      drawBlur(leftX + drawW * 0.44, topY + drawH * 0.92, drawW * 0.34, 16, 0.14, 20);
+      drawBlur(leftX + drawW * 0.17, topY + drawH * 0.905, drawW * 0.075, 4.5, 0.30, 5);
+      drawBlur(leftX + drawW * 0.43, topY + drawH * 0.972, drawW * 0.080, 4.8, 0.32, 5);
+      drawBlur(leftX + drawW * 0.76, topY + drawH * 0.725, drawW * 0.070, 4.2, 0.22, 6);
+    } else if (poseKey === 'actionPull') {
+      drawBlur(cx, bottomY - 6, drawW * 0.42, 12, 0.10, 18);
+      drawBlur(leftX + drawW * 0.39, topY + drawH * 0.942, drawW * 0.09, 4.2, 0.24, 4.5);
+      drawBlur(leftX + drawW * 0.68, topY + drawH * 0.972, drawW * 0.085, 4.2, 0.28, 4.5);
+      drawBlur(leftX + drawW * 0.14, topY + drawH * 0.92, drawW * 0.09, 7, 0.16, 12);
+      drawBlur(leftX + drawW * 0.84, topY + drawH * 0.97, drawW * 0.09, 7, 0.16, 12);
+    } else {
+      drawBlur(cx, bottomY - 4, drawW * 0.34, 11, 0.12, 16);
+      drawBlur(leftX + drawW * 0.31, topY + drawH * 0.975, drawW * 0.095, 4.5, 0.28, 4.5);
+      drawBlur(leftX + drawW * 0.69, topY + drawH * 0.975, drawW * 0.095, 4.5, 0.28, 4.5);
+    }
+    ctx.restore();
+  }
+
+  function paPickActionFei(imgs, split) {
+    const map = imgs || {};
+    const key = split === 1 ? 'actionPull' : (split === 2 ? 'actionLegs' : 'actionPush');
+    const file = key === 'actionPull' ? 'fei-action-pull.webp' : (key === 'actionLegs' ? 'fei-action-legs.webp' : 'fei-action-push.webp');
+    return { img: map[key] || map[file] || null, key };
+  }
+
+  function paDrawPhotoStage(ctx, W, stageH, T, imgMap, sceneId) {
+    const fullH = stageH + 70;
+    const scene = imgMap && imgMap.__scene;
+    const nw = scene ? (scene.naturalWidth || scene.width || 0) : 0;
+    const nh = scene ? (scene.naturalHeight || scene.height || 0) : 0;
+    if (scene && nw > 0 && nh > 0 && typeof ctx.drawImage === 'function') {
+      const scale = Math.max(W / nw, fullH / nh);
+      const dw = nw * scale;
+      const dh = nh * scale;
+      ctx.drawImage(scene, (W - dw) / 2, (fullH - dh) / 2, dw, dh);
+    } else {
+      paDrawMoodyGymPhoto(ctx, 0, 0, W, fullH, { warmTint: T.accRgb, sceneId });
+    }
+    const fade = ctx.createLinearGradient(0, stageH - 165, 0, stageH + 70);
+    fade.addColorStop(0, 'rgba(14, 16, 20, 0)');
+    fade.addColorStop(0.65, 'rgba(14, 16, 20, 0.86)');
+    fade.addColorStop(1, 'rgba(14, 16, 20, 1)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, stageH - 165, W, 235);
+    const topScrim = ctx.createLinearGradient(0, 0, 0, 150);
+    topScrim.addColorStop(0, 'rgba(8, 10, 12, 0.56)');
+    topScrim.addColorStop(1, 'rgba(8, 10, 12, 0)');
+    ctx.fillStyle = topScrim;
+    ctx.fillRect(0, 0, W, 150);
+  }
+
+  function paDrawMinimalHero(ctx, d, T, stageH, ringCx) {
+    const cx = ringCx;
+    const py = stageH * 0.51;
+    ctx.save();
+    paDrawSplitAnatomy(ctx, cx, py - 160, 270, d.split, {
+      bodyFill: 'rgba(255, 255, 255, 0.045)',
+      bodyStroke: 'rgba(218, 226, 236, 0.50)',
+      hiColor: T.acc,
+      hiRgb: T.accRgb,
+      hiAlpha: 0.90,
+      glow: true,
+      strokeWidth: 1.5
+    });
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#F4F6F8';
+    ctx.font = '800 42px ' + PA_SANS;
+    paDrawTrackedText(ctx, d.splitFull || '推日训练', cx, py + 158, 4, 'center');
+    ctx.fillStyle = T.acc;
+    ctx.font = '600 17px ' + PA_SANS;
+    paDrawTrackedText(ctx, d.focus || '', cx, py + 198, 2, 'center');
+    ctx.restore();
+  }
+
+  function renderPlanAPosterSync(canvas, data, imgMap) {
+    const d = data || {};
+    const W = 900;
+    const M = 56;
+    const stageH = 610;
+    const split = [0, 1, 2].includes(d.split) ? d.split : 0;
+    const T = PA_THEMES[split] || PA_THEMES[0];
+    const prGold = PA_PR_GOLD;
+    const exercises = Array.isArray(d.exercises) ? d.exercises.slice(0, 6) : [];
+    const visibleCount = exercises.length;
+    const H = d.height || (visibleCount === 0 ? 980 : visibleCount <= 2 ? 1074 : visibleCount <= 4 ? 1240 : 1406);
+    const feiEnabled = d.feiEnabled !== false;
+
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return { width: W, height: H };
+
+    ctx.fillStyle = '#0E1014';
+    ctx.fillRect(0, 0, W, H);
+
+    const ringCx = !feiEnabled ? (W / 2) : (split === 2 ? 564 : (split === 0 ? 560 : 556));
+
+    // 1. Stage backdrop
+    if (d.hasPhoto) {
+      paDrawPhotoStage(ctx, W, stageH, T, imgMap, d.sceneId || '');
+    } else {
+      const stageCx = !feiEnabled ? (W * 0.50) : (W * 0.56);
+      const stageBg = ctx.createRadialGradient(stageCx, stageH * 0.44, 30, stageCx, stageH * 0.50, W * 0.74);
+      stageBg.addColorStop(0, '#1C2028');
+      stageBg.addColorStop(0.55, '#12151A');
+      stageBg.addColorStop(1, '#0C0E12');
+      ctx.fillStyle = stageBg;
+      ctx.fillRect(0, 0, W, stageH);
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.032)';
+      ctx.lineWidth = 1;
+      for (let gx = M; gx <= W - M; gx += 78.8) {
+        ctx.beginPath(); ctx.moveTo(gx, 88); ctx.lineTo(gx, stageH); ctx.stroke();
+      }
+      for (let gy = 148; gy < stageH; gy += 78) {
+        ctx.beginPath(); ctx.moveTo(M, gy); ctx.lineTo(W - M, gy); ctx.stroke();
+      }
+      paDrawCompetitionRingBackdrop(ctx, W, stageH, T.acc, T.accRgb, split, ringCx);
+    }
+
+    // Platform datum rail
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.fillRect(M, stageH, W - M * 2, 1.5);
+    ctx.fillStyle = d.isPR ? prGold : T.acc;
+    ctx.fillRect(M, stageH - 1, 72, 3.5);
+
+    // 2. Header
+    ctx.fillStyle = '#F4F6F8';
+    ctx.font = '700 22px ' + PA_SANS;
+    paDrawTrackedText(ctx, `健身记录  ·  ${d.splitName || '推日'}`, M, 60, 2.5, 'left');
+
+    ctx.fillStyle = 'rgba(220, 226, 234, 0.62)';
+    ctx.font = '500 17px ' + PA_MONO;
+    paDrawTrackedText(ctx, `${d.dateDot || ''}  ${d.weekday || ''}`, W - M, 59, 1.2, 'right');
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.fillRect(M, 80, W - M * 2, 1);
+
+    if (!feiEnabled) {
+      // Fei-off minimal mode: enlarged anatomy + split title centered in the ring.
+      paDrawMinimalHero(ctx, Object.assign({ split }, d), T, stageH, ringCx);
+    } else {
+      // 3. Upper-left target anatomy badge
+      ctx.save();
+      const anaBoxX = M;
+      const anaBoxY = 104;
+      const anaBoxW = split === 2 ? 168 : 136;
+      const anaBoxH = 224;
+      paRoundRect(ctx, anaBoxX, anaBoxY, anaBoxW, anaBoxH, 4);
+      ctx.fillStyle = d.hasPhoto ? 'rgba(12, 14, 18, 0.78)' : 'rgba(14, 17, 22, 0.76)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = T.acc;
+      ctx.fillRect(anaBoxX, anaBoxY, anaBoxW, 2.5);
+
+      ctx.fillStyle = T.acc;
+      ctx.font = '600 12px ' + PA_SANS;
+      paDrawTrackedText(ctx, '目标肌群', anaBoxX + anaBoxW / 2, anaBoxY + 24, 2, 'center');
+
+      paDrawSplitAnatomy(ctx, anaBoxX + anaBoxW / 2, anaBoxY + 35, 148, split, {
+        bodyFill: 'rgba(255, 255, 255, 0.055)',
+        bodyStroke: 'rgba(218, 226, 236, 0.44)',
+        hiColor: T.acc,
+        hiRgb: T.accRgb,
+        hiAlpha: 0.86,
+        glow: true,
+        strokeWidth: 1.15
+      });
+
+      ctx.fillStyle = 'rgba(235, 240, 245, 0.84)';
+      ctx.font = '500 11.5px ' + PA_SANS;
+      ctx.textAlign = 'center';
+      ctx.fillText(d.focus || '', anaBoxX + anaBoxW / 2, anaBoxY + anaBoxH - 13);
+      ctx.restore();
+
+      // 4. Action Fei hero
+      const pose = paPickActionFei(imgMap, split);
+      const fb = PA_ACTION_DIMS[pose.key] || [1, 1];
+      const nw = pose.img && (pose.img.naturalWidth || pose.img.width) ? (pose.img.naturalWidth || pose.img.width) : fb[0];
+      const nh = pose.img && (pose.img.naturalHeight || pose.img.height) ? (pose.img.naturalHeight || pose.img.height) : fb[1];
+      let drawW, drawH;
+      if (split === 0) {
+        drawH = 516;
+        drawW = Math.round(drawH * (nw / Math.max(1, nh)));
+      } else {
+        drawW = split === 2 ? 524 : 540;
+        drawH = Math.round(drawW * (nh / Math.max(1, nw)));
+      }
+      const cx = split === 2 ? 564 : (split === 0 ? 560 : 556);
+      const bottomY = stageH - (split === 0 ? 2 : 6);
+
+      ctx.save();
+      ctx.filter = 'blur(26px)';
+      const glowX = split === 0 ? (cx - 32) : cx;
+      const platGlow = ctx.createRadialGradient(glowX, stageH - 4, 14, glowX, stageH, drawW * 0.48);
+      platGlow.addColorStop(0, `rgba(${d.isPR ? '230, 195, 110' : T.accRgb}, ${split === 0 ? 0.24 : 0.20})`);
+      platGlow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = platGlow;
+      ctx.fillRect(glowX - drawW * 0.56, stageH - 44, drawW * 1.12, 60);
+      ctx.restore();
+
+      paDrawActionPawShadow(ctx, pose.key, cx, bottomY, drawW, drawH, '0, 0, 0', 2.2);
+
+      if (pose.img && typeof ctx.drawImage === 'function') {
+        let drew = false;
+        try {
+          const relit = paBuildRelitActionFei(pose.img, drawW, drawH, {
+            filter: 'contrast(1.06) saturate(0.98)',
+            rimColor: d.isPR ? prGold : T.rim,
+            rimStrength: 0.62,
+            rimDirX: -5,
+            rimDirY: -6,
+            rimBlur: 3.2,
+            ambientTint: ['rgba(255,250,244,0.03)', 'rgba(0,0,0,0)', 'rgba(8,10,14,0.18)']
+          });
+          ctx.drawImage(relit.canvas, cx - drawW / 2 - relit.pad, bottomY - drawH - relit.pad);
+          drew = true;
+        } catch (e) { drew = false; }
+        if (!drew) {
+          try { ctx.drawImage(pose.img, Math.round(cx - drawW / 2), bottomY - drawH, drawW, drawH); } catch (e) {}
+        }
+      }
+    }
+
+    // 5. Mid telemetry band
+    const teleY = stageH + 40;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(204, 212, 222, 0.58)';
+    ctx.font = '600 14px ' + PA_SANS;
+    paDrawTrackedText(ctx, d.bodyweightOnly ? '完成总次数' : '总训练量', M, teleY, 2.5, 'left');
+
+    const volStr = d.volStr != null ? String(d.volStr) : (d.bodyweightOnly ? '0' : '0');
+    ctx.fillStyle = '#FFFFFF';
+    let volFont = 84;
+    ctx.font = '700 ' + volFont + 'px ' + PA_DISPLAY_NUM;
+    while (ctx.measureText(volStr).width > 360 && volFont > 52) {
+      volFont -= 4;
+      ctx.font = '700 ' + volFont + 'px ' + PA_DISPLAY_NUM;
+    }
+    ctx.fillText(volStr, M - 2, teleY + 76);
+    const volW = ctx.measureText(volStr).width;
+    ctx.fillStyle = d.isPR ? prGold : T.acc;
+    ctx.font = '700 24px ' + PA_SANS;
+    ctx.fillText(d.bodyweightOnly ? '次' : 'kg', M + volW + 10, teleY + 72);
+
+    ctx.fillStyle = d.isPR ? prGold : (d.deltaPositive ? T.acc : 'rgba(210, 218, 228, 0.74)');
+    ctx.font = '600 16px ' + PA_SANS;
+    ctx.fillText(d.deltaText || '', M, teleY + 108);
+
+    const metrics = Array.isArray(d.cols) && d.cols.length === 3
+      ? d.cols
+      : [
+        ['正式组数', (d.setCount != null ? d.setCount : 0) + ' 组'],
+        ['训练时长', d.durationStr || '—'],
+        ['平均组休', d.avgRestStr || '—']
+      ];
+    const stripW = 414;
+    const stripX = W - M - stripW;
+    const stripColW = stripW / 3;
+    metrics.forEach(([lbl, val], i) => {
+      const mx = stripX + i * stripColW;
+      if (i > 0) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.fillRect(mx - 12, teleY + 20, 1, 64);
+      }
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(204, 212, 222, 0.54)';
+      ctx.font = '500 14px ' + PA_SANS;
+      ctx.fillText(lbl, mx, teleY + 34);
+      ctx.fillStyle = '#F4F6F8';
+      let valSize = 28;
+      ctx.font = '700 ' + valSize + 'px ' + PA_DISPLAY_NUM;
+      const valText = String(val == null ? '—' : val);
+      while (ctx.measureText(valText).width > stripColW - 24 && valSize > 18) {
+        valSize -= 2;
+        ctx.font = '700 ' + valSize + 'px ' + PA_DISPLAY_NUM;
+      }
+      ctx.fillText(paEllipsis(ctx, valText, stripColW - 20), mx, teleY + 74);
+    });
+
+    // 6. Bottom machined forged-steel matrix
+    const gridTop = teleY + 144;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.fillRect(M, gridTop - 16, W - M * 2, 1);
+
+    const titleY = gridTop + 12;
+    const matY = d.matrixTop != null ? d.matrixTop : 828;
+    let prRightEdge = W - M;
+    let leftTitleW = 0;
+
+    if (d.selectedTop6 && visibleCount > 0) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(204, 212, 222, 0.58)';
+      ctx.font = '600 13px ' + PA_SANS;
+      leftTitleW = paDrawTrackedText(ctx, '动作战绩明细', M, titleY, 1.5, 'left');
+      const totalEx = d.totalExerciseCount != null ? d.totalExerciseCount : visibleCount;
+      const suffix = `共 ${totalEx} 项动作 · 精选 Top 6`;
+      ctx.font = '600 13px ' + PA_SANS;
+      const suffixW = ctx.measureText(suffix).width;
+      ctx.fillStyle = 'rgba(204, 212, 222, 0.62)';
+      ctx.textAlign = 'right';
+      ctx.fillText(suffix, W - M, titleY);
+      prRightEdge = W - M - suffixW - 18;
+    } else {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(204, 212, 222, 0.58)';
+      ctx.font = '600 13px ' + PA_SANS;
+      leftTitleW = paDrawTrackedText(ctx, `动作战绩明细  ·  ${visibleCount} 项核心动作`, M, titleY, 1.5, 'left');
+    }
+
+    if (d.isPR && d.prBanner) {
+      ctx.save();
+      const availW = Math.max(120, prRightEdge - (M + leftTitleW + 16));
+      let prTxt = `★  ${d.prBanner}`;
+      let prSize = 13.5;
+      ctx.font = '700 ' + prSize + 'px ' + PA_SANS;
+      while (prSize > 9.5 && ctx.measureText(prTxt).width + 24 > availW) {
+        prSize -= 0.5;
+        ctx.font = '700 ' + prSize + 'px ' + PA_SANS;
+      }
+      if (ctx.measureText(prTxt).width + 24 > availW) {
+        prTxt = paEllipsis(ctx, prTxt, Math.max(60, availW - 24));
+      }
+      const pw = ctx.measureText(prTxt).width + 24;
+      paRoundRect(ctx, prRightEdge - pw, gridTop - 6, pw, 28, 3);
+      ctx.fillStyle = 'rgba(230, 195, 110, 0.16)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(230, 195, 110, 0.68)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = prGold;
+      ctx.textAlign = 'center';
+      ctx.fillText(prTxt, prRightEdge - pw / 2, gridTop + 13);
+      ctx.restore();
+    }
+
+    if (d.empty || visibleCount === 0) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(204, 212, 222, 0.62)';
+      ctx.font = '500 22px ' + PA_SANS;
+      ctx.fillText(d.emptyText || '本次训练已完成 · 暂无已完成正式组明细', W / 2, matY + 70);
+    } else {
+      const maxVol = Math.max(1, ...exercises.map(e => Number(e.vol) || 0));
+      const cellGapX = 24;
+      const cellGapY = 18;
+      const cellW = (W - M * 2 - cellGapX) / 2;
+      const cellH = 148;
+
+      exercises.forEach((ex, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const cx0 = M + col * (cellW + cellGapX);
+        const cy0 = matY + row * (cellH + cellGapY);
+
+        paRoundRect(ctx, cx0, cy0, cellW, cellH, 3);
+        ctx.fillStyle = ex.isPR ? 'rgba(230, 195, 110, 0.085)' : 'rgba(255, 255, 255, 0.036)';
+        ctx.fill();
+        ctx.strokeStyle = ex.isPR ? 'rgba(230, 195, 110, 0.48)' : 'rgba(255, 255, 255, 0.11)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = ex.isPR ? prGold : `rgba(${T.accRgb}, 0.68)`;
+        ctx.fillRect(cx0, cy0, 44, 2.5);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = ex.isPR ? prGold : T.acc;
+        ctx.font = '700 14px ' + PA_MONO;
+        ctx.fillText(String(idx + 1).padStart(2, '0'), cx0 + 20, cy0 + 36);
+
+        const setsText = ex.setsText != null ? ex.setsText : (ex.sets != null ? ex.sets : '');
+        let rightReserve = 0;
+        if (ex.isPR) {
+          ctx.save();
+          ctx.font = '700 12px ' + PA_SANS;
+          const tagW = ctx.measureText('新纪录').width + 16;
+          ctx.restore();
+          rightReserve = tagW + 18 + 16;
+        } else {
+          ctx.save();
+          ctx.font = '600 15px ' + PA_SANS;
+          rightReserve = ctx.measureText(String(setsText)).width + 20 + 12;
+          ctx.restore();
+        }
+        const nameMax = Math.max(72, cellW - 50 - rightReserve);
+        let nameSize = 22;
+        ctx.font = '700 ' + nameSize + 'px ' + PA_SANS;
+        const rawName = String(ex.name == null ? '' : ex.name);
+        while (nameSize > 15 && ctx.measureText(rawName).width > nameMax) {
+          nameSize -= 1;
+          ctx.font = '700 ' + nameSize + 'px ' + PA_SANS;
+        }
+        ctx.fillStyle = '#F5F7FA';
+        ctx.textAlign = 'left';
+        ctx.fillText(paEllipsis(ctx, rawName, nameMax), cx0 + 50, cy0 + 38);
+
+        if (ex.isPR) {
+          ctx.save();
+          const tag = '新纪录';
+          ctx.font = '700 12px ' + PA_SANS;
+          const tw = ctx.measureText(tag).width + 16;
+          paRoundRect(ctx, cx0 + cellW - tw - 18, cy0 + 18, tw, 24, 4);
+          ctx.fillStyle = prGold;
+          ctx.fill();
+          ctx.fillStyle = '#121316';
+          ctx.textAlign = 'center';
+          ctx.fillText(tag, cx0 + cellW - tw / 2 - 18, cy0 + 34);
+          ctx.restore();
+        } else {
+          ctx.textAlign = 'right';
+          ctx.fillStyle = 'rgba(204, 212, 222, 0.56)';
+          ctx.font = '600 15px ' + PA_SANS;
+          ctx.fillText(String(setsText), cx0 + cellW - 20, cy0 + 36);
+        }
+
+        const rawLoad = String(ex.loadText != null ? ex.loadText : (ex.load != null ? ex.load : '—'));
+        let loadMaxW = 342;
+        if (ex.isPR) {
+          ctx.save();
+          ctx.font = '600 16px ' + PA_SANS;
+          const prSetsW = ctx.measureText(String(setsText)).width;
+          ctx.restore();
+          loadMaxW = Math.max(180, 342 - prSetsW - 14);
+        }
+        ctx.textAlign = 'left';
+        let loadSize = 32;
+        ctx.font = '700 ' + loadSize + 'px ' + PA_DISPLAY_NUM;
+        if (ctx.measureText(rawLoad).width > Math.min(320, loadMaxW)) {
+          loadSize = 24;
+          ctx.font = '700 ' + loadSize + 'px ' + PA_DISPLAY_NUM;
+        }
+        ctx.fillStyle = rawLoad === '—' ? 'rgba(204, 212, 222, 0.55)' : '#FFFFFF';
+        ctx.fillText(paEllipsis(ctx, rawLoad, loadMaxW), cx0 + 20, cy0 + 94);
+
+        if (ex.isPR) {
+          ctx.textAlign = 'right';
+          ctx.fillStyle = 'rgba(230, 195, 110, 0.85)';
+          ctx.font = '600 16px ' + PA_SANS;
+          ctx.fillText(String(setsText), cx0 + cellW - 20, cy0 + 92);
+        }
+
+        const barX = cx0 + 20;
+        const barW = cellW - 40;
+        const barY = cy0 + cellH - 22;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+        paRoundRect(ctx, barX, barY, barW, 4, 2);
+        ctx.fill();
+
+        const exVol = Number(ex.vol) || 0;
+        const ratio = exVol > 0 ? Math.max(0.18, Math.min(1, exVol / maxVol)) : 0;
+        ctx.fillStyle = ex.isPR ? prGold : T.acc;
+        paRoundRect(ctx, barX, barY, barW * ratio, 4, 2);
+        ctx.fill();
+      });
+    }
+
+    // Footer
+    ctx.fillStyle = 'rgba(204, 212, 222, 0.42)';
+    ctx.font = '500 14px ' + PA_SANS;
+    paDrawTrackedText(ctx, `健身记录  ·  ${d.splitFull || '推日训练'}  ·  ${feiEnabled ? '菲陪你练' : '力量训练档案'}`, M, H - 30, 1.5, 'left');
+    ctx.fillStyle = `rgba(${T.accRgb}, 0.72)`;
+    ctx.font = '600 14px ' + PA_MONO;
+    paDrawTrackedText(ctx, d.focus || '', W - M, H - 30, 1, 'right');
+
+    paApplyGrain(ctx, W, H, 'film', 0.24);
+    return { width: W, height: H };
+  }
+
+  async function renderPlanAPoster(canvas, data, assetBase) {
+    const base = assetBase || DEFAULT_ASSET_BASE;
+    await preloadAll(base);
+    return renderPlanAPosterSync(canvas, data, getLoadedAssets(base));
+  }
+
   /**
    * Renders a full 900px Direction C Minimalist Sports Magazine Special Cover
    * with Studio-Lit 3D / HD Fei integrated seamlessly into the Swiss grid.
@@ -4525,6 +5677,8 @@ body[data-page="body"] #app>.stack{grid-template-columns:minmax(0,1fr)}
     getLoadedAssets,
     drawStudioLitFei,
     drawEditorialPrSeal,
+    renderPlanAPosterSync,
+    renderPlanAPoster,
     renderDirectionCPosterSync,
     renderDirectionCPoster,
     bindInteractive
@@ -8151,8 +9305,11 @@ function shareCardExerciseList(session){
   let hasTotal=formal.some(s=>shareCardPlateScope(s)==='total'||s.side==='total');
   if(hasPer&&hasTotal)avgWeight=null;
   let scopeLabel=bodyweightOnly?'':(hasPer&&!hasTotal?'单侧':hasPer&&hasTotal?'单侧/总重':hasTotal?'总重':'');
+  let formalVolume=shareCardRound(sum(formal,s=>effectiveKg(s)*s.r));
+  let formalReps=sum(formal,s=>s.r);
+  let isPR=ex.rows.some(s=>s&&(s.pr==='weight'||s.pr==='reps'));
   return {id,name:ex.name,warmupCount,formalCount:formal.length,
-   avgWeight:avgWeight?avgWeight.value:null,avgWeightUnit:avgWeight?avgWeight.unit:null,avgReps,scopeLabel,bodyweightOnly};
+   avgWeight:avgWeight?avgWeight.value:null,avgWeightUnit:avgWeight?avgWeight.unit:null,avgReps,scopeLabel,bodyweightOnly,formalVolume,formalReps,isPR};
  });
 }
 function shareCardMetrics(session){
@@ -8167,19 +9324,40 @@ function shareCardMetrics(session){
  return {allRows,formalRows,warmupRows,totalVolume,totalReps,bodyweightOnly,setCount,workingSets:setCount,warmupSets,exerciseCount:exIds.length,durationSeconds,avgRestSeconds,restSampleCount:restPool.length};
 }
 function shareCardPlan(session){
- let exercises=shareCardExerciseList(session),blocks=[],cursor=SHARE_CARD_LIST_TOP,contentBottom=cursor;
- exercises.forEach(ex=>{
+ let exercises=shareCardExerciseList(session);
+ let totalExerciseCount=exercises.length;
+ let selectedTop6=totalExerciseCount>6;
+ let visible=exercises;
+ if(selectedTop6){
+  let metrics=shareCardMetrics(session);
+  let noWeight=!(metrics.formalRows||[]).some(s=>effectiveKg(s)>0);
+  visible=exercises.map((ex,idx)=>({ex,idx})).sort((a,b)=>{
+   let prDiff=(b.ex.isPR?1:0)-(a.ex.isPR?1:0);
+   if(prDiff)return prDiff;
+   let av=noWeight?a.ex.formalReps:a.ex.formalVolume;
+   let bv=noWeight?b.ex.formalReps:b.ex.formalVolume;
+   let volDiff=(Number(bv)||0)-(Number(av)||0);
+   if(volDiff)return volDiff;
+   return a.idx-b.idx;
+  }).slice(0,6).map(x=>x.ex);
+ }
+ let count=visible.length;
+ let height=count===0?980:count<=2?1074:count<=4?1240:1406;
+ return {width:SHARE_CARD_W,height,matrixTop:828,listTop:828,empty:count===0,rows:count,totalExerciseCount,selectedTop6,exercises:visible};
+}
+
+function buildLegacyShareCardDataUrl(session,date,sceneId){
+ const W=SHARE_CARD_W;
+ let legacyExercises=shareCardExerciseList(session),blocks=[],cursor=SHARE_CARD_LIST_TOP,contentBottom=cursor;
+ legacyExercises.forEach(ex=>{
   let headerY=cursor+24,summaryY=headerY+44,bottom=summaryY+20;
   blocks.push({...ex,headerY,summaryY,bottom});
   contentBottom=bottom;
   cursor=bottom+18;
  });
- let height=Math.max(SHARE_CARD_MIN_H,Math.ceil((contentBottom+80)/2)*2);
- return {width:SHARE_CARD_W,height,listTop:SHARE_CARD_LIST_TOP,contentBottom:exercises.length?contentBottom:1158,empty:!exercises.length,exercises:blocks};
-}
-
-function buildLegacyShareCardDataUrl(session,date,sceneId){
- const W=SHARE_CARD_W,plan=shareCardPlan(session),H=plan.height,canvas=document.createElement('canvas');
+ const legacyHeight=Math.max(SHARE_CARD_MIN_H,Math.ceil((contentBottom+80)/2)*2);
+ const plan={height:legacyHeight,empty:!legacyExercises.length,exercises:blocks};
+ const H=plan.height,canvas=document.createElement('canvas');
  canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d');
  const sans='"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",Arial,sans-serif';
@@ -8315,35 +9493,72 @@ function buildLegacyShareCardDataUrl(session,date,sceneId){
 }
 
 
+const SHARE_PLAN_A_META=[
+ {name:'推日',full:'推日训练',focus:'胸 · 肩前束 · 三头'},
+ {name:'拉日',full:'拉日训练',focus:'背 · 肩后束 · 二头'},
+ {name:'腿日',full:'腿日训练',focus:'股四头 · 臀腿 · 腘绳肌'}
+];
 function buildShareCardV2Data(session,date,sceneId){
- const posterKind=[0,1,2].includes(session.kind)?session.kind:3;
+ const split=[0,1,2].includes(session.kind)?session.kind:0;
+ const meta=SHARE_PLAN_A_META[split];
  const plan=shareCardPlan(session),m=shareCardMetrics(session);
  const prev=previousSession(session.kind,date,session.id);
  const pm=prev?shareCardMetrics(prev.session):null;
- const volDiff=metricDiff(m.totalVolume,pm?.totalVolume,' kg',{pct:true,fmt:n=>n.toLocaleString('zh-CN')+' kg'});
  const dObj=dateObj(date),week='日一二三四五六'[dObj.getDay()];
- const issue='第'+date.slice(5).replace('-','')+'期 / '+splitFull[posterKind];
- const dateLine=date.replace(/-/g,'.')+' · 周'+week;
- const hasPR=(session.sets||[]).some(s=>s&&(s.pr==='weight'||s.pr==='reps'));
- const prSet=(session.sets||[]).find(s=>s&&(s.pr==='weight'||s.pr==='reps'));
- const volStr=m.bodyweightOnly?String(m.setCount):m.totalVolume.toLocaleString('zh-CN');
- const deltaText=positivePosterDeltaText(m,pm,prev,date);
+ const dateDot=date.replace(/-/g,'.');
+ const weekday='周'+week;
+ const prSets=(session.sets||[]).filter(s=>s&&(s.pr==='weight'||s.pr==='reps'));
+ const prSet=prSets.find(s=>!s.warmup)||prSets[0]||null;
+ const hasPR=!!prSet;
  const prName=prSet?displayLabel(prSet.exerciseId,prSet.name):'';
+ let prBanner='';
+ if(prSet){
+  let loadTxt='自重';
+  if(effectiveKg(prSet)>0){
+   let load=shareCardSetLoad(prSet);
+   loadTxt=shareCardFormatNum(load.value)+' '+load.unit;
+  }
+  prBanner='新纪录 · '+prName+' '+loadTxt+' × '+prSet.r;
+ }
  const prDetail=prName?prName+' 刷新个人纪录':'';
- const prBadgeText=hasPR&&prSet?(prName+' · '+(prSet.pr==='weight'?'最重纪录':'最多次纪录')):'';
+ const prBadgeText=hasPR?(prName+' · '+(prSet.pr==='weight'?'最重纪录':'最多次纪录')):'';
+ const volStr=m.bodyweightOnly?String(m.totalReps):m.totalVolume.toLocaleString('zh-CN');
+ const deltaText=positivePosterDeltaText(m,pm,prev,date);
+ const deltaPositive=m.bodyweightOnly?!!(pm&&m.totalReps>pm.totalReps):!!(pm&&m.totalVolume>pm.totalVolume);
+ const durationStr=formatDuration(m.durationSeconds);
+ const avgRestStr=m.avgRestSeconds!=null?m.avgRestSeconds+' 秒':'—';
  const exercises=plan.exercises.map(ex=>{
-  let avgWeightTxt=ex.avgWeight!=null?(ex.bodyweightOnly?'自重':shareCardFormatNum(ex.avgWeight)+' '+ex.avgWeightUnit):'—';
-  let avgRepsTxt=ex.avgReps!=null?shareCardFormatNum(ex.avgReps)+' 次':'—';
-  let scopePrefix=ex.scopeLabel?ex.scopeLabel+' · ':'';
-  let summaryTxt=ex.scopeLabel==='单侧/总重'?'共 '+ex.formalCount+' 组 · 平均次数 '+avgRepsTxt:(ex.bodyweightOnly?'平均重量 自重':scopePrefix+'平均重量 '+avgWeightTxt)+' · 平均次数 '+avgRepsTxt;
-  let countTxt='正式 '+ex.formalCount+' 组'+(ex.warmupCount?' · 热身 '+ex.warmupCount+' 组':'');
-  return {name:ex.name,countTxt,summaryTxt};
+  let avgRepsTxt=ex.avgReps!=null?shareCardFormatNum(ex.avgReps):null;
+  let loadText;
+  if(!ex.formalCount){
+   loadText='—';
+  }else if(ex.bodyweightOnly){
+   loadText='自重 × '+(avgRepsTxt!=null?avgRepsTxt:'—');
+  }else if(ex.scopeLabel==='单侧/总重'||ex.avgWeight==null){
+   loadText='平均 '+(avgRepsTxt!=null?avgRepsTxt:'—')+' 次 · '+ex.formalCount+' 组';
+  }else{
+   let prefix=ex.scopeLabel==='单侧'?'单侧 ':ex.scopeLabel==='总重'?'总重 ':'';
+   loadText=prefix+shareCardFormatNum(ex.avgWeight)+' '+ex.avgWeightUnit+' × '+(avgRepsTxt!=null?avgRepsTxt:'—');
+  }
+  let setsText=ex.formalCount>0?(ex.formalCount+' 组'):(ex.warmupCount>0?('热身 '+ex.warmupCount+' 组'):'0 组');
+  let vol=m.bodyweightOnly?ex.formalReps:ex.formalVolume;
+  return {name:ex.name,loadText,load:loadText,setsText,sets:setsText,vol,isPR:!!ex.isPR,
+   formalCount:ex.formalCount,warmupCount:ex.warmupCount,avgWeight:ex.avgWeight,avgWeightUnit:ex.avgWeightUnit,
+   avgReps:ex.avgReps,scopeLabel:ex.scopeLabel,bodyweightOnly:ex.bodyweightOnly,
+   formalVolume:ex.formalVolume,formalReps:ex.formalReps};
  });
- return {split:posterKind,isPR:hasPR,hasPhoto:!!sceneId,bodyweightOnly:m.bodyweightOnly,issue,dateLine,prDetail,prBadgeText,
-  volStr,deltaText,
-  cols:[['完成组数','正式 '+m.setCount+' 组'],['训练时长',formatDuration(m.durationSeconds)],['平均休息',m.avgRestSeconds!=null?m.avgRestSeconds+' 秒':'—']],
-  detailSummary:plan.exercises.length+' 个动作 · 正式 '+m.setCount+' 组'+(m.warmupSets?' · 热身 '+m.warmupSets+' 组另列':''),
-  exercises,empty:plan.empty,listTop:SHARE_CARD_LIST_TOP,heightOverride:plan.height};
+ const feiEnabled=typeof feiCompanionEnabled==='function'?!!feiCompanionEnabled():false;
+ return {
+  split,splitName:meta.name,splitFull:meta.full,focus:meta.focus,
+  dateDot,weekday,totalVolume:m.totalVolume,totalReps:m.totalReps,volStr,
+  setCount:m.setCount,warmupSets:m.warmupSets,durationSeconds:m.durationSeconds,avgRestSeconds:m.avgRestSeconds,
+  durationStr,avgRestStr,deltaText,deltaPositive,feiEnabled,hasPhoto:!!sceneId,sceneId:sceneId||'',
+  isPR:hasPR,prBanner,prDetail,prBadgeText,bodyweightOnly:m.bodyweightOnly,
+  cols:[['正式组数',m.setCount+' 组'],['训练时长',durationStr],['平均组休',avgRestStr]],
+  exercises,empty:plan.empty,emptyText:'本次训练已完成 · 暂无已完成正式组明细',
+  totalExerciseCount:plan.totalExerciseCount,selectedTop6:plan.selectedTop6,
+  matrixTop:plan.matrixTop,height:plan.height,listTop:plan.listTop
+ };
 }
 function encodePoster(canvas){
  if(typeof canvas.toBlob!=='function'||typeof FileReader==='undefined')return canvas.toDataURL('image/png');
@@ -8358,22 +9573,67 @@ function encodePoster(canvas){
   }catch(error){reject(error)}
  },'image/png'));
 }
+const SHARE_SCENE_IMG_CACHE=new Map();
+function shareLoadSceneImage(url){
+ if(!url)return Promise.resolve(null);
+ if(SHARE_SCENE_IMG_CACHE.has(url))return Promise.resolve(SHARE_SCENE_IMG_CACHE.get(url));
+ return new Promise(resolve=>{
+  let settled=false,timer=null;
+  const finish=img=>{
+   if(settled)return;
+   settled=true;
+   if(timer){clearTimeout(timer);timer=null}
+   const ok=!!(img&&(img.naturalWidth||img.width));
+   if(ok)SHARE_SCENE_IMG_CACHE.set(url,img);
+   resolve(ok?img:null);
+  };
+  let img;
+  try{img=new Image()}catch{resolve(null);return}
+  img.onload=()=>finish(img);
+  img.onerror=()=>finish(null);
+  try{img.src=url}catch{finish(null);return}
+  if(img.complete&&(img.naturalWidth||img.width)){finish(img);return}
+  timer=setTimeout(()=>finish(null),1200);
+ });
+}
 function buildShareCardDataUrl(session,date,sceneId){
- if(!feiCompanionEnabled()||typeof FeiStudioV2==='undefined'||typeof FeiStudioV2.renderDirectionCPosterSync!=='function'){
+ const data=buildShareCardV2Data(session,date,sceneId);
+ if(typeof FeiStudioV2==='undefined'||typeof FeiStudioV2.renderPlanAPosterSync!=='function'){
   return buildLegacyShareCardDataUrl(session,date,sceneId);
  }
- const data=buildShareCardV2Data(session,date,sceneId);
  const canvas=document.createElement('canvas');
  let ctx=null;
  try{ctx=canvas.getContext('2d')}catch{}
  if(!ctx||typeof ctx.drawImage!=='function'){
-  FeiStudioV2.renderDirectionCPosterSync(canvas,data,null);
-  return encodePoster(canvas);
+  try{
+   FeiStudioV2.renderPlanAPosterSync(canvas,data,null);
+   return encodePoster(canvas);
+  }catch{
+   return buildLegacyShareCardDataUrl(session,date,sceneId);
+  }
  }
- return FeiStudioV2.preloadAll(FEI_ASSET_BASE).then(()=>{
-  const imgs=FeiStudioV2.getLoadedAssets(FEI_ASSET_BASE);
-  FeiStudioV2.renderDirectionCPosterSync(canvas,data,imgs);
-  return encodePoster(canvas);
+ const wantsFei=!!data.feiEnabled;
+ const isExternalScene=!!(sceneId&&/^(data:image\/|blob:|https?:\/\/|\/|\.\.?\/)/i.test(String(sceneId)));
+ const tasks=[];
+ if(wantsFei)tasks.push(FeiStudioV2.preloadAll(FEI_ASSET_BASE));
+ if(isExternalScene){
+  tasks.push(shareLoadSceneImage(String(sceneId)));
+ }
+ return Promise.all(tasks).then(results=>{
+  let imgs={};
+  if(wantsFei&&typeof FeiStudioV2.getLoadedAssets==='function'){
+   imgs=Object.assign({},FeiStudioV2.getLoadedAssets(FEI_ASSET_BASE)||{});
+  }
+  if(isExternalScene){
+   const sceneImg=results[wantsFei?1:0];
+   if(sceneImg)imgs.__scene=sceneImg;
+  }
+  try{
+   FeiStudioV2.renderPlanAPosterSync(canvas,data,imgs);
+   return encodePoster(canvas);
+  }catch{
+   return buildLegacyShareCardDataUrl(session,date,sceneId);
+  }
  }).catch(()=>buildLegacyShareCardDataUrl(session,date,sceneId));
 }
 function openShareCard(originPage,date,sessionId){

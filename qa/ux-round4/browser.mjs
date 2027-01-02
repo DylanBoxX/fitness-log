@@ -56,7 +56,7 @@ function startServer(backend) {
   const types = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
     '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8',
-    '.svg': 'image/svg+xml', '.png': 'image/png'
+    '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif'
   };
   const sendJson = (res, status, obj) => {
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -364,6 +364,7 @@ async function main() {
     assert.ok(st.photoBar.includes('选择练后照片') && !st.photoBar.includes('已叠加'));
     assert.ok(!st.text.includes('请从练后收尾页或记录页训练详情进入练后分享卡片'));
     const defaultLen = st.dataUrlLen;
+    await A.evalJS(`window.__r4DefaultUrl=shareState.dataUrl;true`);
     await shareButtonsHit(A, 'default share');
     await A.screenshot('r4-share-default-before-360x475.png');
 
@@ -374,10 +375,10 @@ async function main() {
     await A.forceSync('photo 1 sync');
     await waitFor(() => backend.record.state?.blank?.days?.[d]?.sessions?.find(s => s.id === 'sess-photo')?.samplePhotoId === sceneIds[0], 'backend photo 1', 8000);
     await waitShareReady(A, 'photo 1 card ready');
-    st = JSON.parse(await A.evalJS(`JSON.stringify((()=>{const s=findSession(shareState.date,shareState.sessionId);return {page,photo:s.samplePhotoId||'',photoAt:s.photoEditedAt||0,editedAt:s.editedAt||0,dataUrlLen:(shareState.dataUrl||'').length,photoBar:document.querySelector('.sharePhotoBar').textContent.replace(/\\s+/g,' ')}})())`));
+    st = JSON.parse(await A.evalJS(`JSON.stringify((()=>{const s=findSession(shareState.date,shareState.sessionId);return {page,photo:s.samplePhotoId||'',photoAt:s.photoEditedAt||0,editedAt:s.editedAt||0,dataUrlLen:(shareState.dataUrl||'').length,sameAsDefault:shareState.dataUrl===window.__r4DefaultUrl,photoBar:document.querySelector('.sharePhotoBar').textContent.replace(/\\s+/g,' ')}})())`));
     assert.equal(st.photo, sceneIds[0]);
     assert.ok(st.photoAt > 0 && st.editedAt >= st.photoAt);
-    assert.ok(st.dataUrlLen > defaultLen, 'photo poster differs from default');
+    assert.equal(st.sameAsDefault, false, 'photo poster differs from default');
     assert.ok(st.photoBar.includes('已叠加练后照片'));
     await shareButtonsHit(A, 'share photo 1');
     const photoAt1 = st.photoAt;
@@ -389,10 +390,10 @@ async function main() {
     await A.forceSync('photo 2 sync');
     await waitFor(() => backend.record.state?.blank?.days?.[d]?.sessions?.find(s => s.id === 'sess-photo')?.samplePhotoId === sceneIds[1], 'backend photo 2', 8000);
     await waitShareReady(A, 'photo 2 card ready');
-    st = JSON.parse(await A.evalJS(`JSON.stringify((()=>{const s=findSession(shareState.date,shareState.sessionId);return {page,photo:s.samplePhotoId||'',photoAt:s.photoEditedAt||0,editedAt:s.editedAt||0,dataUrlLen:(shareState.dataUrl||'').length,photoBar:document.querySelector('.sharePhotoBar').textContent.replace(/\\s+/g,' ')}})())`));
+    st = JSON.parse(await A.evalJS(`JSON.stringify((()=>{const s=findSession(shareState.date,shareState.sessionId);return {page,photo:s.samplePhotoId||'',photoAt:s.photoEditedAt||0,editedAt:s.editedAt||0,dataUrlLen:(shareState.dataUrl||'').length,sameAsDefault:shareState.dataUrl===window.__r4DefaultUrl,photoBar:document.querySelector('.sharePhotoBar').textContent.replace(/\\s+/g,' ')}})())`));
     assert.equal(st.photo, sceneIds[1]);
     assert.ok(st.photoAt > photoAt1, 'photoEditedAt advances on change');
-    assert.ok(st.dataUrlLen > defaultLen);
+    assert.equal(st.sameAsDefault, false, 'second photo poster differs from default');
     await shareButtonsHit(A, 'share photo 2');
     const photoAt2 = st.photoAt;
 

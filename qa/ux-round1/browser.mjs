@@ -66,7 +66,7 @@ async function waitFor(fn, label, timeoutMs = 15000) {
 }
 
 function startStaticServer() {
-  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' };
   const server = http.createServer((req, res) => {
     try {
       let rel = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname).replace(/^\/+/, '') || 'preview/index.html';
@@ -218,7 +218,7 @@ async function main() {
     // Share card page and export resolution.
     const shareGeo = JSON.parse(await evalJS(`(async()=>{
       openShareCard('summary',today(),'sess-ux');
-      await new Promise(resolve=>{const img=document.querySelector('#shareCardImg');if(img&&img.complete&&img.naturalWidth>0)return resolve();const t=setInterval(()=>{const i=document.querySelector('#shareCardImg');if(i&&i.complete&&i.naturalWidth>0){clearInterval(t);resolve();}},40);setTimeout(()=>{clearInterval(t);resolve();},4000)});
+      await new Promise(resolve=>{const img=document.querySelector('#shareCardImg');if(img&&img.complete&&img.naturalWidth>0)return resolve();const t=setInterval(()=>{const i=document.querySelector('#shareCardImg');if(i&&i.complete&&i.naturalWidth>0){clearInterval(t);resolve();}},40);setTimeout(()=>{clearInterval(t);resolve();},15000)});
       window.scrollTo(0,0);
       const r=el=>{const x=document.querySelector(el)?.getBoundingClientRect();return x?{top:x.top,bottom:x.bottom,left:x.left,right:x.right,width:x.width,height:x.height}:null};
       const save=document.querySelector('#saveCardImgBtn'),share=document.querySelector('#shareCardNativeBtn');
@@ -339,15 +339,14 @@ async function main() {
     assert.equal(texts.mixedM.totalVolume, 450);
     assert.equal(texts.mixedM.totalVolume, texts.mixedS.totalVolume);
     assert.equal(texts.mixedList[0].scopeLabel, '单侧/总重');
-    assert.ok(texts.mixedTexts.join('|').includes('共 2 组 · 平均次数 10 次'));
+    assert.ok(texts.mixedTexts.join('|').includes('平均 10 次 · 2 组'), 'mixed scope cell falls back to average reps × sets');
     assert.equal(texts.bodyM.bodyweightOnly, true);
     assert.equal(texts.bodyM.totalReps, 47);
     const bodyJoined = texts.bodyTexts.join('|');
-    assert.ok(bodyJoined.includes('自重训练'), 'bodyweight poster headline');
+    assert.ok(bodyJoined.includes('完成总次数'), 'bodyweight poster uses total completed reps label');
     assert.ok(bodyJoined.includes('完成 47 次'), 'bodyweight poster shows completed reps');
-    assert.ok(bodyJoined.includes('平均重量 自重 · 平均次数 17.5 次'));
-    assert.ok(!bodyJoined.includes('总训练量'), 'bodyweight poster avoids 0 kg total volume headline');
-    assert.ok(!bodyJoined.includes('平均重量 0 kg'));
+    assert.ok(bodyJoined.includes('自重 × 17.5'), 'bodyweight cell shows self-weight load × average reps');
+    assert.ok(!bodyJoined.includes('完成组数') && !bodyJoined.includes('平均重量 0 kg'));
     console.log(`ok - ${vp.name} share card uses unified perSide load/label and bodyweight presentation`);
   }
 

@@ -28,8 +28,14 @@ const STUDIO_WEBP_ASSETS = [
   'fei-avatar-128.webp',
   'fei-paw-hd.webp'
 ];
+const ACTION_WEBP_ASSETS = [
+  'fei-action-push.webp',
+  'fei-action-pull.webp',
+  'fei-action-legs.webp'
+];
 const EXPECTED_ASSETS = [
   ...STUDIO_WEBP_ASSETS,
+  ...ACTION_WEBP_ASSETS,
   'fei-rest-spin-squint.gif',
   'fei-rest-spin-squint-static.webp'
 ];
@@ -42,6 +48,9 @@ const ASSET_DIMS = {
   'fei-face-hd.webp': [357, 360],
   'fei-avatar-128.webp': [128, 128],
   'fei-paw-hd.webp': [144, 300],
+  'fei-action-push.webp': [743, 760],
+  'fei-action-pull.webp': [760, 692],
+  'fei-action-legs.webp': [760, 680],
   'fei-rest-spin-squint.gif': [400, 400],
   'fei-rest-spin-squint-static.webp': [400, 400]
 };
@@ -135,6 +144,7 @@ function createApp(storage) {
       if (tag === 'canvas') {
         const fake = createFakeCanvas(contextObject);
         contextObject.__lastCanvas = fake.canvas;
+        if (Array.isArray(contextObject.__canvases)) contextObject.__canvases.push(fake.canvas);
         return fake.canvas;
       }
       return makeElement(tag);
@@ -160,7 +170,7 @@ function createApp(storage) {
     getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', getPropertyValue: () => '' }),
     fetch: async () => { throw new Error('network disabled'); },
     AbortController, Blob, File: undefined,
-    __allTexts: [], __imageSrcs: [], __drawnImages: [], __arcs: [], __canvasDrawImage: false, __taintNext: false,
+    __allTexts: [], __imageSrcs: [], __drawnImages: [], __arcs: [], __canvases: [], __canvasDrawImage: false, __taintNext: false,
     __lastCanvas: null
   };
   contextObject.Image = class FakeImage {
@@ -208,7 +218,7 @@ function countOccurrences(text, needle) {
 const tests = [];
 function test(name, fn) { tests.push([name, fn]); }
 
-test('V2 内联引擎与 8 枚 WebP 资产：零外链、SW v22 预缓存、保留 reduced-motion', () => {
+test('V2 内联引擎与 13 项资产（含 3 枚动作 WebP）：零外链、SW v27 预缓存、保留 reduced-motion', () => {
   assert.ok(html.includes('fei-studio-v2-styles-inline'), 'V2 inline styles marker present');
   assert.ok(html.includes('fei-studio-v2-assets-inline'), 'V2 inline assets marker present');
   assert.ok(html.includes('/* === end fei-studio-v2-assets-inline === */'), 'V2 end marker present');
@@ -227,9 +237,9 @@ test('V2 内联引擎与 8 枚 WebP 资产：零外链、SW v22 预缓存、保�
   assert.ok(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/.test(block), 'reduced-motion media query stays');
   assert.ok(!/scaleX\(\s*-1\s*\)/.test(block), 'no mirror flip in V2 engine');
 
-  // Physical asset pack: exact 10 files (8 studio WebP + rest spin GIF + static WebP).
+  // Physical asset pack: exact 13 files (8 studio WebP + 3 action WebP + rest spin GIF + static WebP).
   const files = fs.readdirSync(assetDir).sort();
-  assert.deepEqual(files, [...EXPECTED_ASSETS].sort(), 'preview/assets/fei contains 8 studio WebP + rest spin GIF + static WebP');
+  assert.deepEqual(files, [...EXPECTED_ASSETS].sort(), 'preview/assets/fei contains 8 studio WebP + 3 action WebP + rest spin GIF + static WebP');
   let studioWebpTotal = 0;
   for (const file of EXPECTED_ASSETS) {
     const stat = fs.statSync(assetDir + file);
@@ -248,7 +258,7 @@ test('V2 内联引擎与 8 枚 WebP 资产：零外链、SW v22 预缓存、保�
   }
   assert.ok(studioWebpTotal > 200 * 1024 && studioWebpTotal <= 400 * 1024, `studio 8 WebP size within budget (${studioWebpTotal} bytes)`);
 
-  assert.ok(/CACHE_NAME\s*=\s*['"]fitness-log-v26['"]/.test(sw), 'service worker cache is fitness-log-v26');
+  assert.ok(/CACHE_NAME\s*=\s*['"]fitness-log-v27['"]/.test(sw), 'service worker cache is fitness-log-v27');
   for (const file of EXPECTED_ASSETS) {
     const rel = `'./assets/fei/${file}'`;
     assert.ok(sw.includes(rel), 'SW precache includes ' + rel);
@@ -293,6 +303,7 @@ test('FeiStudioV2 API 与渲染：perch 三态、rest 四态、28px 头像、16 
       version:F.version,
       assetKeys:Object.keys(F.ASSET_FILES).sort(),
       assetUrl:F.assetUrl('pawHd'),
+      exportPlanA:typeof F.renderPlanAPosterSync==='function'&&typeof F.renderPlanAPoster==='function',
       quips:Array.from(F.TAP_QUIPS),
       perchActive, perchWarm, perchCel, perchPR,
       restCel, restCelPR, restZen, restReady, restLead, avatar,
@@ -301,8 +312,9 @@ test('FeiStudioV2 API 与渲染：perch 三态、rest 四态、28px 头像、16 
     };
   })()`);
   assert.equal(r.version, '2.0.0');
-  assert.deepEqual(r.assetKeys, ['avatar128', 'faceHd', 'frontSit', 'pawHd', 'restSpinGif', 'restSpinStatic', 'sideLeft', 'sideRight', 'spin3dSprite', 'zen3dHero']);
+  assert.deepEqual(r.assetKeys, ['actionLegs', 'actionPull', 'actionPush', 'avatar128', 'faceHd', 'frontSit', 'pawHd', 'restSpinGif', 'restSpinStatic', 'sideLeft', 'sideRight', 'spin3dSprite', 'zen3dHero']);
   assert.equal(r.assetUrl, './assets/fei/fei-paw-hd.webp');
+  assert.equal(r.exportPlanA, true, 'Plan A renderer exports retained');
   assert.equal(r.quips.length, 5);
   for (const q of r.quips) assert.ok(!/[A-Za-z]/.test(q) && q.length >= 5, 'tap quip is Chinese: ' + q);
 
@@ -467,21 +479,31 @@ test('单屏唯一菲：练中 perch 无框栖于 heroStage 底部；展开休�
   assert.ok(r.offActive.includes('class="heroStage"') && !r.offActive.includes('class="heroStage has-fei-perch"'));
 });
 
-test('分享卡 V2：WebP 预加载映射、PR 箔印 (442,214)、腿日柔光、照片徽记、纯中文与关闭/污染回退', async () => {
+test('分享卡方案 A：三动作 WebP 映射、PR 黄铜徽章、Top 6/空态、照片叠层、纯中文与关闭极简模式', async () => {
   const ctx = createApp(new MemoryStorage());
   useBlankSpace(ctx);
   const r = await runAsync(ctx, `(async()=>{
     __canvasDrawImage=true;
     async function build(sess,date,scene){
-      __allTexts.length=0;__drawnImages.length=0;__arcs.length=0;
+      __allTexts.length=0;__drawnImages.length=0;__arcs.length=0;__canvases.length=0;
+      const data=buildShareCardV2Data(sess,date,scene||'');
       const ret=buildShareCardDataUrl(sess,date,scene||'');
       const isPromise=!!(ret&&typeof ret.then==='function');
       const url=await ret;
+      const drawn=__drawnImages.slice();
+      const images=[...new Set(drawn.filter(s=>/fei-[a-z0-9-]+\\.(webp|gif)/i.test(s)).map(s=>s.split('/').pop()))].sort();
       return {
-        url,isPromise,
-        texts:__allTexts.slice(),
-        images:[...new Set(__drawnImages.map(s=>s.split('/').pop()))].sort(),
-        sealArc:__arcs.some(a=>a.x===442&&a.y===214&&a.r===48)
+        url,isPromise,texts:__allTexts.slice(),images,
+        sceneDrawn:drawn.some(s=>s.startsWith('data:image/svg+xml')),
+        height:__canvases[0]?__canvases[0].height:null,
+        data:{
+          split:data.split,splitName:data.splitName,splitFull:data.splitFull,focus:data.focus,volStr:data.volStr,
+          isPR:data.isPR,prBanner:data.prBanner,prDetail:data.prDetail,prBadgeText:data.prBadgeText,
+          bodyweightOnly:data.bodyweightOnly,feiEnabled:data.feiEnabled,height:data.height,empty:data.empty,
+          selectedTop6:data.selectedTop6,totalExerciseCount:data.totalExerciseCount,
+          exerciseNames:data.exercises.map(x=>x.name),loads:data.exercises.map(x=>x.loadText),
+          sets:data.exercises.map(x=>x.setsText),deltaText:data.deltaText
+        }
       };
     }
     const pushSets=[
@@ -508,6 +530,10 @@ test('分享卡 V2：WebP 预加载映射、PR 箔印 (442,214)、腿日柔光�
     const custom={id:'custom',kind:0,startedAt:1766200000000,completedAt:1766200600000,durationSeconds:600,notes:{},samplePhotoId:'',sets:[
       {id:'cu1',exerciseId:'custom_bss',name:'Bulgarian Split Squat',muscle:'腿',mode:'raw',w:20,r:10,loggedAt:1766200100000}
     ]};
+    const many={id:'many',kind:2,startedAt:1766200000000,completedAt:1766200600000,durationSeconds:600,notes:{},samplePhotoId:'',sets:Array.from({length:8},(_,i)=>({
+      id:'m'+i,exerciseId:'ex'+i,name:'动作'+i,muscle:'其他',mode:'raw',w:11+i,r:5,loggedAt:1766200100000+i*1000,pr:i===0?'weight':undefined
+    }))};
+    const empty={id:'empty',kind:0,startedAt:1766200000000,completedAt:1766200600000,durationSeconds:60,notes:{},samplePhotoId:'',sets:[]};
     const cards={
       push:await build(push,'2026-12-20',''),
       pullPR:await build(pullPR,'2026-12-20',''),
@@ -515,7 +541,9 @@ test('分享卡 V2：WebP 预加载映射、PR 箔印 (442,214)、腿日柔光�
       bw:await build(bw,'2026-12-20',''),
       photo:await build(photo,'2026-12-20','plates_glow'),
       photoPR:await build(photoPR,'2026-12-20','plates_glow'),
-      custom:await build(custom,'2026-12-20','')
+      custom:await build(custom,'2026-12-20',''),
+      many:await build(many,'2026-12-20',''),
+      empty:await build(empty,'2026-12-20','')
     };
     const imageSrcs=__imageSrcs.slice();
     setFeiCompanionEnabled(false);
@@ -526,6 +554,17 @@ test('分享卡 V2：WebP 预加载映射、PR 箔印 (442,214)、腿日柔光�
     return {cards,imageSrcs,off,taint,assetFiles:Object.values(FeiStudioV2.ASSET_FILES)};
   })()`);
 
+  const auditPlanAChineseOnly = (texts, label, allowUserNames = []) => {
+    for (const raw of texts) {
+      let text = String(raw);
+      for (const nm of allowUserNames) text = text.split(nm).join('');
+      text = text.replace(/Top 6/g, '').replace(/kg|lb/g, '');
+      assert.ok(!/[A-Za-z]/.test(text), `${label}: leaked English text "${raw}"`);
+    }
+    for (const forbidden of ['NEW PR', 'FEI COMPANION', 'CALICO', 'BODYWEIGHT', 'FEI EDITION', 'FEI ·', 'EDITORIAL', 'CALIBRATED', 'SAMPLE', 'PUSH', 'PULL', 'LEGS']) {
+      assert.ok(!texts.join('|').includes(forbidden), `${label}: forbidden ${forbidden}`);
+    }
+  };
   const auditChineseOnly = (texts, label, allowUserNames = []) => {
     for (const raw of texts) {
       let text = String(raw);
@@ -539,89 +578,111 @@ test('分享卡 V2：WebP 预加载映射、PR 箔印 (442,214)、腿日柔光�
   };
   const basename = src => String(src || '').split('/').pop();
 
-  // Preload covers all 10 Fei assets exactly once (share cards still only draw the studio WebP assets).
-  const loadedFiles = [...new Set(r.imageSrcs.map(s => s.split('/').pop()))].sort();
-  assert.deepEqual(loadedFiles, [...EXPECTED_ASSETS].sort(), 'preload covers all 10 Fei assets');
-  assert.equal(r.imageSrcs.length, 10, 'asset cache loads each Fei asset once');
+  // Preload covers all 13 Fei assets exactly once; built-in photo scenes render procedurally without thumbnail SVG watermark.
+  const feiSources = r.imageSrcs.filter(s => /\/assets\/fei\/fei-/.test(s));
+  const loadedFiles = [...new Set(feiSources.map(basename))].sort();
+  assert.deepEqual(loadedFiles, [...EXPECTED_ASSETS].sort(), 'preload covers all 13 Fei assets');
+  assert.equal(feiSources.length, 13, 'asset cache loads each Fei asset once');
+  const sceneSources = r.imageSrcs.filter(s => s.startsWith('data:image/svg+xml'));
+  assert.equal(sceneSources.length, 0, 'built-in photo scenes never stretch thumbnail SVG watermark onto poster');
 
   const spec = [
-    { key: 'push', asset: 'fei-front-sit.webp', isPR: false, seal: null, expect: ['健身记录', '菲陪你练 · 视觉特刊', '推完收工', '撑过来了', '稳推每一组，胸肩在线', '总训练量', '完成组数', '训练明细', '健身记录 · 菲陪你练', '推日 · 练后海报'] },
-    { key: 'pullPR', asset: 'fei-side-left.webp', isPR: true, seal: { cx: 442, cy: 214, label: '新纪录' }, expect: ['健身记录', '新纪录达成', '拉背很稳', '全拿捏了', '高位下拉 刷新个人纪录', '★ 高位下拉 · 最重纪录', '新纪录', '拉日 · 练后海报'] },
-    { key: 'legs', asset: 'fei-3d-zen-hero.webp', isPR: false, seal: null, expect: ['腿日幸存', '今天没逃腿', '蹲完还在，值得纪念', '腿日 · 练后海报'] },
-    { key: 'bw', asset: 'fei-side-right.webp', isPR: false, seal: null, expect: ['菲陪你练 · 自重特刊', '自重打卡', '稳扎稳打', '无需器械，节奏同样在线', '自重训练', '完成 15 次', '腿日 · 练后海报'] },
-    { key: 'photo', asset: 'fei-face-hd.webp', isPR: false, seal: null, expect: ['菲陪你练 · 推完收工', '推日 · 练后海报'] },
-    { key: 'photoPR', asset: 'fei-face-hd.webp', isPR: true, seal: null, expect: ['★ 新纪录 · 菲认证', '推日 · 练后海报'] }
+    { key: 'push', asset: 'fei-action-push.webp', height: 1074, split: 0, volStr: '960', expect: ['健身记录  ·  推日', '2026.12.20  周日', '目标肌群', '胸 · 肩前束 · 三头', '总训练量', '正式组数', '训练时长', '平均组休', '动作战绩明细  ·  1 项核心动作', '卧推 · 杠铃', '60 kg × 8', '2 组', '健身记录  ·  推日训练  ·  菲陪你练'] },
+    { key: 'pullPR', asset: 'fei-action-pull.webp', height: 1074, split: 1, volStr: '780', isPR: true, expect: ['健身记录  ·  拉日', '目标肌群', '背 · 肩后束 · 二头', '★  新纪录 · 高位下拉 60 kg × 10', '高位下拉', '60 kg × 10', '15 kg × 12', '新纪录', '健身记录  ·  拉日训练  ·  菲陪你练'] },
+    { key: 'legs', asset: 'fei-action-legs.webp', height: 1074, split: 2, volStr: '640', expect: ['健身记录  ·  腿日', '目标肌群', '股四头 · 臀腿 · 腘绳肌', '80 kg × 8', '健身记录  ·  腿日训练  ·  菲陪你练'] },
+    { key: 'bw', asset: 'fei-action-legs.webp', height: 1074, split: 2, volStr: '15', expect: ['完成总次数', '完成 15 次', '自重 × 15', '1 组', '健身记录  ·  腿日训练  ·  菲陪你练'] },
+    { key: 'photo', asset: 'fei-action-push.webp', height: 1074, split: 0, volStr: '480', sceneDrawn: false, expect: ['目标肌群', '胸 · 肩前束 · 三头', '60 kg × 8', '健身记录  ·  推日训练  ·  菲陪你练'] },
+    { key: 'photoPR', asset: 'fei-action-push.webp', height: 1074, split: 0, volStr: '560', sceneDrawn: false, isPR: true, expect: ['★  新纪录 · 卧推 · 杠铃 70 kg × 8', '新纪录', '健身记录  ·  推日训练  ·  菲陪你练'] },
+    { key: 'many', asset: 'fei-action-legs.webp', height: 1406, split: 2, volStr: '580', isPR: true, expect: ['动作战绩明细', '共 8 项动作 · 精选 Top 6', '★  新纪录 · 动作0 11 kg × 5', '新纪录', '动作0', '动作7', '动作6', '动作5', '动作4', '动作3', '健身记录  ·  腿日训练  ·  菲陪你练'] },
+    { key: 'empty', asset: 'fei-action-push.webp', height: 980, split: 0, volStr: '0', expect: ['本次训练已完成 · 暂无已完成正式组明细', '总训练量', '动作战绩明细  ·  0 项核心动作', '健身记录  ·  推日训练  ·  菲陪你练'] }
   ];
   for (const s of spec) {
     const card = r.cards[s.key];
     assert.equal(card.isPromise, true, `${s.key}: enabled buildShareCardDataUrl returns a Promise`);
     assert.ok(card.url.startsWith('data:image/png;base64,'), `${s.key}: PNG data URL`);
-    assert.deepEqual(card.images, [s.asset], `${s.key}: hero asset mapping`);
+    assert.deepEqual(card.images, [s.asset], `${s.key}: action asset mapping`);
+    assert.equal(card.height, s.height, `${s.key}: rendered canvas height`);
+    assert.equal(card.data.height, s.height, `${s.key}: plan height`);
+    assert.equal(card.data.split, s.split, `${s.key}: split`);
+    assert.equal(card.data.volStr, s.volStr, `${s.key}: total value string`);
+    assert.equal(card.sceneDrawn, !!s.sceneDrawn, `${s.key}: photo scene drawing`);
     const joined = card.texts.join('|');
     for (const e of s.expect) assert.ok(joined.includes(e), `${s.key}: expected Chinese text ${e}`);
-    if (s.seal) {
-      assert.equal(card.sealArc, true, `${s.key}: gold foil seal ring drawn at (442,214)`);
-      assert.ok(joined.includes('新纪录'), `${s.key}: seal label 新纪录`);
-    } else {
-      assert.equal(card.sealArc, false, `${s.key}: no PR foil seal`);
-    }
-    if (s.isPR) assert.ok(joined.includes('新纪录'), `${s.key}: PR Chinese label`);
-    auditChineseOnly(card.texts, s.key);
+    if (s.isPR) assert.equal(card.data.isPR, true, `${s.key}: PR flag`);
+    else assert.equal(card.data.isPR, false, `${s.key}: no PR`);
+    auditPlanAChineseOnly(card.texts, s.key);
   }
-  // Static poster composition constants: asset mapping sizes, seal coords, softened legs rim.
-  const heroCfgStart = html.indexOf("const heroCfg = heroKey === 'sideLeft'");
-  const heroCfgEnd = html.indexOf('// Subtle foreground Swiss architectural accent bar', heroCfgStart);
-  assert.ok(heroCfgStart > 0 && heroCfgEnd > heroCfgStart, 'V2 poster hero config block located');
-  const posterBlock = html.slice(heroCfgStart, heroCfgEnd);
-  assert.ok(posterBlock.includes("? { cx: 640, bottomY: 542, height: 378, rimDirX: -6, rimDirY: -5, bottomFade: 0.06 }"), 'pull sideLeft composition');
-  assert.ok(posterBlock.includes("? { cx: 644, bottomY: 536, height: 356, rimDirX: 6, rimDirY: -5, bottomFade: 0.06 }"), 'bodyweight sideRight composition');
-  assert.ok(posterBlock.includes("? { cx: 668, bottomY: 544, height: 404, rimDirX: 6, rimDirY: -5, bottomFade: 0.05 }"), 'legs zen hero composition');
-  assert.ok(posterBlock.includes(": { cx: 664, bottomY: 544, height: 406, rimDirX: 6, rimDirY: -5, bottomFade: 0.05 }"), 'push frontSit composition');
-  assert.ok(posterBlock.includes("const isSoftRim = isZenHero || (bodyweightOnly && split.key === 'legs');"), 'legs zen hero and bodyweight legs share soft rim branch');
-  assert.ok(posterBlock.includes('const rimSoft = isSoftRim ? 0.65 : 1;'), 'legs/bodyweight-legs rim alpha softened to 65% (~35% less)');
-  assert.ok(posterBlock.includes('rimStrength: (isPR ? 0.78 : 0.70) * rimSoft,'), 'rim strength multiplied by rimSoft');
-  assert.ok(posterBlock.includes('rimBloom: isSoftRim ? 0.13 : 0.20,'), 'legs/bodyweight-legs rim bloom softened to 0.13 from 0.20');
-  assert.ok(posterBlock.includes('rimBlur: isSoftRim ? 2.2 : 3.2,'), 'legs/bodyweight-legs rim blur softened to 2.2 from 3.2');
-  assert.ok(posterBlock.includes('bloomBlur: isSoftRim ? 3.6 : 5.5,'), 'legs/bodyweight-legs bloom blur softened to 3.6 from 5.5');
-  assert.ok(posterBlock.includes('backGlowAlpha: isSoftRim ? 0.17 : 0.26,'), 'legs/bodyweight-legs back glow alpha softened to 0.17 from 0.26');
-  assert.ok(html.includes("const sealX = heroKey === 'sideLeft' ? 442 : (W - M - 48);") && html.includes("const sealY = heroKey === 'sideLeft' ? 214 : 212;"), 'PR seal pulled to (442,214) avoiding tail');
-  assert.ok(html.includes("drawEditorialPrSeal(ctx, sealX, sealY, '新纪录');"), 'PR seal label 新纪录');
-  assert.ok(html.includes('const px = W - M - 96; // 740') && html.includes('const py = 582;') && html.includes('const rad = 82;'), 'photo mode dark glass medallion at (740,582) r=82');
-  assert.ok(html.includes("const badgeTxt = d.badgeTag || (isPR ? '★ 新纪录 · 菲认证' : '菲陪你练 · ' + split.badgeTag);"), 'photo Chinese badge');
+  assert.equal(r.cards.push.data.bodyweightOnly, false);
+  assert.equal(r.cards.push.data.prBanner, '');
+  assert.equal(r.cards.pullPR.data.prBanner, '新纪录 · 高位下拉 60 kg × 10');
+  assert.equal(r.cards.pullPR.data.prDetail, '高位下拉 刷新个人纪录');
+  assert.equal(r.cards.pullPR.data.prBadgeText, '高位下拉 · 最重纪录');
+  assert.equal(r.cards.photoPR.data.prBanner, '新纪录 · 卧推 · 杠铃 70 kg × 8');
+  assert.equal(r.cards.photoPR.data.prDetail, '卧推 · 杠铃 刷新个人纪录');
+  assert.equal(r.cards.photoPR.data.prBadgeText, '卧推 · 杠铃 · 最多次纪录');
+  assert.equal(r.cards.bw.data.bodyweightOnly, true);
+  assert.deepEqual(r.cards.bw.data.loads, ['自重 × 15']);
+  assert.equal(r.cards.legs.data.focus, '股四头 · 臀腿 · 腘绳肌');
+  assert.equal(r.cards.many.data.selectedTop6, true);
+  assert.equal(r.cards.many.data.totalExerciseCount, 8);
+  assert.deepEqual(r.cards.many.data.exerciseNames, ['动作0', '动作7', '动作6', '动作5', '动作4', '动作3']);
+  for (const missing of ['动作1', '动作2']) {
+    assert.ok(!r.cards.many.texts.includes(missing), `Top 6 excludes lower-volume ${missing}`);
+  }
+  assert.equal(r.cards.many.data.exerciseNames[0], '动作0', 'PR exercise forced to top of Top 6');
+  assert.equal(r.cards.empty.data.empty, true);
+  assert.equal(r.cards.empty.data.selectedTop6, false);
 
-  // PR photo uses Chinese PR badge and no hero cover caption; non-PR photo likewise.
-  assert.ok(r.cards.photoPR.texts.some(t => t.includes('★ 新纪录 · 菲认证')));
-  assert.ok(!r.cards.photoPR.texts.some(t => t.includes('菲陪你练 · 推完收工')));
-  for (const key of ['photo', 'photoPR']) {
-    assert.ok(!r.cards[key].texts.some(t => t === '撑过来了' || t === '稳推每一组，胸肩在线'), `${key}: photo mode must not draw hero captions`);
-  }
-  // Check Chinese-only watermark: only one PUSH / PULL / LEGS token allowed.
-  for (const [key, token] of [['push', 'PUSH'], ['pullPR', 'PULL'], ['legs', 'LEGS'], ['bw', 'LEGS']]) {
-    const matches = r.cards[key].texts.filter(t => t === token);
-    assert.equal(matches.length, 1, `${key}: only oversized ${token} watermark remains English`);
-  }
+  // Static Plan A composition constants: themes, action dims, ring geometry, grain, empty copy.
+  assert.ok(html.includes("0: { acc: '#E08A45', accRgb: '224, 138, 69', rim: '#F2C094' },"));
+  assert.ok(html.includes("1: { acc: '#6AAED6', accRgb: '106, 174, 214', rim: '#B8DCF2' },"));
+  assert.ok(html.includes("2: { acc: '#5BB588', accRgb: '91, 181, 136', rim: '#ACE2C6' }"));
+  assert.ok(html.includes("const PA_PR_GOLD = '#E6C36E';"));
+  assert.ok(html.includes("actionPush: [743, 760],") && html.includes("actionPull: [760, 692],") && html.includes("actionLegs: [760, 680]"));
+  assert.ok(html.includes("const stageH = 610;"));
+  assert.ok(html.includes("stageBg.addColorStop(0, '#1C2028');") && html.includes("stageBg.addColorStop(0.55, '#12151A');") && html.includes("stageBg.addColorStop(1, '#0C0E12');"));
+  assert.ok(html.includes("ctx.strokeStyle = 'rgba(255, 255, 255, 0.032)';"));
+  assert.ok(html.includes("const ringCx = !feiEnabled ? (W / 2) : (split === 2 ? 564 : (split === 0 ? 560 : 556));"));
+  assert.ok(html.includes("drawH = 516;"));
+  assert.ok(html.includes("drawW = split === 2 ? 524 : 540;"));
+  assert.ok(html.includes("const cx = split === 2 ? 564 : (split === 0 ? 560 : 556);"));
+  assert.ok(html.includes("const bottomY = stageH - (split === 0 ? 2 : 6);"));
+  assert.ok(html.includes("paDrawTrackedText(ctx, '目标肌群', anaBoxX + anaBoxW / 2, anaBoxY + 24, 2, 'center');"));
+  assert.ok(html.includes("paApplyGrain(ctx, W, H, 'film', 0.24);"));
+  assert.ok(html.includes("ctx.fillText(d.emptyText || '本次训练已完成 · 暂无已完成正式组明细', W / 2, matY + 70);"));
+  assert.ok(html.includes("const suffix = `共 ${totalEx} 项动作 · 精选 Top 6`;"));
+  assert.ok(html.includes("const feiEnabled = d.feiEnabled !== false;"));
+  assert.ok(html.includes("paDrawTrackedText(ctx, `健身记录  ·  ${d.splitFull || '推日训练'}  ·  ${feiEnabled ? '菲陪你练' : '力量训练档案'}`, M, H - 30, 1.5, 'left');"));
+
   // User-defined English action name is allowed (only user content carries Latin letters).
   const custom = r.cards.custom;
-  assert.deepEqual(custom.images, ['fei-front-sit.webp']);
+  assert.deepEqual(custom.images, ['fei-action-push.webp']);
+  assert.equal(custom.height, 1074);
   assert.ok(custom.texts.some(t => String(t).includes('Bulgarian Split Squat')), 'user-defined action name preserved');
-  auditChineseOnly(custom.texts, 'custom', ['Bulgarian Split Squat']);
+  auditPlanAChineseOnly(custom.texts, 'custom', ['Bulgarian Split Squat']);
 
-  // Switch off: direct legacy poster, no Fei draw/seal, Chinese-only legacy copy.
-  assert.equal(r.off.isPromise, false, 'off buildShareCardDataUrl falls back to legacy sync result');
+  // Switch off: Plan A minimal mode (not legacy), no action Fei image / anatomy badge, neutral footer.
+  assert.equal(r.off.isPromise, true, 'off buildShareCardDataUrl still renders Plan A minimal asynchronously');
+  assert.equal(r.off.data.feiEnabled, false);
   assert.ok(r.off.url.startsWith('data:image/png;base64,'));
   assert.deepEqual(r.off.images, [], 'off: no Fei drawImage');
-  assert.equal(r.off.sealArc, false, 'off: no PR seal');
+  assert.equal(r.off.height, 1074);
   const offJoined = r.off.texts.join('|');
-  assert.ok(offJoined.includes('健身记录 · 练后分享'), 'off keeps legacy colophon');
-  for (const v2 of ['菲陪你练', '★ 新纪录达成', '三花陪练 · 菲', '推完收工 · 撑过来了', '菲陪你练 · 视觉特刊']) {
-    assert.ok(!offJoined.includes(v2), 'off: V2 caption removed: ' + v2);
+  assert.ok(offJoined.includes('健身记录  ·  拉日训练  ·  力量训练档案'), 'off keeps neutral Plan A footer');
+  assert.ok(offJoined.includes('拉日训练') && offJoined.includes('背 · 肩后束 · 二头'), 'off minimal hero split title + focus');
+  assert.ok(!offJoined.includes('目标肌群'), 'off minimal mode hides anatomy badge');
+  assert.ok(!offJoined.includes('菲陪你练'), 'off minimal mode never renders Fei copy');
+  assert.ok(!offJoined.includes('健身记录 · 练后分享'), 'off does not fall back to legacy poster');
+  for (const legacy of ['推完收工', '拉完收工', '视觉特刊', '练后海报', '三花陪练 · 菲']) {
+    assert.ok(!offJoined.includes(legacy), 'off: legacy copy removed: ' + legacy);
   }
-  auditChineseOnly(r.off.texts, 'off');
+  auditPlanAChineseOnly(r.off.texts, 'off');
 
   // Canvas taint (file:// / CORS): rejects toDataURL but falls back gracefully to legacy PNG.
   assert.ok(r.taint.url.startsWith('data:image/png;base64,'), 'taint fallback returns PNG data URL');
   assert.ok(r.taint.texts.includes('健身记录 · 练后分享'), 'taint fallback renders legacy poster');
   assert.equal(r.taint.isPromise, true);
+  auditChineseOnly(r.taint.texts, 'taint');
 });
 
 test('菲陪你练开关：默认开启、持久化、设置区 UI 与时间戳优先的同步合并', () => {

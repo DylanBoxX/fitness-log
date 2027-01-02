@@ -40,6 +40,9 @@ const ASSETS = {
   'fei-face-hd.webp': [357, 360],
   'fei-avatar-128.webp': [128, 128],
   'fei-paw-hd.webp': [144, 300],
+  'fei-action-push.webp': [743, 760],
+  'fei-action-pull.webp': [760, 692],
+  'fei-action-legs.webp': [760, 680],
   'fei-rest-spin-squint.gif': [400, 400],
   'fei-rest-spin-squint-static.webp': [400, 400]
 };
@@ -134,7 +137,7 @@ async function testRealServerAssets() {
       }
     }
     assert.ok(!log.includes('qa-fei-server-key'), 'server log must not leak access key');
-    console.log('ok - real server/server.mjs serves preview + 10 Fei assets (9 WebP image/webp + 1 GIF image/gif)');
+    console.log('ok - real server/server.mjs serves preview + 13 Fei assets (12 WebP image/webp + 1 GIF image/gif)');
   } finally {
     killTree(proc);
     await sleep(250);
@@ -540,7 +543,7 @@ async function main() {
     for(const [k,img] of Object.entries(loaded)) dims[FeiStudioV2.ASSET_FILES[k]]=[img.naturalWidth,img.naturalHeight];
     return JSON.stringify({count:imgs.length,names:names.slice().sort(),dims,fetchInfo});
   })()`));
-  assert.equal(preloadInfo.count, 10, 'FeiStudioV2.preloadAll loads all 10 Fei assets');
+  assert.equal(preloadInfo.count, 13, 'FeiStudioV2.preloadAll loads all 13 Fei assets');
   assert.deepEqual(preloadInfo.names, Object.keys(ASSETS).sort());
   for (const f of Object.keys(ASSETS)) {
     assert.deepEqual(preloadInfo.dims[f], ASSETS[f], f + ' natural dimensions');
@@ -550,7 +553,7 @@ async function main() {
     assert.match(fi.type, expectedMime, f + ' content-type');
     assert.equal(fi.bytes, fs.statSync(path.join(previewRoot, 'assets', 'fei', f)).size, f + ' bytes');
   }
-  console.log('ok - browser preloadAll + fetch verifies 10 Fei assets with expected dimensions and MIME');
+  console.log('ok - browser preloadAll + fetch verifies 13 Fei assets with expected dimensions and MIME');
 
   const seedSpace = async ({ withHistory = false, oneFormalFirst = false } = {}) => {
     await evalJS(`(()=>{
@@ -1222,45 +1225,47 @@ async function main() {
       const ret=buildShareCardDataUrl(p.sess,p.date,p.sceneId);
       const isPromise=!!(ret&&typeof ret.then==='function');
       const url=await ret;
-      const images=[...new Set(window.__cardDrawnSrcs.map(x=>String(x).split('/').pop()))].sort();
-      return JSON.stringify({url,isPromise,texts:window.__cardTexts.slice(),images,arcs:window.__cardArcs.slice(),plan:shareCardPlan(p.sess),metrics:shareCardMetrics(p.sess)});
+      const images=[...new Set(window.__cardDrawnSrcs
+        .map(x=>String(x))
+        .filter(s=>/fei-[a-z0-9-]+\.(webp|gif)/i.test(s))
+        .map(s=>s.split('/').pop()))].sort();
+      const sceneDrawn=window.__cardDrawnSrcs.some(x=>String(x).startsWith('data:image/svg+xml'));
+      return JSON.stringify({url,isPromise,texts:window.__cardTexts.slice(),images,sceneDrawn,arcs:window.__cardArcs.slice(),plan:shareCardPlan(p.sess),metrics:shareCardMetrics(p.sess)});
     })()`));
     return info;
   };
   const assertChineseOnly = (texts, label) => {
     for (const raw of texts) {
       const text = String(raw);
-      const stripped = text.replace(/PUSH|PULL|LEGS|REST/g, '').replace(/kg|lb/g, '');
+      const stripped = text.replace(/Top 6/g, '').replace(/kg|lb/g, '');
       assert.ok(!/[A-Za-z]/.test(stripped), `${label}: share card leaked English text "${text}"`);
     }
-    for (const forbidden of ['NEW PR', 'FEI COMPANION', 'CALICO', 'BODYWEIGHT', 'FEI EDITION', 'FEI ·', 'EDITORIAL', 'CALIBRATED', 'SAMPLE']) {
+    for (const forbidden of ['NEW PR', 'FEI COMPANION', 'CALICO', 'BODYWEIGHT', 'FEI EDITION', 'FEI ·', 'EDITORIAL', 'CALIBRATED', 'SAMPLE', 'PUSH', 'PULL', 'LEGS']) {
       assert.ok(!texts.join('|').includes(forbidden), `${label}: forbidden ${forbidden}`);
     }
   };
   const cards = [
-    { name: 'push', session: baseSession, scene: '', file: 'share-push-900.png', asset: 'fei-front-sit.webp', expect: ['健身记录', '菲陪你练 · 视觉特刊', '推完收工', '撑过来了', '稳推每一组，胸肩在线', '推日 · 练后海报', '健身记录 · 菲陪你练'], noText: [] },
-    { name: 'pull-pr', session: pullPrSession, scene: '', file: 'share-pull-pr-900.png', asset: 'fei-side-left.webp', expect: ['新纪录达成', '拉背很稳', '全拿捏了', '高位下拉 刷新个人纪录', '★ 高位下拉 · 最重纪录', '新纪录', '拉日 · 练后海报'], seal: true, noText: [] },
-    { name: 'legs', session: legsSession, scene: '', file: 'share-legs-900.png', asset: 'fei-3d-zen-hero.webp', expect: ['腿日幸存', '今天没逃腿', '蹲完还在，值得纪念', '腿日 · 练后海报'], noText: [] },
-    { name: 'bodyweight', session: bodyweightSession, scene: '', file: 'share-bodyweight-900.png', asset: 'fei-side-right.webp', expect: ['菲陪你练 · 自重特刊', '自重打卡', '稳扎稳打', '无需器械，节奏同样在线', '自重训练', '完成 30 次', '腿日 · 练后海报'], noText: [] },
-    { name: 'photo', session: photoSession, scene: 'plates_glow', file: 'share-photo-900.png', asset: 'fei-face-hd.webp', expect: ['菲陪你练 · 推完收工', '推日 · 练后海报'], noText: ['撑过来了', '稳推每一组，胸肩在线'] }
+    { name: 'push', session: baseSession, scene: '', file: 'share-push-900.png', asset: 'fei-action-push.webp', height: 1074, expect: ['健身记录  ·  推日', '2026.12.20  周日', '目标肌群', '胸 · 肩前束 · 三头', '总训练量', '正式组数', '训练时长', '平均组休', '动作战绩明细  ·  2 项核心动作', '60 kg × 8', '25 kg × 12', '健身记录  ·  推日训练  ·  菲陪你练'], noText: ['推完收工', '视觉特刊', '练后海报', '菲陪你练 ·'] },
+    { name: 'pull-pr', session: pullPrSession, scene: '', file: 'share-pull-pr-900.png', asset: 'fei-action-pull.webp', height: 1074, expect: ['健身记录  ·  拉日', '目标肌群', '背 · 肩后束 · 二头', '★  新纪录 · 高位下拉 60 kg × 10', '新纪录', '高位下拉', '15 kg × 12', '健身记录  ·  拉日训练  ·  菲陪你练'], noText: ['新纪录达成', '推完收工', '视觉特刊', '练后海报'] },
+    { name: 'legs', session: legsSession, scene: '', file: 'share-legs-900.png', asset: 'fei-action-legs.webp', height: 1074, expect: ['健身记录  ·  腿日', '目标肌群', '股四头 · 臀腿 · 腘绳肌', '80 kg × 8', '32.5 kg × 10', '健身记录  ·  腿日训练  ·  菲陪你练'], noText: ['腿日幸存', '新纪录', '练后海报'] },
+    { name: 'bodyweight', session: bodyweightSession, scene: '', file: 'share-bodyweight-900.png', asset: 'fei-action-legs.webp', height: 1074, expect: ['完成总次数', '完成 30 次', '自重 × 15', '2 组', '健身记录  ·  腿日训练  ·  菲陪你练'], noText: ['自重特刊', '自重打卡', '自重训练', '练后海报'] },
+    { name: 'photo', session: photoSession, scene: 'plates_glow', file: 'share-photo-900.png', asset: 'fei-action-push.webp', height: 1074, sceneDrawn: false, expect: ['目标肌群', '胸 · 肩前束 · 三头', '60 kg × 8', '25 kg × 12', '健身记录  ·  推日训练  ·  菲陪你练'], noText: ['推完收工', '撑过来了', '稳推每一组，胸肩在线', '练后海报'] }
   ];
   for (const card of cards) {
     const info = await buildCard(card.session, '2026-12-20', card.scene);
     assert.equal(info.isPromise, true, card.name + ': buildShareCardDataUrl returns Promise while on');
     assert.ok(info.url.startsWith('data:image/png;base64,'), card.name + ': PNG data URL');
-    assert.deepEqual(info.images, [card.asset], card.name + ': hero WebP mapping');
+    assert.deepEqual(info.images, [card.asset], card.name + ': action WebP mapping');
+    assert.equal(info.plan.height, card.height, card.name + ': Plan A dynamic height');
+    assert.equal(info.sceneDrawn, !!card.sceneDrawn, card.name + ': photo scene drawing');
     const joined = info.texts.join('|');
     for (const e of card.expect) assert.ok(joined.includes(e), `${card.name}: expected Chinese text ${e}`);
     for (const n of card.noText) assert.ok(!joined.includes(n), `${card.name}: must not include ${n}`);
-    if (card.seal) {
-      assert.ok(info.arcs.some(a => Math.abs(a[0] - 442) < 0.01 && Math.abs(a[1] - 214) < 0.01 && Math.abs(a[2] - 48) < 0.01), card.name + ': gold foil seal ring at (442,214)');
-    } else {
-      assert.ok(!info.arcs.some(a => Math.abs(a[0] - 442) < 0.01 && Math.abs(a[1] - 214) < 0.01 && Math.abs(a[2] - 48) < 0.01), card.name + ': no PR foil seal');
-    }
     assertChineseOnly(info.texts, card.name);
     const png = savePngDataUrl(info.url, card.file);
     assert.equal(png.width, 900);
     assert.equal(png.height, info.plan.height, card.name + ': height matches shareCardPlan');
+    assert.equal(png.height, card.height, card.name + ': rendered PNG height');
     assert.ok(png.bytes > 50000, card.name + ': PNG bytes');
     console.log(`ok - ${card.name} share card exported 900x${png.height} (${png.bytes} bytes) -> qa/fei-companion/evidence/${card.file}`);
   }
@@ -1430,21 +1435,26 @@ async function main() {
   assert.equal(offActive.repsHit && offActive.weightHit, true);
   assertGeoFits(offActive.geo, 'off active 360x475');
 
-  // Share card fallback to legacy cat-free design when off.
+  // Share card fallback to Plan A minimal (Fei-off) design when off.
   const offCard = JSON.parse(await evalJS(`(async()=>{
     window.__cardTexts=[];window.__cardDrawnSrcs=[];window.__cardArcs=[];
     const sess=S().days['2026-12-20'].sessions[0];
     const ret=buildShareCardDataUrl(sess,'2026-12-20','');
-    return JSON.stringify({isPromise:!!(ret&&typeof ret.then==='function'),url:await ret,texts:window.__cardTexts.slice(),images:window.__cardDrawnSrcs.slice(),arcs:window.__cardArcs.slice()});
+    return JSON.stringify({isPromise:!!(ret&&typeof ret.then==='function'),url:await ret,texts:window.__cardTexts.slice(),images:window.__cardDrawnSrcs.slice(),arcs:window.__cardArcs.slice(),plan:shareCardPlan(sess)});
   })()`));
-  assert.equal(offCard.isPromise, true, 'off share card asynchronously encodes legacy PNG');
+  assert.equal(offCard.isPromise, true, 'off share card asynchronously renders Plan A minimal PNG');
   assert.ok(offCard.url.startsWith('data:image/png;base64,'));
   assert.deepEqual(offCard.images, [], 'off share card draws no WebP');
   assert.equal(offCard.arcs.some(a => a[0] === 442 && a[1] === 214 && a[2] === 48), false, 'off share card has no PR seal');
+  assert.equal(offCard.plan.height, 1074, 'off minimal keeps Plan A dynamic height');
   const offTextsJoined = offCard.texts.join('|');
-  assert.ok(offTextsJoined.includes('健身记录 · 练后分享'), 'off share card keeps legacy colophon');
-  for (const forbidden of ['菲陪你练', '三花陪练 · 菲', '★ 新纪录达成', '推完收工 · 撑过来了', '菲陪你练 · 视觉特刊', '推完收工 · 撑过来了']) {
-    assert.ok(!offTextsJoined.includes(forbidden), 'off share card drops Fei caption: ' + forbidden);
+  assert.ok(offTextsJoined.includes('健身记录  ·  推日训练  ·  力量训练档案'), 'off share card keeps neutral Plan A footer');
+  assert.ok(offTextsJoined.includes('推日训练') && offTextsJoined.includes('胸 · 肩前束 · 三头'), 'off minimal hero split title + focus');
+  assert.ok(!offTextsJoined.includes('目标肌群'), 'off minimal hides anatomy badge');
+  assert.ok(!offTextsJoined.includes('菲陪你练'), 'off share card drops Fei copy');
+  assert.ok(!offTextsJoined.includes('健身记录 · 练后分享'), 'off share card does not fall back to legacy poster');
+  for (const forbidden of ['三花陪练 · 菲', '★ 新纪录达成', '推完收工 · 撑过来了', '菲陪你练 · 视觉特刊', '推完收工 · 撑过来了']) {
+    assert.ok(!offTextsJoined.includes(forbidden), 'off share card drops legacy copy: ' + forbidden);
   }
   assertChineseOnly(offCard.texts, 'off-share');
 
@@ -1488,7 +1498,9 @@ async function main() {
   const reloadOffCard = JSON.parse(await evalJS(`(async()=>{window.__cardTexts=[];window.__cardDrawnSrcs=[];const sess=S().days['2026-12-20'].sessions[0];const ret=await buildShareCardDataUrl(sess,'2026-12-20','');return JSON.stringify({ok:typeof ret==='string'&&ret.startsWith('data:image/png;base64,'),images:window.__cardDrawnSrcs.slice(),texts:window.__cardTexts.slice()});})()`));
   assert.equal(reloadOffCard.ok, true);
   assert.deepEqual(reloadOffCard.images, []);
-  assert.ok(reloadOffCard.texts.join('|').includes('健身记录 · 练后分享'));
+  const reloadOffJoined = reloadOffCard.texts.join('|');
+  assert.ok(reloadOffJoined.includes('健身记录  ·  推日训练  ·  力量训练档案'), 'reloaded off share card keeps neutral Plan A footer');
+  assert.ok(!reloadOffJoined.includes('菲陪你练') && !reloadOffJoined.includes('健身记录 · 练后分享'));
 
   // Toggle back on through unified Settings page UI: timestamp advances, exactly one full Fei stage returns, sync pushes true.
   await evalJS(`(()=>{if(!S().draft)newDraft(0,today(),false);go('settings');return true})()`);
@@ -1516,7 +1528,7 @@ async function main() {
   // Final page/console error assertions before file:// navigation.
   assert.deepEqual(pageErrors, [], 'zero uncaught page errors');
   assert.deepEqual(consoleErrors, [], 'zero console errors');
-  console.log('ok - switch toggle off/on removes/restores all Fei DOM, legacy share fallback, timestamp merge protects state');
+  console.log('ok - switch toggle off/on removes/restores all Fei DOM, Plan A minimal share fallback, timestamp merge protects state');
 
   // -------------------------------------------------------------------------
   // Flow 8: file:// (tainted Canvas) graceful legacy fallback, no uncaught errors
@@ -1549,7 +1561,7 @@ async function main() {
   assert.equal(fileCard.isPromise, true);
   assert.ok(fileCard.url.startsWith('data:image/png;base64,'), 'file:// taint fallback returns PNG data URL');
   assert.ok(fileCard.texts.includes('健身记录 · 练后分享'), 'file:// taint fallback renders legacy poster colophon');
-  assert.deepEqual(fileCard.images, ['fei-front-sit.webp'], 'file:// attempted V2 WebP draw before fallback');
+  assert.deepEqual(fileCard.images, ['fei-action-push.webp'], 'file:// attempted Plan A action WebP draw before fallback');
   assert.deepEqual(pageErrors, [], 'file:// taint fallback produced zero uncaught page errors');
   console.log('ok - file:// tainted canvas share card gracefully falls back to legacy PNG without uncaught exceptions');
   assert.deepEqual(consoleErrors, [], 'zero console errors after file:// taint fallback');

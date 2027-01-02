@@ -228,8 +228,14 @@ test('每个动作只汇总体数、平均重量和平均次数，保留原顺�
   assert.equal(result.list[2].avgWeight, 0);
   assert.equal(result.list[2].avgWeightUnit, 'kg');
   assert.equal(result.list[2].avgReps, 12);
+  assert.equal(result.list[0].formalVolume, 1820);
+  assert.equal(result.list[0].formalReps, 30);
+  assert.equal(result.list[0].isPR, false);
   assert.equal(result.plan.exercises.length, 3);
-  assert.equal(result.plan.exercises.every(x => !('lines' in x) && Number.isFinite(x.summaryY)), true);
+  assert.equal(result.plan.height, 1240);
+  assert.equal(result.plan.matrixTop, 828);
+  assert.equal(result.plan.exercises.every(x => !('lines' in x) && x.formalVolume != null && x.formalReps != null && typeof x.isPR === 'boolean'), true);
+  assert.deepEqual(result.plan.exercises.map(x => x.id), ['barbell_bench_press', 'cable_pushdown', 'crunch']);
   assert.equal(result.metrics.exerciseCount, 3);
 });
 
@@ -311,8 +317,9 @@ test('平均重量与平均次数：重量次数分别算术平均，混合单�
     ];
     const sess={id:'avg',kind:0,startedAt:1,completedAt:2,durationSeconds:600,sets,notes:{},samplePhotoId:''};
     const list=shareCardExerciseList(sess);
+    const data=buildShareCardV2Data(sess,'2026-12-20','');
     buildShareCardDataUrl(sess,'2026-12-20','');
-    return {list,texts:__lastCanvas.texts.map(t=>t.text)};
+    return {list,data,texts:__lastCanvas.texts.map(t=>t.text)};
   })()`);
   const row = id => result.list.find(x => x.id === id);
   const mixed = row('cable_row');
@@ -339,12 +346,20 @@ test('平均重量与平均次数：重量次数分别算术平均，混合单�
   assert.equal(bench.formalCount, 2);
   assert.equal(bench.avgWeight, 50, 'warmup must not affect formal average');
   assert.equal(bench.avgReps, 9);
+  const cell = key => result.data.exercises.find(x => x.name.includes(key));
+  assert.equal(cell('划船').loadText, '48.45 kg × 8.33');
+  assert.equal(cell('下压').loadText, '37.5 lb × 11');
+  assert.equal(cell('卷腹').loadText, '自重 × 11', 'bodyweight row should render as 自重 instead of 0 kg');
+  assert.equal(cell('卷腹').bodyweightOnly, true);
+  assert.equal(cell('卧推').loadText, '50 kg × 9');
+  assert.equal(cell('推肩机').loadText, '—');
+  assert.equal(cell('推肩机').setsText, '热身 1 组');
   const joined = result.texts.join('|');
-  assert.ok(joined.includes('平均重量 48.45 kg · 平均次数 8.33 次'));
-  assert.ok(joined.includes('平均重量 37.5 lb · 平均次数 11 次'));
-  assert.ok(joined.includes('平均重量 自重 · 平均次数 11 次'), 'bodyweight row should render as 自重 instead of 0 kg');
-  assert.ok(joined.includes('平均重量 50 kg · 平均次数 9 次'));
-  assert.ok(joined.includes('平均重量 — · 平均次数 —'), 'warmup-only exercise must show missing averages, not zeros');
+  assert.ok(joined.includes('48.45 kg × 8.33'));
+  assert.ok(joined.includes('37.5 lb × 11'));
+  assert.ok(joined.includes('自重 × 11'));
+  assert.ok(joined.includes('50 kg × 9'));
+  assert.ok(joined.includes('—'));
   assert.ok(!result.texts.some(t => t.includes('× 10 次') || t.includes('× 8 次')), 'poster must not draw per-set detail rows');
 });
 
@@ -384,16 +399,17 @@ test('明确区分热身与正式组，热身不计入正式组汇总和训练�
   assert.equal(result.metrics.totalVolume, 1350);
   assert.equal(result.url, 'data:image/png;base64,FAKE');
   assert.equal(result.canvas.width, 900);
+  assert.equal(result.canvas.height, 1074);
   const joined = result.texts.join('|');
-  assert.ok(joined.includes('正式 3 组 · 热身 2 组'), 'poster stats should show formal and warmup counts');
-  assert.ok(joined.includes('正式 0 组 · 热身 1 组'));
-  assert.ok(joined.includes('平均重量 61.67 kg · 平均次数 7.33 次'));
-  assert.ok(joined.includes('平均重量 — · 平均次数 —'));
-  assert.ok(!joined.includes('单侧'), 'exported poster must not contain per-side labels');
+  assert.ok(joined.includes('61.67 kg × 7.33'));
+  assert.ok(joined.includes('热身 1 组'), 'warmup-only cell header shows warmup count');
+  assert.ok(joined.includes('—'), 'warmup-only cell load is missing, not zero');
+  assert.ok(joined.includes('正式组数'));
+  assert.ok(!joined.includes('单侧'), 'plain sets must not contain per-side labels');
   assert.ok(!joined.includes('40 kg × 10 次') && !joined.includes('60 kg × 8 次') && !joined.includes('20 kg × 12 次'), 'per-set detail rows are removed');
 });
 
-test('画布高度随全部动作明细延展：少动作保持最小高度，多动作完整可读', () => {
+test('动态高度与 Top 6：0/1-2/3-4/5+/7+ 动作自适应画幅，7+ 按正式单量取前六', () => {
   const ctx = newCtx();
   const result = json(ctx, `(()=>{
     const one={id:'one',kind:1,startedAt:1,completedAt:2,durationSeconds:300,sets:[
@@ -416,6 +432,12 @@ test('画布高度随全部动作明细延展：少动作保持最小高度，�
     const um=buildShareCardDataUrl(many,'2026-12-20','plates_glow');
     const cm={width:__lastCanvas.canvas.width,height:__lastCanvas.canvas.height};
     const texts=__lastCanvas.texts.map(t=>t.text);
+    const two={id:'two',kind:0,startedAt:1,completedAt:2,durationSeconds:300,sets:sets.slice(0,8),notes:{},samplePhotoId:''};
+    const pTwo=shareCardPlan(two);
+    const four={id:'four',kind:0,startedAt:1,completedAt:2,durationSeconds:300,sets:sets.slice(0,16),notes:{},samplePhotoId:''};
+    const pFour=shareCardPlan(four);
+    const six={id:'six',kind:0,startedAt:1,completedAt:2,durationSeconds:300,sets:sets.slice(0,24),notes:{},samplePhotoId:''};
+    const pSix=shareCardPlan(six);
     const longSets=[];
     for(let i=0;i<24;i++){
       const id='long_exercise_'+i;
@@ -429,37 +451,49 @@ test('画布高度随全部动作明细延展：少动作保持最小高度，�
     return {
       p1: {height:p1.height,empty:p1.empty,count:p1.exercises.length},
       c1,u1,
-      pm:{height:pm.height,empty:pm.empty,count:pm.exercises.length,contentBottom:pm.contentBottom,lastSummaryY:pm.exercises.at(-1).summaryY},
+      pTwo: {height:pTwo.height,count:pTwo.exercises.length},
+      pFour: {height:pFour.height,count:pFour.exercises.length},
+      pSix: {height:pSix.height,count:pSix.exercises.length},
+      pm:{height:pm.height,empty:pm.empty,count:pm.exercises.length,rows:pm.rows,total:pm.totalExerciseCount,top6:pm.selectedTop6,names:pm.exercises.map(x=>x.name)},
       cm,umValid:um.startsWith('data:image/png;base64,'),
-      pl:{height:pl.height,contentBottom:pl.contentBottom,count:pl.exercises.length,lastSummaryY:pl.exercises.at(-1).summaryY},
+      pl:{height:pl.height,count:pl.exercises.length,total:pl.totalExerciseCount,top6:pl.selectedTop6},
       cl,ulValid:ul.startsWith('data:image/png;base64,'),texts
     };
   })()`);
   assert.equal(result.p1.empty, false);
   assert.equal(result.p1.count, 1);
-  assert.equal(result.p1.height, 1260);
+  assert.equal(result.p1.height, 1074);
   assert.equal(result.c1.width, 900);
-  assert.equal(result.c1.height, 1260);
+  assert.equal(result.c1.height, 1074);
+  assert.equal(result.pTwo.height, 1074);
+  assert.equal(result.pTwo.count, 2);
+  assert.equal(result.pFour.height, 1240);
+  assert.equal(result.pFour.count, 4);
+  assert.equal(result.pSix.height, 1406);
+  assert.equal(result.pSix.count, 6);
   assert.equal(result.pm.empty, false);
-  assert.equal(result.pm.count, 12);
-  assert.ok(result.pm.height > 2000, 'many exercise poster should extend canvas height');
-  assert.ok(result.pm.height >= result.pm.contentBottom + 78);
-  assert.ok(result.pm.lastSummaryY < result.pm.height - 52, 'last summary row must stay above footer divider');
+  assert.equal(result.pm.count, 6);
+  assert.equal(result.pm.total, 12);
+  assert.equal(result.pm.top6, true);
+  assert.equal(result.pm.height, 1406);
+  assert.equal(result.pm.rows, 6);
+  assert.deepEqual(result.pm.names, ['卷腹','锤式弯举','坐姿划船','高位下拉','坐姿腿屈伸','罗马尼亚硬拉']);
   assert.equal(result.cm.width, 900);
   assert.equal(result.cm.height, result.pm.height);
   assert.equal(result.umValid, true);
-  assert.equal(result.pl.count, 24);
-  assert.ok(result.pl.height > 3000, 'long poster should extend for all exercises');
-  assert.ok(result.pl.height >= result.pl.contentBottom + 78);
-  assert.ok(result.pl.lastSummaryY < result.pl.height - 52, 'last long-poster row must stay above footer divider');
+  assert.equal(result.pl.count, 6);
+  assert.equal(result.pl.total, 24);
+  assert.equal(result.pl.top6, true);
+  assert.equal(result.pl.height, 1406);
   assert.equal(result.cl.width, 900);
   assert.equal(result.cl.height, result.pl.height);
   assert.equal(result.ulValid, true);
   const joined = result.texts.join('|');
-  for (const name of ['卧推 · 杠铃','上斜卧推','坐姿推胸','左右独立坐姿推肩机','下压','深蹲 · 杠铃','罗马尼亚硬拉','坐姿腿屈伸','高位下拉','坐姿划船','锤式弯举','卷腹']) {
-    assert.ok(joined.includes(name), 'poster should include exercise ' + name);
+  for (const name of ['罗马尼亚硬拉','坐姿腿屈伸','高位下拉','坐姿划船','锤式弯举','卷腹']) {
+    assert.ok(joined.includes(name), 'poster should include top-6 exercise ' + name);
   }
-  assert.ok(joined.includes('平均重量 53.5 kg · 平均次数 7.33 次'), 'last exercise summary should be drawn in full');
+  assert.ok(joined.includes('共 12 项动作 · 精选 Top 6'));
+  assert.ok(joined.includes('53.5 kg × 7.33'), 'top exercise load should be drawn in full');
   assert.ok(!joined.includes('× 6 次'), 'old per-set rows must be absent');
   assert.ok(!joined.includes('单侧'));
 
@@ -469,27 +503,32 @@ test('画布高度随全部动作明细延展：少动作保持最小高度，�
     buildShareCardDataUrl(sess,'2026-12-20','');
     return {height:plan.height,empty:plan.empty,texts:__lastCanvas.texts.map(t=>t.text)};
   })()`);
-  assert.equal(empty.height, 1260);
+  assert.equal(empty.height, 980);
   assert.equal(empty.empty, true);
-  assert.ok(empty.texts.some(t => t.includes('暂无已完成训练组明细')));
+  assert.ok(empty.texts.some(t => t === '本次训练已完成 · 暂无已完成正式组明细'));
 });
 
-test('保留方向 C 推拉腿固定视觉、默认底图、自选照片、保存图片与分享入口', () => {
+test('保留方案 A 推拉腿固定视觉、默认底图、自选照片、保存图片与分享入口', () => {
   const ctx = newCtx();
   const result = json(ctx, `(()=>{
     const base={id:'ui',kind:0,startedAt:1,completedAt:2,durationSeconds:600,sets:[
       {id:'1',exerciseId:'barbell_bench_press',name:'杠铃卧推',muscle:'胸',mode:'raw',w:60,r:8}
     ],notes:{},samplePhotoId:''};
+    const focuses=['胸 · 肩前束 · 三头','背 · 肩后束 · 二头','股四头 · 臀腿 · 腘绳肌'];
+    const fulls=['推日训练','拉日训练','腿日训练'];
     const sessionsByKind={};
     for(const kind of [0,1,2]){
       const sess={...base,kind};
+      const data=buildShareCardV2Data(sess,'2026-12-20','');
       buildShareCardDataUrl(sess,'2026-12-20','');
       const texts=__lastCanvas.texts.map(t=>t.text);
-      const copy=SHARE_POSTER_COPY[kind];
-      sessionsByKind[kind]={theme:splitTheme(kind).darkAccent,hasTitle:texts.includes(copy.title),hasTag:texts.includes(copy.tag),hasSub:texts.includes(copy.sub),
-        tagCount:texts.filter(t=>t===copy.tag).length,texts,height:__lastCanvas.canvas.height};
+      sessionsByKind[kind]={split:data.split,splitFull:data.splitFull,focus:data.focus,
+        hasFocus:texts.includes(focuses[kind]),hasFullFooter:texts.includes('健身记录  ·  '+fulls[kind]+'  ·  菲陪你练'),
+        hasLegacyCopy:texts.some(t=>/推完收工|拉完收工|腿日幸存|视觉特刊|PUSH|PULL|LEGS|REST|练后海报/.test(t)),
+        texts,height:__lastCanvas.canvas.height};
     }
     const photo={...base,samplePhotoId:'plates_glow'};
+    const photoData=buildShareCardV2Data(photo,'2026-12-20',photo.samplePhotoId);
     buildShareCardDataUrl(photo,'2026-12-20',photo.samplePhotoId);
     const photoHeight=__lastCanvas.canvas.height;
     const photoTexts=__lastCanvas.texts.map(t=>t.text);
@@ -499,26 +538,27 @@ test('保留方向 C 推拉腿固定视觉、默认底图、自选照片、保�
     rec('2026-12-20').sessions[0].samplePhotoId='plates_glow';
     const photoHtml=shareCardView();
     const bgCalls=__lastCanvas.texts.length;
-    return {sessionsByKind,photoHeight,photoTexts,defaultHtml,photoHtml,bgCalls};
+    return {sessionsByKind,photoData,photoHeight,photoTexts,defaultHtml,photoHtml,bgCalls};
   })()`);
   for (const kind of [0, 1, 2]) {
-    assert.ok(result.sessionsByKind[kind].theme);
-    assert.equal(result.sessionsByKind[kind].hasTitle, true);
-    assert.equal(result.sessionsByKind[kind].hasTag, true);
-    assert.equal(result.sessionsByKind[kind].hasSub, true);
-    assert.equal(result.sessionsByKind[kind].tagCount, 1, 'only the oversized watermark keeps the English split tag');
-    assert.equal(result.sessionsByKind[kind].height, 1260);
-    const joined = result.sessionsByKind[kind].texts.join('|');
-    for (const label of ['总训练量','完成组数','训练时长','平均休息','训练明细','平均重量','平均次数','练后海报']) {
+    const card = result.sessionsByKind[kind];
+    assert.equal(card.split, kind);
+    assert.equal(card.hasFocus, true);
+    assert.equal(card.hasFullFooter, true);
+    assert.equal(card.hasLegacyCopy, false, 'old cross-split English/legacy copy removed');
+    assert.equal(card.height, 1074);
+    const joined = card.texts.join('|');
+    for (const label of ['总训练量','正式组数','训练时长','平均组休','动作战绩明细','目标肌群','健身记录','菲陪你练']) {
       assert.ok(joined.includes(label), 'poster should use Chinese label ' + label);
     }
-    for (const legacy of ['TOTAL VOLUME','AVG REST','EDITORIAL POSTER','SESSION','NO.','01 SETS','02 TIME','03 AVG REST','CALIBRATED']) {
-      assert.ok(!joined.includes(legacy), 'poster must not keep English label ' + legacy);
+    for (const legacy of ['TOTAL VOLUME','AVG REST','EDITORIAL POSTER','SESSION','NO.','01 SETS','02 TIME','03 AVG REST','CALIBRATED','平均重量','平均次数','练后海报','练后分享']) {
+      assert.ok(!joined.includes(legacy), 'poster must not keep legacy label ' + legacy);
     }
   }
-  assert.equal(result.photoHeight, 1260);
+  assert.equal(result.photoData.hasPhoto, true);
+  assert.equal(result.photoHeight, 1074);
   const photoJoined = result.photoTexts.join('|');
-  assert.ok(photoJoined.includes('菲陪你练 · 推完收工') && photoJoined.includes('练后海报'), 'V2 photo poster uses clean Chinese photo overlay badge');
+  assert.ok(photoJoined.includes('目标肌群') && photoJoined.includes('菲陪你练'), 'photo poster keeps anatomy badge and footer');
   assert.ok(!photoJoined.includes('CALIBRATED') && !photoJoined.includes('SAMPLE'));
   assert.ok(result.defaultHtml.includes('id="shareCardImg"'));
   assert.ok(result.defaultHtml.includes('id="saveCardImgBtn"'));

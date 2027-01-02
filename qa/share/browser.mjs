@@ -41,7 +41,9 @@ function startStaticServer() {
     '.json': 'application/json; charset=utf-8',
     '.webmanifest': 'application/manifest+json; charset=utf-8',
     '.svg': 'image/svg+xml',
-    '.png': 'image/png'
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.gif': 'image/gif'
   };
   const server = http.createServer((req, res) => {
     try {
@@ -298,8 +300,8 @@ async function main() {
           previewMatchesExport:img.getAttribute('src')===shareState.dataUrl,
           naturalWidth:img.naturalWidth,
           naturalHeight:img.naturalHeight,
-          plan:{height:plan.height,empty:plan.empty,count:plan.exercises.length,lastSummaryY:plan.exercises.length?plan.exercises.at(-1).summaryY:null,
-            exercises:plan.exercises.map(ex=>({id:ex.id,name:ex.name,warmupCount:ex.warmupCount,formalCount:ex.formalCount,avgWeight:ex.avgWeight,avgWeightUnit:ex.avgWeightUnit,avgReps:ex.avgReps,scopeLabel:ex.scopeLabel}))},
+          plan:{height:plan.height,empty:plan.empty,count:plan.exercises.length,rows:plan.rows,total:plan.totalExerciseCount,top6:plan.selectedTop6,matrixTop:plan.matrixTop,
+            exercises:plan.exercises.map(ex=>({id:ex.id,name:ex.name,warmupCount:ex.warmupCount,formalCount:ex.formalCount,avgWeight:ex.avgWeight,avgWeightUnit:ex.avgWeightUnit,avgReps:ex.avgReps,scopeLabel:ex.scopeLabel,formalVolume:ex.formalVolume,formalReps:ex.formalReps,isPR:ex.isPR}))},
           metrics:{setCount:metrics.setCount,warmupSets:metrics.warmupSets,totalVolume:metrics.totalVolume},
           texts:[...new Set(window.__cardTexts)],
           errors:window.__pageErrors||[]
@@ -338,8 +340,11 @@ async function main() {
     assert.equal(few.errors.length, 0, 'no page errors');
     assert.equal(few.naturalWidth, 900);
     assert.equal(few.naturalHeight, few.plan.height);
-    assert.ok(few.naturalHeight >= 1260, 'few poster should at least use the minimum poster height');
+    assert.equal(few.plan.height, 1074, '1-2 exercises use 1074 Plan A height');
+    assert.equal(few.naturalHeight, 1074);
     assert.equal(few.plan.count, 2);
+    assert.equal(few.plan.top6, false);
+    assert.equal(few.plan.matrixTop, 828);
     assert.equal(few.previewMatchesExport, true, 'mobile preview must use the exact exported PNG data URL');
     assert.equal(few.metrics.setCount, 7);
     assert.equal(few.metrics.warmupSets, 1);
@@ -347,12 +352,16 @@ async function main() {
       ['plate_iso_shoulder_press', 4, 1, null, null, 9.5, '单侧/总重'],
       ['cable_pushdown', 3, 0, 36.67, 'lb', 11.33, '']
     ]);
+    assert.equal(few.plan.exercises.every(ex => typeof ex.formalVolume === 'number' && typeof ex.formalReps === 'number' && ex.isPR === false), true);
     const fewJoined = few.texts.join('|');
-    assert.ok(fewJoined.includes('共 4 组 · 平均次数 9.5 次'));
-    assert.ok(fewJoined.includes('平均重量 36.67 lb · 平均次数 11.33 次'));
+    assert.ok(fewJoined.includes('平均 9.5 次 · 4 组'), 'mixed scope cell falls back to average reps × sets');
+    assert.ok(fewJoined.includes('36.67 lb × 11.33'), 'weighted cell shows average load × average reps');
+    assert.ok(fewJoined.includes('健身记录  ·  推日'), 'Plan A header');
+    assert.ok(fewJoined.includes('目标肌群') && fewJoined.includes('胸 · 肩前束 · 三头'));
+    assert.ok(fewJoined.includes('健身记录  ·  推日训练  ·  菲陪你练'), 'Plan A footer');
     assert.ok(!fewJoined.includes('× 10 次') && !fewJoined.includes('× 12 次'), 'real poster must not show per-set rows');
-    for (const label of ['总训练量','完成组数','训练时长','平均休息','平均重量','平均次数','练后海报']) assert.ok(fewJoined.includes(label), 'real poster label ' + label);
-    for (const legacy of ['TOTAL VOLUME','AVG REST','EDITORIAL POSTER','SESSION','NO.','01 SETS','02 TIME','03 AVG REST','CALIBRATED']) assert.ok(!fewJoined.includes(legacy), 'real poster must not keep ' + legacy);
+    for (const label of ['总训练量','正式组数','训练时长','平均组休','动作战绩明细','目标肌群']) assert.ok(fewJoined.includes(label), 'real poster label ' + label);
+    for (const legacy of ['TOTAL VOLUME','AVG REST','EDITORIAL POSTER','SESSION','NO.','01 SETS','02 TIME','03 AVG REST','CALIBRATED','完成组数','平均休息','平均重量','平均次数','练后海报']) assert.ok(!fewJoined.includes(legacy), 'real poster must not keep ' + legacy);
     const fewPng = savePngDataUrl(few.dataUrl, 'share-few-push-default.png');
     assert.deepEqual({ width: fewPng.width, height: fewPng.height }, { width: 900, height: few.naturalHeight });
     console.log('ok - few actions PNG 900x' + fewPng.height + ' (' + fewPng.bytes + ' bytes)');
@@ -397,7 +406,9 @@ async function main() {
     assert.equal(pull.errors.length, 0);
     assert.equal(pull.naturalWidth, 900);
     assert.equal(pull.naturalHeight, pull.plan.height);
-    assert.ok(pull.naturalHeight >= 1260);
+    assert.equal(pull.plan.height, 1074);
+    assert.ok(pull.texts.join('|').includes('健身记录  ·  拉日训练  ·  菲陪你练'));
+    assert.ok(pull.texts.join('|').includes('45.5 kg × 10'));
     const pullPng = savePngDataUrl(pull.dataUrl, 'share-pull-default.png');
     assert.equal(pullPng.height, pull.naturalHeight);
     await setViewport(360, 800);
@@ -409,12 +420,21 @@ async function main() {
     assert.equal(many.errors.length, 0);
     assert.equal(many.naturalWidth, 900);
     assert.equal(many.naturalHeight, many.plan.height);
-    assert.equal(many.plan.count, 12);
-    assert.ok(many.naturalHeight > 2000, 'many poster should extend height: ' + many.naturalHeight);
-    assert.ok(many.plan.lastSummaryY < many.naturalHeight - 52, 'last summary row above footer');
+    assert.equal(many.plan.height, 1406, '7+ exercises clamp to 1406 Plan A height');
+    assert.equal(many.naturalHeight, 1406);
+    assert.equal(many.plan.count, 6, 'Top 6 visible cells');
+    assert.equal(many.plan.total, 12);
+    assert.equal(many.plan.top6, true);
+    assert.equal(many.plan.rows, 6);
     assert.equal(many.plan.exercises.every(ex => ex.avgWeight != null && ex.avgReps != null && ex.formalCount >= 3 && ex.warmupCount === 1), true);
-    assert.equal(many.plan.exercises[1].formalCount, 4);
-    assert.equal(many.plan.exercises[1].avgWeightUnit, 'kg', 'mixed kg/lb exercise averages in kg');
+    assert.equal(many.plan.exercises[1].formalCount, 3);
+    assert.equal(many.plan.exercises[1].avgWeightUnit, 'kg');
+    assert.deepEqual(many.plan.exercises.map(ex => ex.id), ['crunch', 'dumbbell_sumo_squat', 'cable_kickback', 'leg_press_plate', 'smith_squat', 'dumbbell_lunge'], 'Top 6 sorted by formal volume');
+    const manyJoined = many.texts.join('|');
+    assert.ok(manyJoined.includes('共 12 项动作 · 精选 Top 6'));
+    assert.ok(manyJoined.includes('动作战绩明细'));
+    assert.ok(manyJoined.includes('健身记录  ·  腿日训练  ·  菲陪你练'));
+    assert.ok(!manyJoined.includes('PUSH') && !manyJoined.includes('PULL') && !manyJoined.includes('LEGS'));
     const manyPng = savePngDataUrl(many.dataUrl, 'share-many-legs-photo.png');
     assert.deepEqual({ width: manyPng.width, height: manyPng.height }, { width: 900, height: many.naturalHeight });
     console.log('ok - many actions + photo PNG 900x' + manyPng.height + ' (' + manyPng.bytes + ' bytes)');
@@ -481,9 +501,12 @@ async function main() {
     assert.equal(durInfo.summary, 3060);
     assert.equal(durInfo.previewMatchesExport, true);
     assert.ok(durInfo.texts.includes('51 分钟'), 'real canvas should draw active duration');
-    assert.ok(durInfo.texts.join('|').includes('平均重量 40 kg · 平均次数 10 次'));
-    assert.equal(durInfo.texts.filter(t => t === 'PULL').length, 1, 'only oversized PULL watermark stays English');
-    for (const label of ['总训练量','完成组数','训练时长','平均休息','平均重量','平均次数','练后海报']) assert.ok(durInfo.texts.join('|').includes(label), 'real poster label ' + label);
+    assert.ok(durInfo.texts.join('|').includes('40 kg × 10'));
+    assert.ok(durInfo.texts.join('|').includes('健身记录  ·  拉日训练  ·  菲陪你练'));
+    assert.equal(durInfo.naturalHeight, 1074, 'single exercise uses 1074 Plan A height');
+    assert.equal(durInfo.texts.some(t => /PUSH|PULL|LEGS|REST/.test(String(t))), false, 'Plan A poster has no English split watermark');
+    for (const label of ['总训练量','正式组数','训练时长','平均组休','动作战绩明细','目标肌群']) assert.ok(durInfo.texts.join('|').includes(label), 'real poster label ' + label);
+    for (const legacy of ['完成组数','平均休息','平均重量','平均次数','练后海报']) assert.ok(!durInfo.texts.join('|').includes(legacy), 'real poster drops legacy label ' + legacy);
     assert.ok(!durInfo.texts.join('|').includes('4小时') && !durInfo.texts.join('|').includes('27小时') && !durInfo.texts.includes('10 分钟'), 'selected poster must not draw wrong-session or stale-wall-clock duration');
     const durationPng = savePngDataUrl(durInfo.dataUrl, 'share-same-day-selected-duration.png');
     assert.deepEqual({ width: durationPng.width, height: durationPng.height }, { width: 900, height: durInfo.naturalHeight });

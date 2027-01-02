@@ -55,7 +55,7 @@ function makeFakeCanvas(capturedTexts) {
     strokeText(text) { capturedTexts.push(String(text || '')); }
   };
   return {
-    width: 900, height: 1260,
+    width: 900, height: 1406,
     getContext() { return ctx; },
     toDataURL() { return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='; }
   };
@@ -302,14 +302,14 @@ function record(name, pass, detail) {
   record('train_fei_linkage', pass, check);
 }
 
-// 5. R6: SW v26 with 10 Fei assets and no install skipWaiting
+// 5. R6: SW v27 with 13 Fei assets and no install skipWaiting
 {
   const cacheMatch = swCode.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
   const cacheName = cacheMatch ? cacheMatch[1] : null;
   const feiAssets = (swCode.match(/\.\/assets\/fei\/[^'"]+\.(?:webp|gif)/g) || []).length;
   const installBlock = swCode.match(/addEventListener\('install'[\s\S]*?\}\);/)?.[0] || '';
   const hasInstallSkipWaiting = /skipWaiting\s*\(/.test(installBlock);
-  const pass = cacheName === 'fitness-log-v26' && feiAssets === 10 && !hasInstallSkipWaiting;
+  const pass = cacheName === 'fitness-log-v27' && feiAssets === 13 && !hasInstallSkipWaiting;
   record('r6', pass, { cacheName, feiAssets, hasInstallSkipWaiting });
 }
 
